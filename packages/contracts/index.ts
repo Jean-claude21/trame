@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /** `GET /health`: the process is up. Never touches the database. */
-export const HealthResponse = z.object({ status: z.literal('ok') });
+/** `GET /health`: the server answers (never the database), with the version it runs. */
+export const HealthResponse = z.object({ status: z.literal('ok'), version: z.string().optional() });
 export type HealthResponse = z.infer<typeof HealthResponse>;
 
 /** `GET /health/db`: the database answers, or is not configured, or is down. */

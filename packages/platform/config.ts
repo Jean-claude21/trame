@@ -11,6 +11,8 @@ const Env = z.object({
   // The role that owns the tables, for migrations only; the server runs as DATABASE_URL.
   DATABASE_OWNER_URL: optional,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // The deployed commit (Coolify passes it at build); `/health` shows it.
+  APP_VERSION: optional,
   // The console's public address: identity providers and links in e-mails come back there.
   TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
   // 32 random bytes in base64: seals the tokens of connected services (the vault).

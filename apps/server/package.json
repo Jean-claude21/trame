@@ -27,10 +27,10 @@
     "@trame/adapter-google-drive": "workspace:*",
     "@trame/adapter-local-files": "workspace:*",
     "@trame/routines": "workspace:*",
-    "@trame/agents": "workspace:*"
+    "@trame/agents": "workspace:*",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@trame/testing": "workspace:*",
-    "tsx": "^4.23.15"
+    "@trame/testing": "workspace:*"
   }
 }
