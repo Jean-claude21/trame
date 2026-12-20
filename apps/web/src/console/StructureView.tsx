@@ -12,7 +12,7 @@ import {
 } from './api.ts';
 import { useConsole } from './context.tsx';
 import { Dot } from './Shell.tsx';
-import { keyFrom, stageField } from './views.ts';
+import { keyFrom, stageField, viewKindsFor } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
 type Rule = 'sum' | 'stages';
@@ -138,7 +138,25 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
         type: t.id,
         values: { name: t.name, ...nextOf(t, pending[t.id]!) },
       }));
-    const change = await submit({ ops }, m.toast_structure_applied({ count: waiting }));
+    // Following stages gives the app its « Étapes » columns at once (mockup), in the same Change.
+    const after = types.map((t) =>
+      pending[t.id]?.length ? { ...t, ...nextOf(t, pending[t.id]!) } : t,
+    );
+    const kanban =
+      viewKindsFor(after).includes('kanban') &&
+      !viewKindsFor(types).includes('kanban') &&
+      !structure.views.some((v) => v.appId === app.id && v.kind === 'kanban');
+    const change = await submit(
+      {
+        ops: kanban
+          ? [
+              ...ops,
+              { op: 'view.create', view: { appId: app.id, name: m.view_stages(), kind: 'kanban' } },
+            ]
+          : ops,
+      },
+      m.toast_structure_applied({ count: waiting }),
+    );
     setBusy(false);
     if (change) setPending({});
   }
