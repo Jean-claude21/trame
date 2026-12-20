@@ -42,7 +42,7 @@ export function RoutineSheet() {
       .catch(() => null);
   }, [space.id]);
   const [text, setText] = useState('');
-  const [where, setWhere] = useState<'email' | 'chat'>('email');
+  const [where, setWhere] = useState<'email' | 'chat' | 'messenger'>('email');
   const [busy, setBusy] = useState(false);
 
   const [typeId, field] = target.split(':');
@@ -231,10 +231,11 @@ export function RoutineSheet() {
               <select
                 className="finp"
                 value={where}
-                onChange={(e) => setWhere(e.target.value as 'email' | 'chat')}
+                onChange={(e) => setWhere(e.target.value as 'email' | 'chat' | 'messenger')}
               >
                 <option value="email">{m.routine_where_email()}</option>
                 <option value="chat">{m.routine_where_chat()}</option>
+                <option value="messenger">{m.routine_where_messenger()}</option>
               </select>
             </label>
           )}

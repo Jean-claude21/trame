@@ -34,7 +34,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 012 connector | MCP avec OAuth : la carte et sept gestes (`schedule` ajouté par la 014)      | ✅   |
 | 013 mcp-apps  | écrans dans le chat : déposer, montrer, valider ; repli texte                | ✅   |
 | 014 routines  | rappels, échéances, brief ; réveil calculé à l'heure pile ; geste `schedule` | ✅   |
-| 015 telegram  | texte, photo, document en note ; rappels envoyés                             | ⏳   |
+| 015 telegram  | texte, photo, document en note ; rappels envoyés                             | ✅   |
 | 016 agents    | clés limitées, droits par app, limite par jour, pause, réveil par routine    | ✅   |
 | 017 calendar  | Google Agenda dans l'agenda de Trame                                         | ⏳   |
 

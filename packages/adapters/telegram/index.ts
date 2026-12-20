@@ -1,0 +1,105 @@
+import { createHash } from 'node:crypto';
+
+/** What Trame reads in a Telegram update (the shape of the messenger feature's `Incoming`). */
+export interface Incoming {
+  updateId: number;
+  chatId: string;
+  /** The sender's name, for the bot's first answer only. */
+  from: string;
+  text: string;
+  file: { id: string; name: string; mime: string; size: number } | null;
+}
+
+interface Update {
+  update_id?: number;
+  message?: {
+    chat?: { id?: number; type?: string };
+    from?: { first_name?: string };
+    text?: string;
+    caption?: string;
+    photo?: { file_id: string; file_size?: number; width?: number }[];
+    document?: { file_id: string; file_name?: string; mime_type?: string; file_size?: number };
+  };
+}
+
+/** Reads an update from a private chat; anything else (groups, edits, stickers alone) is null. */
+export function readUpdate(body: unknown): Incoming | null {
+  const update = body as Update;
+  const message = update?.message;
+  if (typeof update?.update_id !== 'number' || !message?.chat?.id) return null;
+  if (message.chat.type && message.chat.type !== 'private') return null;
+  const photo = message.photo?.length ? message.photo[message.photo.length - 1]! : null;
+  const file = message.document
+    ? {
+        id: message.document.file_id,
+        name: message.document.file_name ?? 'document',
+        mime: message.document.mime_type ?? 'application/octet-stream',
+        size: message.document.file_size ?? 0,
+      }
+    : photo
+      ? { id: photo.file_id, name: 'photo.jpg', mime: 'image/jpeg', size: photo.file_size ?? 0 }
+      : null;
+  const text = (message.text ?? message.caption ?? '').trim();
+  if (!text && !file) return null;
+  return {
+    updateId: update.update_id,
+    chatId: String(message.chat.id),
+    from: message.from?.first_name ?? '',
+    text,
+    file,
+  };
+}
+
+/** Where Telegram calls Trame, and the header carrying the secret. */
+export const WEBHOOK_PATH = '/messenger/telegram';
+export const SECRET_HEADER = 'x-telegram-bot-api-secret-token';
+
+/** The secret Telegram sends back in each webhook call, derived from the token (never stored). */
+export const webhookSecret = (token: string) =>
+  createHash('sha256').update(`trame-webhook:${token}`).digest('hex').slice(0, 48);
+
+/**
+ * The bot, through Telegram's HTTP API. Errors carry the method and the status only: the token is
+ * in the address and must never reach a log.
+ */
+export function telegramBot(options: { token: string; fetch?: typeof fetch }) {
+  const send = options.fetch ?? fetch;
+  const base = `https://api.telegram.org/bot${options.token}`;
+  async function api<T>(method: string, body: Record<string, unknown>): Promise<T> {
+    const response = await send(`${base}/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const answer = (await response.json().catch(() => null)) as { ok?: boolean; result?: T } | null;
+    if (!response.ok || !answer?.ok) throw new Error(`telegram ${method}: ${response.status}`);
+    return answer.result as T;
+  }
+  return {
+    async name(): Promise<string> {
+      return (await api<{ username: string }>('getMe', {})).username;
+    },
+    async say(chatId: string, text: string): Promise<void> {
+      await api('sendMessage', {
+        chat_id: chatId,
+        text,
+        link_preview_options: { is_disabled: true },
+      });
+    },
+    async download(fileId: string): Promise<Uint8Array> {
+      const { file_path } = await api<{ file_path: string }>('getFile', { file_id: fileId });
+      const response = await send(`https://api.telegram.org/file/bot${options.token}/${file_path}`);
+      if (!response.ok) throw new Error(`telegram file: ${response.status}`);
+      return new Uint8Array(await response.arrayBuffer());
+    },
+    async listen(url: string): Promise<void> {
+      await api('setWebhook', {
+        url,
+        secret_token: webhookSecret(options.token),
+        allowed_updates: ['message'],
+        drop_pending_updates: false,
+      });
+    },
+  };
+}
+export type TelegramBot = ReturnType<typeof telegramBot>;

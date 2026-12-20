@@ -17,6 +17,8 @@ const MESSAGES: Record<string, () => string> = {
   routine_not_found: m.error_routine_not_found,
   invalid_agent: m.error_invalid_agent,
   agent_not_found: m.error_agent_not_found,
+  messenger_unavailable: m.error_messenger_unavailable,
+  messenger_not_linked: m.error_messenger_not_linked,
   confirm_mismatch: m.error_confirm_mismatch,
   space_not_found: m.error_space_not_found,
   invalid_name: m.error_invalid_name,

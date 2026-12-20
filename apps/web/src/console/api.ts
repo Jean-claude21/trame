@@ -295,7 +295,7 @@ export interface Agent extends AgentSettings {
 export interface RoutineInput {
   when: RoutineWhen;
   what: RoutineWhat;
-  where: 'email' | 'chat';
+  where: 'email' | 'chat' | 'messenger';
   timeZone: string;
   paused?: boolean;
 }

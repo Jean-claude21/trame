@@ -11,7 +11,15 @@ import { agentsRoutes } from '@trame/agents';
 import { filesRoutes, type Originals } from '@trame/files';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
-import { routinesRoutes, startRoutineClock } from '@trame/routines';
+import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
+import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
+import {
+  readUpdate,
+  SECRET_HEADER,
+  telegramBot,
+  WEBHOOK_PATH,
+  webhookSecret,
+} from '@trame/adapter-telegram';
 import { googleDrive } from '@trame/adapter-google-drive';
 import { localFiles } from '@trame/adapter-local-files';
 import { extractText, getDocumentProxy } from 'unpdf';
@@ -72,6 +80,45 @@ const originals: Originals =
       : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
 if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
 
+// Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
+// database sleeps); it is (re)registered at start when the public address is https.
+let messenger: Messenger | null = null;
+if (config.TRAME_TELEGRAM_TOKEN) {
+  const bot = telegramBot({ token: config.TRAME_TELEGRAM_TOKEN });
+  try {
+    const name = await bot.name();
+    messenger = { name, say: bot.say, download: bot.download };
+    if (config.TRAME_PUBLIC_URL.startsWith('https://'))
+      await bot.listen(`${config.TRAME_PUBLIC_URL}${WEBHOOK_PATH}`);
+    else log.warn('the public address is not https: Telegram cannot call the webhook');
+  } catch (error) {
+    log.error('the Telegram bot does not answer: messenger off', { error });
+  }
+}
+// Development without a bot: a local stand-in that logs what the bot would say, so the whole door
+// can be tried by posting to the webhook with the secret `local` (never in production).
+const localBot = !config.TRAME_TELEGRAM_TOKEN && config.NODE_ENV !== 'production';
+if (localBot)
+  messenger = {
+    name: 'trame_local_bot',
+    say: async (chat, text) => log.info('the bot would say', { chat, text }),
+    download: async () => new TextEncoder().encode('local file'),
+  };
+const routineDeps: RoutineDeps = {
+  mailer,
+  publicUrl: config.TRAME_PUBLIC_URL,
+  ...(db && messenger
+    ? {
+        say: async (accountId: string, text: string) => {
+          const chat = await chatOf(db, accountId);
+          if (!chat) return false;
+          await messenger!.say(chat, text);
+          return true;
+        },
+      }
+    : {}),
+};
+
 const features = db
   ? [
       accountsRoutes({
@@ -91,7 +138,20 @@ const features = db
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
-      routinesRoutes({ db, deps: { mailer, publicUrl: config.TRAME_PUBLIC_URL } }),
+      routinesRoutes({ db, deps: routineDeps }),
+      messengerRoutes({
+        db,
+        originals,
+        messenger,
+        secret: config.TRAME_TELEGRAM_TOKEN
+          ? webhookSecret(config.TRAME_TELEGRAM_TOKEN)
+          : localBot
+            ? 'local'
+            : null,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        onError: (error) => log.error('messenger failed', { error }),
+      }),
       connectorRoutes({
         deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
         publicUrl: config.TRAME_PUBLIC_URL,
@@ -102,11 +162,9 @@ if (!db) log.warn('DATABASE_URL is not set: only /health answers');
 
 // Routines: a clock on the hour that wakes the database only when one is due (REGLES §2).
 if (db)
-  await startRoutineClock(
-    db,
-    { mailer, publicUrl: config.TRAME_PUBLIC_URL },
-    { onError: (error) => log.error('routines failed', { error }) },
-  );
+  await startRoutineClock(db, routineDeps, {
+    onError: (error) => log.error('routines failed', { error }),
+  });
 
 const app = createApp({
   ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),

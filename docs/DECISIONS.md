@@ -155,6 +155,21 @@ que si une routine est due (REGLES §2). Le prochain réveil est calculé à l'�
 mémoire, ce qui suppose un seul serveur. Une exécution n'est pas un Changement : elle n'écrit rien
 dans les données, elle envoie ; son dernier état (envoyé, rien, échec et raison) reste sur la routine.
 
+### D-015 · Telegram, la porte du téléphone (spec 015, 20/12/2026, pris en autonomie)
+
+Telegram appelle Trame par webhook, jamais l'inverse : aucune interrogation, la base dort. Chaque
+appel porte un secret dérivé du jeton du bot ; sans lui, 401. Relier se fait avec un code à usage
+unique de dix minutes (seule son empreinte est gardée), envoyé au bot ; un compte Trame relie un seul
+compte Telegram, et choisit l'espace d'arrivée (son espace personnel d'abord). Un texte devient une
+note signée « messagerie » ; une photo ou un document est déposé comme fichier (Drive) avec sa
+légende en note ; la personne qui peut seulement proposer envoie des propositions. Un même message
+reçu deux fois ne compte qu'une fois. Un compte Telegram inconnu ne crée rien. Les routines peuvent
+envoyer sur Telegram ; sans liaison, elles échouent en le disant. En développement sans jeton, un bot
+local écrit dans le journal ce qu'il dirait (jamais en production).
+
+L'accueil « Bienvenue » de la maquette (trois étapes cochées d'après l'état réel) arrive avec cette
+spec : il reste tant que l'espace personnel n'a que des notes.
+
 ### D-016 · Agents (spec 016, 20/12/2026, pris en autonomie)
 
 Un agent est un programme extérieur à qui une personne qui peut modifier l'espace donne une clé

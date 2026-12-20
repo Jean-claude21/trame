@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { BRANDS, Icon } from '@trame/design';
 import { call, type Agent, type Invitation, type Member, type Role, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
@@ -9,6 +9,7 @@ import { connectDrive, useDrive } from './FilesView.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import { AssistantsSection } from './AssistantsSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { MessengerSection } from './MessengerSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -261,7 +262,13 @@ export function SettingsView({
         <AccountSettings />
         <AssistantsSection agents={agents} />
         <RoutinesSection routines={routines} members={members} agents={agents} />
-        <DriveSection />
+        <div className="sec-h">
+          <h3>{m.services_title()}</h3>
+        </div>
+        <section className="blk">
+          <MessengerSection />
+          <DriveSection />
+        </section>
 
         {shared ? (
           <>
@@ -318,40 +325,55 @@ function DriveSection() {
   }
   if (!drive) return null;
   return (
-    <>
-      <div className="sec-h">
-        <h3>{m.drive_title()}</h3>
-      </div>
-      <section className="blk pad">
+    <div className="crow">
+      <span className="lg">
+        <Icon name={BRANDS.drive!.icon} />
+      </span>
+      <div className="body">
+        <div className="ttl">
+          <b>{BRANDS.drive!.name}</b>
+          {drive.store === 'drive' ? (
+            <span className={connected ? 'state ok' : 'state'}>
+              <i />
+              {connected ? m.drive_state_ok() : m.messenger_not_linked()}
+            </span>
+          ) : null}
+        </div>
         {drive.store === 'local' ? (
-          <p className="muted">{m.drive_local()}</p>
+          <p>{m.drive_local()}</p>
         ) : drive.store === 'none' ? (
-          <p className="muted">{m.files_drive_unavailable()}</p>
+          <p>{m.files_drive_unavailable()}</p>
         ) : connected ? (
           <>
             <p>
-              <Icon name="l-drive" /> {m.drive_connected_as()} <b>{drive.email}</b>
+              {m.drive_connected_as()} <b>{drive.email}</b>
             </p>
-            <p className="muted">{m.drive_scope()}</p>
-            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
-              {m.drive_disconnect()}
-            </button>
+            <p>{m.drive_scope()}</p>
           </>
         ) : (
           <>
-            <p className="muted">{m.drive_lead()}</p>
-            <p className="muted">{m.drive_scope()}</p>
+            <p>{m.drive_lead()}</p>
+            <p>{m.drive_scope()}</p>
+          </>
+        )}
+      </div>
+      {drive.store === 'drive' ? (
+        <div className="crow-acts">
+          {connected ? (
+            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
+              {m.drive_disconnect()}
+            </button>
+          ) : (
             <button
-              className="btn sm"
+              className="btn sm pri"
               type="button"
               onClick={() => void connectDrive().catch((e: unknown) => toast(failure(e)))}
             >
-              <Icon name="l-drive" />
               {m.drive_connect()}
             </button>
-          </>
-        )}
-      </section>
-    </>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
