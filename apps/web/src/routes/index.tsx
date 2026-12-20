@@ -1,43 +1,45 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { postJson } from '@/account/viewer.ts';
+import { Entry } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
-import { getLocale, locales, setLocale } from '@/paraglide/runtime.js';
+import { redirect } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/')({ component: Home });
+export const Route = createFileRoute('/')({
+  beforeLoad: ({ context }) => {
+    if (context.viewer && !context.viewer.termsAccepted) throw redirect({ to: '/welcome' });
+  },
+  component: Home,
+});
 
-const LANG_LABEL = { fr: m.lang_fr, en: m.lang_en } as const;
-
-/** The base's front door: the mark, what Trame is, and the language choice at the top. */
+/** Home: the front door for a visitor; for a signed-in person, the application (its shell comes with spec 006). */
 function Home() {
-  const current = getLocale();
-  return (
-    <main className="entry">
-      <header className="entry-top">
-        <a className="side-head" href="/">
-          <span className="mark" aria-hidden="true">
-            <Icon name="m-trame" />
-          </span>
-          {m.home_title()}
-        </a>
-        <div className="seg" role="group" aria-label={m.lang_label()}>
-          {locales.map((locale) => (
-            <button
-              key={locale}
-              type="button"
-              className={locale === current ? 'on' : undefined}
-              aria-pressed={locale === current}
-              onClick={() => setLocale(locale)}
-            >
-              {LANG_LABEL[locale]()}
-            </button>
-          ))}
-        </div>
-      </header>
-      <section className="entry-body">
+  const { viewer } = Route.useRouteContext();
+  if (!viewer) {
+    return (
+      <Entry>
         <h1>{m.home_title()}</h1>
         <p className="lead">{m.home_lead()}</p>
-        <p className="muted">{m.home_status()}</p>
-      </section>
-    </main>
+        <a className="btn pri lg full" href="/sign-up">
+          {m.signup_title()}
+        </a>
+        <a className="btn lg full gap" href="/sign-in">
+          {m.signin_submit()}
+        </a>
+      </Entry>
+    );
+  }
+  async function signOut() {
+    await postJson('/auth/sign-out').catch(() => null);
+    window.location.href = '/';
+  }
+  return (
+    <Entry signedIn>
+      <h1>{m.app_hello()}</h1>
+      <p className="lead">{m.app_signed_in_as({ email: viewer.email })}</p>
+      <p className="muted">{m.home_status()}</p>
+      <button className="btn lg full gap" type="button" onClick={signOut}>
+        {m.sign_out()}
+      </button>
+    </Entry>
   );
 }

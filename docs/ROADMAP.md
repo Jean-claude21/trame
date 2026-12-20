@@ -11,7 +11,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | Spec              | Contenu                                                                                                           | État |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
 | 001 repo-skeleton | structure de Pono v3, plateforme, design de la maquette, marque, CI, branches protégées, Neon                     | ✅   |
-| 002 accounts      | compte par e-mail et mot de passe (deux fois, afficher/masquer), conditions datées, mot de passe oublié, sessions | ⏳   |
+| 002 accounts      | compte par e-mail et mot de passe (deux fois, afficher/masquer), conditions datées, mot de passe oublié, sessions | ✅   |
 | 003 spaces        | espaces perso et partagés, membres, rôles lire/proposer/modifier, invitations, RLS par espace                     | ⏳   |
 | 004 structure     | apps, types, champs et natures, garde des types (aucun doublon)                                                   | ⏳   |
 | 005 entries       | le seul tuyau : Changements proposés ou appliqués, provenance, annuler, notes sans type                           | ⏳   |

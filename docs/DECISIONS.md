@@ -29,3 +29,11 @@ Trame reprend la structure et l'architecture de Pono v3 (demande de l'auteur) : 
 d'architecture et de textes, CI sur vraie base, RLS forcée. Le paquet `platform` est repris tel
 quel. Le design est la feuille de style de la maquette validée, recopiée verbatim dans
 `packages/design/styles/trame.css`, avec ses 56 icônes et la marque (le T tissé, accent indigo).
+
+### D-002 · Comptes par e-mail et mot de passe (spec 002, 20/12/2026)
+
+Entrée par e-mail et mot de passe (scrypt, 10 caractères au moins, saisi deux fois), conditions
+versionnées par leur date (`TERMS_VERSION`) et acceptées à l'inscription. Mot de passe oublié :
+lien d'une heure, à usage unique, envoyé par Resend depuis `trame@mail.kete.digital` ; la demande
+répond toujours pareil. La connexion par Google viendra avec le Drive (spec 008). Sans clé d'envoi,
+le développement garde les e-mails dans une boîte locale ; la production refuse de démarrer.

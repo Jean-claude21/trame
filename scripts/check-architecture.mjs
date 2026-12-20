@@ -1,7 +1,7 @@
 // Enforces the shape of the code (docs/ARCHITECTURE.md, D-006). Fails the CI when:
 //  1. a file imports another feature's internals (deep package path or relative path out of its feature);
 //  2. a feature's domain.ts imports anything but neighbouring domain files, zod or @trame/contracts;
-//  3. a provider's name appears outside packages/adapters/, apps/server/src/main.ts the logos of packages/design/icons/ and the legal pages;
+//  3. a provider's name appears outside packages/adapters/, apps/server/src/main.ts, the proof scripts of apps/server/scripts/ the logos of packages/design/icons/ and the legal pages;
 //  4. an adapter imports a feature;
 //  5. a feature lacks README.md (under 40 lines), index.ts, domain.ts or a package.json exposing only index.ts;
 //  6. a migration creates a table without enabling and forcing row level security in the same file.
@@ -113,7 +113,8 @@ export function checkArchitecture(root) {
     const code = withoutComments(source);
     const ownFeature = featureOf(file);
     const isAdapter = path.startsWith('packages/adapters/');
-    const isCompositionRoot = path === 'apps/server/src/main.ts';
+    const isCompositionRoot =
+      path === 'apps/server/src/main.ts' || path.startsWith('apps/server/scripts/');
     // Tools are shown by their real logo; drawing a logo calls no provider.
     const isLogo = path.startsWith('packages/design/icons/');
     // The law requires the legal pages to name the real hosts and providers.

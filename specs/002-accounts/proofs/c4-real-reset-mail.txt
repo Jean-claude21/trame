@@ -1,0 +1,10 @@
+1. account created: 201
+2. reset asked: 204
+3. e-mail delivered (sender state): delivered after 3 s at most
+   from: Trame <trame@mail.kete.digital>
+   subject: Trame : choisis un nouveau mot de passe
+   link to https://console.test/reset?token=… found
+4. new password saved: 204
+5. same link again: 400 reset_invalid
+6. old password: 401
+7. new password: 200

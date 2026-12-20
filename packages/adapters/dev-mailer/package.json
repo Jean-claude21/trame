@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-dev-mailer",
+  "private": true,
+  "type": "module",
+  "description": "A local outbox for development and tests: keeps the e-mails instead of sending them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
