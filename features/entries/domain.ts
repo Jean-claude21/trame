@@ -209,6 +209,7 @@ export type Effect =
   | { kind: 'entry.created'; id: string; after: EntryState }
   | { kind: 'entry.updated'; id: string; before: EntryState; after: EntryState }
   | { kind: 'entry.deleted'; id: string; before: EntryState }
+  | { kind: 'note.filed'; id: string; type: string; before: EntryState; after: EntryState }
   | { kind: 'app.created'; id: string }
   | { kind: 'app.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'type.created'; id: string }

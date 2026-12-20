@@ -657,5 +657,26 @@
   "summary_file_version": "dépose une nouvelle version de « {name} »",
   "summary_file_forget": "retire « {name} » de Trame",
   "size_bytes": "{count} o",
-  "summary_file_forget_unnamed": "retire un fichier de Trame"
+  "summary_file_forget_unnamed": "retire un fichier de Trame",
+  "note_file_myself": "Ranger moi-même",
+  "note_file": "Ranger",
+  "note_file_in": "Ranger dans",
+  "note_discard": "Jeter",
+  "note_label": "Note",
+  "note_file_no_type": "Aucun type où la ranger : crée d’abord une app.",
+  "notes_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} note en attente, gardée telle quelle.",
+        "countPlural=other": "{count} notes en attente, gardées telles quelles."
+      }
+    }
+  ],
+  "toast_note_filed": "Rangée dans {where}.",
+  "toast_note_discarded": "Note jetée.",
+  "summary_note_file": "range la note « {title} » dans {type}",
+  "summary_note_new_type": "un nouveau type",
+  "error_note_already_filed": "Cette note est déjà rangée."
 }

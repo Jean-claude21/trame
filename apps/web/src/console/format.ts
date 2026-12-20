@@ -145,6 +145,15 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
     if (op.op === 'entry.update') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_update_named({ title }) : m.summary_update());
+    } else if (op.op === 'note.file') {
+      const type = op.type ? typeById(structure, op.type) : null;
+      const title = typeof op.values.title === 'string' ? op.values.title : '';
+      parts.push(
+        m.summary_note_file({
+          title,
+          type: type?.name ?? m.summary_note_new_type(),
+        }),
+      );
     } else if (op.op === 'entry.delete') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_delete_named({ title }) : m.summary_delete());

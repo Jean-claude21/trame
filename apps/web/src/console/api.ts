@@ -69,6 +69,13 @@ export interface Entry {
 export type Operation =
   | { op: 'entry.create'; type: string | null; values: Record<string, unknown> }
   | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
+  | {
+      op: 'note.file';
+      note: string;
+      type?: string;
+      typeOp?: number;
+      values: Record<string, unknown>;
+    }
   | { op: 'entry.delete'; entry: string }
   | { op: 'app.create'; app: { name: string } }
   | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }

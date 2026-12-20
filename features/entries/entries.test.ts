@@ -684,6 +684,81 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     });
   });
 
+  it('files a note as a typed entry in place, undoable, also under a new type (spec 009)', async () => {
+    const note = (
+      await json(
+        await change({
+          via: 'chat',
+          ops: [{ op: 'entry.create', type: null, values: { text: 'pharmacie 12,40 hier' } }],
+        }),
+      )
+    ).effects[0].id as string;
+    const notes = async () => (await entries('note')).map((e) => e.id);
+    expect(await notes()).toContain(note);
+
+    const filed = await json(
+      await change({
+        ops: [
+          {
+            op: 'note.file',
+            note,
+            type: expenseType,
+            values: { title: 'Pharmacie', amount: { amount: '12.40', currency: 'EUR' } },
+          },
+        ],
+      }),
+    );
+    expect(filed.state).toBe('applied');
+    expect(filed.effects[0]).toMatchObject({ kind: 'note.filed', id: note, type: expenseType });
+    expect(await notes()).not.toContain(note);
+    const one = await json(
+      await call('GET', `/v1/spaces/${space}/entries/${note}`, undefined, 'ada'),
+    );
+    expect(one.entry).toMatchObject({ typeId: expenseType, values: { title: 'Pharmacie' } });
+    // Same id: the history keeps the note's creation and its filing.
+    expect(one.history).toHaveLength(2);
+
+    const again = await json(
+      await change({ ops: [{ op: 'note.file', note, type: expenseType, values: { title: 'X' } }] }),
+    );
+    expect(again.error).toMatchObject({ code: 'note_already_filed', details: { op: 0 } });
+
+    expect(
+      (await call('POST', `/v1/spaces/${space}/changes/${filed.id}/undo`, undefined, 'ada')).status,
+    ).toBe(200);
+    expect(await notes()).toContain(note);
+    // A typed entry needs its title, as when created.
+    const noTitle = await json(
+      await change({ ops: [{ op: 'note.file', note, type: expenseType, values: {} }] }),
+    );
+    expect(noTitle.error.code).toBe('value_required');
+    const back = await json(
+      await call('GET', `/v1/spaces/${space}/entries/${note}`, undefined, 'ada'),
+    );
+    expect(back.entry).toMatchObject({ typeId: null, values: { text: 'pharmacie 12,40 hier' } });
+
+    // A proposer proposes; filing under a type made in the same Change.
+    const proposed = await json(
+      await change(
+        {
+          ops: [
+            { op: 'type.create', type: { name: 'Achat santé', fields: [title] } },
+            { op: 'note.file', note, typeOp: 0, values: { title: 'Pharmacie' } },
+          ],
+        },
+        'pia',
+      ),
+    );
+    expect(proposed.state).toBe('proposed');
+    expect(await notes()).toContain(note);
+    const accepted = await json(
+      await call('POST', `/v1/spaces/${space}/changes/${proposed.id}/accept`, undefined, 'ada'),
+    );
+    expect(accepted.state).toBe('applied');
+    expect(await notes()).not.toContain(note);
+    expect(accepted.effects[1]).toMatchObject({ kind: 'note.filed', type: accepted.effects[0].id });
+  });
+
   it('journals every state of a Change (C11)', async () => {
     const kinds = (await withSystem(db, (c) => readJournal(c, 500))).map((l) => l.kind);
     for (const kind of [

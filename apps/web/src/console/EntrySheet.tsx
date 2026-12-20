@@ -15,6 +15,7 @@ import {
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
+import { NoteFiling } from './NoteFiling.tsx';
 import {
   formatTime,
   formatValue,
@@ -304,6 +305,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   );
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [filing, setFiling] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -451,6 +453,25 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               ))}
           </>
         )}
+        {!type && !deleted && !editing && canPropose(space.role) ? (
+          filing ? (
+            <NoteFiling
+              note={entry}
+              onDone={() => {
+                setFiling(false);
+                setVersion((v) => v + 1);
+              }}
+              onCancel={() => setFiling(false)}
+            />
+          ) : (
+            <div className="acts" style={{ marginTop: 14 }}>
+              <button className="btn sm" type="button" onClick={() => setFiling(true)}>
+                <Icon name="i-pen" />
+                {m.note_file_myself()}
+              </button>
+            </div>
+          )
+        ) : null}
         <details className="hist-d">
           <summary>{m.changes_count({ count: history.length })}</summary>
           <div className="hist" style={{ marginTop: 10 }}>

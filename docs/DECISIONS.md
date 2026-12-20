@@ -97,3 +97,11 @@ depuis le Drive du propriétaire : images, PDF et texte s'affichent, le reste se
 HTML ni de SVG exécuté). Un envoi de fichier exige l'en-tête `x-trame-upload` et notre origine.
 Sans client OAuth propre à Trame, la production refuse les dépôts ; le développement et les tests
 gardent les originaux dans un dossier local. Le client OAuth d'un autre projet n'est jamais réutilisé.
+
+### D-009 · Boîte de réception (spec 009, 20/12/2026, pris en autonomie)
+
+Ranger une note la change sur place en entrée typée (`note.file`) au lieu de créer une entrée et de
+supprimer la note : la même identité garde l'historique, les liens futurs et la provenance, et
+l'annulation rend la note exacte. Un lot peut créer le type puis y ranger des notes (`typeOp`) :
+c'est la forme que prendra « vide mon inbox » par l'IA. Le formulaire reprend le titre et le premier
+montant de la note comme point de départ ; la personne valide, rien n'est rangé sans elle.
