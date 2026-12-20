@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { read, type Space } from '@/console/api.ts';
-import { Entry } from '@/shell/Entry.tsx';
+import { Landing, type Capabilities } from '@/landing/Landing.tsx';
 import * as m from '@/paraglide/messages.js';
 
-/** The front door for a visitor; a signed-in person goes to their first space (personal first). */
+/** The public page for a visitor; a signed-in person goes to their first space (personal first). */
 export const Route = createFileRoute('/')({
   beforeLoad: async ({ context }) => {
     if (!context.viewer) return;
@@ -11,20 +11,15 @@ export const Route = createFileRoute('/')({
     const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
     throw redirect({ to: '/s/$space', params: { space: spaces[0]!.id } });
   },
+  // A door is named only when this installation has it connected; unknown means not named.
+  loader: async (): Promise<Capabilities> =>
+    read<Capabilities>('/v1/capabilities').catch(() => ({ messenger: false, files: false })),
+  head: () => ({
+    meta: [{ title: m.land_meta_title() }, { name: 'description', content: m.land_lede() }],
+  }),
   component: Home,
 });
 
 function Home() {
-  return (
-    <Entry>
-      <h1>{m.home_title()}</h1>
-      <p className="lead">{m.home_lead()}</p>
-      <a className="btn pri lg full" href="/sign-up">
-        {m.signup_title()}
-      </a>
-      <a className="btn lg full gap" href="/sign-in">
-        {m.signin_submit()}
-      </a>
-    </Entry>
-  );
+  return <Landing caps={Route.useLoaderData()} />;
 }

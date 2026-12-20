@@ -1,6 +1,7 @@
 // Composition root: reads the configuration, wires adapters to ports, starts the server.
 // It is the only file outside packages/adapters/ allowed to name a provider.
 import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
 import { accountsRoutes } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
@@ -119,8 +120,15 @@ const routineDeps: RoutineDeps = {
     : {}),
 };
 
+// What this installation has connected, for the public page: it names a door only when it works
+// here (no database access, the answer is known at start).
+const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
+  ctx.json({ messenger: Boolean(messenger), files: originals.kind !== 'none' }),
+);
+
 const features = db
   ? [
+      capabilities,
       accountsRoutes({
         db,
         mailer,

@@ -3,8 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, canApply, read, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { formatDay, formatTime, summaryOf, VIA_TEXT, actorInitial, whoOf } from './format.ts';
+import { formatDay, formatTime, summaryOf, VIA_TEXT, whoOf } from './format.ts';
 import { PageHead } from './Shell.tsx';
+import { ActorAvatar } from './ActorAvatar.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** Whose Changes (server `ChangeSource`). */
@@ -138,7 +139,7 @@ export function HistoryView({
                 <div
                   className={`jr${change.state === 'undone' || change.state === 'refused' ? ' undone' : ''}`}
                 >
-                  <span className="av">{actorInitial(change)}</span>
+                  <ActorAvatar change={change} />
                   <div>
                     <b>{whoOf(change, viewer.email)}</b> ·{' '}
                     <span className="dim">{summaryOf(change, structure, files)}</span>

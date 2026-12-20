@@ -10,10 +10,10 @@ import {
   titleOf,
   typeById,
   VIA_TEXT,
-  actorInitial,
   whoOf,
 } from './format.ts';
 import { useWelcome, Welcome } from './Welcome.tsx';
+import { ActorAvatar } from './ActorAvatar.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -87,7 +87,7 @@ export function Home({
         <section className="blk">
           {proposed.map((change) => (
             <div className="dc" key={change.id}>
-              <span className="av">{actorInitial(change)}</span>
+              <ActorAvatar change={change} />
               <div className="body">
                 <b>
                   {whoOf(change, viewer.email)} · {summaryOf(change, structure, files)}
