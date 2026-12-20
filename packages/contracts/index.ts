@@ -11,7 +11,9 @@ export const DatabaseHealthResponse = z.object({
 export type DatabaseHealthResponse = z.infer<typeof DatabaseHealthResponse>;
 
 /** Every error body: a code the interface translates, never a raw message. */
-export const ErrorResponse = z.object({ error: z.object({ code: z.string() }) });
+export const ErrorResponse = z.object({
+  error: z.object({ code: z.string(), details: z.record(z.string(), z.unknown()).optional() }),
+});
 export type ErrorResponse = z.infer<typeof ErrorResponse>;
 
 /** `GET /v1/me`: the signed-in person, as the console and the chat see them. */

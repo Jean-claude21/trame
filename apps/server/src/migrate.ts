@@ -2,6 +2,7 @@
 // It connects as the tables' owner (DATABASE_OWNER_URL), or as DATABASE_URL when only one is set.
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import {
   createDatabase,
   createLogger,
@@ -24,6 +25,7 @@ try {
     PLATFORM_MIGRATIONS,
     ACCOUNTS_MIGRATIONS,
     SPACES_MIGRATIONS,
+    STRUCTURE_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

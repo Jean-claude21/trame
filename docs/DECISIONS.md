@@ -45,3 +45,11 @@ propriétaire ; il sert une fois, sept jours, et seulement à l'adresse invitée
 privé, ni partagé ni supprimé. La sécurité de toutes les tables d'un espace passe par
 `trame_member_role(space)` ; une personne ne lit directement que ses propres appartenances, Trame
 liste les autres membres après vérification. Supprimer un espace demande de retaper son nom.
+
+### D-004 · Structure et garde des types (spec 004, 20/12/2026, pris en autonomie)
+
+Natures de champ : celles de la maquette (texte, date, montant, nombre, choix, fichier) plus le lien
+vers une autre fiche (schémas, section 3). Les champs d'un type vivent dans un tableau JSON vérifié
+par le domaine ; chaque type a un champ titre. La garde compare les noms (sans accents, majuscules
+ni pluriel) puis les champs ; elle ne devine jamais le sens : l'IA le fait, avec tous les noms pris
+que la carte lui donne. Un changement de nature n'est permis qu'entre natures compatibles.
