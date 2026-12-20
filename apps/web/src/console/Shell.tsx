@@ -1,0 +1,393 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { call, type Space } from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import { LangSwitch } from '@/shell/Entry.tsx';
+import { postJson } from '@/account/viewer.ts';
+import * as m from '@/paraglide/messages.js';
+
+/** The colour dot of an app (mockup `dot`). */
+export function Dot({ hue }: Readonly<{ hue: number }>) {
+  return <span className="dotc" style={{ background: `oklch(65% .13 ${hue})` }} />;
+}
+
+/** A page head (mockup `ph`). */
+export function PageHead({
+  title,
+  sub,
+  children,
+}: Readonly<{ title: ReactNode; sub?: string; children?: ReactNode }>) {
+  return (
+    <div className="ph">
+      <h1>{title}</h1>
+      {sub ? <span className="sub">{sub}</span> : null}
+      <div className="sp" />
+      {children}
+    </div>
+  );
+}
+
+const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
+
+function SpaceRows({
+  spaces,
+  current,
+  className,
+  onPick,
+  onNew,
+}: Readonly<{
+  spaces: Space[];
+  current: string;
+  className: string;
+  onPick: (id: string) => void;
+  onNew: () => void;
+}>) {
+  return (
+    <>
+      {spaces.map((sp) => (
+        <button
+          key={sp.id}
+          type="button"
+          className={`${className}${sp.id === current ? ' on' : ''}`}
+          onClick={() => onPick(sp.id)}
+        >
+          <span className="spdot">{initial(sp.name)}</span>
+          <span style={{ flex: 1, textAlign: 'left' }}>
+            {sp.name}
+            {sp.kind === 'personal' ? <small className="muted"> {m.space_private()}</small> : null}
+          </span>
+          {sp.id === current ? <Icon name="i-check" /> : null}
+        </button>
+      ))}
+      <button type="button" className={className} onClick={onNew}>
+        <Icon name="i-plus" />
+        <span style={{ flex: 1, textAlign: 'left' }}>{m.space_new()}</span>
+      </button>
+    </>
+  );
+}
+
+function NewSpace({ onClose }: Readonly<{ onClose: () => void }>) {
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  async function create(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      const space = await call<Space>('POST', '/v1/spaces', { name });
+      onClose();
+      await navigate({ to: '/s/$space', params: { space: space.id } });
+    } catch (e) {
+      setError(failure(e));
+    }
+  }
+  return (
+    <>
+      <div className="scrim on" onClick={onClose} />
+      <form
+        className="modal on form"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ns-title"
+        onSubmit={create}
+      >
+        <h3 id="ns-title">{m.space_new()}</h3>
+        <p className="muted">{m.space_new_lead()}</p>
+        <label className="field">
+          <span>{m.space_name()}</span>
+          <input
+            className="finp"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={80}
+            required
+            autoFocus
+          />
+        </label>
+        {error ? (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="acts">
+          <button className="btn pri" type="submit">
+            {m.space_create()}
+          </button>
+          <button className="btn ghost" type="button" onClick={onClose}>
+            {m.cancel()}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function setTheme() {
+  const now = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.cookie = `trame_theme=${now}; path=/; max-age=34560000; samesite=lax`;
+  document.documentElement.dataset.theme = now;
+}
+
+/** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
+export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {
+  const { viewer, spaces, space, structure } = useConsole();
+  const navigate = useNavigate();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const [switcher, setSwitcher] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [newSpace, setNewSpace] = useState(false);
+  const base = `/s/${space.id}`;
+  const top = path === base || path === `${base}/` || path === `${base}/apps`;
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [menu]);
+
+  const pick = (id: string) => {
+    setSwitcher(false);
+    setMenu(false);
+    void navigate({ to: '/s/$space', params: { space: id } });
+  };
+  const openNew = () => {
+    setSwitcher(false);
+    setMenu(false);
+    setNewSpace(true);
+  };
+  async function signOut() {
+    await postJson('/auth/sign-out').catch(() => null);
+    window.location.href = '/';
+  }
+  const on = (to: string) => (path === to || path === `${to}/` ? ' on' : '');
+
+  return (
+    <>
+      <div className="win">
+        <aside className="side" aria-label={m.nav_label()}>
+          <div className="side-head">
+            <Link className="mark" to="/" aria-label={m.brand_home()}>
+              <svg aria-hidden="true">
+                <use href="#m-trame" />
+              </svg>
+            </Link>
+            Trame
+          </div>
+          <div className="side-scroll">
+            <div>
+              <button
+                className="spsw"
+                type="button"
+                aria-expanded={switcher}
+                onClick={() => setSwitcher(!switcher)}
+              >
+                <span className="spdot">{initial(space.name)}</span>
+                <span className="spn">{space.name}</span>
+                <Icon name="i-down" />
+              </button>
+              {switcher ? (
+                <div className="spl">
+                  <SpaceRows
+                    spaces={spaces}
+                    current={space.id}
+                    className="ni"
+                    onPick={pick}
+                    onNew={openNew}
+                  />
+                </div>
+              ) : null}
+            </div>
+            <nav className="nav">
+              <Link className={`ni${on(base)}`} to="/s/$space" params={{ space: space.id }}>
+                <Icon name="i-sun" />
+                <span>{m.nav_home()}</span>
+              </Link>
+              <Link
+                className={`ni${on(`${base}/notes`)}`}
+                to="/s/$space/notes"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-inbox" />
+                <span>{m.nav_notes()}</span>
+              </Link>
+            </nav>
+            <div className="side-sec">
+              <span>{m.nav_apps()}</span>
+              {space.role === 'edit' || space.role === 'owner' ? (
+                <Link
+                  to="/s/$space/new-app"
+                  params={{ space: space.id }}
+                  aria-label={m.app_new()}
+                  title={m.app_new()}
+                >
+                  <Icon name="i-plus" />
+                </Link>
+              ) : null}
+            </div>
+            <nav className="nav">
+              {structure.apps.length ? (
+                structure.apps.map((app) => (
+                  <Link
+                    key={app.id}
+                    className={`ni${on(`${base}/app/${app.id}`)}`}
+                    to="/s/$space/app/$app"
+                    params={{ space: space.id, app: app.id }}
+                  >
+                    <Dot hue={app.hue} />
+                    {app.name}
+                  </Link>
+                ))
+              ) : (
+                <p className="side-hint">{m.nav_no_apps()}</p>
+              )}
+            </nav>
+          </div>
+          <nav className="nav">
+            <Link
+              className={`ni${on(`${base}/history`)}`}
+              to="/s/$space/history"
+              params={{ space: space.id }}
+            >
+              <Icon name="i-hist" />
+              <span>{m.nav_history()}</span>
+            </Link>
+            <Link
+              className={`ni${on(`${base}/settings`)}`}
+              to="/s/$space/settings"
+              params={{ space: space.id }}
+            >
+              <Icon name="i-gear" />
+              <span>{m.nav_settings()}</span>
+            </Link>
+          </nav>
+          <div className="side-foot">
+            <span className="live" />
+            <span>
+              <b>{space.name}</b> · {ROLE_NAME[space.role]()}
+            </span>
+          </div>
+        </aside>
+        <div className="frame">
+          <header className="top">
+            {top ? (
+              <Link className="mark mhome" to="/" aria-label={m.brand_home()}>
+                <svg aria-hidden="true">
+                  <use href="#m-trame" />
+                </svg>
+              </Link>
+            ) : (
+              <button
+                className="iconbtn mback"
+                type="button"
+                aria-label={m.back()}
+                title={m.back()}
+                onClick={() => window.history.back()}
+              >
+                <Icon name="i-back" />
+              </button>
+            )}
+            <div className="sp" />
+            <button
+              className="avatar"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label={m.account_menu()}
+              title={m.account_menu()}
+              onClick={() => setMenu(!menu)}
+            >
+              {initial(viewer.name ?? viewer.email)}
+            </button>
+          </header>
+          <div className="cards">
+            <main className="panel" id="view" tabIndex={-1}>
+              {children}
+            </main>
+            {sheet}
+          </div>
+        </div>
+      </div>
+      <div className={`menu${menu ? ' on' : ''}`} role="menu">
+        <div className="mrow">
+          <span className="avatar" style={{ width: 26, height: 26 }}>
+            {initial(viewer.name ?? viewer.email)}
+          </span>
+          <span>
+            <b style={{ fontWeight: 600 }}>{viewer.name ?? viewer.email}</b>
+            {viewer.name ? (
+              <>
+                <br />
+                <small className="muted">{viewer.email}</small>
+              </>
+            ) : null}
+          </span>
+        </div>
+        <hr />
+        <div className="mrow">
+          <Icon name="i-globe" />
+          <span style={{ flex: 1 }}>{m.lang_label()}</span>
+          <LangSwitch signedIn />
+        </div>
+        <button className="mrow" type="button" role="menuitem" onClick={setTheme}>
+          <Icon name="i-moon" />
+          {m.theme_toggle()}
+        </button>
+        <hr />
+        <div className="mlabel">{m.nav_spaces()}</div>
+        <SpaceRows
+          spaces={spaces}
+          current={space.id}
+          className="mrow spr"
+          onPick={pick}
+          onNew={openNew}
+        />
+        <hr />
+        <button className="mrow" type="button" role="menuitem" onClick={signOut}>
+          <Icon name="i-back" />
+          {m.sign_out()}
+        </button>
+      </div>
+      {menu ? <div className="menu-catch" onClick={() => setMenu(false)} /> : null}
+      <nav className="bnav" aria-label={m.nav_label()}>
+        <Link className={on(base).trim()} to="/s/$space" params={{ space: space.id }}>
+          <Icon name="i-sun" />
+          <span>{m.nav_home()}</span>
+        </Link>
+        <Link
+          className={on(`${base}/apps`).trim()}
+          to="/s/$space/apps"
+          params={{ space: space.id }}
+        >
+          <Icon name="i-apps" />
+          <span>{m.nav_apps()}</span>
+        </Link>
+        <Link
+          className={on(`${base}/history`).trim()}
+          to="/s/$space/history"
+          params={{ space: space.id }}
+        >
+          <Icon name="i-hist" />
+          <span>{m.nav_history()}</span>
+        </Link>
+        <Link
+          className={on(`${base}/settings`).trim()}
+          to="/s/$space/settings"
+          params={{ space: space.id }}
+        >
+          <Icon name="i-gear" />
+          <span>{m.nav_settings()}</span>
+        </Link>
+      </nav>
+      {newSpace ? <NewSpace onClose={() => setNewSpace(false)} /> : null}
+    </>
+  );
+}
+
+export const ROLE_NAME: Record<Space['role'], () => string> = {
+  read: m.role_read,
+  propose: m.role_propose,
+  edit: m.role_edit,
+  owner: m.role_owner,
+};

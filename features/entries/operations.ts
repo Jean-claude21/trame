@@ -4,12 +4,16 @@ import { ProvenanceMap } from './domain.ts';
 
 const Id = z.uuid();
 const Patch = z.record(z.string(), z.unknown());
+/** The index of an earlier operation of the same Change, whose new id this one uses. */
+const Earlier = z.int().min(0).max(199).optional();
 
 /** One operation of a Change. A Change is a batch: all apply, or none. */
 export const Operation = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('entry.create'),
     type: Id.nullable(),
+    /** Files the entry under a type created earlier in this Change (replaces `type`). */
+    typeOp: Earlier,
     values: Patch,
     provenance: ProvenanceMap.default({}),
   }),
@@ -25,6 +29,8 @@ export const Operation = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('type.create'),
     type: TypeInput,
+    /** Puts the type in an app created earlier in this Change (replaces `type.appId`). */
+    appOp: Earlier,
     decision: z
       .union([z.object({ use: Id }), z.object({ keepBoth: z.string().max(400) })])
       .optional(),

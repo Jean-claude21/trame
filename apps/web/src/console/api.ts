@@ -1,0 +1,159 @@
+import { createServerFn } from '@tanstack/react-start';
+import { getRequestHeader } from '@tanstack/react-start/server';
+
+/** Shapes the console reads from the API (features/spaces, structure, entries). */
+export type Role = 'read' | 'propose' | 'edit' | 'owner';
+export interface Space {
+  id: string;
+  name: string;
+  kind: 'personal' | 'shared';
+  role: Role;
+  members: number;
+}
+export type Field =
+  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
+  | { key: string; label: string; kind: 'date'; deadline: boolean }
+  | { key: string; label: string; kind: 'money'; currency: string }
+  | { key: string; label: string; kind: 'number'; unit?: string }
+  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
+  | { key: string; label: string; kind: 'file'; multiple: boolean }
+  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+export type Kind = Field['kind'];
+export interface App {
+  id: string;
+  name: string;
+  description: string;
+  hue: number;
+}
+export interface Type {
+  id: string;
+  appId: string | null;
+  name: string;
+  aliases: string[];
+  description: string;
+  fields: Field[];
+}
+export interface Structure {
+  apps: App[];
+  types: Type[];
+  names: { name: string; typeId: string }[];
+}
+export type Value =
+  | string
+  | number
+  | string[]
+  | { amount: string; currency: string }
+  | { file: string; role: string }[];
+export interface Provenance {
+  how: 'said' | 'read' | 'deduced';
+  from?: string;
+  quote?: string;
+}
+export interface Entry {
+  id: string;
+  typeId: string | null;
+  values: Record<string, Value>;
+  provenance: Record<string, Provenance>;
+  createdAt: string;
+  updatedAt: string;
+}
+export type Operation =
+  | { op: 'entry.create'; type: string | null; values: Record<string, unknown> }
+  | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
+  | { op: 'entry.delete'; entry: string }
+  | { op: 'app.create'; app: { name: string } }
+  | { op: 'app.update'; app: string; values: { name: string } }
+  | { op: 'type.create'; appOp?: number; type: { name: string; fields: Field[] } }
+  | { op: 'type.update'; type: string; values: { name: string } };
+export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };
+export interface Change {
+  id: string;
+  state: 'proposed' | 'applied' | 'refused' | 'undone';
+  createdAt: string;
+  actor: string;
+  agent: string | null;
+  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine';
+  said: string;
+  ops: Operation[];
+  effects: Effect[];
+}
+export interface Member {
+  accountId: string;
+  email: string;
+  role: Role;
+  joinedAt: string;
+}
+export interface Invitation {
+  id: string;
+  email: string;
+  role: Exclude<Role, 'owner'>;
+  createdAt: string;
+  expiresAt: string;
+}
+
+const API = () => process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(code);
+  }
+}
+
+/**
+ * A read of the API from a route loader, with the browser's cookie. Only `/v1/` paths; a refusal
+ * comes back as `{ error }` so the screen can say it.
+ */
+export const apiRead = createServerFn({ method: 'GET' })
+  .validator((path: string) => {
+    if (!/^\/v1\/[\w/?=&.-]*$/.test(path)) throw new Error('path refused');
+    return path;
+  })
+  .handler(
+    async ({
+      data: path,
+    }): Promise<{ ok: true; body: string } | { ok: false; status: number; code: string }> => {
+      const response = await fetch(`${API()}${path}`, {
+        headers: { cookie: getRequestHeader('cookie') ?? '' },
+      });
+      if (response.ok) return { ok: true, body: await response.text() };
+      const body = (await response.json().catch(() => null)) as {
+        error?: { code?: string };
+      } | null;
+      return { ok: false, status: response.status, code: body?.error?.code ?? 'internal' };
+    },
+  );
+
+/** Reads in a loader; throws `ApiError` so the route's error screen speaks. */
+export async function read<T>(path: string): Promise<T> {
+  const result = await apiRead({ data: path });
+  if (!result.ok) throw new ApiError(result.code, result.status);
+  return JSON.parse(result.body) as T;
+}
+
+/** A write or a read from the browser, same origin through the console's relay. */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (response.status === 204) return undefined as T;
+  const json = (await response.json().catch(() => null)) as
+    (T & { error?: { code: string; details?: Record<string, unknown> } }) | null;
+  if (!response.ok || json?.error) {
+    throw new ApiError(
+      json?.error?.code ?? 'internal',
+      response.status,
+      json?.error?.details ?? {},
+    );
+  }
+  return json as T;
+}
+
+export const canApply = (role: Role) => role === 'edit' || role === 'owner';
+export const canPropose = (role: Role) => role !== 'read';

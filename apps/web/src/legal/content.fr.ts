@@ -134,6 +134,7 @@ export const legalFr: LegalPages = {
         html: `<ul>
 <li><code>trame_session</code> : garde ta session ouverte, 30 jours. Déposé quand tu te connectes.</li>
 <li><code>trame_locale</code> : retient ta langue, 400 jours. Déposé quand tu choisis une langue.</li>
+<li><code>trame_theme</code> : retient le thème clair ou sombre, 400 jours. Déposé quand tu changes de thème.</li>
 </ul>
 <p>Ces cookies servent seulement à faire marcher le service : aucun consentement n’est demandé pour eux.</p>`,
       },

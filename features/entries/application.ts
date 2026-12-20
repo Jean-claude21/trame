@@ -264,7 +264,7 @@ async function applyOps(
   const effects: Effect[] = [];
   for (const [index, op] of ops.entries()) {
     try {
-      effects.push(await applyOp(c, account, spaceId, changeId, op));
+      effects.push(await applyOp(c, account, spaceId, changeId, resolveEarlier(op, effects)));
     } catch (error) {
       if (error instanceof AppError)
         throw new AppError(error.code, error.status, { ...error.details, op: index });
@@ -272,6 +272,21 @@ async function applyOps(
     }
   }
   return effects;
+}
+
+/** Replaces a reference to an earlier operation of the batch by the id it created. */
+function resolveEarlier(op: Operation, effects: Effect[]): Operation {
+  const created = (index: number, kinds: Effect['kind'][]) => {
+    const effect = effects[index];
+    if (!effect || !kinds.includes(effect.kind))
+      throw new AppError('invalid_change', 400, { earlier: index });
+    return effect.id;
+  };
+  if (op.op === 'type.create' && op.appOp !== undefined)
+    return { ...op, type: { ...op.type, appId: created(op.appOp, ['app.created']) } };
+  if (op.op === 'entry.create' && op.typeOp !== undefined)
+    return { ...op, type: created(op.typeOp, ['type.created', 'type.aliased']) };
+  return op;
 }
 
 const changed = (what: string, id: string) => new AppError('changed_since', 409, { what, id });

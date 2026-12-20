@@ -1,0 +1,300 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { call, type Invitation, type Member, type Role } from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import { formatDate } from './format.ts';
+import { LangSwitch } from '@/shell/Entry.tsx';
+import { PageHead, ROLE_NAME } from './Shell.tsx';
+import * as m from '@/paraglide/messages.js';
+
+const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
+const ROLE_HINT: Record<Role, () => string> = {
+  read: m.role_read_explained,
+  propose: m.role_propose_explained,
+  edit: m.role_edit_explained,
+  owner: m.role_owner_explained,
+};
+
+/** Settings of the space and of the account; members, roles and invitations (spec 003). */
+export function SettingsView({
+  members,
+  invitations,
+}: Readonly<{ members: Member[]; invitations: Invitation[] }>) {
+  const { viewer, space, refresh, toast } = useConsole();
+  const navigate = useNavigate();
+  const owner = space.role === 'owner';
+  const shared = space.kind === 'shared';
+  const [name, setName] = useState(space.name);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<(typeof INVITE_ROLES)[number]>('propose');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(run: () => Promise<unknown>, done: string) {
+    try {
+      setError(null);
+      await run();
+      await refresh();
+      toast(done);
+      return true;
+    } catch (e) {
+      setError(failure(e));
+      return false;
+    }
+  }
+  const base = `/v1/spaces/${space.id}`;
+  const rename = (e: FormEvent) => {
+    e.preventDefault();
+    void act(() => call('PATCH', base, { name }), m.toast_saved());
+  };
+  const invite = async (e: FormEvent) => {
+    e.preventDefault();
+    if (
+      await act(
+        () => call('POST', `${base}/invitations`, { email, role }),
+        m.toast_invited({ email }),
+      )
+    )
+      setEmail('');
+  };
+  async function leave() {
+    if (await act(() => call('DELETE', `${base}/members/${viewer.id}`), m.toast_left()))
+      await navigate({ to: '/' });
+  }
+  async function remove(e: FormEvent) {
+    e.preventDefault();
+    if (await act(() => call('DELETE', base, { confirm }), m.toast_space_deleted()))
+      await navigate({ to: '/' });
+  }
+
+  return (
+    <>
+      <PageHead title={m.nav_settings()} sub={space.name} />
+      <div className="pb settings" style={{ maxWidth: 680 }}>
+        {error ? (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="sec-h">
+          <h3>{m.settings_space()}</h3>
+        </div>
+        <section className="blk pad">
+          {owner && shared ? (
+            <form className="form row" onSubmit={rename}>
+              <label className="field">
+                <span>{m.space_name()}</span>
+                <input
+                  className="finp"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <button className="btn sm" type="submit" disabled={name.trim() === space.name}>
+                {m.save()}
+              </button>
+            </form>
+          ) : (
+            <p>
+              <b>{space.name}</b>{' '}
+              <span className="muted">
+                · {shared ? m.space_shared() : m.space_personal_explained()}
+              </span>
+            </p>
+          )}
+          <p className="muted">
+            {m.settings_your_role({ role: ROLE_NAME[space.role]() })} {ROLE_HINT[space.role]()}
+          </p>
+        </section>
+
+        {shared ? (
+          <>
+            <div className="sec-h">
+              <h3>{m.settings_members()}</h3>
+              <span className="n">{members.length}</span>
+            </div>
+            <section className="blk">
+              {members.map((member) => (
+                <div className="it" key={member.accountId}>
+                  <span className="body">
+                    <b>
+                      {member.email}
+                      {member.accountId === viewer.id ? ` (${m.who_you()})` : ''}
+                    </b>
+                    <small>
+                      {m.member_since({ date: formatDate(member.joinedAt.slice(0, 10)) })}
+                    </small>
+                  </span>
+                  {owner && member.accountId !== viewer.id ? (
+                    <span className="end acts">
+                      <select
+                        className="finp sm"
+                        aria-label={m.member_role_for({ email: member.email })}
+                        value={member.role}
+                        onChange={(e) =>
+                          act(
+                            () =>
+                              call('PUT', `${base}/members/${member.accountId}`, {
+                                role: e.target.value,
+                              }),
+                            m.toast_saved(),
+                          )
+                        }
+                      >
+                        {(['read', 'propose', 'edit', 'owner'] as const).map((r) => (
+                          <option key={r} value={r}>
+                            {ROLE_NAME[r]()}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="iconbtn"
+                        type="button"
+                        aria-label={m.member_remove({ email: member.email })}
+                        title={m.member_remove({ email: member.email })}
+                        onClick={() =>
+                          act(
+                            () => call('DELETE', `${base}/members/${member.accountId}`),
+                            m.toast_removed(),
+                          )
+                        }
+                      >
+                        <Icon name="i-x" />
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="end chip">{ROLE_NAME[member.role]()}</span>
+                  )}
+                </div>
+              ))}
+            </section>
+          </>
+        ) : null}
+
+        {owner && shared ? (
+          <>
+            <div className="sec-h">
+              <h3>{m.settings_invite()}</h3>
+            </div>
+            <section className="blk pad">
+              <form className="form" onSubmit={invite}>
+                <label className="field">
+                  <span>{m.email_label()}</span>
+                  <input
+                    className="finp"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="field">
+                  <span>{m.invite_role()}</span>
+                  <select
+                    className="finp"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as typeof role)}
+                  >
+                    {INVITE_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_NAME[r]()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="hint">
+                  {ROLE_HINT[role]()} {m.invite_mail_hint()}
+                </p>
+                <div className="acts">
+                  <button className="btn sm pri" type="submit">
+                    {m.invite_send()}
+                  </button>
+                </div>
+              </form>
+              {invitations.length ? (
+                <>
+                  <div className="sh-sec">{m.invite_pending()}</div>
+                  {invitations.map((inv) => (
+                    <div className="it" key={inv.id}>
+                      <span className="body">
+                        <b>{inv.email}</b>
+                        <small>
+                          {ROLE_NAME[inv.role]()} ·{' '}
+                          {m.invite_until({ date: formatDate(inv.expiresAt.slice(0, 10)) })}
+                        </small>
+                      </span>
+                      <button
+                        className="btn sm ghost end"
+                        type="button"
+                        onClick={() =>
+                          act(
+                            () => call('DELETE', `${base}/invitations/${inv.id}`),
+                            m.toast_invite_cancelled(),
+                          )
+                        }
+                      >
+                        {m.invite_cancel()}
+                      </button>
+                    </div>
+                  ))}
+                </>
+              ) : null}
+            </section>
+          </>
+        ) : null}
+
+        <div className="sec-h">
+          <h3>{m.settings_account()}</h3>
+        </div>
+        <section className="blk pad">
+          <p>
+            {m.settings_signed_as()} <b>{viewer.email}</b>
+          </p>
+          <div className="row-line">
+            <span>{m.lang_label()}</span>
+            <LangSwitch signedIn />
+          </div>
+        </section>
+
+        {shared ? (
+          <>
+            <div className="sec-h">
+              <h3>{m.settings_danger()}</h3>
+            </div>
+            <section className="blk pad">
+              <p className="muted">{m.leave_lead()}</p>
+              <button className="btn sm ghost danger" type="button" onClick={leave}>
+                {m.leave_space()}
+              </button>
+              {owner ? (
+                <form className="form" onSubmit={remove} style={{ marginTop: 18 }}>
+                  <label className="field">
+                    <span>{m.delete_space_label({ name: space.name })}</span>
+                    <input
+                      className="finp"
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <button
+                    className="btn sm danger"
+                    type="submit"
+                    disabled={confirm.trim() !== space.name.trim()}
+                  >
+                    {m.delete_space()}
+                  </button>
+                </form>
+              ) : null}
+            </section>
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}
