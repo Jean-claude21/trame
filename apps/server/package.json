@@ -26,7 +26,8 @@
     "@trame/data": "workspace:*",
     "@trame/adapter-google-drive": "workspace:*",
     "@trame/adapter-local-files": "workspace:*",
-    "@trame/routines": "workspace:*"
+    "@trame/routines": "workspace:*",
+    "@trame/agents": "workspace:*"
   },
   "devDependencies": {
     "@trame/testing": "workspace:*",

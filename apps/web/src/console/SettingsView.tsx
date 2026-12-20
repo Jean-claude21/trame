@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
+import { call, type Agent, type Invitation, type Member, type Role, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
@@ -24,7 +24,13 @@ export function SettingsView({
   members,
   invitations,
   routines,
-}: Readonly<{ members: Member[]; invitations: Invitation[]; routines: Routine[] }>) {
+  agents,
+}: Readonly<{
+  members: Member[];
+  invitations: Invitation[];
+  routines: Routine[];
+  agents: Agent[];
+}>) {
   const { viewer, space, refresh, toast } = useConsole();
   const navigate = useNavigate();
   const owner = space.role === 'owner';
@@ -253,8 +259,8 @@ export function SettingsView({
         ) : null}
 
         <AccountSettings />
-        <AssistantsSection />
-        <RoutinesSection routines={routines} members={members} />
+        <AssistantsSection agents={agents} />
+        <RoutinesSection routines={routines} members={members} agents={agents} />
         <DriveSection />
 
         {shared ? (

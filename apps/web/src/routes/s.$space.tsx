@@ -7,6 +7,7 @@ import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
 import { RoutineSheet } from '@/console/RoutineSheet.tsx';
+import { AgentSheet } from '@/console/AgentSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -64,6 +65,10 @@ function Layout() {
     <FileSheet key={search.f} id={search.f} />
   ) : search.add === 'routine' ? (
     <RoutineSheet />
+  ) : search.add === 'agent' ||
+    search.add?.startsWith('agent:') ||
+    search.add?.startsWith('assistant:') ? (
+    <AgentSheet key={search.add} id={search.add} />
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (

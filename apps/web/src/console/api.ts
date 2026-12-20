@@ -95,6 +95,9 @@ export type Operation =
   | { op: 'routine.create'; routine: RoutineInput }
   | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
   | { op: 'routine.delete'; routine: string }
+  | { op: 'agent.create'; agent: AgentSettings }
+  | { op: 'agent.update'; agent: string; values: Partial<AgentSettings> & { paused?: boolean } }
+  | { op: 'agent.revoke'; agent: string }
   | { op: 'file.add'; upload: string; name?: string }
   | { op: 'file.version'; file: string; upload: string; name?: string }
   | { op: 'file.forget'; file: string; name?: string };
@@ -266,7 +269,28 @@ export type RoutineWhen =
   | { kind: 'daily'; hour: number }
   | { kind: 'weekly'; day: number; hour: number }
   | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
-export type RoutineWhat = { kind: 'remind'; text: string } | { kind: 'brief' };
+export type RoutineWhat =
+  | { kind: 'remind'; text: string }
+  | { kind: 'brief' }
+  | { kind: 'agent'; agent: string; text: string };
+
+/** What an agent or an assistant may do in one app (spec 016). */
+export type Right = 'none' | 'read' | 'propose' | 'edit';
+export interface AgentSettings {
+  name: string;
+  rights: Record<string, Right>;
+  dailyLimit: number;
+  wakeUrl: string | null;
+}
+export interface Agent extends AgentSettings {
+  id: string;
+  keyTail: string;
+  paused: boolean;
+  createdAt: string;
+  usedToday: number;
+  routines: { id: string; text: string }[];
+  recent: { id: string; createdAt: string; state: string; said: string; ops: number }[];
+}
 
 export interface RoutineInput {
   when: RoutineWhen;

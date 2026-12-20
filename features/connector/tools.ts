@@ -17,6 +17,7 @@ import {
 import { dropFile, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
 import { INSTRUCTIONS, STRUCTURE_OPS, TOOLS, WRITE_OPS, routineLine, valueLine } from './domain.ts';
 import { listRoutines, takeChatMessages } from '@trame/routines';
+import { atLeast, weakest, type Right } from '@trame/agents';
 
 export { INSTRUCTIONS, TOOLS };
 
@@ -34,6 +35,75 @@ export interface Person {
   client: string;
   /** What the person allowed this assistant: edit, propose or read (never beyond their role). */
   access: 'edit' | 'propose' | 'read';
+  /** Rights app by app (spec 016); an app missing falls back to `access`, or to none for an agent. */
+  rights?: Record<string, Right>;
+  /** Set when an agent's key opened the door: it sees one space and never notes. */
+  agent?: { id: string; spaceId: string };
+}
+
+/** What this assistant or agent may do in one app (null: notes and types outside any app). */
+export function rightFor(person: Person, appId: string | null): Right {
+  if (person.agent) return appId ? (person.rights?.[appId] ?? 'none') : 'none';
+  return appId ? (person.rights?.[appId] ?? person.access) : person.access;
+}
+
+/** Whether the person's door may read entries of a type (null: notes). */
+function readsType(person: Person, structure: Structure, typeId: string | null): boolean {
+  const appId = typeId ? (structure.types.find((t) => t.id === typeId)?.appId ?? null) : null;
+  return atLeast(rightFor(person, appId), 'read');
+}
+
+/** Entries' types, to know which apps a write touches. */
+async function typesOfEntries(db: Database, account: Account, ids: string[]) {
+  if (!ids.length) return new Map<string, string | null>();
+  const rows = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<{ id: string; type: string | null }>(
+          'select id, type_id as type from entries where id = any($1::uuid[])',
+          [ids],
+        )
+      ).rows,
+  );
+  return new Map(rows.map((r) => [r.id, r.type]));
+}
+
+/**
+ * The weakest right among the apps a write touches: none or read refuses it, propose makes it
+ * wait, edit applies it. Files kept as they are (version, forget) stay with the general access;
+ * an agent never touches them.
+ */
+async function writeRight(
+  db: Database,
+  account: Account,
+  person: Person,
+  structure: Structure,
+  ops: Record<string, unknown>[],
+): Promise<Right> {
+  const appOfType = (id: unknown) =>
+    typeof id === 'string' ? (structure.types.find((t) => t.id === id)?.appId ?? null) : null;
+  const entryIds = ops
+    .filter((o) => o.op === 'entry.update' || o.op === 'entry.delete' || o.op === 'note.file')
+    .map((o) => String(o.op === 'note.file' ? o.note : o.entry))
+    .filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  const typeOfEntry = await typesOfEntries(db, account, entryIds);
+  const rights = ops.flatMap((o): Right[] => {
+    switch (o.op) {
+      case 'entry.create':
+        return [rightFor(person, appOfType(o.type))];
+      case 'entry.update':
+      case 'entry.delete':
+        return [rightFor(person, appOfType(typeOfEntry.get(String(o.entry)) ?? null))];
+      case 'note.file':
+        // Filing a note reads the inbox: a door that cannot read notes cannot file them.
+        return [rightFor(person, null), rightFor(person, appOfType(o.type))];
+      default:
+        return [person.agent ? 'none' : person.access];
+    }
+  });
+  return weakest(rights);
 }
 
 export interface ToolResult {
@@ -71,14 +141,27 @@ function opLabel(op: Record<string, unknown>): string {
   return typeof label === 'string' ? label.slice(0, 80) : '';
 }
 
+/** How a write is signed: an assistant's via chat, an agent's via api (spec 016). */
+const signed = (person: Person) => ({
+  via: person.agent ? ('api' as const) : ('chat' as const),
+  agent: person.client.slice(0, 60),
+});
+
 const text = (lines: (string | false | null | undefined)[]): ToolResult => ({
   content: [{ type: 'text', text: lines.filter((l) => l !== false && l != null).join('\n') }],
 });
 const fail = (message: string): ToolResult => ({ ...text([message]), isError: true });
 
 /** The space named by the assistant (id or name), or the personal one, or the only one. */
-async function spaceOf(db: Database, account: Account, wanted: unknown): Promise<Space> {
-  const spaces = await listSpaces(db, account);
+async function spaceOf(
+  db: Database,
+  account: Account,
+  wanted: unknown,
+  person?: Person,
+): Promise<Space> {
+  const spaces = (await listSpaces(db, account)).filter(
+    (s) => !person?.agent || s.id === person.agent.spaceId,
+  );
   if (typeof wanted === 'string' && wanted.trim()) {
     const w = wanted.trim().toLowerCase();
     const found = spaces.find((s) => s.id === wanted || s.name.toLowerCase() === w);
@@ -127,8 +210,17 @@ function changeText(change: Change, base: string): string[] {
 }
 
 /** The map: spaces, how each one files things (apps, types, fields), what waits. */
-async function mapOf(deps: ConnectorDeps, account: Account, only?: Space): Promise<string[]> {
-  const spaces = only ? [only] : await listSpaces(deps.db, account);
+async function mapOf(
+  deps: ConnectorDeps,
+  account: Account,
+  person: Person,
+  only?: Space,
+): Promise<string[]> {
+  const spaces = only
+    ? [only]
+    : (await listSpaces(deps.db, account)).filter(
+        (s) => !person.agent || s.id === person.agent.spaceId,
+      );
   const lines: string[] = [];
   for (const space of spaces) {
     const structure = await readStructure(deps.db, account, space.id);
@@ -148,10 +240,16 @@ async function mapOf(deps: ConnectorDeps, account: Account, only?: Space): Promi
     });
     lines.push(
       `## ${space.name} (${space.kind}, your role: ${space.role}, id ${space.id})`,
-      `Notes waiting to be filed: ${counts.get(null) ?? 0}. Changes waiting for a decision: ${waiting.length}.`,
+      person.agent
+        ? `You are the agent ${person.client}: you see only the apps below.`
+        : `Notes waiting to be filed: ${counts.get(null) ?? 0}. Changes waiting for a decision: ${waiting.length}.`,
     );
     for (const app of structure.apps) {
-      lines.push(`- App ${app.name} (id ${app.id})`);
+      const right = rightFor(person, app.id);
+      if (!atLeast(right, 'read')) continue;
+      lines.push(
+        `- App ${app.name} (id ${app.id})${right === person.access && !person.agent ? '' : `, you may: ${right}`}`,
+      );
       for (const type of structure.types.filter((t) => t.appId === app.id))
         lines.push(
           `  - Type ${type.name}${type.aliases.length ? ` (also: ${type.aliases.join(', ')})` : ''}, ${
@@ -163,9 +261,12 @@ async function mapOf(deps: ConnectorDeps, account: Account, only?: Space): Promi
             .join(', ')}`,
         );
     }
-    for (const type of structure.types.filter((t) => !t.appId))
+    for (const type of structure.types.filter(
+      (t) => !t.appId && readsType(person, structure, t.id),
+    ))
       lines.push(`- Type ${type.name} (no app), id ${type.id}`);
-    if (!structure.apps.length && !structure.types.length) lines.push('- No app yet.');
+    if (!structure.apps.some((a) => atLeast(rightFor(person, a.id), 'read')))
+      lines.push('- No app yet.');
   }
   return lines;
 }
@@ -203,7 +304,13 @@ async function run(
 ): Promise<ToolResult> {
   const { db } = deps;
   const base = deps.publicUrl;
-  const writes = ['remember', 'upload', 'shape', 'decide', 'schedule'];
+  // An agent files entries in the apps it was given: never structure, routines or decisions.
+  if (person.agent && ['shape', 'schedule', 'decide'].includes(name))
+    return fail(
+      `${person.client} is an agent: it may read and write entries in its apps, never ${name}.`,
+    );
+  // remember and upload are checked app by app below.
+  const writes = ['shape', 'decide', 'schedule'];
   if (writes.includes(name) && person.access === 'read')
     return fail(
       `${person.client} may only read in Trame. The person can change this in Settings › AIs and agents.`,
@@ -216,8 +323,8 @@ async function run(
     case 'find': {
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       if (!query && !args.type) {
-        const only = args.space ? await spaceOf(db, account, args.space) : undefined;
-        const said = await takeChatMessages(db, account.id);
+        const only = args.space ? await spaceOf(db, account, args.space, person) : undefined;
+        const said = person.agent ? [] : await takeChatMessages(db, account.id);
         const names = new Map((await listSpaces(db, account)).map((s) => [s.id, s.name]));
         return text([
           ...(said.length
@@ -228,15 +335,15 @@ async function run(
               ]
             : []),
           '# What the person has in Trame',
-          ...(await mapOf(deps, account, only)),
+          ...(await mapOf(deps, account, person, only)),
         ]);
       }
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       const structure = await readStructure(db, account, space.id);
       const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
       if (!query) {
         const type = typeOf(structure, args.type);
-        if (!type)
+        if (!type || !readsType(person, structure, type.id))
           return fail(
             `Unknown type: ${String(args.type)}. Call find without arguments for the map.`,
           );
@@ -268,7 +375,12 @@ async function run(
           },
         );
       }
-      const found = await search(db, account, space.id, query);
+      const all = await search(db, account, space.id, query);
+      const found = {
+        entries: all.entries.filter((e) => readsType(person, structure, e.typeId)),
+        // Files found by their text: only for a door that reads everything outside apps.
+        files: atLeast(rightFor(person, null), 'read') ? all.files : [],
+      };
       return text([
         `Search “${query}” in ${space.name} (every word, accents ignored):`,
         ...found.entries
@@ -283,10 +395,11 @@ async function run(
     }
 
     case 'count': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       const structure = await readStructure(db, account, space.id);
       const type = typeOf(structure, args.type);
-      if (!type) return fail(`Unknown type: ${String(args.type)}.`);
+      if (!type || !readsType(person, structure, type.id))
+        return fail(`Unknown type: ${String(args.type)}.`);
       const field =
         typeof args.field === 'string'
           ? type.fields.find((f) => f.key === args.field || f.label === args.field)
@@ -320,9 +433,21 @@ async function run(
     }
 
     case 'show': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       if (typeof args.file === 'string') {
         const { file, text: read, usedBy } = await readFile(db, account, space.id, args.file);
+        if (person.agent || person.rights) {
+          const structure = await readStructure(db, account, space.id);
+          const types = await typesOfEntries(
+            db,
+            account,
+            usedBy.map((u) => u.entry),
+          );
+          const seen = usedBy.length
+            ? usedBy.some((u) => readsType(person, structure, types.get(u.entry) ?? null))
+            : atLeast(rightFor(person, null), 'read');
+          if (!seen) return fail('File not found.');
+        }
         return text([
           `File ${file.name} (${file.mime}, ${file.size} bytes) at ${file.path}, id ${file.id}.`,
           `Used by ${usedBy.length} entr${usedBy.length === 1 ? 'y' : 'ies'}${
@@ -338,6 +463,7 @@ async function run(
       if (typeof args.entry !== 'string') return fail('Give an entry id or a file id.');
       const structure = await readStructure(db, account, space.id);
       const { entry, deleted, history } = await readEntry(db, account, space.id, args.entry);
+      if (!readsType(person, structure, entry.typeId)) return fail('Entry not found.');
       const type = structure.types.find((t) => t.id === entry.typeId);
       const files = type
         ? type.fields
@@ -403,7 +529,7 @@ async function run(
 
     case 'remember':
     case 'shape': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       const ops = Array.isArray(args.ops) ? [...(args.ops as { op?: unknown }[])] : [];
       if (name === 'remember' && typeof args.note === 'string' && args.note.trim())
         ops.push({ op: 'entry.create', type: null, values: { text: args.note.trim() } } as never);
@@ -416,18 +542,33 @@ async function run(
             name === 'remember' ? 'structure goes through shape' : 'entries go through remember'
           }.`,
         );
+      let wait = propose;
+      if (name === 'remember') {
+        const structure = await readStructure(db, account, space.id);
+        const right = await writeRight(
+          db,
+          account,
+          person,
+          structure,
+          ops as Record<string, unknown>[],
+        );
+        if (!atLeast(right, 'propose'))
+          return fail(
+            `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}. The person can change this in Settings › AIs and agents.`,
+          );
+        wait = right === 'propose';
+      }
       const change = await submitChange(db, account, space.id, {
-        via: 'chat',
-        agent: person.client.slice(0, 60),
+        ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        propose,
+        propose: wait,
         ops,
       });
       return text(changeText(change, `${base}/s/${space.id}`));
     }
 
     case 'schedule': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       const ops =
         typeof args.routine === 'string'
           ? args.remove === true
@@ -460,8 +601,7 @@ async function run(
         );
       }
       const change = await submitChange(db, account, space.id, {
-        via: 'chat',
-        agent: person.client.slice(0, 60),
+        ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
         propose: person.access === 'propose',
         ops,
@@ -470,7 +610,7 @@ async function run(
     }
 
     case 'upload': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       const fileName = typeof args.name === 'string' ? args.name : '';
       if (!fileName && args.base64 === undefined && args.text === undefined) {
         const structure = await readStructure(db, account, space.id);
@@ -481,7 +621,9 @@ async function run(
           {
             screen: 'drop',
             space: { id: space.id, name: space.name },
-            apps: structure.apps.map((a) => ({ id: a.id, name: a.name })),
+            apps: structure.apps
+              .filter((a) => atLeast(rightFor(person, a.id), 'propose'))
+              .map((a) => ({ id: a.id, name: a.name })),
             max: MAX_FILE_BYTES,
           },
         );
@@ -501,6 +643,13 @@ async function run(
               (a) => a.id === args.app || a.name.toLowerCase() === String(args.app).toLowerCase(),
             )
           : undefined;
+      const right = rightFor(person, app?.id ?? null);
+      if (!atLeast(right, 'propose'))
+        return fail(
+          person.agent
+            ? `${person.client} drops files only into an app it may write: give app.`
+            : `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}.`,
+        );
       const dropped = await dropFile(db, deps.originals, account, space.id, {
         name: fileName,
         mime: typeof args.mime === 'string' ? args.mime : 'application/octet-stream',
@@ -515,10 +664,9 @@ async function run(
           { state: 'duplicate', name: dropped.name },
         );
       const change = await submitChange(db, account, space.id, {
-        via: 'chat',
-        agent: person.client.slice(0, 60),
+        ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        propose,
+        propose: propose || right === 'propose',
         ops: [{ op: 'file.add', upload: dropped.upload }],
       });
       return withScreen(
@@ -534,7 +682,7 @@ async function run(
     }
 
     case 'decide': {
-      const space = await spaceOf(db, account, args.space);
+      const space = await spaceOf(db, account, args.space, person);
       if (typeof args.change !== 'string') {
         const waiting = await listChanges(db, account, space.id, { state: 'proposed', limit: 50 });
         return withScreen(

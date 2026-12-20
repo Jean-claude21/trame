@@ -21,6 +21,7 @@ import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
+import { AGENTS_MIGRATIONS } from '@trame/agents';
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -134,6 +135,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
+      AGENTS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-connector-'));
@@ -536,5 +538,41 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       /^Applied/,
     );
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');
+  });
+
+  it('limits an assistant app by app, never beyond its general access (spec 016, C8)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Gemini');
+    const map = await call(ada, 'find', { space: 'Moi' });
+    const appId = /App Maison \(id ([0-9a-f-]{36})\)/.exec(map.text)![1]!;
+    const typeId = /Type Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
+    const listed = (await (
+      await app.request('/v1/assistants', { headers: console_('ada') })
+    ).json()) as Json;
+    const grant = listed.assistants.find((a: Json) => a.name === 'Gemini');
+    expect(grant.rights).toEqual({});
+    const set = (rights: unknown) =>
+      json(`/v1/assistants/${grant.id}`, { rights }, console_('ada'));
+    expect((await set({ [appId]: 'admin' })).status).toBe(400);
+    expect((await set({ [appId]: 'read' })).status).toBe(200);
+    expect((await call(ada, 'find', { space: 'Moi' })).text).toContain('you may: read');
+    const refused = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: typeId, values: { title: 'Gaz' } }],
+    });
+    expect(refused.text).toContain('Gemini may only read there');
+    // Notes stay with the general access.
+    expect((await call(ada, 'remember', { space: 'Moi', note: 'idée' })).text).toMatch(/^Applied/);
+    await set({ [appId]: 'propose' });
+    expect(
+      (
+        await call(ada, 'remember', {
+          space: 'Moi',
+          ops: [{ op: 'entry.create', type: typeId, values: { title: 'Gaz' } }],
+        })
+      ).text,
+    ).toMatch(/^Proposed/);
+    await set({ [appId]: 'none' });
+    expect((await call(ada, 'find', { space: 'Moi' })).text).not.toContain('Type Facture');
+    expect((await call(ada, 'count', { space: 'Moi', type: 'Facture' })).error).toBe(true);
   });
 });

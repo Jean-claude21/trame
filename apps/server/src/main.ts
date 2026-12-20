@@ -6,7 +6,8 @@ import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
-import { entriesRoutes } from '@trame/entries';
+import { entriesRoutes, submitChange } from '@trame/entries';
+import { agentsRoutes } from '@trame/agents';
 import { filesRoutes, type Originals } from '@trame/files';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
@@ -83,6 +84,11 @@ const features = db
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
       structureRoutes({ db }),
       entriesRoutes({ db }),
+      agentsRoutes({
+        db,
+        submit: (account, space, input) =>
+          submitChange(db, account, space, input, { internal: true }),
+      }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
       routinesRoutes({ db, deps: { mailer, publicUrl: config.TRAME_PUBLIC_URL } }),

@@ -33,6 +33,7 @@ import {
   updateRoutineIn,
   type Routine,
 } from '@trame/routines';
+import { agentIn, agentState, createAgentIn, updateAgentIn } from '@trame/agents';
 import {
   addFileIn,
   fileUsesIn,
@@ -344,6 +345,21 @@ async function applyOp(
         id: op.routine,
         before: await deleteRoutineIn(c, account, spaceId, op.routine),
       };
+    case 'agent.create': {
+      const agent = await createAgentIn(c, account, spaceId, op.agent, {
+        hash: op.keyHash,
+        tail: op.keyTail,
+      });
+      return { kind: 'agent.created', id: agent.id, after: agentState(agent) };
+    }
+    case 'agent.update':
+    case 'agent.revoke': {
+      const { before, after } =
+        op.op === 'agent.revoke'
+          ? await updateAgentIn(c, account, spaceId, op.agent, {}, true)
+          : await updateAgentIn(c, account, spaceId, op.agent, op.values);
+      return { kind: 'agent.updated', id: op.agent, before, after };
+    }
     case 'file.add':
       return { kind: 'file.added', id: await addFileIn(c, spaceId, op.upload) };
     case 'file.version': {
@@ -581,6 +597,24 @@ async function undoEffect(
       await restoreRoutineIn(c, account, spaceId, effect.before as Routine);
       return;
     }
+    case 'agent.created': {
+      const now = await agentIn(c, spaceId, effect.id);
+      if (!now || stable(agentState(now)) !== stable(effect.after))
+        throw changed('agent', effect.id);
+      await updateAgentIn(c, account, spaceId, effect.id, {}, true);
+      return;
+    }
+    case 'agent.updated': {
+      const now = await agentIn(c, spaceId, effect.id);
+      if (!now || stable(agentState(now)) !== stable(effect.after))
+        throw changed('agent', effect.id);
+      const { revoked, ...values } = effect.before as { revoked: boolean } & Record<
+        string,
+        unknown
+      >;
+      await updateAgentIn(c, account, spaceId, effect.id, values, revoked);
+      return;
+    }
     case 'file.added': {
       // Entries changed later still use it: undo those first.
       if ((await fileUsesIn(c, spaceId, effect.id)).length) throw changed('file', effect.id);
@@ -632,6 +666,7 @@ export async function submitChange(
   account: Account,
   spaceId: string,
   input: unknown,
+  options: { internal?: boolean } = {},
 ): Promise<Change> {
   const role = await requireRole(db, account.id, spaceId, 'propose');
   const parsed = ChangeInput.safeParse(input);
@@ -641,6 +676,11 @@ export async function submitChange(
     });
   }
   const change = parsed.data;
+  // Agents are given from their own routes, which make the key (spec 016).
+  const agentOp = change.ops.findIndex((op) => op.op.startsWith('agent.'));
+  if (agentOp >= 0 && !options.internal)
+    throw new AppError('invalid_change', 400, { path: `ops.${agentOp}.op` });
+  if (agentOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
   const applyNow = can(role, 'apply') && !change.propose;
   return withSystem(db, async (c) => {
     await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);

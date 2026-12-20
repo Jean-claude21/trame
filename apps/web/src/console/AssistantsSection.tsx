@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { assistantLogo, BRANDS, Icon } from '@trame/design';
-import { call } from './api.ts';
+import { call, canApply, type Agent } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import * as m from '@/paraglide/messages.js';
@@ -12,6 +13,7 @@ interface Assistant {
   connectedAt: string;
   lastUsedAt: string | null;
   access: Access;
+  rights: Record<string, string>;
   paused: boolean;
 }
 
@@ -27,9 +29,33 @@ const ACCESS_SUMMARY: Record<Access, () => string> = {
   read: m.assistant_summary_read,
 };
 
-/** Settings › AIs and agents (mockup `agents`): the address to paste, connected assistants. */
-export function AssistantsSection() {
-  const { toast } = useConsole();
+/**
+ * Settings › AIs and agents (mockup `agents`): connected assistants, the agents of the space with
+ * their limited key (spec 016), the address to paste.
+ */
+export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
+  const { toast, space, structure } = useConsole();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const editor = canApply(space.role);
+  const open = (add: string) =>
+    void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, add }) });
+  const appCount = (rights: Record<string, string>) =>
+    Object.entries(rights).filter(
+      ([app, r]) => r !== 'none' && structure.apps.some((a) => a.id === app),
+    ).length;
+  async function pauseAgent(a: Agent) {
+    try {
+      const done = await call<{ change: string }>('POST', `/v1/spaces/${space.id}/agents/${a.id}`, {
+        paused: !a.paused,
+      });
+      toast(a.paused ? m.toast_agent_resumed() : m.toast_agent_paused(), done.change);
+      await router.invalidate();
+    } catch (error) {
+      toast(failure(error));
+    }
+  }
+
   const [list, setList] = useState<Assistant[] | null>(null);
   const [url, setUrl] = useState('');
 
@@ -86,7 +112,11 @@ export function AssistantsSection() {
                 </span>
               </div>
               <p>
-                {ACCESS_SUMMARY[a.access]()} ·{' '}
+                {ACCESS_SUMMARY[a.access]()}
+                {Object.keys(a.rights).length
+                  ? ` (${m.agent_apps_set({ count: Object.keys(a.rights).length })})`
+                  : ''}{' '}
+                ·{' '}
                 {a.lastUsedAt
                   ? m.assistant_used({ date: formatDate(a.lastUsedAt.slice(0, 10)) })
                   : m.assistant_since({ date: formatDate(a.connectedAt.slice(0, 10)) })}
@@ -106,6 +136,9 @@ export function AssistantsSection() {
               </div>
             </div>
             <div className="crow-acts">
+              <button className="btn sm" type="button" onClick={() => open(`assistant:${a.id}`)}>
+                {m.assistant_rights_open()}
+              </button>
               <button
                 className={`sw${a.paused ? ' off' : ''}`}
                 type="button"
@@ -117,6 +150,43 @@ export function AssistantsSection() {
               <button className="btn sm ghost" type="button" onClick={() => void disconnect(a)}>
                 {m.assistant_disconnect()}
               </button>
+            </div>
+          </div>
+        ))}
+        {agents.map((a) => (
+          <div className="crow" key={a.id}>
+            <span className="lg">
+              <Icon name="i-bot" />
+            </span>
+            <div className="body">
+              <div className="ttl">
+                <b>{a.name}</b>
+                <span className={`state${a.paused ? '' : ' ok'}`}>
+                  <i />
+                  {a.paused ? m.assistant_paused() : m.agent_state_key()}
+                </span>
+              </div>
+              <p>
+                {appCount(a.rights)
+                  ? m.agent_apps_set({ count: appCount(a.rights) })
+                  : m.agent_summary_none()}{' '}
+                · {m.agent_used_today({ used: a.usedToday, limit: a.dailyLimit })}
+              </p>
+            </div>
+            <div className="crow-acts">
+              <button className="btn sm" type="button" onClick={() => open(`agent:${a.id}`)}>
+                {m.agent_settings()}
+              </button>
+              {editor ? (
+                <button
+                  className={`sw${a.paused ? ' off' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={!a.paused}
+                  aria-label={m.agent_pause_label({ name: a.name })}
+                  onClick={() => void pauseAgent(a)}
+                />
+              ) : null}
             </div>
           </div>
         ))}
@@ -148,6 +218,12 @@ export function AssistantsSection() {
           </div>
         </div>
       </section>
+      {editor ? (
+        <button className="btn sm add-agent" type="button" onClick={() => open('agent')}>
+          <Icon name="i-plus" />
+          {m.agents_give()}
+        </button>
+      ) : null}
       <p className="muted fnote">{m.assistants_rule()}</p>
     </>
   );

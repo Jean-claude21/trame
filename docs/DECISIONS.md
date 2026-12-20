@@ -154,3 +154,19 @@ Heures pleines seulement : l'horloge bat une seconde après chaque heure pile et
 que si une routine est due (REGLES §2). Le prochain réveil est calculé à l'écriture et gardé en
 mémoire, ce qui suppose un seul serveur. Une exécution n'est pas un Changement : elle n'écrit rien
 dans les données, elle envoie ; son dernier état (envoyé, rien, échec et raison) reste sur la routine.
+
+### D-016 · Agents (spec 016, 20/12/2026, pris en autonomie)
+
+Un agent est un programme extérieur à qui une personne qui peut modifier l'espace donne une clé
+limitée à cet espace. Il passe par la même porte que les IA du chat (MCP), avec des droits app par
+app (rien, lire, proposer, modifier), sans jamais dépasser le rôle de qui a donné la clé. Il ne voit
+jamais les notes, ne touche jamais la structure, les routines ni les décisions. Seule l'empreinte de
+la clé est gardée ; « Nouvelle clé » arrête l'ancienne. Donner une clé, régler, mettre en pause,
+retirer : des Changements annulables, acceptés seulement depuis les routes des agents (le tuyau
+refuse `agent.*` venu d'ailleurs). Une limite d'appels par jour est comptée en base.
+
+Les routines déclenchent, les agents exécutent : une routine « Demander à un agent » appelle l'adresse
+de réveil https de l'agent avec un simple numéro ; l'agent lit la consigne chez Trame avec sa clé.
+Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
+
+Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.

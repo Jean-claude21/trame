@@ -221,6 +221,8 @@ export type Effect =
   | { kind: 'routine.created'; id: string; after: unknown }
   | { kind: 'routine.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'routine.deleted'; id: string; before: unknown }
+  | { kind: 'agent.created'; id: string; after: unknown }
+  | { kind: 'agent.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'file.added'; id: string }
   | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
   | { kind: 'file.forgotten'; id: string };

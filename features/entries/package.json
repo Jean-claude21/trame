@@ -18,7 +18,8 @@
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/files": "workspace:*",
-    "@trame/routines": "workspace:*"
+    "@trame/routines": "workspace:*",
+    "@trame/agents": "workspace:*"
   },
   "devDependencies": {
     "@trame/testing": "workspace:*",

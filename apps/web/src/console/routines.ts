@@ -18,7 +18,11 @@ export const WEEKDAY = [
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
 /** A routine as the sentence the mockup shows: « Chaque jour à 07:00, m'envoyer le brief ». */
-export function routineSentence(r: RoutineInput, structure: Structure): string {
+export function routineSentence(
+  r: RoutineInput,
+  structure: Structure,
+  agentName?: (id: string) => string | undefined,
+): string {
   const hour = hourText(r.when.hour);
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
@@ -44,7 +48,14 @@ export function routineSentence(r: RoutineInput, structure: Structure): string {
     });
   }
   const what =
-    r.what.kind === 'brief' ? m.routine_s_brief() : m.routine_s_remind({ text: r.what.text });
+    r.what.kind === 'brief'
+      ? m.routine_s_brief()
+      : r.what.kind === 'agent'
+        ? m.routine_s_agent({
+            name: agentName?.(r.what.agent) ?? m.routine_s_agent_unknown(),
+            text: r.what.text,
+          })
+        : m.routine_s_remind({ text: r.what.text });
   return `${when}, ${what}`;
 }
 

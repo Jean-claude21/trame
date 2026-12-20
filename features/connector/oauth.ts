@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
+import { RIGHTS, type Right } from '@trame/agents';
+
+/** Rights app by app for an assistant; an app missing falls back to its general access. */
+const AssistantRights = z.record(z.uuid(), z.enum(RIGHTS));
 
 /**
  * OAuth 2.1 for the person's assistant (spec 012): dynamic registration, authorization code with
@@ -255,7 +259,13 @@ export async function exchange(db: Database, form: Record<string, string>): Prom
 export async function personOf(
   db: Database,
   token: string,
-): Promise<{ id: string; email: string; client: string; access: Access } | null> {
+): Promise<{
+  id: string;
+  email: string;
+  client: string;
+  access: Access;
+  rights: Record<string, Right>;
+} | null> {
   if (!token.startsWith('trame-at-')) return null;
   return withSystem(db, async (c) => {
     const found = await c.query<{
@@ -263,9 +273,10 @@ export async function personOf(
       email: string;
       client: string;
       access: Access;
+      rights: Record<string, Right>;
       grant: string;
     }>(
-      `select a.id, a.email, cl.name as client, g.access, g.id as grant from oauth_tokens t
+      `select a.id, a.email, cl.name as client, g.access, g.rights, g.id as grant from oauth_tokens t
        join oauth_grants g on g.id = t.grant_id and g.revoked_at is null and g.paused_at is null
        join oauth_clients cl on cl.id = g.client_id
        join accounts a on a.id = t.account_id
@@ -280,7 +291,13 @@ export async function personOf(
        where id = $1 and (last_used_at is null or last_used_at < now() - interval '5 minutes')`,
       [row.grant],
     );
-    return { id: row.id, email: row.email, client: row.client, access: row.access };
+    return {
+      id: row.id,
+      email: row.email,
+      client: row.client,
+      access: row.access,
+      rights: row.rights,
+    };
   });
 }
 
@@ -290,6 +307,7 @@ export interface ConnectedAssistant {
   connectedAt: Date;
   lastUsedAt: Date | null;
   access: Access;
+  rights: Record<string, Right>;
   paused: boolean;
 }
 
@@ -304,9 +322,10 @@ export async function connectedAssistants(
       created_at: Date;
       last_used_at: Date | null;
       access: Access;
+      rights: Record<string, Right>;
       paused_at: Date | null;
     }>(
-      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.paused_at from oauth_grants g
+      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.rights, g.paused_at from oauth_grants g
        join oauth_clients c on c.id = g.client_id
        where g.account_id = $1 and g.revoked_at is null order by g.created_at desc`,
       [accountId],
@@ -317,6 +336,7 @@ export async function connectedAssistants(
       connectedAt: r.created_at,
       lastUsedAt: r.last_used_at,
       access: r.access,
+      rights: r.rights,
       paused: r.paused_at !== null,
     }));
   });
@@ -350,9 +370,11 @@ export async function setAssistant(
   db: Database,
   person: { id: string; email: string },
   grantId: string,
-  input: { access?: unknown; paused?: unknown },
+  input: { access?: unknown; paused?: unknown; rights?: unknown },
 ): Promise<void> {
   if (!/^[0-9a-f-]{36}$/.test(grantId)) throw new AppError('not_found', 404);
+  const rights = input.rights === undefined ? null : AssistantRights.safeParse(input.rights);
+  if (rights && !rights.success) throw new AppError('invalid_access', 400);
   if (input.access !== undefined && !isAccess(input.access))
     throw new AppError('invalid_access', 400);
   if (input.paused !== undefined && typeof input.paused !== 'boolean')
@@ -361,10 +383,17 @@ export async function setAssistant(
     const done = await c.query(
       `update oauth_grants set
          access = coalesce($3, access),
+         rights = coalesce($5::jsonb, rights),
          paused_at = case when $4::boolean is null then paused_at
                           when $4 then coalesce(paused_at, now()) else null end
        where id = $1 and account_id = $2 and revoked_at is null`,
-      [grantId, person.id, input.access ?? null, input.paused ?? null],
+      [
+        grantId,
+        person.id,
+        input.access ?? null,
+        input.paused ?? null,
+        rights ? JSON.stringify(rights.data) : null,
+      ],
     );
     if (!done.rowCount) throw new AppError('not_found', 404);
     await recordJournal(c, {
