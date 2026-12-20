@@ -13,6 +13,7 @@
     "@trame/accounts": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
+    "@trame/i18n": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",

@@ -13,6 +13,7 @@ import {
   startAuthorization,
 } from './oauth.ts';
 import { callTool, INSTRUCTIONS, TOOLS, type ConnectorDeps } from './tools.ts';
+import { screenResources } from './screens.ts';
 
 export interface ConnectorRoutesOptions {
   deps: ConnectorDeps;
@@ -126,12 +127,27 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
       case 'initialize':
         return answer({
           protocolVersion: msg.params?.protocolVersion ?? PROTOCOL,
-          capabilities: { tools: {} },
+          capabilities: { tools: {}, resources: {} },
           serverInfo: { name: 'trame', title: 'Trame', version: '1' },
           instructions: INSTRUCTIONS,
         });
       case 'ping':
         return answer({});
+      case 'resources/list':
+        return answer({
+          resources: screenResources().map(({ uri, name, mimeType }) => ({ uri, name, mimeType })),
+        });
+      case 'resources/read': {
+        const wanted = String((msg.params as { uri?: unknown } | undefined)?.uri ?? '');
+        const found = screenResources().find((r) => r.uri === wanted);
+        if (!found)
+          return c.json({
+            jsonrpc: '2.0',
+            id: msg.id,
+            error: { code: -32602, message: 'unknown resource' },
+          });
+        return answer({ contents: [found] });
+      }
       case 'tools/list':
         return answer({ tools: TOOLS });
       case 'tools/call':
