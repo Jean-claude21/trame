@@ -50,10 +50,11 @@ export async function exportArchive(
     const root = spaceFolder(safeName(space.name, 'Trame'));
     folders.push(root);
     const data = await withAccount(db, account.id, async (c) => {
-      const q = <T extends object>(sql: string) =>
-        c.query<T>(sql, [space.id]).then((r) => r.rows);
+      const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
-        apps: await q<{ id: string; name: string }>('select id, name from apps where space_id = $1'),
+        apps: await q<{ id: string; name: string }>(
+          'select id, name from apps where space_id = $1',
+        ),
         types: await q<{ id: string; appId: string | null; name: string; fields: Field[] }>(
           'select id, app_id as "appId", name, fields from types where space_id = $1',
         ),

@@ -86,7 +86,11 @@ export interface Lookups {
 /** One value as Markdown text. */
 export function valueText(field: Field | undefined, value: unknown, look: Lookups): string {
   if (value === null || value === undefined || value === '') return '';
-  if (Array.isArray(value)) return value.map((v) => valueText(field, v, look)).filter(Boolean).join(', ');
+  if (Array.isArray(value))
+    return value
+      .map((v) => valueText(field, v, look))
+      .filter(Boolean)
+      .join(', ');
   if (typeof value === 'object') {
     const o = value as Record<string, unknown>;
     if (typeof o.amount === 'string') return `${o.amount} ${String(o.currency ?? '')}`.trim();

@@ -87,11 +87,10 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     await withSystem(db, async (c) => {
       const make = async (name: string, kind: string, by: string) =>
         (
-          await c.query('insert into spaces (name, kind, created_by) values ($1, $2, $3) returning id', [
-            name,
-            kind,
-            by,
-          ])
+          await c.query(
+            'insert into spaces (name, kind, created_by) values ($1, $2, $3) returning id',
+            [name, kind, by],
+          )
         ).rows[0].id as string;
       spaces.moi = await make('Moi', 'personal', ids.ada!);
       spaces.maison = await make('Maison', 'shared', ids.ada!);
@@ -148,8 +147,16 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       }),
     );
     houseApp = made.effects[0].id;
-    await change(S, { via: 'chat', agent: 'Claude', ops: [{ op: 'entry.create', type: null, values: { text: 'idée' } }] });
-    await change(S, { ops: [{ op: 'entry.create', type: null, values: { text: 'de pia' } }] }, 'pia');
+    await change(S, {
+      via: 'chat',
+      agent: 'Claude',
+      ops: [{ op: 'entry.create', type: null, values: { text: 'idée' } }],
+    });
+    await change(
+      S,
+      { ops: [{ op: 'entry.create', type: null, values: { text: 'de pia' } }] },
+      'pia',
+    );
     const list = async (q: string) =>
       (await json(await call('GET', `/v1/spaces/${S}/changes?${q}`))).changes as Json[];
 
@@ -160,9 +167,9 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect(await list('who=routines')).toEqual([]);
     expect(await list(`app=${houseApp}`)).toHaveLength(1);
     const all = await list('');
-    expect((await list(`before=${encodeURIComponent(all[0]!.createdAt)}`)).map((c) => c.id)).toEqual(
-      all.slice(1).map((c) => c.id),
-    );
+    expect(
+      (await list(`before=${encodeURIComponent(all[0]!.createdAt)}`)).map((c) => c.id),
+    ).toEqual(all.slice(1).map((c) => c.id));
     const sources = await json(await call('GET', `/v1/spaces/${S}/changes/sources`));
     expect(sources.sources).toEqual(['me', 'members', 'ai']);
   });
@@ -208,7 +215,9 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     const r = await call('GET', '/v1/me/export');
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('application/zip');
-    expect(r.headers.get('content-disposition')).toMatch(/attachment; filename="trame-export-\d{4}-\d{2}-\d{2}\.zip"/);
+    expect(r.headers.get('content-disposition')).toMatch(
+      /attachment; filename="trame-export-\d{4}-\d{2}-\d{2}\.zip"/,
+    );
     const zip = unzipSync(new Uint8Array(await r.arrayBuffer()));
     const names = Object.keys(zip);
     expect(names).toContain('README.md');
@@ -219,7 +228,9 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect(sheet).toContain('[bail.txt](../../Fichiers/bail.txt) (signé)');
     expect(sheet).toContain('## Mémo\n\nPréavis de trois mois.');
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
-    expect(names.some((n) => n.startsWith('Moi/Notes/') && n.endsWith('Appeler la propriétaire.md'))).toBe(true);
+    expect(
+      names.some((n) => n.startsWith('Moi/Notes/') && n.endsWith('Appeler la propriétaire.md')),
+    ).toBe(true);
     expect(strFromU8(zip['Moi/Historique.md']!)).toContain('entry.create « Bail / atelier »');
     // Shared spaces the person reads are in it too; nothing from spaces they are not in.
     expect(names.some((n) => n.startsWith('Maison/Maison/Achat/'))).toBe(true);
@@ -231,7 +242,10 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     const wrong = await json(await call('DELETE', '/v1/me', { confirm: 'oui' }));
     expect(wrong.error.code).toBe('confirm_mismatch');
     const blocked = await json(await call('DELETE', '/v1/me', { confirm: 'SUPPRIMER' }));
-    expect(blocked.error).toMatchObject({ code: 'account_last_owner', details: { spaces: ['Maison'] } });
+    expect(blocked.error).toMatchObject({
+      code: 'account_last_owner',
+      details: { spaces: ['Maison'] },
+    });
     // Nothing was undone by the refusal.
     expect((await call('GET', '/v1/me')).status).toBe(200);
 
@@ -249,13 +263,25 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
 
     const state = await withSystem(db, async (c) => ({
       spaces: (await c.query('select name, created_by from spaces order by name')).rows,
-      members: (await c.query('select count(*)::int as n from members where account_id = $1', [ids.ada])).rows[0].n,
-      account: (await c.query('select count(*)::int as n from accounts where id = $1', [ids.ada])).rows[0].n,
-      entries: (await c.query('select count(*)::int as n from entries where space_id = $1', [spaces.moi])).rows[0].n,
-      journal: (await c.query('select count(*)::int as n from journal where account_id = $1', [ids.ada])).rows[0].n,
-      deletions: (await c.query("select actor, account_id from journal where kind = 'account.deleted'")).rows,
+      members: (
+        await c.query('select count(*)::int as n from members where account_id = $1', [ids.ada])
+      ).rows[0].n,
+      account: (await c.query('select count(*)::int as n from accounts where id = $1', [ids.ada]))
+        .rows[0].n,
+      entries: (
+        await c.query('select count(*)::int as n from entries where space_id = $1', [spaces.moi])
+      ).rows[0].n,
+      journal: (
+        await c.query('select count(*)::int as n from journal where account_id = $1', [ids.ada])
+      ).rows[0].n,
+      deletions: (
+        await c.query("select actor, account_id from journal where kind = 'account.deleted'")
+      ).rows,
       actors: (
-        await c.query("select distinct actor from changes where space_id = $1 and account_id is null", [spaces.maison])
+        await c.query(
+          'select distinct actor from changes where space_id = $1 and account_id is null',
+          [spaces.maison],
+        )
       ).rows.map((r) => r.actor),
     }));
     expect(state.spaces).toEqual([
@@ -269,7 +295,9 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       withSystem(db, (c) => c.query('delete from journal where account_id = $1', [ids.pia])),
     ).rejects.toThrow(/append-only/);
     // The space's history no longer names the person.
-    const history = await json(await call('GET', `/v1/spaces/${spaces.maison}/changes`, undefined, 'pia'));
+    const history = await json(
+      await call('GET', `/v1/spaces/${spaces.maison}/changes`, undefined, 'pia'),
+    );
     expect(JSON.stringify(history)).not.toContain('ada@example.com');
     // Local originals of the removed space are gone from the store.
     const left = await readdir(dir, { recursive: true });
