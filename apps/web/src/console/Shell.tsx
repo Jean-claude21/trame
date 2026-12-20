@@ -212,6 +212,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <Icon name="i-inbox" />
                 <span>{m.nav_notes()}</span>
               </Link>
+              <Link
+                className={`ni${on(`${base}/files`)}`}
+                to="/s/$space/files"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-file" />
+                <span>{m.nav_files()}</span>
+              </Link>
             </nav>
             <div className="side-sec">
               <span>{m.nav_apps()}</span>

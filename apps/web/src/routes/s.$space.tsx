@@ -1,10 +1,11 @@
 import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
-import { read, type Space, type Structure } from '@/console/api.ts';
+import { read, type FileItem, type Space, type Structure } from '@/console/api.ts';
 import { ConsoleProvider } from '@/console/context.tsx';
 import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
 import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
+import { FileSheet } from '@/console/FileSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -16,6 +17,8 @@ export interface SheetSearch {
   stage?: string;
   /** The table's sort: `field:asc` or `field:desc`. */
   s?: string;
+  /** The file whose sheet is open. */
+  f?: string;
 }
 
 const text = (search: Record<string, unknown>, key: string) =>
@@ -30,14 +33,18 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'q'),
     ...text(search, 'stage'),
     ...text(search, 's'),
+    ...text(search, 'f'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {
     const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
     const space = spaces.find((s) => s.id === params.space);
     if (!space) throw notFound();
-    const structure = await read<Structure>(`/v1/spaces/${space.id}/structure`);
-    return { spaces, space, structure };
+    const [structure, { files }] = await Promise.all([
+      read<Structure>(`/v1/spaces/${space.id}/structure`),
+      read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
+    ]);
+    return { spaces, space, structure, files };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.space.name} · ${m.meta_title()}` : m.meta_title() }],
@@ -48,10 +55,12 @@ export const Route = createFileRoute('/s/$space')({
 
 function Layout() {
   const { viewer } = Route.useRouteContext();
-  const { spaces, space, structure } = Route.useLoaderData();
+  const { spaces, space, structure, files } = Route.useLoaderData();
   const search = Route.useSearch();
   const sheet = search.e ? (
     <EntrySheet key={search.e} id={search.e} />
+  ) : search.f ? (
+    <FileSheet key={search.f} id={search.f} />
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (
@@ -60,7 +69,13 @@ function Layout() {
     <aside className="sheet" />
   );
   return (
-    <ConsoleProvider viewer={viewer} spaces={spaces} space={space} structure={structure}>
+    <ConsoleProvider
+      viewer={viewer}
+      spaces={spaces}
+      space={space}
+      structure={structure}
+      files={files}
+    >
       <Shell sheet={sheet}>
         <Outlet />
       </Shell>

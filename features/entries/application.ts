@@ -24,8 +24,21 @@ import {
   viewIn,
   type View,
 } from '@trame/structure';
+import {
+  addFileIn,
+  fileUsesIn,
+  fileNamesIn,
+  forgetFileIn,
+  liveFilesIn,
+  restoreFileStateIn,
+  unforgetFileIn,
+  uploadNamesIn,
+  versionFileIn,
+  type FileState,
+} from '@trame/files';
 import { ChangeInput, type Operation } from './operations.ts';
 import {
+  fileTargets,
   linkTargets,
   mergeProvenance,
   mergeValues,
@@ -155,6 +168,9 @@ async function checkEntryValues(
     if (Number(found.rows[0]!.n) !== link.ids.length)
       throw new AppError('value_link_invalid', 400, { key: link.key });
   }
+  const files = [...new Set(fileTargets(type?.fields ?? null, values))];
+  if (files.length && (await liveFilesIn(c, spaceId, files)).size !== files.length)
+    throw new AppError('value_file_invalid', 400);
   for (const field of type?.fields ?? []) {
     if (field.kind !== 'text' || !field.unique || typeof values[field.key] !== 'string') continue;
     const twin = await c.query(
@@ -268,6 +284,15 @@ async function applyOp(
         id: op.view,
         before: await deleteViewIn(c, account, spaceId, op.view),
       };
+    case 'file.add':
+      return { kind: 'file.added', id: await addFileIn(c, spaceId, op.upload) };
+    case 'file.version': {
+      const { before, after } = await versionFileIn(c, spaceId, op.file, op.upload);
+      return { kind: 'file.versioned', id: op.file, before, after };
+    }
+    case 'file.forget':
+      await forgetFileIn(c, spaceId, op.file);
+      return { kind: 'file.forgotten', id: op.file };
   }
 }
 
@@ -304,9 +329,36 @@ function resolveEarlier(op: Operation, effects: Effect[]): Operation {
     return { ...op, type: { ...op.type, appId: created(op.appOp, ['app.created']) } };
   if (op.op === 'view.create' && op.appOp !== undefined)
     return { ...op, view: { ...op.view, appId: created(op.appOp, ['app.created']) } };
-  if (op.op === 'entry.create' && op.typeOp !== undefined)
-    return { ...op, type: created(op.typeOp, ['type.created', 'type.aliased']) };
+  const withFiles = (values: Record<string, unknown>) => filesFromEarlier(values, created);
+  if (op.op === 'entry.create')
+    return {
+      ...op,
+      values: withFiles(op.values),
+      ...(op.typeOp !== undefined
+        ? { type: created(op.typeOp, ['type.created', 'type.aliased']) }
+        : {}),
+    };
+  if (op.op === 'entry.update') return { ...op, values: withFiles(op.values) };
   return op;
+}
+
+/** In file fields, `{ fileOp: n, role }` names the file added by operation n of the batch. */
+function filesFromEarlier(
+  values: Record<string, unknown>,
+  created: (index: number, kinds: Effect['kind'][]) => string,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    out[key] = Array.isArray(value)
+      ? value.map((item: unknown) => {
+          if (!item || typeof item !== 'object' || !('fileOp' in item)) return item;
+          const { fileOp, ...rest } = item as { fileOp: unknown; role?: unknown };
+          if (typeof fileOp !== 'number') throw new AppError('invalid_change', 400, { key });
+          return { ...rest, file: created(fileOp, ['file.added']) };
+        })
+      : value;
+  }
+  return out;
 }
 
 const changed = (what: string, id: string) => new AppError('changed_since', 409, { what, id });
@@ -422,6 +474,30 @@ async function undoEffect(
       await restoreViewIn(c, account, spaceId, effect.before as View);
       return;
     }
+    case 'file.added': {
+      // Entries changed later still use it: undo those first.
+      if ((await fileUsesIn(c, spaceId, effect.id)).length) throw changed('file', effect.id);
+      await forgetFileIn(c, spaceId, effect.id).catch(() => {
+        throw changed('file', effect.id);
+      });
+      return;
+    }
+    case 'file.versioned':
+      await restoreFileStateIn(
+        c,
+        spaceId,
+        effect.id,
+        effect.after as FileState,
+        effect.before as FileState,
+      ).catch(() => {
+        throw changed('file', effect.id);
+      });
+      return;
+    case 'file.forgotten':
+      await unforgetFileIn(c, spaceId, effect.id).catch(() => {
+        throw changed('file', effect.id);
+      });
+      return;
   }
 }
 
@@ -461,6 +537,31 @@ export async function submitChange(
   const applyNow = can(role, 'apply') && !change.propose;
   return withSystem(db, async (c) => {
     await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    // A file op carries the upload's name: the proposal and the history say which file it is.
+    const names = await uploadNamesIn(
+      c,
+      spaceId,
+      change.ops.flatMap((op) =>
+        op.op === 'file.add' || op.op === 'file.version' ? [op.upload] : [],
+      ),
+    );
+    const gone = await fileNamesIn(
+      c,
+      spaceId,
+      change.ops.flatMap((op) => (op.op === 'file.forget' ? [op.file] : [])),
+    );
+    for (const op of change.ops) {
+      const name =
+        op.op === 'file.add' || op.op === 'file.version'
+          ? names.get(op.upload)
+          : op.op === 'file.forget'
+            ? gone.get(op.file)
+            : undefined;
+      if (op.op === 'file.add' || op.op === 'file.version' || op.op === 'file.forget') {
+        if (name) op.name = name;
+        else delete op.name;
+      }
+    }
     const id = (
       await c.query<{ id: string }>(
         `insert into changes (space_id, state, account_id, actor, agent, via, said, ops)

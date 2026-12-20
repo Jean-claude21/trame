@@ -84,7 +84,80 @@ export type Operation =
     }
   | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
   | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
-  | { op: 'view.delete'; view: string };
+  | { op: 'view.delete'; view: string }
+  | { op: 'file.add'; upload: string; name?: string }
+  | { op: 'file.version'; file: string; upload: string; name?: string }
+  | { op: 'file.forget'; file: string; name?: string };
+/** A file of the space: the original is in someone's Drive (spec 008). */
+export interface FileItem {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  store: 'drive' | 'local';
+  link: string;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
+  ownerId: string | null;
+  missingSince: string | null;
+  versions: { name: string; size: number; sha256: string; at: string }[];
+  uses: number;
+}
+export interface FileDetail {
+  file: FileItem;
+  text: string;
+  usedBy: {
+    entry: string;
+    typeId: string | null;
+    key: string;
+    role: string;
+    values: Entry['values'];
+  }[];
+}
+export interface DriveStatus {
+  store: 'drive' | 'local' | 'none';
+  connected: boolean;
+  email: string;
+}
+export type Dropped =
+  | { upload: string; name: string; size: number; sha256: string }
+  | { duplicate: string; name: string };
+
+/** Images the console shows from their original (the server serves these inline). */
+export const isImage = (mime: string) =>
+  ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(mime);
+
+/**
+ * The URL of a file's original, served from its owner's Drive through the console. The fingerprint
+ * changes with each version, so a cached copy of an older version is never shown.
+ */
+export const fileUrl = (space: string, file: { id: string; sha256: string }, download = false) =>
+  `/v1/spaces/${space}/files/${file.id}/content?v=${file.sha256.slice(0, 16)}${download ? '&download' : ''}`;
+
+/** Stores an original in the dropper's Drive; the Change `file.add` then makes it a file. */
+export async function dropFile(space: string, file: File, app?: string): Promise<Dropped> {
+  const form = new FormData();
+  form.set('file', file);
+  if (app) form.set('app', app);
+  const response = await fetch(`/v1/spaces/${space}/uploads`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-trame-upload': '1' },
+    body: form,
+  });
+  const json = (await response.json().catch(() => null)) as
+    (Dropped & { error?: { code: string; details?: Record<string, unknown> } }) | null;
+  if (!response.ok || !json || json.error)
+    throw new ApiError(
+      json?.error?.code ?? 'internal',
+      response.status,
+      json?.error?.details ?? {},
+    );
+  return json;
+}
+
 export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };
 export interface Change {
   id: string;

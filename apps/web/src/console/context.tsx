@@ -9,7 +9,15 @@ import {
 } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
-import { ApiError, call, canApply, type Change, type Space, type Structure } from './api.ts';
+import {
+  ApiError,
+  call,
+  canApply,
+  type Change,
+  type Space,
+  type Structure,
+  type FileItem,
+} from './api.ts';
 import { errorText } from '@/account/errors.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -26,6 +34,8 @@ export interface Console {
   spaces: Space[];
   space: Space;
   structure: Structure;
+  /** The files of the space, without their text (spec 008). */
+  files: FileItem[];
   /** Reloads every loader of the screen after a write. */
   refresh: () => Promise<void>;
   toast: (text: string, undo?: string) => void;
@@ -54,12 +64,14 @@ export function ConsoleProvider({
   spaces,
   space,
   structure,
+  files,
   children,
 }: Readonly<{
   viewer: MeResponse;
   spaces: Space[];
   space: Space;
   structure: Structure;
+  files: FileItem[];
   children: ReactNode;
 }>) {
   const router = useRouter();
@@ -72,6 +84,15 @@ export function ConsoleProvider({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), TOAST_MS);
   }, []);
+  // Back from Google: say how the Drive connection went, once, and clean the address.
+  useEffect(() => {
+    const url = new URL(location.href);
+    const drive = url.searchParams.get('drive');
+    if (!drive) return;
+    show(drive === 'connected' ? m.drive_connected_toast() : m.drive_failed_toast());
+    url.searchParams.delete('drive');
+    history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [show]);
   // Reading or reaching for « Annuler » keeps the message; leaving it starts the delay again.
   const hold = () => clearTimeout(timer.current);
   const release = () => {
@@ -111,7 +132,7 @@ export function ConsoleProvider({
 
   return (
     <ConsoleContext.Provider
-      value={{ viewer, spaces, space, structure, refresh, toast: show, submit }}
+      value={{ viewer, spaces, space, structure, files, refresh, toast: show, submit }}
     >
       {children}
       <div

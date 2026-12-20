@@ -11,7 +11,7 @@ type Filter = 'all' | 'me' | 'others';
 
 /** Who changed what, through what, why; everything applied can be undone (mockup `V.history`). */
 export function HistoryView({ changes }: Readonly<{ changes: Change[] }>) {
-  const { viewer, space, structure, refresh, toast } = useConsole();
+  const { viewer, space, structure, files, refresh, toast } = useConsole();
   const [filter, setFilter] = useState<Filter>('all');
   const list = changes.filter((c) =>
     filter === 'all'
@@ -70,7 +70,7 @@ export function HistoryView({ changes }: Readonly<{ changes: Change[] }>) {
                   <span className="av">{actorInitial(change)}</span>
                   <div>
                     <b>{whoOf(change, viewer.email)}</b> ·{' '}
-                    <span className="dim">{summaryOf(change, structure)}</span>
+                    <span className="dim">{summaryOf(change, structure, files)}</span>
                   </div>
                   <div className="right">
                     <span className="num">{formatTime(change.createdAt)}</span>

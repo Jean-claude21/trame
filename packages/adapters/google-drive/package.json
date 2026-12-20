@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-google-drive",
+  "private": true,
+  "type": "module",
+  "description": "Google Drive for Trame: the person's own Drive keeps the originals (OAuth, drive.file scope).",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

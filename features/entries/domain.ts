@@ -180,6 +180,16 @@ export function linkTargets(
   });
 }
 
+/** The files an entry's file fields reference. */
+export function fileTargets(fields: Field[] | null, values: Values): string[] {
+  if (!fields) return [];
+  return fields.flatMap((f) =>
+    f.kind === 'file' && Array.isArray(values[f.key])
+      ? (values[f.key] as { file: string }[]).map((r) => r.file)
+      : [],
+  );
+}
+
 /** Normalized text for the « unique » check: case and spaces at the ends ignored. */
 export const uniqueKey = (text: string) => text.trim().toLowerCase();
 
@@ -206,7 +216,10 @@ export type Effect =
   | { kind: 'type.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'view.created'; id: string }
   | { kind: 'view.updated'; id: string; before: unknown; after: unknown }
-  | { kind: 'view.deleted'; id: string; before: unknown };
+  | { kind: 'view.deleted'; id: string; before: unknown }
+  | { kind: 'file.added'; id: string }
+  | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
+  | { kind: 'file.forgotten'; id: string };
 
 /** Provenance of a patch: given per key, `said` for the others; cleared values lose theirs. */
 export function mergeProvenance(

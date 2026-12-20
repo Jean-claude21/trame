@@ -91,6 +91,9 @@ export const legalEn: LegalPages = {
 <li><strong>Your sessions:</strong> a fingerprint of each open session and its end date, never the session itself.</li>
 <li><strong>New-password links:</strong> a fingerprint of each link, valid for one hour and once.</li>
 <li><strong>The journal:</strong> account creation, sign-ins, new-password requests and acceptance of the terms, dated.</li>
+<li><strong>What you keep in your spaces:</strong> apps, types, entries, views and the history of each change (who, when, by what means), visible to the space’s members according to their role.</li>
+<li><strong>Your files:</strong> the originals stay in your Google Drive (My Drive › Trame). Trame keeps their name, size, fingerprint (SHA-256), place in the Drive, the text read from text and PDF files, and their versions.</li>
+<li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes any.</li>
 </ul>`,
       },
       {
@@ -101,7 +104,7 @@ export const legalEn: LegalPages = {
       {
         id: 'duree',
         title: 'How long',
-        html: '<p>Your account and its journal as long as your account exists. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
+        html: '<p>Your account and its journal as long as your account exists. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
       },
       {
         id: 'acces',
@@ -109,7 +112,9 @@ export const legalEn: LegalPages = {
         html: `<ul>
 <li><strong>Neon, Inc.</strong>, which hosts Trame’s database in Frankfurt (Germany).</li>
 <li><strong>Resend, Inc.</strong>, which sends Trame’s e-mails: it receives your address and the content of the e-mail.</li>
+<li><strong>Google LLC</strong>, if you connect your Drive: your files’ originals are kept there, in your own account. Disconnecting the Drive removes Trame’s access; the files stay in your Drive.</li>
 </ul>
+<p>Members of a shared space see that space’s files: Trame shows them from the Drive of whoever dropped them.</p>
 <p>In Trame, each account is kept apart from the others by the database itself.</p>`,
       },
       {

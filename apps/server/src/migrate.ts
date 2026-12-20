@@ -4,6 +4,7 @@ import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
+import { FILES_MIGRATIONS } from '@trame/files';
 import {
   createDatabase,
   createLogger,
@@ -27,6 +28,7 @@ try {
     ACCOUNTS_MIGRATIONS,
     SPACES_MIGRATIONS,
     STRUCTURE_MIGRATIONS,
+    FILES_MIGRATIONS,
     ENTRIES_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });

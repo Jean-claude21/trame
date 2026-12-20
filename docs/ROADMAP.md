@@ -22,7 +22,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | Spec        | Contenu                                                                | État |
 | ----------- | ---------------------------------------------------------------------- | ---- |
 | 007 views   | tableau, kanban, galerie, calendrier, frise ; filtres, tris, groupes   | ✅   |
-| 008 files   | Fichier référencé, Drive de la personne, empreinte, texte lu, versions | ⏳   |
+| 008 files   | Fichier référencé, Drive de la personne, empreinte, texte lu, versions | ✅   |
 | 009 inbox   | notes, ranger une note en entrée, « vide mon inbox »                   | ⏳   |
 | 010 search  | recherche par mots, palette Ctrl K                                     | ⏳   |
 | 011 history | historique filtrable, réglages, export Markdown, suppression du compte | ⏳   |
