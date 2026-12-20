@@ -53,3 +53,13 @@ vers une autre fiche (schémas, section 3). Les champs d'un type vivent dans un 
 par le domaine ; chaque type a un champ titre. La garde compare les noms (sans accents, majuscules
 ni pluriel) puis les champs ; elle ne devine jamais le sens : l'IA le fait, avec tous les noms pris
 que la carte lui donne. Un changement de nature n'est permis qu'entre natures compatibles.
+
+### D-005 · Le seul tuyau (spec 005, 20/12/2026, pris en autonomie)
+
+Toute écriture d'un espace est un Changement : un lot d'opérations (fiches, apps, types) appliqué en
+entier ou pas du tout. Qui peut modifier applique tout de suite ; qui peut proposer propose, et la
+proposition est vérifiée en entier dès qu'elle arrive puis de nouveau à l'acceptation. Les fiches ne
+sont jamais effacées, seulement marquées supprimées. Une annulation compare le contenu laissé par le
+Changement (pas un numéro de version) et refuse en nommant ce qui a changé. Les montants sont gardés
+en texte décimal exact. Le canal de messagerie s'appelle `messenger` dans le code (Telegram est son
+adaptateur).

@@ -1,0 +1,22 @@
+# 005 · Entrées et le seul tuyau
+
+Branche `005-entries`. Critères écrits avant le code. Principe du produit : chaque écriture est un
+Changement gardé, proposé ou appliqué, signé, annulable (schémas, section 11). « À valider » et
+« Journal » sont un seul objet : le Changement. Écrans (« À valider », « Historique », fiches) :
+spec 006 et suivantes, sur cette API.
+
+## Critères
+
+| #   | Critère                                                                                                                                                                                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Une entrée a un type (ses valeurs suivent les champs) ou n'en a pas : c'est une note (un texte, un titre facultatif)                                                                                                                                                                                           |
+| C2  | Les valeurs sont vérifiées selon la nature : texte, date du calendrier, montant exact (jamais arrondi), nombre, option existante, références de fichiers avec un rôle, lien vers une fiche du type visé dans le même espace ; une clé inconnue est refusée ; un texte « unique » ne se répète pas dans le type |
+| C3  | Chaque valeur garde sa provenance : dit, lu (dans tel fichier) ou déduit ; « dit » par défaut                                                                                                                                                                                                                  |
+| C4  | Toute écriture (fiches, apps, types) passe par `POST /v1/spaces/:id/changes` : un lot d'opérations qui s'applique en entier ou pas du tout                                                                                                                                                                     |
+| C5  | Le rôle décide : modifier → appliqué tout de suite (ou proposé si on le demande) ; proposer → proposé, vérifié dès la proposition ; lire → refusé                                                                                                                                                              |
+| C6  | Un Changement proposé s'accepte ou se refuse par quelqu'un qui peut modifier ; il est revérifié à l'acceptation                                                                                                                                                                                                |
+| C7  | Un Changement appliqué s'annule en entier, opérations dans l'ordre inverse ; si une fiche ou un type a changé depuis, l'annulation est refusée et dit lequel                                                                                                                                                   |
+| C8  | Chaque Changement dit qui, par où (console, chat, Telegram, API), pourquoi (les mots de la personne), quand, avant et après, et son état                                                                                                                                                                       |
+| C9  | On lit les fiches d'un type ou les notes, et une fiche avec son histoire (les Changements qui l'ont touchée)                                                                                                                                                                                                   |
+| C10 | Sécurité par espace : RLS forcée sur les entrées et les Changements ; un non-membre ne voit rien                                                                                                                                                                                                               |
+| C11 | Chaque état d'un Changement (proposé, appliqué, accepté, refusé, annulé) est écrit dans le journal                                                                                                                                                                                                             |
