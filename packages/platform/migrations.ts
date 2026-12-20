@@ -42,7 +42,8 @@ export async function runMigrations(db: Database, sources: MigrationSource[]): P
         .sort();
       for (const file of files) {
         const id = `${source.scope}/${file}`;
-        const sql = readFileSync(join(source.dir, file), 'utf8');
+        // Line endings do not count: a checkout on Windows may turn LF into CRLF.
+        const sql = readFileSync(join(source.dir, file), 'utf8').replace(/\r\n/g, '\n');
         const checksum = createHash('sha256').update(sql).digest('hex');
         const previous = done.get(id);
         if (previous !== undefined) {

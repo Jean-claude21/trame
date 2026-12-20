@@ -1,0 +1,145 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useRouter } from '@tanstack/react-router';
+import type { MeResponse } from '@trame/contracts';
+import { ApiError, call, canApply, type Change, type Space, type Structure } from './api.ts';
+import { errorText } from '@/account/errors.ts';
+import * as m from '@/paraglide/messages.js';
+
+/** How long a confirmation stays, long enough to reach « Annuler ». */
+const TOAST_MS = 8000;
+
+interface Toast {
+  text: string;
+  undo?: string;
+}
+
+export interface Console {
+  viewer: MeResponse;
+  spaces: Space[];
+  space: Space;
+  structure: Structure;
+  /** Reloads every loader of the screen after a write. */
+  refresh: () => Promise<void>;
+  toast: (text: string, undo?: string) => void;
+  /**
+   * Sends a batch through the single pipe and says what happened: applied (with « Annuler »), or
+   * proposed and waiting. Returns the Change, or null when refused (the error is shown).
+   */
+  submit: (body: { ops: unknown[]; said?: string }, done?: string) => Promise<Change | null>;
+}
+
+const ConsoleContext = createContext<Console | null>(null);
+
+export function useConsole(): Console {
+  const value = useContext(ConsoleContext);
+  if (!value) throw new Error('useConsole outside the console');
+  return value;
+}
+
+/** The message of a refused call, in the person's language. */
+export function failure(error: unknown): string {
+  return errorText(error instanceof ApiError ? error.code : 'internal');
+}
+
+export function ConsoleProvider({
+  viewer,
+  spaces,
+  space,
+  structure,
+  children,
+}: Readonly<{
+  viewer: MeResponse;
+  spaces: Space[];
+  space: Space;
+  structure: Structure;
+  children: ReactNode;
+}>) {
+  const router = useRouter();
+  const [toast, setToast] = useState<Toast | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const refresh = useCallback(() => router.invalidate(), [router]);
+
+  const show = useCallback((text: string, undo?: string) => {
+    setToast({ text, ...(undo ? { undo } : {}) });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }, []);
+  // Reading or reaching for « Annuler » keeps the message; leaving it starts the delay again.
+  const hold = () => clearTimeout(timer.current);
+  const release = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), TOAST_MS);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const submit = useCallback<Console['submit']>(
+    async (body, done) => {
+      try {
+        const change = await call<Change>('POST', `/v1/spaces/${space.id}/changes`, {
+          via: 'console',
+          ...body,
+        });
+        await refresh();
+        if (change.state === 'applied') show(done ?? m.toast_saved(), change.id);
+        else show(m.toast_proposed());
+        return change;
+      } catch (error) {
+        show(failure(error));
+        return null;
+      }
+    },
+    [space.id, refresh, show],
+  );
+
+  async function undo(id: string) {
+    try {
+      await call('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      await refresh();
+      show(m.toast_undone());
+    } catch (error) {
+      show(failure(error));
+    }
+  }
+
+  return (
+    <ConsoleContext.Provider
+      value={{ viewer, spaces, space, structure, refresh, toast: show, submit }}
+    >
+      {children}
+      <div
+        className={`toast${toast ? ' on' : ''}`}
+        role="status"
+        aria-live="polite"
+        onMouseEnter={hold}
+        onMouseLeave={release}
+        onFocus={hold}
+        onBlur={release}
+      >
+        {toast ? (
+          <>
+            <svg className="ico" aria-hidden="true">
+              <use href="#i-check" />
+            </svg>
+            <span>{toast.text}</span>
+            {toast.undo && canApply(space.role) ? (
+              <button className="btn sm ghost" type="button" onClick={() => undo(toast.undo!)}>
+                <svg className="ico" aria-hidden="true">
+                  <use href="#i-undo" />
+                </svg>
+                {m.undo()}
+              </button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </ConsoleContext.Provider>
+  );
+}

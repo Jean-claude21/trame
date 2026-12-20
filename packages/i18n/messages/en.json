@@ -85,5 +85,301 @@
   "invite_join_after": "You join the “{space}” space right after.",
   "error_invitation_invalid": "This invitation link no longer works. Ask for a new invitation.",
   "error_invitation_other_email": "This invitation is for another e-mail address.",
-  "invite_sign_out": "Sign out"
+  "invite_sign_out": "Sign out",
+  "accept": "Accept",
+  "account_menu": "Your account",
+  "add": "Add",
+  "add_to": "Add: {type}",
+  "app_create": "Create the app",
+  "app_name": "App name",
+  "app_name_example": "Finances, Papers, Health…",
+  "app_new": "New app",
+  "app_new_sub": "a domain of your life, and what you keep there",
+  "app_no_entries": "No entries.",
+  "app_no_types": "This app has no type yet.",
+  "back": "Back",
+  "brand_home": "Trame, home",
+  "cancel": "Cancel",
+  "changes_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} change",
+        "countPlural=other": "{count} changes"
+      }
+    }
+  ],
+  "close": "Close",
+  "delete_space": "Delete the space",
+  "delete_space_label": "To delete the space and everything in it, type its name again: “{name}”",
+  "edit": "Edit",
+  "email_label": "E-mail address",
+  "entries_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry",
+        "countPlural=other": "{count} entries"
+      }
+    }
+  ],
+  "entry_delete": "Delete the entry",
+  "entry_delete_propose": "Suggest deleting the entry",
+  "entry_deleted": "deleted",
+  "entry_note": "Note",
+  "entry_title": "Entry",
+  "entry_untitled": "Untitled",
+  "field_add": "Add a field",
+  "field_deadline": "deadline",
+  "field_kind": "Kind",
+  "field_name": "Field name",
+  "field_options": "Options, separated by commas",
+  "field_remove": "Remove the field",
+  "field_setting": "Setting",
+  "field_text": "Text",
+  "field_title": "Title",
+  "fields_hint": "The title is always there. Add what each entry should keep; you can change the structure later.",
+  "fields_title": "Fields",
+  "filter_all": "All",
+  "filter_others": "Others",
+  "history_empty": "Nothing for this filter.",
+  "history_filter": "Filter the history",
+  "history_for": "for {who}",
+  "history_sub": "who changed what; everything can be undone",
+  "home_14_days": "14 days",
+  "home_all_filed": "All filed.",
+  "home_changes_today": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Trame recorded {count} change in the last 24 hours, undoable.",
+        "countPlural=other": "Trame recorded {count} changes in the last 24 hours, all undoable."
+      }
+    }
+  ],
+  "home_decide": "Up to you",
+  "home_evening": "Good evening",
+  "home_morning": "Hello",
+  "home_notes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} note waiting to be filed",
+        "countPlural=other": "{count} notes waiting to be filed"
+      }
+    }
+  ],
+  "home_nothing_soon": "No deadline in the next 14 days.",
+  "home_nothing_waiting": "Nothing needs your OK.",
+  "home_see_history": "See history",
+  "home_soon": "Coming up",
+  "home_space_shared": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Space “{space}” · {count} member",
+        "countPlural=other": "Space “{space}” · {count} members"
+      }
+    }
+  ],
+  "home_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} thing needs your OK.",
+        "countPlural=other": "{count} things need your OK."
+      }
+    }
+  ],
+  "in_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "in {count} day",
+        "countPlural=other": "in {count} days"
+      }
+    }
+  ],
+  "invite_cancel": "Cancel the invitation",
+  "invite_mail_hint": "An e-mail goes out with a link valid for seven days.",
+  "invite_pending": "Pending invitations",
+  "invite_role": "Role",
+  "invite_send": "Send the invitation",
+  "invite_until": "valid until {date}",
+  "kind_choice": "choice",
+  "kind_date": "date",
+  "kind_money": "amount",
+  "kind_number": "number",
+  "kind_text": "text",
+  "leave_lead": "Leave the space: you will no longer see it. Your changes stay in its history.",
+  "leave_space": "Leave the space",
+  "member_remove": "Remove {email}",
+  "member_role_for": "Role of {email}",
+  "member_since": "member since {date}",
+  "nav_apps": "Apps",
+  "nav_history": "History",
+  "nav_home": "Home",
+  "nav_label": "Navigation",
+  "nav_no_apps": "No apps yet.",
+  "nav_notes": "Notes",
+  "nav_settings": "Settings",
+  "nav_spaces": "Spaces",
+  "note_new": "New note",
+  "notes_empty": "No note waiting.",
+  "notes_sub": "kept without a type, to file later",
+  "prov_deduced": "Inferred",
+  "prov_read": "Read from a file",
+  "prov_read_from": "Read from {source}",
+  "refuse": "Decline",
+  "role_edit": "edit",
+  "role_owner": "owner",
+  "role_owner_explained": "Owner: you edit, and you manage members and the space.",
+  "role_propose": "suggest",
+  "role_read": "read",
+  "save": "Save",
+  "see": "See",
+  "settings_account": "Account",
+  "settings_danger": "Leave or delete",
+  "settings_invite": "Invite someone",
+  "settings_members": "Members",
+  "settings_signed_as": "Session open as",
+  "settings_space": "Space",
+  "settings_your_role": "Your role: {role}.",
+  "space_create": "Create the space",
+  "space_name": "Space name",
+  "space_new": "New space",
+  "space_new_lead": "A shared space: you own it and invite whoever you want. Your personal space stays private.",
+  "space_not_found": "Space not found",
+  "space_not_found_lead": "This space does not exist, or you are not a member.",
+  "space_personal_explained": "your personal space, private",
+  "space_private": "private",
+  "space_shared": "shared space",
+  "state_refused": "declined",
+  "state_undone": "undone",
+  "summary_add_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "adds {count} entry · {type}",
+        "countPlural=other": "adds {count} entries · {type}"
+      }
+    }
+  ],
+  "summary_add_notes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "adds {count} note",
+        "countPlural=other": "adds {count} notes"
+      }
+    }
+  ],
+  "summary_app_create": "creates the app “{name}”",
+  "summary_app_update": "changes the app “{name}”",
+  "summary_delete": "deletes an entry",
+  "summary_delete_named": "deletes “{title}”",
+  "summary_more": "{text} and {count} more",
+  "summary_type_create": "creates the type “{name}”",
+  "summary_type_update": "changes the type “{name}”",
+  "summary_update": "edits an entry",
+  "summary_update_named": "edits “{title}”",
+  "theme_toggle": "Light or dark theme",
+  "to_decide": "To decide",
+  "toast_accepted": "Accepted and applied.",
+  "toast_app_created": "App “{name}” created.",
+  "toast_entry_added": "Entry added.",
+  "toast_entry_deleted": "Entry deleted.",
+  "toast_entry_saved": "Entry saved.",
+  "toast_invite_cancelled": "Invitation cancelled.",
+  "toast_invited": "Invitation sent to {email}.",
+  "toast_left": "You left the space.",
+  "toast_proposed": "Suggested: it waits for the OK of someone who can edit.",
+  "toast_refused": "Declined.",
+  "toast_removed": "Member removed.",
+  "toast_saved": "Saved.",
+  "toast_space_deleted": "Space deleted.",
+  "toast_undone": "Undone.",
+  "today": "today",
+  "total": "Total",
+  "type_name": "What an entry is (the type)",
+  "type_name_example": "Expense, Paper, Appointment…",
+  "undo": "Undo",
+  "value_files": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} file",
+        "countPlural=other": "{count} files"
+      }
+    }
+  ],
+  "value_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} link",
+        "countPlural=other": "{count} links"
+      }
+    }
+  ],
+  "via_api": "through the API",
+  "via_chat": "in the chat",
+  "via_console": "in the console",
+  "via_messenger": "by messenger",
+  "via_routine": "by a routine",
+  "waiting_owner": "waiting for approval",
+  "who_you": "You",
+  "error_forbidden": "Your role in this space does not allow it.",
+  "error_space_not_found": "Space not found, or you are not a member.",
+  "error_invalid_name": "The name must be 1 to 80 characters long.",
+  "error_personal_space": "Your personal space cannot be shared or deleted.",
+  "error_confirm_name": "The name you typed does not match.",
+  "error_already_member": "This person is already a member.",
+  "error_last_owner": "The space needs at least one owner.",
+  "error_member_not_found": "This member is no longer in the space.",
+  "error_invitation_not_found": "This invitation no longer exists.",
+  "error_type_taken": "This name is already taken by a type in the space.",
+  "error_type_close": "A very close type already exists: use it, or keep both with a reason.",
+  "error_invalid_type": "The type is incomplete: check the name and the fields.",
+  "error_invalid_app": "The app is incomplete: check its name.",
+  "error_field_title_missing": "Every type keeps its title field.",
+  "error_field_duplicate_key": "Two fields have the same name.",
+  "error_field_duplicate_option": "A choice has the same option twice.",
+  "error_kind_change_refused": "This kind cannot become the other one: add a new field.",
+  "error_value_bad_value": "A value does not fit its field (date, amount, option…).",
+  "error_value_required": "The title is required (the text, for a note).",
+  "error_value_unknown_field": "This field does not exist in the type.",
+  "error_value_not_unique": "This value already exists: the field is unique.",
+  "error_value_link_invalid": "The link points to an entry that no longer exists or of another type.",
+  "error_entry_not_found": "This entry no longer exists.",
+  "error_changed_since": "It changed since: undo the more recent changes first.",
+  "error_change_not_proposed": "This suggestion was already decided.",
+  "error_change_not_applied": "This change is not applied.",
+  "error_invalid_change": "The change is incomplete.",
+  "home_no_changes": "No change in the last 24 hours.",
+  "home_proposals": "Pending suggestions",
+  "home_proposals_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} suggestion waits for approval.",
+        "countPlural=other": "{count} suggestions wait for approval."
+      }
+    }
+  ],
+  "propose_submit": "Suggest",
+  "summary_add_named": "adds “{title}” · {type}",
+  "summary_add_note_named": "adds the note “{title}”"
 }

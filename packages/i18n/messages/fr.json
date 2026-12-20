@@ -85,5 +85,301 @@
   "invite_join_after": "Tu rejoins l’espace « {space} » juste après.",
   "error_invitation_invalid": "Ce lien d’invitation ne marche plus. Demande une nouvelle invitation.",
   "error_invitation_other_email": "Cette invitation est pour une autre adresse e-mail.",
-  "invite_sign_out": "Me déconnecter"
+  "invite_sign_out": "Me déconnecter",
+  "accept": "Accepter",
+  "account_menu": "Ton compte",
+  "add": "Ajouter",
+  "add_to": "Ajouter : {type}",
+  "app_create": "Créer l’app",
+  "app_name": "Nom de l’app",
+  "app_name_example": "Finances, Papiers, Santé…",
+  "app_new": "Nouvelle app",
+  "app_new_sub": "un domaine de ta vie, et ce qu’on y garde",
+  "app_no_entries": "Aucune entrée.",
+  "app_no_types": "Cette app n’a pas encore de type.",
+  "back": "Retour",
+  "brand_home": "Trame, accueil",
+  "cancel": "Annuler",
+  "changes_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} changement",
+        "countPlural=other": "{count} changements"
+      }
+    }
+  ],
+  "close": "Fermer",
+  "delete_space": "Supprimer l’espace",
+  "delete_space_label": "Pour supprimer l’espace et tout ce qu’il contient, retape son nom : « {name} »",
+  "edit": "Modifier",
+  "email_label": "Adresse e-mail",
+  "entries_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée",
+        "countPlural=other": "{count} entrées"
+      }
+    }
+  ],
+  "entry_delete": "Supprimer l’entrée",
+  "entry_delete_propose": "Proposer de supprimer l’entrée",
+  "entry_deleted": "supprimée",
+  "entry_note": "Note",
+  "entry_title": "Entrée",
+  "entry_untitled": "Sans titre",
+  "field_add": "Ajouter un champ",
+  "field_deadline": "échéance",
+  "field_kind": "Nature",
+  "field_name": "Nom du champ",
+  "field_options": "Options, séparées par des virgules",
+  "field_remove": "Retirer le champ",
+  "field_setting": "Réglage",
+  "field_text": "Texte",
+  "field_title": "Titre",
+  "fields_hint": "Le titre est toujours là. Ajoute ce que chaque entrée doit garder ; tu pourras changer la structure plus tard.",
+  "fields_title": "Champs",
+  "filter_all": "Tout",
+  "filter_others": "Les autres",
+  "history_empty": "Rien pour ce filtre.",
+  "history_filter": "Filtrer l’historique",
+  "history_for": "pour {who}",
+  "history_sub": "qui a changé quoi ; tout s’annule",
+  "home_14_days": "14 jours",
+  "home_all_filed": "Tout est rangé.",
+  "home_changes_today": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Trame a enregistré {count} changement ces dernières 24 heures, annulable.",
+        "countPlural=other": "Trame a enregistré {count} changements ces dernières 24 heures, tous annulables."
+      }
+    }
+  ],
+  "home_decide": "À toi de décider",
+  "home_evening": "Bonsoir",
+  "home_morning": "Bonjour",
+  "home_notes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} note en attente de rangement",
+        "countPlural=other": "{count} notes en attente de rangement"
+      }
+    }
+  ],
+  "home_nothing_soon": "Aucune échéance dans les 14 jours.",
+  "home_nothing_waiting": "Rien n’attend ton accord.",
+  "home_see_history": "Voir l’historique",
+  "home_soon": "Bientôt",
+  "home_space_shared": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Espace « {space} » · {count} membre",
+        "countPlural=other": "Espace « {space} » · {count} membres"
+      }
+    }
+  ],
+  "home_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} chose attend ton accord.",
+        "countPlural=other": "{count} choses attendent ton accord."
+      }
+    }
+  ],
+  "in_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "dans {count} jour",
+        "countPlural=other": "dans {count} jours"
+      }
+    }
+  ],
+  "invite_cancel": "Annuler l’invitation",
+  "invite_mail_hint": "Un e-mail part avec un lien valable sept jours.",
+  "invite_pending": "Invitations en attente",
+  "invite_role": "Rôle",
+  "invite_send": "Envoyer l’invitation",
+  "invite_until": "valable jusqu’au {date}",
+  "kind_choice": "choix",
+  "kind_date": "date",
+  "kind_money": "montant",
+  "kind_number": "nombre",
+  "kind_text": "texte",
+  "leave_lead": "Partir de l’espace : tu ne le verras plus. Tes changements restent dans son historique.",
+  "leave_space": "Partir de l’espace",
+  "member_remove": "Retirer {email}",
+  "member_role_for": "Rôle de {email}",
+  "member_since": "membre depuis le {date}",
+  "nav_apps": "Apps",
+  "nav_history": "Historique",
+  "nav_home": "Accueil",
+  "nav_label": "Navigation",
+  "nav_no_apps": "Aucune app pour l’instant.",
+  "nav_notes": "Notes",
+  "nav_settings": "Réglages",
+  "nav_spaces": "Espaces",
+  "note_new": "Nouvelle note",
+  "notes_empty": "Aucune note en attente.",
+  "notes_sub": "gardé sans type, à ranger plus tard",
+  "prov_deduced": "Déduit",
+  "prov_read": "Lu dans un fichier",
+  "prov_read_from": "Lu dans {source}",
+  "refuse": "Refuser",
+  "role_edit": "modifier",
+  "role_owner": "propriétaire",
+  "role_owner_explained": "Propriétaire : tu modifies, et tu gères les membres et l’espace.",
+  "role_propose": "proposer",
+  "role_read": "lire",
+  "save": "Enregistrer",
+  "see": "Voir",
+  "settings_account": "Compte",
+  "settings_danger": "Quitter ou supprimer",
+  "settings_invite": "Inviter quelqu’un",
+  "settings_members": "Membres",
+  "settings_signed_as": "Session ouverte avec",
+  "settings_space": "Espace",
+  "settings_your_role": "Ton rôle : {role}.",
+  "space_create": "Créer l’espace",
+  "space_name": "Nom de l’espace",
+  "space_new": "Nouvel espace",
+  "space_new_lead": "Un espace partagé : tu en es propriétaire, tu y invites qui tu veux. Ton espace personnel reste privé.",
+  "space_not_found": "Espace introuvable",
+  "space_not_found_lead": "Cet espace n’existe pas, ou tu n’en es pas membre.",
+  "space_personal_explained": "ton espace personnel, privé",
+  "space_private": "privé",
+  "space_shared": "espace partagé",
+  "state_refused": "refusé",
+  "state_undone": "annulé",
+  "summary_add_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "ajoute {count} entrée · {type}",
+        "countPlural=other": "ajoute {count} entrées · {type}"
+      }
+    }
+  ],
+  "summary_add_notes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "ajoute {count} note",
+        "countPlural=other": "ajoute {count} notes"
+      }
+    }
+  ],
+  "summary_app_create": "crée l’app « {name} »",
+  "summary_app_update": "change l’app « {name} »",
+  "summary_delete": "supprime une entrée",
+  "summary_delete_named": "supprime « {title} »",
+  "summary_more": "{text} et {count} de plus",
+  "summary_type_create": "crée le type « {name} »",
+  "summary_type_update": "change le type « {name} »",
+  "summary_update": "modifie une entrée",
+  "summary_update_named": "modifie « {title} »",
+  "theme_toggle": "Thème clair ou sombre",
+  "to_decide": "À décider",
+  "toast_accepted": "Accepté et appliqué.",
+  "toast_app_created": "App « {name} » créée.",
+  "toast_entry_added": "Entrée ajoutée.",
+  "toast_entry_deleted": "Entrée supprimée.",
+  "toast_entry_saved": "Entrée enregistrée.",
+  "toast_invite_cancelled": "Invitation annulée.",
+  "toast_invited": "Invitation envoyée à {email}.",
+  "toast_left": "Tu es parti de l’espace.",
+  "toast_proposed": "Proposé : ça attend l’accord d’une personne qui peut modifier.",
+  "toast_refused": "Refusé.",
+  "toast_removed": "Membre retiré.",
+  "toast_saved": "Enregistré.",
+  "toast_space_deleted": "Espace supprimé.",
+  "toast_undone": "Annulé.",
+  "today": "aujourd’hui",
+  "total": "Total",
+  "type_name": "Ce qu’est une entrée (le type)",
+  "type_name_example": "Dépense, Papier, Rendez-vous…",
+  "undo": "Annuler",
+  "value_files": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} fichier",
+        "countPlural=other": "{count} fichiers"
+      }
+    }
+  ],
+  "value_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} lien",
+        "countPlural=other": "{count} liens"
+      }
+    }
+  ],
+  "via_api": "par l’API",
+  "via_chat": "dans le chat",
+  "via_console": "dans la console",
+  "via_messenger": "par messagerie",
+  "via_routine": "par une routine",
+  "waiting_owner": "en attente d’accord",
+  "who_you": "Toi",
+  "error_forbidden": "Ton rôle dans cet espace ne le permet pas.",
+  "error_space_not_found": "Espace introuvable, ou tu n’en es pas membre.",
+  "error_invalid_name": "Le nom doit faire entre 1 et 80 caractères.",
+  "error_personal_space": "Ton espace personnel ne se partage pas et ne se supprime pas.",
+  "error_confirm_name": "Le nom retapé ne correspond pas.",
+  "error_already_member": "Cette personne est déjà membre.",
+  "error_last_owner": "Il faut garder au moins un propriétaire.",
+  "error_member_not_found": "Ce membre n’est plus dans l’espace.",
+  "error_invitation_not_found": "Cette invitation n’existe plus.",
+  "error_type_taken": "Ce nom est déjà pris par un type de l’espace.",
+  "error_type_close": "Un type très proche existe déjà : utilise-le, ou garde les deux avec une raison.",
+  "error_invalid_type": "Le type n’est pas complet : vérifie le nom et les champs.",
+  "error_invalid_app": "L’app n’est pas complète : vérifie son nom.",
+  "error_field_title_missing": "Chaque type garde son champ titre.",
+  "error_field_duplicate_key": "Deux champs ont le même nom.",
+  "error_field_duplicate_option": "Un choix a deux fois la même option.",
+  "error_kind_change_refused": "Cette nature ne peut pas devenir l’autre : ajoute un nouveau champ.",
+  "error_value_bad_value": "Une valeur ne va pas avec son champ (date, montant, option…).",
+  "error_value_required": "Le titre est obligatoire (le texte, pour une note).",
+  "error_value_unknown_field": "Ce champ n’existe pas dans le type.",
+  "error_value_not_unique": "Cette valeur existe déjà : ce champ est unique.",
+  "error_value_link_invalid": "Le lien vise une entrée qui n’existe plus ou d’un autre type.",
+  "error_entry_not_found": "Cette entrée n’existe plus.",
+  "error_changed_since": "Ça a changé depuis : annule d’abord les changements plus récents.",
+  "error_change_not_proposed": "Cette proposition a déjà été décidée.",
+  "error_change_not_applied": "Ce changement n’est pas appliqué.",
+  "error_invalid_change": "Le changement est incomplet.",
+  "home_no_changes": "Aucun changement ces dernières 24 heures.",
+  "home_proposals": "Propositions en attente",
+  "home_proposals_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} proposition attend un accord.",
+        "countPlural=other": "{count} propositions attendent un accord."
+      }
+    }
+  ],
+  "propose_submit": "Proposer",
+  "summary_add_named": "ajoute « {title} » · {type}",
+  "summary_add_note_named": "ajoute la note « {title} »"
 }

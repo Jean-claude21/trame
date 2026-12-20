@@ -754,3 +754,27 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 /* console: invitation (spec 003) */
 .invite-note{margin-bottom:16px}
 .invite-to{font-size:12.5px;margin-bottom:12px}
+
+/* console shell (spec 006) */
+a.ni,a.mrow,a.btn,.bnav a,.side-sec a{color:inherit;text-decoration:none}
+.side-sec a{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:var(--r2)}
+.side-sec a:hover{background:var(--section);color:var(--text)}
+.menu-catch{position:fixed;inset:0;z-index:44}
+.money-in{display:flex;align-items:center;gap:8px}
+.money-in .finp{flex:1}
+.choices{display:flex;flex-wrap:wrap;gap:6px 14px}
+.blk.pad{padding:14px 16px}
+.blk.pad>p+p,.blk.pad>p+.row-line{margin-top:10px}
+.form.row{flex-direction:row;align-items:flex-end;gap:10px}
+.form.row .field{flex:1}
+.row-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.type-block+.type-block{margin-top:22px}
+.finp.sm{height:30px;width:auto;padding:0 8px}
+.it .end.acts{display:flex;align-items:center;gap:6px}
+.settings .sec-h:first-of-type{margin-top:0}
+a.it{color:inherit;text-decoration:none}
+.long-block{margin-top:14px}
+.long-block .sh-sec{margin-top:0}
+/* the console's bottom bar uses links where the mockup used buttons */
+.bnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--text-3);position:relative;min-height:52px}
+.bnav a.on{color:var(--text)}

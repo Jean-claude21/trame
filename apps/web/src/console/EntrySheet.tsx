@@ -1,0 +1,519 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { getLocale } from '@/paraglide/runtime.js';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import {
+  call,
+  canApply,
+  canPropose,
+  type Change,
+  type Entry,
+  type Field,
+  type Type,
+  type Value,
+} from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import {
+  formatTime,
+  formatValue,
+  isNumeric,
+  summaryOf,
+  titleOf,
+  typeById,
+  VIA_TEXT,
+  whoOf,
+} from './format.ts';
+import * as m from '@/paraglide/messages.js';
+
+const NOTE_FIELDS: Field[] = [
+  { key: 'title', label: '', kind: 'text', long: false, unique: false },
+  { key: 'text', label: '', kind: 'text', long: true, unique: false },
+];
+const fieldsOf = (type: Type | null): Field[] =>
+  type
+    ? type.fields
+    : NOTE_FIELDS.map((f) => ({
+        ...f,
+        label: f.key === 'title' ? m.field_title() : m.field_text(),
+      }));
+
+function useClose() {
+  const navigate = useNavigate();
+  return () =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, e: undefined, add: undefined }),
+    });
+}
+
+function SheetHead({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
+  const close = useClose();
+  return (
+    <div className="sh-h">
+      <button
+        className="iconbtn"
+        type="button"
+        aria-label={m.close()}
+        title={m.close()}
+        onClick={close}
+      >
+        <Icon name="i-x" />
+      </button>
+      <b>{title}</b>
+      <div className="sp" />
+      {children}
+    </div>
+  );
+}
+
+/** The entries a link field may point to, read when the form opens. */
+function LinkInput({
+  field,
+  value,
+  onChange,
+}: Readonly<{
+  field: Extract<Field, { kind: 'link' }>;
+  value: unknown;
+  onChange: (v: unknown) => void;
+}>) {
+  const { space } = useConsole();
+  const [options, setOptions] = useState<Entry[]>([]);
+  useEffect(() => {
+    void call<{ entries: Entry[] }>(
+      'GET',
+      `/v1/spaces/${space.id}/entries?type=${field.target}&limit=500`,
+    )
+      .then((r) => setOptions(r.entries))
+      .catch(() => setOptions([]));
+  }, [space.id, field.target]);
+  const current = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
+  return (
+    <select
+      className="finp"
+      multiple={field.multiple}
+      value={field.multiple ? current : (current[0] ?? '')}
+      onChange={(e) =>
+        onChange(
+          field.multiple
+            ? [...e.target.selectedOptions].map((o) => o.value)
+            : e.target.value || null,
+        )
+      }
+    >
+      {field.multiple ? null : <option value="">—</option>}
+      {options.map((o) => (
+        <option key={o.id} value={o.id}>
+          {titleOf(o)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const decimalMark = (amount: string) => (getLocale() === 'fr' ? amount.replace('.', ',') : amount);
+
+/** One input per field kind (mockup `inputFor`); files are attached with spec 008. */
+function FieldInput({
+  field,
+  value,
+  onChange,
+}: Readonly<{ field: Field; value: unknown; onChange: (v: unknown) => void }>) {
+  switch (field.kind) {
+    case 'text':
+      return field.long ? (
+        <textarea
+          className="finp"
+          rows={5}
+          value={(value as string) ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : (
+        <input
+          className="finp"
+          value={(value as string) ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    case 'date':
+      return (
+        <input
+          className="finp"
+          type="date"
+          value={(value as string) ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    case 'money': {
+      // A stored amount reads with the person's decimal mark; what they type is kept as typed.
+      const amount =
+        value && typeof value === 'object' && 'amount' in value
+          ? decimalMark((value as { amount: string }).amount)
+          : ((value as string) ?? '');
+      return (
+        <span className="money-in">
+          <input
+            className="finp"
+            inputMode="decimal"
+            aria-label={field.label}
+            value={amount}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="0,00"
+          />
+          <span className="muted">{field.currency}</span>
+        </span>
+      );
+    }
+    case 'number':
+      return (
+        <input
+          className="finp"
+          inputMode="decimal"
+          value={value === undefined || value === null ? '' : String(value)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    case 'choice':
+      return field.multiple ? (
+        <span className="choices">
+          {field.options.map((o) => {
+            const list = Array.isArray(value) ? (value as string[]) : [];
+            return (
+              <label key={o} className="check">
+                <input
+                  type="checkbox"
+                  checked={list.includes(o)}
+                  onChange={(e) =>
+                    onChange(e.target.checked ? [...list, o] : list.filter((x) => x !== o))
+                  }
+                />
+                {o}
+              </label>
+            );
+          })}
+        </span>
+      ) : (
+        <select
+          className="finp"
+          value={(value as string) ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">—</option>
+          {field.options.map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+      );
+    case 'link':
+      return <LinkInput field={field} value={value} onChange={onChange} />;
+    case 'file':
+      return null;
+  }
+}
+
+/** The form's raw value turned into what the pipe expects: empty means cleared (null). */
+type Draft = Record<string, unknown>;
+type Values = Record<string, Value>;
+
+function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
+  const patch: Record<string, unknown> = {};
+  for (const field of fields) {
+    if (field.kind === 'file' || !(field.key in draft)) continue;
+    let raw = draft[field.key];
+    if (typeof raw === 'string') raw = raw.trim();
+    const empty =
+      raw === '' || raw === null || raw === undefined || (Array.isArray(raw) && raw.length === 0);
+    let next: unknown = empty ? null : raw;
+    if (!empty && field.kind === 'number') next = Number(String(raw).replace(',', '.'));
+    if (!empty && field.kind === 'money')
+      next = { amount: String(raw).replace(',', '.'), currency: field.currency };
+    const old = before[field.key];
+    const same =
+      (next === null && old === undefined) ||
+      JSON.stringify(next) === JSON.stringify(old) ||
+      (field.kind === 'money' &&
+        next !== null &&
+        old !== undefined &&
+        Number((next as { amount: string }).amount) === Number((old as { amount: string }).amount));
+    if (!same) patch[field.key] = next;
+  }
+  return patch;
+}
+
+function EntryForm({
+  fields,
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: Readonly<{
+  fields: Field[];
+  initial: Record<string, Value>;
+  submitLabel: string;
+  onSubmit: (patch: Record<string, unknown>) => Promise<void>;
+  onCancel: () => void;
+}>) {
+  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
+  const [busy, setBusy] = useState(false);
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    await onSubmit(toPatch(fields, draft, initial));
+    setBusy(false);
+  }
+  return (
+    <form className="form" onSubmit={send}>
+      {fields
+        .filter((f) => f.kind !== 'file')
+        .map((f) => (
+          <label className="field" key={f.key}>
+            <span>{f.label}</span>
+            <FieldInput
+              field={f}
+              value={draft[f.key]}
+              onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
+            />
+          </label>
+        ))}
+      <div className="acts">
+        <button className="btn sm pri" type="submit" disabled={busy}>
+          <Icon name="i-check" />
+          {submitLabel}
+        </button>
+        <button className="btn sm ghost" type="button" onClick={onCancel}>
+          {m.cancel()}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
+export function EntrySheet({ id }: Readonly<{ id: string }>) {
+  const { viewer, space, structure, submit } = useConsole();
+  const close = useClose();
+  const [data, setData] = useState<{ entry: Entry; deleted: boolean; history: Change[] } | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    setEditing(false);
+    call<{ entry: Entry; deleted: boolean; history: Change[] }>(
+      'GET',
+      `/v1/spaces/${space.id}/entries/${id}`,
+    )
+      .then((d) => {
+        setData(d);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(failure(e)));
+  }, [space.id, id, version]);
+
+  if (error) {
+    return (
+      <aside className="sheet on">
+        <SheetHead title={m.entry_title()} />
+        <div className="sh-b">
+          <p className="err">{error}</p>
+        </div>
+      </aside>
+    );
+  }
+  if (!data) return <aside className="sheet on" aria-busy="true" />;
+  const { entry, history, deleted } = data;
+  const type = typeById(structure, entry.typeId);
+  const fields = fieldsOf(type);
+  // A note shows only what it holds; a typed entry shows every field, empty ones as « — ».
+  const shortFields = fields.filter(
+    (f) =>
+      !(f.kind === 'text' && f.long) &&
+      f.kind !== 'file' &&
+      (type !== null || entry.values[f.key] !== undefined),
+  );
+  const app = type?.appId ? structure.apps.find((a) => a.id === type.appId) : null;
+  const read = fields.filter(
+    (f) => entry.provenance[f.key]?.how === 'read' && entry.values[f.key] !== undefined,
+  );
+  const deduced = fields.filter(
+    (f) => entry.provenance[f.key]?.how === 'deduced' && entry.values[f.key] !== undefined,
+  );
+  const sources = [...new Set(read.map((f) => entry.provenance[f.key]?.from).filter(Boolean))];
+
+  async function save(patch: Record<string, unknown>) {
+    if (!Object.keys(patch).length) {
+      setEditing(false);
+      return;
+    }
+    const change = await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values: patch }] },
+      m.toast_entry_saved(),
+    );
+    if (change) {
+      setEditing(false);
+      setVersion((v) => v + 1);
+    }
+  }
+  async function remove() {
+    const change = await submit(
+      { ops: [{ op: 'entry.delete', entry: entry.id }] },
+      m.toast_entry_deleted(),
+    );
+    if (change?.state === 'applied') close();
+  }
+
+  return (
+    <aside className="sheet on" aria-label={titleOf(entry)}>
+      <SheetHead title={titleOf(entry)}>
+        {!editing && !deleted && canPropose(space.role) ? (
+          <button className="btn sm ghost" type="button" onClick={() => setEditing(true)}>
+            <Icon name="i-pen" />
+            {m.edit()}
+          </button>
+        ) : null}
+      </SheetHead>
+      <div className="sh-b">
+        <p className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+          {type ? `${app ? `${app.name} · ` : ''}${type.name}` : m.entry_note()}
+          {deleted ? ` · ${m.entry_deleted()}` : ''}
+        </p>
+        {editing ? (
+          <EntryForm
+            fields={fields}
+            initial={entry.values}
+            submitLabel={canApply(space.role) ? m.save() : m.propose_submit()}
+            onSubmit={save}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <>
+            {shortFields.length ? (
+              <div className="props">
+                {shortFields.map((f) => (
+                  <Prop key={f.key} label={f.label}>
+                    {entry.values[f.key] === undefined ? (
+                      <span className="muted">—</span>
+                    ) : (
+                      <span className={isNumeric(f) ? 'num' : ''}>
+                        {formatValue(f, entry.values[f.key])}
+                      </span>
+                    )}
+                  </Prop>
+                ))}
+              </div>
+            ) : null}
+            {fields
+              .filter((f) => f.kind === 'text' && f.long && entry.values[f.key] !== undefined)
+              .map((f) => (
+                <div key={f.key} className="long-block">
+                  {type ? <div className="sh-sec">{f.label}</div> : null}
+                  <p className="longtxt">{String(entry.values[f.key])}</p>
+                </div>
+              ))}
+            {read.length ? (
+              <p className="prov">
+                <Icon name="i-eye" />
+                <span>
+                  {sources.length
+                    ? m.prov_read_from({ source: sources.join(', ') })
+                    : m.prov_read()}{' '}
+                  : {read.map((f) => f.label).join(', ')}
+                </span>
+              </p>
+            ) : null}
+            {deduced.length ? (
+              <p className="prov">
+                <Icon name="i-eye" />
+                <span>
+                  {m.prov_deduced()} : {deduced.map((f) => f.label).join(', ')}
+                </span>
+              </p>
+            ) : null}
+            {fields
+              .filter((f) => f.kind === 'file' && entry.values[f.key] !== undefined)
+              .map((f) => (
+                <div key={f.key}>
+                  <div className="sh-sec">{f.label}</div>
+                  <p className="muted">{formatValue(f, entry.values[f.key])}</p>
+                </div>
+              ))}
+          </>
+        )}
+        <details className="hist-d">
+          <summary>{m.changes_count({ count: history.length })}</summary>
+          <div className="hist" style={{ marginTop: 10 }}>
+            {history.map((h) => (
+              <div key={h.id}>
+                <b>{whoOf(h, viewer.email)}</b> · {summaryOf(h, structure)}
+                <small>
+                  {formatTime(h.createdAt)} · {VIA_TEXT[h.via]()}
+                  {h.state === 'undone' ? ` · ${m.state_undone()}` : ''}
+                </small>
+              </div>
+            ))}
+          </div>
+        </details>
+        {!editing && !deleted && canPropose(space.role) ? (
+          <button
+            className="btn sm ghost danger"
+            type="button"
+            style={{ marginTop: 22 }}
+            onClick={remove}
+          >
+            <Icon name="i-x" />
+            {canApply(space.role) ? m.entry_delete() : m.entry_delete_propose()}
+          </button>
+        ) : null}
+      </div>
+    </aside>
+  );
+}
+
+function Prop({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+  return (
+    <>
+      <div className="k">{label}</div>
+      <div className="v">{children}</div>
+    </>
+  );
+}
+
+/** The add form of a type (mockup `addForm`), or of a note when `typeId` is `note`. */
+export function AddSheet({ typeId }: Readonly<{ typeId: string }>) {
+  const { space, structure, submit } = useConsole();
+  const close = useClose();
+  const navigate = useNavigate();
+  const type = typeId === 'note' ? null : typeById(structure, typeId);
+  if (typeId !== 'note' && !type) return null;
+  const fields = fieldsOf(type);
+  async function create(patch: Record<string, unknown>) {
+    const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null));
+    const change = await submit(
+      { ops: [{ op: 'entry.create', type: type?.id ?? null, values }] },
+      m.toast_entry_added(),
+    );
+    if (change?.state === 'applied') {
+      const created = change.effects.find((e) => e.kind === 'entry.created');
+      void navigate({
+        to: '.',
+        search: (prev: Record<string, unknown>) => ({ ...prev, add: undefined, e: created?.id }),
+      });
+    } else if (change) close();
+  }
+  return (
+    <aside className="sheet on" aria-label={type ? m.add_to({ type: type.name }) : m.note_new()}>
+      <SheetHead title={type ? m.add_to({ type: type.name }) : m.note_new()} />
+      <div className="sh-b">
+        <EntryForm
+          key={typeId}
+          fields={fields}
+          initial={{}}
+          submitLabel={canApply(space.role) ? m.add() : m.propose_submit()}
+          onSubmit={create}
+          onCancel={close}
+        />
+      </div>
+    </aside>
+  );
+}

@@ -15,7 +15,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 003 spaces        | espaces perso et partagés, membres, rôles lire/proposer/modifier, invitations, RLS par espace                     | ✅   |
 | 004 structure     | apps, types, champs et natures, garde des types (aucun doublon)                                                   | ✅   |
 | 005 entries       | le seul tuyau : Changements proposés ou appliqués, provenance, annuler, notes sans type                           | ✅   |
-| 006 console-shell | la fenêtre de la maquette : barre latérale, sélecteur d'espace, Accueil, À valider, fiche                         | ⏳   |
+| 006 console-shell | la fenêtre de la maquette : barre latérale, sélecteur d'espace, Accueil, À valider, fiche                         | ✅   |
 
 ## P1 · Vivre : voir, ranger, retrouver
 

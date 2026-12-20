@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router';
 import { IconSprite, THEME_BOOT_SCRIPT } from '@trame/design';
 import trameCss from '@trame/design/trame.css?url';
 import * as m from '@/paraglide/messages.js';
@@ -40,7 +40,7 @@ function Document({ children }: Readonly<{ children: ReactNode }>) {
     // The theme is set before paint by the boot script, so the server markup cannot know it.
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <ScriptOnce>{THEME_BOOT_SCRIPT}</ScriptOnce>
         <HeadContent />
       </head>
       <body>

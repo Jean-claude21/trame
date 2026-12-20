@@ -120,6 +120,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
         { op: 'app.create', app: { name: 'Finances' } },
         {
           op: 'type.create',
+          appOp: 0,
           type: {
             name: 'Dépense',
             fields: [
@@ -151,6 +152,41 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     );
     expect(note.state).toBe('applied');
     expect((await entries('note'))[0]!.values).toEqual({ text: 'Appeler le plombier' });
+  });
+
+  it('lets an operation use what an earlier one of the same Change created (C1)', async () => {
+    const r = await change({
+      ops: [
+        { op: 'app.create', app: { name: 'Identité' } },
+        { op: 'type.create', appOp: 0, type: { name: 'Pièce', fields: [title] } },
+        { op: 'entry.create', type: null, typeOp: 1, values: { title: 'Passeport' } },
+      ],
+    });
+    expect(r.status).toBe(201);
+    const made = await json(r);
+    const structure = await json(
+      await call('GET', `/v1/spaces/${space}/structure`, undefined, 'ada'),
+    );
+    const papier = (structure.types as Json[]).find((t) => t.id === made.effects[1].id)!;
+    expect(papier.appId).toBe(made.effects[0].id);
+    expect((structure.types as Json[]).find((t) => t.id === expenseType)!.appId).toBeTruthy();
+    expect((await entries(made.effects[1].id))[0]!.values).toEqual({ title: 'Passeport' });
+    const wrong = await change({
+      ops: [
+        { op: 'app.create', app: { name: 'Santé' } },
+        { op: 'entry.create', type: null, typeOp: 0, values: { title: 'x' } },
+      ],
+    });
+    expect(wrong.status).toBe(400);
+    expect(await json(wrong)).toEqual({
+      error: { code: 'invalid_change', details: { earlier: 0, op: 1 } },
+    });
+    expect(
+      (
+        (await json(await call('GET', `/v1/spaces/${space}/structure`, undefined, 'ada')))
+          .apps as Json[]
+      ).some((a) => a.name === 'Santé'),
+    ).toBe(false);
   });
 
   it('checks values by kind, links in the space, unique texts; a failing op stops the whole batch (C2, C4)', async () => {

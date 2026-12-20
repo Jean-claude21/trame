@@ -63,3 +63,12 @@ sont jamais effacées, seulement marquées supprimées. Une annulation compare l
 Changement (pas un numéro de version) et refuse en nommant ce qui a changé. Les montants sont gardés
 en texte décimal exact. Le canal de messagerie s'appelle `messenger` dans le code (Telegram est son
 adaptateur).
+
+### D-006 · La console (spec 006, 20/12/2026, pris en autonomie)
+
+La console lit l'API depuis le serveur web (fonction serveur qui relaie le cookie, chemins `/v1/`
+seulement) et écrit toujours par le tuyau (`via: console`). Une adresse par écran :
+`/s/<espace>/…`, la fiche ouverte en `?e=` et l'ajout en `?add=`, pour qu'un lien ouvre la même vue.
+Un Changement peut renvoyer à une opération plus ancienne du même lot (`appOp`, `typeOp`) : une
+app, son type et ses premières fiches naissent ensemble. Ce que la console ne sait pas encore faire
+n'apparaît pas (recherche, fichiers, agenda, agents, routines) : chaque élément arrive avec sa spec.
