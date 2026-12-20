@@ -133,3 +133,11 @@ donne un droit (Modifier, Proposer, Lire), réglable ensuite, avec pause et déc
 est un Changement « via chat » signé du nom de l'IA ; les changements de structure attendent toujours
 un accord (règle de la maquette). Sept gestes : `schedule` arrive avec les routines (014). Le droit
 par app vient avec les agents (016).
+
+### D-013 · Écrans dans le chat (spec 013, 20/12/2026, pris en autonomie)
+
+Trois écrans MCP Apps, comme Pono v3 : montrer (fiche ou tableau), valider (changements en
+attente, Accepter ou Refuser) et déposer un fichier. Ils ne chargent rien de l'extérieur, passent
+chaque action par l'hôte (un appel d'outil), suivent sa langue et son thème, et chaque outil garde sa
+réponse texte complète pour les IA sans écrans. Les valeurs arrivent typées et sont mises en forme
+dans l'écran.

@@ -14,7 +14,7 @@ import {
   type Change,
   type Entry,
 } from '@trame/entries';
-import { dropFile, readFile, type Originals } from '@trame/files';
+import { dropFile, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
 import { INSTRUCTIONS, STRUCTURE_OPS, TOOLS, WRITE_OPS, valueLine } from './domain.ts';
 
 export { INSTRUCTIONS, TOOLS };
@@ -38,6 +38,35 @@ export interface Person {
 export interface ToolResult {
   content: { type: 'text'; text: string }[];
   isError?: boolean;
+  /** What the screen in the chat draws (spec 013); the text above stays complete without it. */
+  structuredContent?: Record<string, unknown>;
+}
+
+const withScreen = (result: ToolResult, data: Record<string, unknown>): ToolResult => ({
+  ...result,
+  structuredContent: data,
+});
+
+/** A value as the screens format it, in the host's language (dates, amounts, numbers). */
+const cellOf = (field: { kind: string; unit?: string | undefined }, value: unknown) => ({
+  kind: field.kind,
+  value: value ?? null,
+  ...(field.kind === 'number' && field.unit ? { unit: field.unit } : {}),
+});
+
+/** A short label for one operation, for the decision screen. */
+function opLabel(op: Record<string, unknown>): string {
+  const pick = (v: unknown, keys: string[]) =>
+    v && typeof v === 'object'
+      ? keys.map((k) => (v as Record<string, unknown>)[k]).find((x) => typeof x === 'string')
+      : undefined;
+  const label =
+    pick(op.values, ['title', 'text', 'name']) ??
+    pick(op.app, ['name']) ??
+    pick(op.type, ['name']) ??
+    pick(op.view, ['name']) ??
+    (typeof op.name === 'string' ? op.name : undefined);
+  return typeof label === 'string' ? label.slice(0, 80) : '';
 }
 
 const text = (lines: (string | false | null | undefined)[]): ToolResult => ({
@@ -198,17 +227,32 @@ async function run(
             `Unknown type: ${String(args.type)}. Call find without arguments for the map.`,
           );
         const entries = await listEntries(db, account, space.id, { type: type.id, limit });
-        return text([
-          `${entries.length} ${type.name} in ${space.name}:`,
-          ...entries.map(
-            (e) =>
-              `- ${titleOf(e)} · id ${e.id} · ${type.fields
-                .filter((f) => f.key !== 'title' && e.values[f.key] != null)
-                .slice(0, 4)
-                .map((f) => `${f.label}: ${valueLine(f, e.values[f.key])}`)
-                .join(' · ')}`,
-          ),
-        ]);
+        const shown = type.fields.filter((f) => f.key !== 'title' && f.kind !== 'file').slice(0, 4);
+        return withScreen(
+          text([
+            `${entries.length} ${type.name} in ${space.name}:`,
+            ...entries.map(
+              (e) =>
+                `- ${titleOf(e)} · id ${e.id} · ${type.fields
+                  .filter((f) => f.key !== 'title' && e.values[f.key] != null)
+                  .slice(0, 4)
+                  .map((f) => `${f.label}: ${valueLine(f, e.values[f.key])}`)
+                  .join(' · ')}`,
+            ),
+          ]),
+          {
+            screen: 'show',
+            kind: 'list',
+            title: type.name,
+            total: entries.length,
+            columns: shown.map((f) => f.label),
+            rows: entries.map((e) => ({
+              title: titleOf(e),
+              cells: shown.map((f) => cellOf(f, e.values[f.key])),
+              link: `${base}/s/${space.id}?e=${e.id}`,
+            })),
+          },
+        );
       }
       const found = await search(db, account, space.id, query);
       return text([
@@ -281,26 +325,66 @@ async function run(
       const structure = await readStructure(db, account, space.id);
       const { entry, deleted, history } = await readEntry(db, account, space.id, args.entry);
       const type = structure.types.find((t) => t.id === entry.typeId);
-      return text([
-        `${titleOf(entry) || '(untitled)'} · ${where(structure, entry)} · id ${entry.id}${
-          deleted ? ' · deleted' : ''
-        }`,
-        ...(type
+      const files = type
+        ? type.fields
+            .filter((f) => f.kind === 'file' && Array.isArray(entry.values[f.key]))
+            .flatMap((f) => entry.values[f.key] as { file: string }[])
+        : [];
+      const names = files.length
+        ? await withAccount(
+            db,
+            account.id,
+            async (c) =>
+              (
+                await c.query<{ id: string; name: string }>(
+                  'select id, name from files where id = any($1::uuid[])',
+                  [files.map((f) => f.file)],
+                )
+              ).rows,
+          )
+        : [];
+      const screen = {
+        screen: 'show',
+        kind: 'entry',
+        title: titleOf(entry),
+        where: where(structure, entry),
+        deleted,
+        link: `${base}/s/${space.id}?e=${entry.id}`,
+        files: names,
+        fields: type
           ? type.fields
-              .filter((f) => entry.values[f.key] != null)
-              .map((f) => {
-                const how = entry.provenance[f.key];
-                return `- ${f.label} (${f.key}): ${valueLine(f, entry.values[f.key])}${
-                  how ? ` [${how.how}${how.from ? `: ${how.from}` : ''}]` : ''
-                }`;
-              })
-          : [String(entry.values.text ?? '')]),
-        `History (${history.length}):`,
-        ...history.map(
-          (h) =>
-            `- ${h.createdAt.toISOString().slice(0, 16)} ${h.agent ?? (h.actor || 'deleted account')} via ${h.via}: ${h.state}${h.said ? ` — “${h.said}”` : ''}`,
-        ),
-      ]);
+              .filter((f) => f.key !== 'title' && f.kind !== 'file' && entry.values[f.key] != null)
+              .map((f) => ({
+                label: f.label,
+                ...cellOf(f, entry.values[f.key]),
+                ...(entry.provenance[f.key] ? { how: entry.provenance[f.key]!.how } : {}),
+                ...(entry.provenance[f.key]?.from ? { from: entry.provenance[f.key]!.from } : {}),
+              }))
+          : [{ label: '', kind: 'text', value: String(entry.values.text ?? '') }],
+      };
+      return withScreen(
+        text([
+          `${titleOf(entry) || '(untitled)'} · ${where(structure, entry)} · id ${entry.id}${
+            deleted ? ' · deleted' : ''
+          }`,
+          ...(type
+            ? type.fields
+                .filter((f) => entry.values[f.key] != null)
+                .map((f) => {
+                  const how = entry.provenance[f.key];
+                  return `- ${f.label} (${f.key}): ${valueLine(f, entry.values[f.key])}${
+                    how ? ` [${how.how}${how.from ? `: ${how.from}` : ''}]` : ''
+                  }`;
+                })
+            : [String(entry.values.text ?? '')]),
+          `History (${history.length}):`,
+          ...history.map(
+            (h) =>
+              `- ${h.createdAt.toISOString().slice(0, 16)} ${h.agent ?? (h.actor || 'deleted account')} via ${h.via}: ${h.state}${h.said ? ` — “${h.said}”` : ''}`,
+          ),
+        ]),
+        screen,
+      );
     }
 
     case 'remember':
@@ -331,6 +415,20 @@ async function run(
     case 'upload': {
       const space = await spaceOf(db, account, args.space);
       const fileName = typeof args.name === 'string' ? args.name : '';
+      if (!fileName && args.base64 === undefined && args.text === undefined) {
+        const structure = await readStructure(db, account, space.id);
+        return withScreen(
+          text([
+            `A screen lets the person drop a file into ${space.name}. Without screens, ask them for the file and call upload with its name and content (base64 or text).`,
+          ]),
+          {
+            screen: 'drop',
+            space: { id: space.id, name: space.name },
+            apps: structure.apps.map((a) => ({ id: a.id, name: a.name })),
+            max: MAX_FILE_BYTES,
+          },
+        );
+      }
       if (!fileName) return fail('Give the file name.');
       const bytes =
         typeof args.base64 === 'string'
@@ -353,9 +451,12 @@ async function run(
         appId: app?.id ?? null,
       });
       if ('duplicate' in dropped)
-        return text([
-          `This content is already in ${space.name}: file ${dropped.duplicate} (${dropped.name}). Nothing was added.`,
-        ]);
+        return withScreen(
+          text([
+            `This content is already in ${space.name}: file ${dropped.duplicate} (${dropped.name}). Nothing was added.`,
+          ]),
+          { state: 'duplicate', name: dropped.name },
+        );
       const change = await submitChange(db, account, space.id, {
         via: 'chat',
         agent: person.client.slice(0, 60),
@@ -363,28 +464,45 @@ async function run(
         propose,
         ops: [{ op: 'file.add', upload: dropped.upload }],
       });
-      return text([
-        ...changeText(change, `${base}/s/${space.id}`),
-        change.state === 'applied' &&
-          `Link it to an entry with remember: entry.update values {<file field>: [{ "file": "${
-            change.effects[0] && 'id' in change.effects[0] ? change.effects[0].id : ''
-          }" }]}.`,
-      ]);
+      return withScreen(
+        text([
+          ...changeText(change, `${base}/s/${space.id}`),
+          change.state === 'applied' &&
+            `Link it to an entry with remember: entry.update values {<file field>: [{ "file": "${
+              change.effects[0] && 'id' in change.effects[0] ? change.effects[0].id : ''
+            }" }]}.`,
+        ]),
+        { state: change.state, name: fileName },
+      );
     }
 
     case 'decide': {
       const space = await spaceOf(db, account, args.space);
       if (typeof args.change !== 'string') {
         const waiting = await listChanges(db, account, space.id, { state: 'proposed', limit: 50 });
-        return text([
-          `${waiting.length} change(s) waiting in ${space.name}:`,
-          ...waiting.map(
-            (w) =>
-              `- change ${w.id} by ${w.agent ?? (w.actor || 'deleted account')}: ${w.ops
-                .map((o) => o.op)
-                .join(', ')}${w.said ? ` — “${w.said}”` : ''}`,
-          ),
-        ]);
+        return withScreen(
+          text([
+            `${waiting.length} change(s) waiting in ${space.name}:`,
+            ...waiting.map(
+              (w) =>
+                `- change ${w.id} by ${w.agent ?? (w.actor || 'deleted account')}: ${w.ops
+                  .map((o) => o.op)
+                  .join(', ')}${w.said ? ` — “${w.said}”` : ''}`,
+            ),
+          ]),
+          {
+            screen: 'decide',
+            space: { id: space.id, name: space.name },
+            canDecide:
+              person.access === 'edit' && (space.role === 'edit' || space.role === 'owner'),
+            changes: waiting.map((w) => ({
+              id: w.id,
+              who: w.agent ?? (w.actor || ''),
+              said: w.said,
+              ops: w.ops.map((o) => ({ op: o.op, label: opLabel(o as Record<string, unknown>) })),
+            })),
+          },
+        );
       }
       if (args.answer !== 'accept' && args.answer !== 'refuse')
         return fail('answer is accept or refuse, and only with the person’s own words.');
@@ -392,7 +510,7 @@ async function run(
         args.answer === 'accept'
           ? await acceptChange(db, account, space.id, args.change)
           : await refuseChange(db, account, space.id, args.change);
-      return text([`Change ${done.id}: ${done.state}.`]);
+      return withScreen(text([`Change ${done.id}: ${done.state}.`]), { state: done.state });
     }
 
     default:

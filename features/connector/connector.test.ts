@@ -114,7 +114,11 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     );
   async function call(token: string, name: string, args: Json = {}) {
     const r = (await (await rpc(token, 'tools/call', { name, arguments: args })).json()) as Json;
-    return { text: r.result.content[0].text as string, error: r.result.isError === true };
+    return {
+      text: r.result.content[0].text as string,
+      error: r.result.isError === true,
+      screen: r.result.structuredContent as Json | undefined,
+    };
   }
   const changeId = (text: string) => /change ([0-9a-f-]{36})/.exec(text)![1]!;
 
@@ -391,5 +395,94 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     );
     await json(`/v1/assistants/${lecteur.id}/revoke`, {}, console_('ada'));
     expect((await rpc(reader, 'ping')).status).toBe(401);
+  });
+
+  it('serves the screens and feeds them, keeping the text (spec 013: C1 to C5)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const list = (await (await rpc(ada, 'resources/list')).json()) as Json;
+    expect(list.result.resources.map((r: Json) => r.uri)).toEqual([
+      'ui://trame/show',
+      'ui://trame/decide',
+      'ui://trame/drop',
+    ]);
+    const read = (await (
+      await rpc(ada, 'resources/read', { uri: 'ui://trame/drop' })
+    ).json()) as Json;
+    const page = read.result.contents[0];
+    expect(page.mimeType).toBe('text/html;profile=mcp-app');
+    expect(page._meta.ui.csp).toEqual({
+      frameDomains: [],
+      resourceDomains: [],
+      connectDomains: [],
+    });
+    expect(page.text).not.toMatch(/(src|href)=["']https?:/);
+    expect(page.text).toContain('Déposer un fichier');
+    expect(page.text).toContain('Drop a file');
+    const tools = (await (await rpc(ada, 'tools/list')).json()) as Json;
+    const uiOf = (n: string) =>
+      tools.result.tools.find((x: Json) => x.name === n)._meta?.ui?.resourceUri;
+    expect([uiOf('find'), uiOf('show'), uiOf('decide'), uiOf('upload'), uiOf('remember')]).toEqual([
+      'ui://trame/show',
+      'ui://trame/show',
+      'ui://trame/decide',
+      'ui://trame/drop',
+      undefined,
+    ]);
+
+    // Show: a list, then one record with its provenance and file.
+    const listed = await call(ada, 'find', { type: 'Facture' });
+    expect(listed.text).toContain('Facture in Moi');
+    expect(listed.screen).toMatchObject({
+      screen: 'show',
+      kind: 'list',
+      title: 'Facture',
+      columns: ['Montant'],
+    });
+    const edf = listed.screen!.rows.find((r: Json) => r.title === 'EDF janvier');
+    expect(edf.cells).toEqual([{ kind: 'money', value: { amount: '82.40', currency: 'EUR' } }]);
+    expect(edf.link).toMatch(new RegExp(`^${PUBLIC}/s/${spaces.moi}\\?e=`));
+    const shown = await call(ada, 'show', { entry: edf.link.split('e=')[1] });
+    expect(shown.text).toContain('[said]');
+    expect(shown.screen).toMatchObject({
+      kind: 'entry',
+      title: 'EDF janvier',
+      where: 'Maison · Facture',
+      files: [{ name: 'edf.txt' }],
+    });
+    expect(shown.screen!.fields).toContainEqual({
+      label: 'Montant',
+      kind: 'money',
+      value: { amount: '82.40', currency: 'EUR' },
+      how: 'said',
+    });
+
+    // Decide: the waiting changes, with labels, and who may decide.
+    const proposed = await call(ada, 'shape', {
+      ops: [{ op: 'app.create', app: { name: 'Voyages' } }],
+    });
+    const waiting = await call(ada, 'decide', {});
+    expect(waiting.text).toContain(changeId(proposed.text));
+    expect(waiting.screen).toMatchObject({ screen: 'decide', canDecide: true });
+    expect(waiting.screen!.changes).toContainEqual(
+      expect.objectContaining({ who: 'Claude', ops: [{ op: 'app.create', label: 'Voyages' }] }),
+    );
+    const { access_token: pia } = await connect('pia', 'edit', 'ChatGPT');
+    expect((await call(pia, 'decide', { space: 'Maison' })).screen).toMatchObject({
+      canDecide: false,
+    });
+
+    // Drop: without a file, the screen; with one, the file as before.
+    const drop = await call(ada, 'upload', { space: 'Moi' });
+    expect(drop.error).toBe(false);
+    expect(drop.text).toContain('call upload with its name and content');
+    expect(drop.screen).toMatchObject({ screen: 'drop', space: { name: 'Moi' } });
+    expect(drop.screen!.apps.map((a: Json) => a.name)).toContain('Maison');
+    const sent = await call(ada, 'upload', {
+      space: 'Moi',
+      name: 'billet.txt',
+      mime: 'text/plain',
+      base64: Buffer.from('Billet de train Lyon').toString('base64'),
+    });
+    expect(sent.text).toMatch(/^Applied/);
   });
 });

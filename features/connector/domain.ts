@@ -40,6 +40,7 @@ const ops = (what: string) => ({
 export const TOOLS = [
   {
     name: 'find',
+    _meta: { ui: { resourceUri: 'ui://trame/show' } },
     title: 'Find',
     description:
       'Without arguments: the map of what the person has (spaces, apps, types with fields and ids, notes and changes waiting). With query: search entries and files (every word, accents ignored). With type alone: list that type’s entries.',
@@ -73,6 +74,7 @@ export const TOOLS = [
   },
   {
     name: 'show',
+    _meta: { ui: { resourceUri: 'ui://trame/show' } },
     title: 'Show',
     description:
       'Shows one entry (every value with how it is known, and its history) or one file (where it is, which entries use it, its read text).',
@@ -99,9 +101,10 @@ export const TOOLS = [
   },
   {
     name: 'upload',
+    _meta: { ui: { resourceUri: 'ui://trame/drop' } },
     title: 'Upload',
     description:
-      'Drops a file the person gave: its original goes to their Drive (My Drive › Trame › <App>), Trame keeps the reference and the read text. The same content twice is not stored again. Then link it to an entry with remember.',
+      'Without a file: shows a screen where the person drops one. With name and content: drops a file the person gave: its original goes to their Drive (My Drive › Trame › <App>), Trame keeps the reference and the read text. The same content twice is not stored again. Then link it to an entry with remember.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -113,7 +116,6 @@ export const TOOLS = [
         app: { type: 'string', description: 'App name or id: the Drive folder.' },
         said,
       },
-      required: ['name'],
     },
   },
   {
@@ -129,6 +131,7 @@ export const TOOLS = [
   },
   {
     name: 'decide',
+    _meta: { ui: { resourceUri: 'ui://trame/decide' } },
     title: 'Decide',
     description:
       'Without change: lists the changes waiting for a decision. With change and answer (accept or refuse): decides it, only with the person’s explicit words.',

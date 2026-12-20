@@ -170,6 +170,9 @@ importers:
       '@trame/files':
         specifier: workspace:*
         version: link:../files
+      '@trame/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
