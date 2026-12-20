@@ -1,20 +1,25 @@
 import { useState } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply, type Member, type Routine } from './api.ts';
+import { call, canApply, type Agent, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
 import * as m from '@/paraglide/messages.js';
 
 const REASON: Record<string, () => string> = {
   not_a_member: m.routine_failed_not_a_member,
+  agent_paused: m.routine_failed_agent_paused,
+  agent_no_wake_url: m.routine_failed_agent_no_wake_url,
+  agent_unreachable: m.routine_failed_agent_unreachable,
+  agent_not_found: m.routine_failed_agent_not_found,
 };
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */
 export function RoutinesSection({
   routines,
   members,
-}: Readonly<{ routines: Routine[]; members: Member[] }>) {
+  agents,
+}: Readonly<{ routines: Routine[]; members: Member[]; agents: Agent[] }>) {
   const { viewer, space, structure, submit, toast } = useConsole();
   const navigate = useNavigate();
   const router = useRouter();
@@ -57,10 +62,18 @@ export function RoutinesSection({
       </div>
       <section className="blk">
         {routines.map((r) => {
-          const sentence = routineSentence(r, structure);
+          const sentence = routineSentence(
+            r,
+            structure,
+            (id) => agents.find((a) => a.id === id)?.name,
+          );
+          const agent = r.what.kind === 'agent' ? r.what.agent : null;
           const mine = r.accountId === viewer.id;
-          const where =
-            r.where === 'chat'
+          const where = agent
+            ? agents.find((a) => a.id === agent)?.paused
+              ? m.agent_paused_routines()
+              : ''
+            : r.where === 'chat'
               ? mine
                 ? m.routine_by_chat()
                 : m.routine_by_chat_for({ email: emailOf(r.accountId) })
@@ -73,7 +86,7 @@ export function RoutinesSection({
               <div className="body">
                 <b>{sentence}</b>
                 <small>
-                  {where} ·{' '}
+                  {where ? `${where} · ` : ''}
                   {r.paused || !r.nextRunAt
                     ? m.routine_paused()
                     : m.routine_next({ when: formatMoment(r.nextRunAt) })}

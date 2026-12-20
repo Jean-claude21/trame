@@ -201,6 +201,16 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           : m.summary_routine_update(),
       );
     else if (op.op === 'routine.delete') parts.push(m.summary_routine_delete());
+    else if (op.op === 'agent.create') parts.push(m.summary_agent_create({ name: op.agent.name }));
+    else if (op.op === 'agent.update')
+      parts.push(
+        Object.keys(op.values).join() === 'paused'
+          ? op.values.paused
+            ? m.summary_agent_pause()
+            : m.summary_agent_resume()
+          : m.summary_agent_update(),
+      );
+    else if (op.op === 'agent.revoke') parts.push(m.summary_agent_revoke());
     else if (op.op === 'view.delete')
       parts.push(
         m.summary_view_delete({

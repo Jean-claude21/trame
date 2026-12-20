@@ -1,0 +1,23 @@
+{
+  "name": "@trame/agents",
+  "private": true,
+  "type": "module",
+  "description": "Agents: outside programs with a limited key of one space, rights app by app, a daily limit, a pause and a wake address.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

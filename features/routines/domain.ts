@@ -27,6 +27,12 @@ export type RoutineWhen = z.infer<typeof RoutineWhen>;
 export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('remind'), text: z.string().trim().min(1).max(400) }),
   z.object({ kind: z.literal('brief') }),
+  /** Asks an agent of the space (spec 016): its wake address gets a number, never the words. */
+  z.object({
+    kind: z.literal('agent'),
+    agent: z.uuid(),
+    text: z.string().trim().min(1).max(400),
+  }),
 ]);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 

@@ -223,7 +223,12 @@ export function routineLine(
         : `each day at ${hh(r.when.hour)}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
             r.when.days ?? []
           ).join(' and ')} days ahead`;
-  const what = r.what.kind === 'brief' ? 'the brief' : `remind “${r.what.text ?? ''}”`;
+  const what =
+    r.what.kind === 'brief'
+      ? 'the brief'
+      : r.what.kind === 'agent'
+        ? `ask an agent “${r.what.text ?? ''}”`
+        : `remind “${r.what.text ?? ''}”`;
   const state = r.paused
     ? 'paused'
     : `next ${r.nextRunAt ? new Date(r.nextRunAt).toISOString().slice(0, 16).replace('T', ' ') : '—'} UTC`;

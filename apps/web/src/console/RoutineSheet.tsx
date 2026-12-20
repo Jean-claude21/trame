@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type RoutineInput } from './api.ts';
+import { call, canApply, type Agent, type RoutineInput } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import {
@@ -30,7 +30,17 @@ export function RoutineSheet() {
   const [hour, setHour] = useState(7);
   const [target, setTarget] = useState(dated[0] ? `${dated[0].type.id}:${dated[0].field.key}` : '');
   const [days, setDays] = useState('30, 0');
-  const [what, setWhat] = useState<'brief' | 'remind'>('remind');
+  const [what, setWhat] = useState<'brief' | 'remind' | 'agent'>('remind');
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [agentId, setAgentId] = useState('');
+  useEffect(() => {
+    call<{ agents: Agent[] }>('GET', `/v1/spaces/${space.id}/agents`)
+      .then((r) => {
+        setAgents(r.agents);
+        setAgentId(r.agents[0]?.id ?? '');
+      })
+      .catch(() => null);
+  }, [space.id]);
   const [text, setText] = useState('');
   const [where, setWhere] = useState<'email' | 'chat'>('email');
   const [busy, setBusy] = useState(false);
@@ -61,12 +71,17 @@ export function RoutineSheet() {
     what:
       when !== 'deadline' && what === 'brief'
         ? { kind: 'brief' }
-        : { kind: 'remind', text: remindText },
+        : when !== 'deadline' && what === 'agent'
+          ? { kind: 'agent', agent: agentId, text: text.trim() }
+          : { kind: 'remind', text: remindText },
     where,
     timeZone: myTimeZone(),
   };
   const ready =
-    (routine.what.kind === 'brief' || remindText.length > 0) &&
+    (routine.what.kind === 'brief' ||
+      (routine.what.kind === 'agent'
+        ? agentId !== '' && text.trim() !== ''
+        : remindText.length > 0)) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
   async function save(event: React.FormEvent) {
@@ -162,16 +177,41 @@ export function RoutineSheet() {
               <select
                 className="finp"
                 value={what}
-                onChange={(e) => setWhat(e.target.value as 'brief' | 'remind')}
+                onChange={(e) => setWhat(e.target.value as 'brief' | 'remind' | 'agent')}
               >
                 <option value="remind">{m.routine_what_remind()}</option>
                 <option value="brief">{m.routine_what_brief()}</option>
+                <option value="agent">{m.routine_what_agent()}</option>
               </select>
             </label>
           ) : null}
-          {when === 'deadline' || what === 'remind' ? (
+          {when !== 'deadline' && what === 'agent' ? (
+            agents.length ? (
+              <label className="field">
+                <span>{m.routine_agent()}</span>
+                <select
+                  className="finp"
+                  value={agentId}
+                  onChange={(e) => setAgentId(e.target.value)}
+                >
+                  {agents.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="note">{m.routine_agent_none()}</p>
+            )
+          ) : null}
+          {when === 'deadline' || what !== 'brief' ? (
             <label className="field">
-              <span>{m.routine_text()}</span>
+              <span>
+                {what === 'agent' && when !== 'deadline'
+                  ? m.routine_agent_text()
+                  : m.routine_text()}
+              </span>
               <input
                 className="finp"
                 maxLength={400}
@@ -185,20 +225,24 @@ export function RoutineSheet() {
               {m.routine_brief_explained()}
             </p>
           )}
-          <label className="field">
-            <span>{m.routine_where()}</span>
-            <select
-              className="finp"
-              value={where}
-              onChange={(e) => setWhere(e.target.value as 'email' | 'chat')}
-            >
-              <option value="email">{m.routine_where_email()}</option>
-              <option value="chat">{m.routine_where_chat()}</option>
-            </select>
-          </label>
+          {what === 'agent' && when !== 'deadline' ? null : (
+            <label className="field">
+              <span>{m.routine_where()}</span>
+              <select
+                className="finp"
+                value={where}
+                onChange={(e) => setWhere(e.target.value as 'email' | 'chat')}
+              >
+                <option value="email">{m.routine_where_email()}</option>
+                <option value="chat">{m.routine_where_chat()}</option>
+              </select>
+            </label>
+          )}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
-              <b>{routineSentence(routine, structure)}</b>
+              <b>
+                {routineSentence(routine, structure, (id) => agents.find((a) => a.id === id)?.name)}
+              </b>
               <br />
               <span className="muted">
                 {m.routine_next({ when: formatMoment(previewNext(routine.when).toISOString()) })}

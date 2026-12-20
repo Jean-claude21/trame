@@ -7,6 +7,7 @@ import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
+import { AGENTS_MIGRATIONS } from '@trame/agents';
 import {
   createDatabase,
   createLogger,
@@ -34,6 +35,7 @@ try {
     CONNECTOR_MIGRATIONS,
     ENTRIES_MIGRATIONS,
     ROUTINES_MIGRATIONS,
+    AGENTS_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

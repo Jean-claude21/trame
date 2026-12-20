@@ -12,5 +12,9 @@ and the OAuth that lets the assistant act for the person. Structure taken from P
 - `server.ts`: OAuth metadata and endpoints, the MCP endpoint (JSON-RPC over HTTP), the console's
   consent and the list of connected assistants.
 
-The assistant only sees the spaces of the person who connected it, with their role there.
-Decision: D-012.
+The assistant only sees the spaces of the person who connected it, with their role there, and
+its rights app by app (spec 016: an app without one follows its general access).
+
+An agent's key (`trm_…`, spec 016) opens the same door: one space, the apps it was given, never
+notes, structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
+or the daily limit refuses the call with the reason. Decisions: D-012, D-016.

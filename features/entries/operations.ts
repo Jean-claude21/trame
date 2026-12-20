@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput } from '@trame/structure';
 import { RoutineInput, RoutinePatch } from '@trame/routines';
+import { AgentInput, AgentPatch } from '@trame/agents';
 import { ProvenanceMap } from './domain.ts';
 
 const Id = z.uuid();
@@ -65,6 +66,18 @@ export const Operation = z.discriminatedUnion('op', [
   z.object({ op: z.literal('routine.create'), routine: RoutineInput }),
   z.object({ op: z.literal('routine.update'), routine: Id, values: RoutinePatch }),
   z.object({ op: z.literal('routine.delete'), routine: Id }),
+  /**
+   * An agent of the space (spec 016). Accepted only from the agents' routes, which make the key:
+   * the Change keeps its hash, never the key.
+   */
+  z.object({
+    op: z.literal('agent.create'),
+    agent: AgentInput,
+    keyHash: z.string().regex(/^[0-9a-f]{64}$/),
+    keyTail: z.string().min(4).max(4),
+  }),
+  z.object({ op: z.literal('agent.update'), agent: Id, values: AgentPatch }),
+  z.object({ op: z.literal('agent.revoke'), agent: Id }),
   /** A dropped original (`POST /v1/spaces/:id/uploads`) becomes a file of the space. */
   /** `name` is filled by the server from the upload, so whoever decides reads what it is. */
   z.object({ op: z.literal('file.add'), upload: Id, name: z.string().max(255).optional() }),
