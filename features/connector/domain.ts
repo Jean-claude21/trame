@@ -142,7 +142,7 @@ export const TOOLS = [
         space,
         when: { type: 'object' },
         what: { type: 'object' },
-        where: { type: 'string', enum: ['email', 'chat'] },
+        where: { type: 'string', enum: ['email', 'chat', 'messenger'] },
         timeZone: { type: 'string' },
         routine: { type: 'string', description: 'A routine id, to change or remove it.' },
         values: { type: 'object' },

@@ -36,8 +36,11 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
 ]);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
-/** Where it goes: an e-mail, or the person's chat (their AI says it on its next `find`). */
-export const CHANNELS = ['email', 'chat'] as const;
+/**
+ * Where it goes: an e-mail, the person's chat (their AI says it on its next `find`), or their
+ * linked phone (Telegram, spec 015).
+ */
+export const CHANNELS = ['email', 'chat', 'messenger'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 const TimeZone = z

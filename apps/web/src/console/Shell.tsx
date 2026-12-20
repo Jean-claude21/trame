@@ -152,8 +152,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
         setPalette((on) => !on);
       }
     };
+    // A page's own « Noter » button (the welcome steps) opens it too.
+    const asked = () => setPalette(true);
     window.addEventListener('keydown', open);
-    return () => window.removeEventListener('keydown', open);
+    window.addEventListener('trame:palette', asked);
+    return () => {
+      window.removeEventListener('keydown', open);
+      window.removeEventListener('trame:palette', asked);
+    };
   }, []);
   const top = path === base || path === `${base}/` || path === `${base}/apps`;
 

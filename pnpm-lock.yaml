@@ -53,6 +53,9 @@ importers:
       '@trame/adapter-resend':
         specifier: workspace:*
         version: link:../../packages/adapters/resend
+      '@trame/adapter-telegram':
+        specifier: workspace:*
+        version: link:../../packages/adapters/telegram
       '@trame/agents':
         specifier: workspace:*
         version: link:../../features/agents
@@ -71,6 +74,9 @@ importers:
       '@trame/files':
         specifier: workspace:*
         version: link:../../features/files
+      '@trame/messenger':
+        specifier: workspace:*
+        version: link:../../features/messenger
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -341,6 +347,46 @@ importers:
         specifier: workspace:*
         version: link:../../packages/testing
 
+  features/messenger:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
   features/routines:
     dependencies:
       '@trame/accounts':
@@ -420,6 +466,8 @@ importers:
   packages/adapters/local-files: {}
 
   packages/adapters/resend: {}
+
+  packages/adapters/telegram: {}
 
   packages/contracts:
     dependencies:

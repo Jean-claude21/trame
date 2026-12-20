@@ -12,6 +12,7 @@ const REASON: Record<string, () => string> = {
   agent_no_wake_url: m.routine_failed_agent_no_wake_url,
   agent_unreachable: m.routine_failed_agent_unreachable,
   agent_not_found: m.routine_failed_agent_not_found,
+  messenger_not_linked: m.routine_failed_messenger_not_linked,
 };
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */

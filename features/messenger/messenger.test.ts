@@ -1,0 +1,347 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Hono } from 'hono';
+import { createTestDatabase, type TestDatabase } from '@trame/testing';
+import {
+  createDatabase,
+  createLogger,
+  PLATFORM_MIGRATIONS,
+  runMigrations,
+  toErrorBody,
+  withSystem,
+  type Database,
+} from '@trame/platform';
+import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
+import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { STRUCTURE_MIGRATIONS } from '@trame/structure';
+import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
+import { FILES_MIGRATIONS, filesRoutes, type Originals } from '@trame/files';
+import { ROUTINES_MIGRATIONS, routinesRoutes, runDue } from '@trame/routines';
+import { localFiles } from '@trame/adapter-local-files';
+import {
+  chatOf,
+  MESSENGER_MIGRATIONS,
+  messengerRoutes,
+  type Incoming,
+  type Messenger,
+} from './index.ts';
+
+// The adapter reads the provider's own update (its tests cover that); here, what it hands over.
+const readUpdate = (body: unknown) => body as Incoming | null;
+const WEBHOOK_PATH = '/messenger/hook';
+const SECRET_HEADER = 'x-hook-secret';
+
+const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
+const PUBLIC = 'https://console.test';
+const PASSWORD = 'un-mot-de-passe-long';
+const SECRET = 'webhook-secret-for-tests';
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015)', () => {
+  let test: TestDatabase;
+  let db: Database;
+  let dir: string;
+  let app: Hono;
+  let originals: Originals;
+  const cookies: Record<string, string> = {};
+  const ids: Record<string, string> = {};
+  const spaces: Record<string, string> = {};
+  const said: { chat: string; text: string }[] = [];
+  const bot: Messenger = {
+    name: 'trame_test_bot',
+    say: async (chat, text) => void said.push({ chat, text }),
+    download: async () => new TextEncoder().encode('une photo de test'),
+  };
+  let update = 1000;
+
+  const req = (method: string, path: string, who?: string, body?: unknown, headers = {}) =>
+    app.request(path, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(who ? { cookie: cookies[who]!, origin: PUBLIC } : {}),
+        ...headers,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const ok = async (r: Response) => {
+    const body = (await r.json()) as Json;
+    if (r.status >= 300) throw new Error(`${r.status} ${JSON.stringify(body)}`);
+    return body;
+  };
+  /** A message as the adapter hands it over (text, or a file with its caption). */
+  const message = (chat: number, fields: Json, id = ++update): Incoming => ({
+    updateId: id,
+    chatId: String(chat),
+    from: 'Ada',
+    text: (fields.text ?? fields.caption ?? '') as string,
+    file: fields.file ?? null,
+  });
+  const hook = (body: unknown, secret = SECRET) =>
+    req('POST', WEBHOOK_PATH, undefined, body, {
+      [SECRET_HEADER]: secret,
+    });
+  const notes = async (space: string) =>
+    (await ok(await req('GET', `/v1/spaces/${space}/entries?type=note`, 'ada'))).entries as Json[];
+  const lastSaid = () => said[said.length - 1]?.text ?? '';
+
+  beforeAll(async () => {
+    test = await createTestDatabase(adminUrl!);
+    db = createDatabase(test.url);
+    await runMigrations(db, [
+      PLATFORM_MIGRATIONS,
+      ACCOUNTS_MIGRATIONS,
+      SPACES_MIGRATIONS,
+      STRUCTURE_MIGRATIONS,
+      FILES_MIGRATIONS,
+      ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
+      MESSENGER_MIGRATIONS,
+    ]);
+    dir = await mkdtemp(join(tmpdir(), 'trame-messenger-'));
+    originals = { kind: 'local', local: localFiles(dir) };
+    app = new Hono();
+    app.route(
+      '/',
+      accountsRoutes({
+        db,
+        mailer: { send: async () => {} },
+        admins: [],
+        publicUrl: PUBLIC,
+        log: createLogger('error'),
+      }),
+    );
+    app.route('/', entriesRoutes({ db }));
+    app.route('/', filesRoutes({ db, originals, publicUrl: PUBLIC }));
+    app.route(
+      '/',
+      routinesRoutes({ db, deps: { mailer: { send: async () => {} }, publicUrl: PUBLIC } }),
+    );
+    app.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: bot,
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+      }),
+    );
+    app.onError((error, c) => {
+      const { status, body } = toErrorBody(error);
+      return c.json(body, status as 400);
+    });
+    for (const name of ['ada', 'bob']) {
+      const r = await req(
+        'POST',
+        '/auth/sign-up',
+        undefined,
+        {
+          email: `${name}@example.com`,
+          password: PASSWORD,
+          confirm: PASSWORD,
+          terms: true,
+          locale: 'fr',
+        },
+        { origin: PUBLIC },
+      );
+      cookies[name] =
+        `trame_session=${/trame_session=([^;]+)/.exec(r.headers.get('set-cookie')!)![1]}`;
+      ids[name] = ((await r.json()) as Json).id;
+    }
+    await withSystem(db, async (c) => {
+      spaces.foyer = (
+        await c.query(
+          "insert into spaces (name, kind, created_by) values ('Foyer', 'shared', $1) returning id",
+          [ids.ada],
+        )
+      ).rows[0].id;
+      await c.query(
+        "insert into members (space_id, account_id, role) values ($1, $2, 'owner'), ($1, $3, 'read')",
+        [spaces.foyer, ids.ada, ids.bob],
+      );
+    });
+  });
+  afterAll(async () => {
+    await db?.end();
+    await test?.drop();
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('C1: a one-time code links the chat; the status says linked', async () => {
+    const before = await ok(await req('GET', '/v1/messenger', 'ada'));
+    expect(before).toMatchObject({ configured: true, bot: 'trame_test_bot', linked: false });
+    const { code, link } = await ok(await req('POST', '/v1/messenger/code', 'ada'));
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    expect(link).toBe(`https://t.me/trame_test_bot?start=${code}`);
+    expect((await hook(message(501, { text: `/start ${code}` }))).status).toBe(200);
+    expect(lastSaid()).toMatch(/^Relié\./);
+    const after = await ok(await req('GET', '/v1/messenger', 'ada'));
+    expect(after.linked).toBe(true);
+    expect(after.space).toBeTruthy(); // the personal space first
+    // The same code a second time does nothing (used once).
+    await hook(message(777, { text: code }));
+    expect(lastSaid()).toMatch(/ne marche pas/);
+  });
+
+  it('C7: the arrival space changes in one gesture; a read-only space is refused', async () => {
+    const r = await ok(await req('POST', '/v1/messenger', 'ada', { space: spaces.foyer }));
+    expect(r.space).toBe(spaces.foyer);
+    expect(
+      (await req('POST', '/v1/messenger/code', 'bob')).status, // bob may only read Foyer
+    ).toBe(201);
+  });
+
+  it('C2: a text becomes a note of the chosen space, signed messenger, and the bot says kept', async () => {
+    await hook(message(501, { text: 'Rappeler le plombier jeudi' }));
+    expect(lastSaid()).toBe('Gardé dans « Foyer ». Ton IA le rangera.');
+    const found = (await notes(spaces.foyer!)).find(
+      (n) => n.values.text === 'Rappeler le plombier jeudi',
+    );
+    expect(found).toBeTruthy();
+    const changes = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/changes`, 'ada')))
+      .changes as Json[];
+    expect(changes[0]).toMatchObject({ via: 'messenger', state: 'applied' });
+  });
+
+  it('C5: a wrong secret is refused; the same update twice makes one note', async () => {
+    expect((await hook(message(501, { text: 'intrus' }), 'wrong')).status).toBe(401);
+    expect((await hook(message(501, { text: 'intrus' }), '')).status).toBe(401);
+    const twice = message(501, { text: 'Une seule fois' });
+    await hook(twice);
+    await hook(twice);
+    const same = (await notes(spaces.foyer!)).filter((n) => n.values.text === 'Une seule fois');
+    expect(same).toHaveLength(1);
+    expect((await notes(spaces.foyer!)).some((n) => n.values.text === 'intrus')).toBe(false);
+  });
+
+  it('C3: a photo is dropped as a file with its caption as a note', async () => {
+    await hook(
+      message(501, {
+        caption: 'Facture du plombier',
+        file: { id: 'big', name: 'photo.jpg', mime: 'image/jpeg', size: 2000 },
+      }),
+    );
+    expect(lastSaid()).toMatch(/^« photo-\d{12}\.jpg » gardé dans « Foyer »\.$/);
+    const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
+      .files as Json[];
+    expect(files.some((f) => /^photo-/.test(f.name))).toBe(true);
+    expect((await notes(spaces.foyer!)).some((n) => n.values.text === 'Facture du plombier')).toBe(
+      true,
+    );
+  });
+
+  it('C3: without file storage the bot says so and keeps the caption', async () => {
+    const plain = new Hono();
+    plain.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals: { kind: 'none' },
+        messenger: bot,
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+      }),
+    );
+    await plain.request(WEBHOOK_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+      body: JSON.stringify(
+        message(501, {
+          caption: 'Contrat',
+          file: { id: 'd', name: 'contrat.pdf', mime: 'application/pdf', size: 900 },
+        }),
+      ),
+    });
+    expect(lastSaid()).toMatch(/^Pas de fichier gardé/);
+    expect((await notes(spaces.foyer!)).some((n) => n.values.text === 'Contrat')).toBe(true);
+  });
+
+  it('C4: an unlinked chat creates nothing and is told how to link', async () => {
+    const count = (await notes(spaces.foyer!)).length;
+    await hook(message(999, { text: 'Bonjour Trame' }));
+    expect(lastSaid()).toMatch(/n’est pas relié/);
+    expect((await notes(spaces.foyer!)).length).toBe(count);
+  });
+
+  it('C6: a routine goes to the phone; without a link it fails saying why', async () => {
+    const at = new Date('2030-01-07T07:00:00Z');
+    const created = await ok(
+      await req('POST', `/v1/spaces/${spaces.foyer}/changes`, 'ada', {
+        ops: [
+          {
+            op: 'routine.create',
+            routine: {
+              when: { kind: 'daily', hour: 8 },
+              what: { kind: 'remind', text: 'Sortir les poubelles' },
+              where: 'messenger',
+            },
+          },
+        ],
+      }),
+    );
+    const routine = { id: created.effects[0].id as string };
+    const say = async (accountId: string, text: string) => {
+      const chat = await chatOf(db, accountId);
+      if (!chat) return false;
+      await bot.say(chat, text);
+      return true;
+    };
+    await withSystem(db, (c) =>
+      c.query('update routines set next_run_at = $2 where id = $1', [routine.id, at]),
+    );
+    await runDue(db, { mailer: { send: async () => {} }, publicUrl: PUBLIC, say }, at);
+    expect(said.at(-1)).toMatchObject({ chat: '501' });
+    expect(lastSaid()).toMatch(/Sortir les poubelles/);
+
+    await ok(await req('DELETE', '/v1/messenger', 'ada'));
+    await withSystem(db, (c) =>
+      c.query('update routines set next_run_at = $2 where id = $1', [routine.id, at]),
+    );
+    await runDue(db, { mailer: { send: async () => {} }, publicUrl: PUBLIC, say }, at);
+    const list = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/routines`, 'ada')))
+      .routines as Json[];
+    expect(list.find((r) => r.id === routine.id)).toMatchObject({
+      lastState: 'failed',
+      lastDetail: 'messenger_not_linked',
+    });
+  });
+
+  it('C7: after unlinking, a message creates nothing', async () => {
+    const count = (await notes(spaces.foyer!)).length;
+    await hook(message(501, { text: 'Après déliaison' }));
+    expect(lastSaid()).toMatch(/n’est pas relié/);
+    expect((await notes(spaces.foyer!)).length).toBe(count);
+  });
+
+  it('C8: without a bot, the status says not configured and asking a code is refused', async () => {
+    const off = new Hono();
+    off.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: null,
+        secret: null,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+      }),
+    );
+    off.onError((error, c) => {
+      const { status, body } = toErrorBody(error);
+      return c.json(body, status as 400);
+    });
+    const headers = { cookie: cookies.ada!, origin: PUBLIC };
+    expect(await (await off.request('/v1/messenger', { headers })).json()).toMatchObject({
+      configured: false,
+      bot: null,
+    });
+    expect((await off.request('/v1/messenger/code', { method: 'POST', headers })).status).toBe(409);
+    expect((await off.request(WEBHOOK_PATH, { method: 'POST', body: '{}' })).status).toBe(401);
+  });
+});

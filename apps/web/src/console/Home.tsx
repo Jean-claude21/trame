@@ -13,6 +13,7 @@ import {
   actorInitial,
   whoOf,
 } from './format.ts';
+import { useWelcome, Welcome } from './Welcome.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -44,6 +45,7 @@ export function Home({
   const waiting = proposed.length;
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
+  const first = useWelcome(entries);
 
   async function decide(change: Change, verb: 'accept' | 'refuse') {
     try {
@@ -54,6 +56,8 @@ export function Home({
       toast(failure(error));
     }
   }
+
+  if (first) return <Welcome notes={notes} />;
 
   return (
     <div className="pb">

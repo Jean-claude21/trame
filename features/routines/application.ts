@@ -344,6 +344,8 @@ export interface RoutineDeps {
   publicUrl: string;
   /** Calls an agent's wake address (spec 016); tests give their own. */
   wake?: (url: string, body: { wake: string; read: string }) => Promise<boolean>;
+  /** Sends to the person's linked phone (spec 015); false when none is linked. */
+  say?: (accountId: string, text: string) => Promise<boolean>;
 }
 
 /** Private, loopback and link-local hosts: a wake address never reaches inside the server's network. */
@@ -430,6 +432,13 @@ async function runOne(
           [routine.id, routine.spaceId, routine.accountId, message.lines.join('\n')],
         );
         result = { state: 'sent', detail: null };
+      } else if (routine.where === 'messenger') {
+        const said = deps.say
+          ? await deps.say(routine.accountId, [message.subject, ...message.lines].join('\n'))
+          : false;
+        result = said
+          ? { state: 'sent', detail: null }
+          : { state: 'failed', detail: 'messenger_not_linked' };
       } else {
         await deps.mailer.send(
           routineMail(
