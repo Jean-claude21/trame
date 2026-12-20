@@ -1,0 +1,9 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.files
+**/dist
+.git
+specs/**/proofs
+docs/maquette

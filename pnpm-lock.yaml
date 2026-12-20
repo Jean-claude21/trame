@@ -86,6 +86,9 @@ importers:
       hono:
         specifier: ^4.13.12
         version: 4.13.27
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.16
       unpdf:
         specifier: ^3.1.0
         version: 3.1.0
@@ -93,9 +96,6 @@ importers:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.16
 
   apps/web:
     dependencies:

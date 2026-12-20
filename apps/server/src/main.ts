@@ -109,6 +109,7 @@ if (db)
   );
 
 const app = createApp({
+  ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),
   ...(db ? { pingDatabase: () => pingDatabase(db) } : {}),
   features,
   onUnexpected: (error, route) => log.error('unexpected error', { route, error }),

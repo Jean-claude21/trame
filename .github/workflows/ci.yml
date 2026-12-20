@@ -44,3 +44,45 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # After a green gate on staging or main, Coolify rebuilds that environment from the private
+  # repository (deploy key); the job waits for the deployment and for /health on the new commit.
+  deploy:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
+    needs: [check]
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - name: Coolify builds this branch, then the new version must answer
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_APP_UUID }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: |
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$APP_UUID" ]; then
+            echo "Coolify not configured for this environment: nothing deployed."
+            exit 0
+          fi
+          api="${COOLIFY_URL%/}/api/v1"
+          deployment=$(curl --fail --silent --show-error -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "$api/deploy?uuid=$APP_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')
+          echo "Deployment $deployment requested."
+          for _ in $(seq 1 60); do
+            sleep 15
+            status=$(curl --silent -H "Authorization: Bearer $COOLIFY_TOKEN" "$api/deployments/$deployment" | jq -r '.status')
+            echo "status: $status"
+            case "$status" in
+              finished) break ;;
+              failed|cancelled*) echo "Deployment $status."; exit 1 ;;
+            esac
+          done
+          [ "$status" = "finished" ] || { echo "Deployment not finished after 15 minutes."; exit 1; }
+          # Thirty seconds of answers from the new commit: the old container can answer once more.
+          ok=0
+          for _ in $(seq 1 30); do
+            if curl --fail --silent "$HEALTH_URL" | grep -q "\"version\":\"$GITHUB_SHA\""; then ok=$((ok + 1)); else ok=0; fi
+            [ "$ok" -ge 3 ] && { echo "Healthy on $GITHUB_SHA: $HEALTH_URL"; exit 0; }
+            sleep 10
+          done
+          echo "The new version did not answer."; exit 1

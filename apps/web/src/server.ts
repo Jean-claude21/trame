@@ -3,8 +3,9 @@ import { paraglideMiddleware } from './paraglide/server.js';
 
 /** Where the API listens; the console is its only public door (same origin, same cookies). */
 const API = process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
-// The assistant's doors too (spec 011): OAuth, its metadata and the MCP server.
-const RELAYED = /^\/(auth|v1|relay|oauth|mcp|\.well-known)(\/|$)/;
+// The assistant's doors too (spec 011): OAuth, its metadata and the MCP server; and the health
+// checks (spec 019), so one public address proves both processes answer.
+const RELAYED = /^\/(auth|v1|relay|oauth|mcp|\.well-known|health)(\/|$)/;
 
 async function relay(request: Request): Promise<Response> {
   const url = new URL(request.url);
