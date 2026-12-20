@@ -4,8 +4,11 @@ import { IconSprite, THEME_BOOT_SCRIPT } from '@trame/design';
 import trameCss from '@trame/design/trame.css?url';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import { getViewer } from '@/account/viewer.ts';
 
 export const Route = createRootRoute({
+  // Who is there, once per navigation; screens decide where to send a visitor.
+  beforeLoad: async () => ({ viewer: await getViewer() }),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

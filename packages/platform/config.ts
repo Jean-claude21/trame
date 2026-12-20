@@ -15,6 +15,9 @@ const Env = z.object({
   TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
   // 32 random bytes in base64: seals the tokens of connected services (the vault).
   TRAME_SECRETS_KEY: optional,
+  // Sends the e-mails (password reset); without it, development keeps them in a local outbox.
+  TRAME_MAIL_KEY: optional,
+  TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.
   TRAME_ADMINS: z
     .string()

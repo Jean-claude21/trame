@@ -729,3 +729,24 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .entry a{color:inherit;text-decoration:none}
 .entry-body .lead{margin:10px 0 8px;font-size:15px}
 @media (max-width:640px){.entry-body{margin-top:8vh}}
+
+/* console: entry screens (spec 002) */
+.auth-home{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.auth-home b{font-size:15px}
+.auth-card.wide{width:min(720px,calc(100vw - 32px))}
+.auth-card form{margin:0}
+.btn.full{width:100%;justify-content:center}
+.btn.gap{margin-top:8px}
+.forgot{font-size:12.5px;display:block;text-align:right;margin:-6px 0 14px}
+.switch{text-align:center;margin-top:18px;font-size:12.5px}
+.hint{font-size:12px;color:var(--text-3);margin:-6px 0 12px}
+.err{margin:0 0 12px}
+.check{cursor:pointer}
+.check a{color:var(--acc-ink)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.check:has(.vh:focus-visible) .cbx{outline:2px solid var(--acc-fill);outline-offset:2px}
+.legal-body h2{font-size:14px;font-weight:600;margin:20px 0 6px}
+.legal-body p,.legal-body li{color:var(--text-2);font-size:13.5px;line-height:1.6}
+.legal-body ul{padding-left:18px;margin:6px 0}
+.legal-body code{font-family:var(--mono,"Geist Mono",monospace);font-size:12.5px}
+@media (max-width:760px){.legal a,.switch a,.forgot,.auth-home{display:inline-flex;align-items:center;min-height:44px}.forgot{display:flex;justify-content:flex-end;margin:-10px 0 6px}}
