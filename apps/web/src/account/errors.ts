@@ -9,6 +9,8 @@ const MESSAGES: Record<string, () => string> = {
   email_taken: m.error_email_taken,
   invalid_credentials: m.error_invalid_credentials,
   reset_invalid: m.error_reset_invalid,
+  invitation_invalid: m.error_invitation_invalid,
+  invitation_other_email: m.error_invitation_other_email,
 };
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */

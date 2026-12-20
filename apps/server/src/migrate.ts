@@ -1,6 +1,7 @@
 // Applies pending migrations, then exits. Run before each start in every environment.
 // It connects as the tables' owner (DATABASE_OWNER_URL), or as DATABASE_URL when only one is set.
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
+import { SPACES_MIGRATIONS } from '@trame/spaces';
 import {
   createDatabase,
   createLogger,
@@ -19,7 +20,11 @@ if (!url) {
 const db = createDatabase(url);
 try {
   // The platform first; then each feature that owns tables.
-  const applied = await runMigrations(db, [PLATFORM_MIGRATIONS, ACCOUNTS_MIGRATIONS]);
+  const applied = await runMigrations(db, [
+    PLATFORM_MIGRATIONS,
+    ACCOUNTS_MIGRATIONS,
+    SPACES_MIGRATIONS,
+  ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {
   log.error('migration failed', { error });

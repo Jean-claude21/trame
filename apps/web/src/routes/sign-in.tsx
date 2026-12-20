@@ -1,18 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { requireVisitor } from '@/account/guards.ts';
+import { joinAfterEntry, readInvitation } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { EmailField, Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/sign-in')({
+  validateSearch: (search: Record<string, unknown>): { invite?: string } =>
+    typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {},
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
+  loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
+  loader: ({ deps }) => readInvitation({ data: deps.invite }),
   head: () => ({ meta: [{ title: `${m.signin_title()} · ${m.meta_title()}` }] }),
   component: SignIn,
 });
 
 function SignIn() {
+  const invite = Route.useSearch().invite ?? '';
+  const invitation = Route.useLoaderData();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +31,7 @@ function SignIn() {
     setError(null);
     const response = await postJson('/auth/sign-in', { email, password });
     if (response.ok) {
-      window.location.href = '/';
+      await joinAfterEntry(invitation?.state === 'pending' ? invite : '');
       return;
     }
     setError(errorText(await errorCode(response)));
@@ -34,6 +41,9 @@ function SignIn() {
   return (
     <Entry>
       <h1>{m.signin_title()}</h1>
+      {invitation?.state === 'pending' ? (
+        <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
+      ) : null}
       <p className="lead">{m.signin_lead()}</p>
       <form onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
@@ -53,7 +63,10 @@ function SignIn() {
         </button>
       </form>
       <p className="muted switch">
-        {m.signin_no_account()} <a href="/sign-up">{m.signin_create()}</a>
+        {m.signin_no_account()}{' '}
+        <a href={invite ? `/sign-up?invite=${encodeURIComponent(invite)}` : '/sign-up'}>
+          {m.signin_create()}
+        </a>
       </p>
     </Entry>
   );

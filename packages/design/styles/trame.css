@@ -750,3 +750,7 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .legal-body ul{padding-left:18px;margin:6px 0}
 .legal-body code{font-family:var(--mono,"Geist Mono",monospace);font-size:12.5px}
 @media (max-width:760px){.legal a,.switch a,.forgot,.auth-home{display:inline-flex;align-items:center;min-height:44px}.forgot{display:flex;justify-content:flex-end;margin:-10px 0 6px}}
+
+/* console: invitation (spec 003) */
+.invite-note{margin-bottom:16px}
+.invite-to{font-size:12.5px;margin-bottom:12px}

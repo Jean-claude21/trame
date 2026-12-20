@@ -1,0 +1,22 @@
+{
+  "name": "@trame/spaces",
+  "private": true,
+  "type": "module",
+  "description": "Spaces: personal and shared, members with a role, invitations, security per space.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6",
+    "@trame/accounts": "workspace:*"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}
