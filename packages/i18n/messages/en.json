@@ -657,5 +657,26 @@
   "summary_file_version": "drops a new version of “{name}”",
   "summary_file_forget": "removes “{name}” from Trame",
   "size_bytes": "{count} B",
-  "summary_file_forget_unnamed": "removes a file from Trame"
+  "summary_file_forget_unnamed": "removes a file from Trame",
+  "note_file_myself": "File it myself",
+  "note_file": "File",
+  "note_file_in": "File in",
+  "note_discard": "Discard",
+  "note_label": "Note",
+  "note_file_no_type": "No type to file it in: create an app first.",
+  "notes_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} note waiting, kept as is.",
+        "countPlural=other": "{count} notes waiting, kept as is."
+      }
+    }
+  ],
+  "toast_note_filed": "Filed in {where}.",
+  "toast_note_discarded": "Note discarded.",
+  "summary_note_file": "files the note “{title}” in {type}",
+  "summary_note_new_type": "a new type",
+  "error_note_already_filed": "This note is already filed."
 }

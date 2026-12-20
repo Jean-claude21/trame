@@ -38,6 +38,7 @@ const MESSAGES: Record<string, () => string> = {
   change_not_proposed: m.error_change_not_proposed,
   change_not_applied: m.error_change_not_applied,
   invalid_change: m.error_invalid_change,
+  note_already_filed: m.error_note_already_filed,
   drive_not_connected: m.error_drive_not_connected,
   drive_unavailable: m.error_drive_unavailable,
   drive_state_invalid: m.error_drive_state_invalid,

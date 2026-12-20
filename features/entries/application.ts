@@ -254,6 +254,32 @@ async function applyOp(
         before: { values: row.values, provenance: row.provenance },
       };
     }
+    case 'note.file': {
+      if (!op.type) throw new AppError('invalid_change', 400, { key: 'type' });
+      const row = (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 and deleted_at is null for update`,
+          [op.note, spaceId],
+        )
+      ).rows[0];
+      if (!row) throw new AppError('entry_not_found', 404);
+      if (row.type_id) throw new AppError('note_already_filed', 409);
+      const type = await typeOf(c, spaceId, op.type);
+      const values = merged(type, {}, op.values);
+      await checkEntryValues(c, spaceId, type, values, row.id);
+      const provenance = mergeProvenance({}, op.values, op.provenance);
+      await c.query(
+        'update entries set type_id = $2, values = $3, provenance = $4, version = version + 1, updated_at = now() where id = $1',
+        [row.id, op.type, values, provenance],
+      );
+      return {
+        kind: 'note.filed',
+        id: row.id,
+        type: op.type,
+        before: { values: row.values, provenance: row.provenance },
+        after: { values, provenance },
+      };
+    }
     case 'app.create':
       return { kind: 'app.created', id: (await createAppIn(c, account, spaceId, op.app)).id };
     case 'app.update': {
@@ -339,6 +365,14 @@ function resolveEarlier(op: Operation, effects: Effect[]): Operation {
         : {}),
     };
   if (op.op === 'entry.update') return { ...op, values: withFiles(op.values) };
+  if (op.op === 'note.file')
+    return {
+      ...op,
+      values: withFiles(op.values),
+      ...(op.typeOp !== undefined
+        ? { type: created(op.typeOp, ['type.created', 'type.aliased']) }
+        : {}),
+    };
   return op;
 }
 
@@ -405,6 +439,26 @@ async function undoEffect(
           [effect.id, effect.before.values, effect.before.provenance],
         );
       }
+      return;
+    }
+    case 'note.filed': {
+      const row = (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 for update`,
+          [effect.id, spaceId],
+        )
+      ).rows[0];
+      if (
+        !row ||
+        row.deleted_at != null ||
+        row.type_id !== effect.type ||
+        stable({ values: row.values, provenance: row.provenance }) !== stable(effect.after)
+      )
+        throw changed('entry', effect.id);
+      await c.query(
+        'update entries set type_id = null, values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
+        [effect.id, effect.before.values, effect.before.provenance],
+      );
       return;
     }
     case 'app.created': {

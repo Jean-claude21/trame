@@ -24,6 +24,18 @@ export const Operation = z.discriminatedUnion('op', [
     provenance: ProvenanceMap.default({}),
   }),
   z.object({ op: z.literal('entry.delete'), entry: Id }),
+  /**
+   * Files a note (an entry without a type) as an entry of `type`, in place: same id, history kept,
+   * undoable. `typeOp` names a type created earlier in this Change.
+   */
+  z.object({
+    op: z.literal('note.file'),
+    note: Id,
+    type: Id.optional(),
+    typeOp: Earlier,
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
   z.object({ op: z.literal('app.create'), app: AppInput }),
   z.object({ op: z.literal('app.update'), app: Id, values: AppPatch }),
   z.object({

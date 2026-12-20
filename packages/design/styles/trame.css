@@ -805,3 +805,11 @@ a.it{color:inherit;text-decoration:none}
 .sheet .longtxt{max-height:260px;overflow:auto;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
 .fthumb{width:32px;height:32px;border-radius:var(--r1);overflow:hidden;display:grid;place-items:center;background:var(--section);flex:none}
 .fthumb img{width:100%;height:100%;object-fit:cover}
+/* Inbox (spec 009): a note as the mockup's card. */
+.quote{margin-top:6px;padding:8px 10px;border-radius:var(--r2);background:var(--section);font:450 12px/18px var(--mono);color:var(--text-2);letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.nt{border:1px solid var(--b1);border-radius:var(--r3);background:var(--card);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.nt-h{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.nt-h .ico{color:var(--icon)}
+.nt-h a{color:inherit;text-decoration:none}
+.nt .acts{display:flex;gap:8px;flex-wrap:wrap}
+.range{margin-top:4px;padding-top:10px;border-top:1px solid var(--b1)}
