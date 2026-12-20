@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { getLocale } from '@/paraglide/runtime.js';
+import { stageField } from './views.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -37,16 +38,21 @@ const fieldsOf = (type: Type | null): Field[] =>
         label: f.key === 'title' ? m.field_title() : m.field_text(),
       }));
 
-function useClose() {
+export function useClose() {
   const navigate = useNavigate();
   return () =>
     void navigate({
       to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, e: undefined, add: undefined }),
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        e: undefined,
+        add: undefined,
+        stage: undefined,
+      }),
     });
 }
 
-function SheetHead({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
+export function SheetHead({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
   const close = useClose();
   return (
     <div className="sh-h">
@@ -480,11 +486,14 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
 }
 
 /** The add form of a type (mockup `addForm`), or of a note when `typeId` is `note`. */
-export function AddSheet({ typeId }: Readonly<{ typeId: string }>) {
+export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: string }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
   const type = typeId === 'note' ? null : typeById(structure, typeId);
+  // Added from a column of stages: the entry starts in that stage.
+  const stageKey = type && stage ? stageField(type)?.key : undefined;
+  const start: Record<string, Value> = stageKey && stage ? { [stageKey]: stage } : {};
   if (typeId !== 'note' && !type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
@@ -508,7 +517,7 @@ export function AddSheet({ typeId }: Readonly<{ typeId: string }>) {
         <EntryForm
           key={typeId}
           fields={fields}
-          initial={{}}
+          initial={start}
           submitLabel={canApply(space.role) ? m.add() : m.propose_submit()}
           onSubmit={create}
           onCancel={close}

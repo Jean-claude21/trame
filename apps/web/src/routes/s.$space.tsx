@@ -4,18 +4,32 @@ import { read, type Space, type Structure } from '@/console/api.ts';
 import { ConsoleProvider } from '@/console/context.tsx';
 import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
 import { Shell } from '@/console/Shell.tsx';
+import { ViewSheet } from '@/console/ViewSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
   e?: string;
   add?: string;
+  /** The saved view shown in an app, the word filter, and the stage of a column's « Ajouter ». */
+  v?: string;
+  q?: string;
+  stage?: string;
+  /** The table's sort: `field:asc` or `field:desc`. */
+  s?: string;
 }
+
+const text = (search: Record<string, unknown>, key: string) =>
+  typeof search[key] === 'string' && search[key] ? { [key]: search[key] as string } : {};
 
 /** One space of the console: the window of the mockup, and the sheet named by `?e=` or `?add=`. */
 export const Route = createFileRoute('/s/$space')({
   validateSearch: (search: Record<string, unknown>): SheetSearch => ({
-    ...(typeof search.e === 'string' && search.e ? { e: search.e } : {}),
-    ...(typeof search.add === 'string' && search.add ? { add: search.add } : {}),
+    ...text(search, 'e'),
+    ...text(search, 'add'),
+    ...text(search, 'v'),
+    ...text(search, 'q'),
+    ...text(search, 'stage'),
+    ...text(search, 's'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {
@@ -38,8 +52,10 @@ function Layout() {
   const search = Route.useSearch();
   const sheet = search.e ? (
     <EntrySheet key={search.e} id={search.e} />
+  ) : search.add === 'view' || search.add?.startsWith('view:') ? (
+    <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (
-    <AddSheet key={search.add} typeId={search.add} />
+    <AddSheet key={search.add} typeId={search.add} stage={search.stage} />
   ) : (
     <aside className="sheet" />
   );

@@ -32,10 +32,19 @@ export interface Type {
   aliases: string[];
   description: string;
   fields: Field[];
+  rules: { sum: boolean; stages: boolean };
+}
+export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
+export interface View {
+  id: string;
+  appId: string;
+  name: string;
+  kind: ViewKind;
 }
 export interface Structure {
   apps: App[];
   types: Type[];
+  views: View[];
   names: { name: string; typeId: string }[];
 }
 export type Value =
@@ -62,9 +71,20 @@ export type Operation =
   | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
   | { op: 'entry.delete'; entry: string }
   | { op: 'app.create'; app: { name: string } }
-  | { op: 'app.update'; app: string; values: { name: string } }
-  | { op: 'type.create'; appOp?: number; type: { name: string; fields: Field[] } }
-  | { op: 'type.update'; type: string; values: { name: string } };
+  | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
+  | {
+      op: 'type.create';
+      appOp?: number;
+      type: { name: string; appId?: string; fields: Field[] };
+    }
+  | {
+      op: 'type.update';
+      type: string;
+      values: { name: string; fields: Field[]; rules?: Type['rules'] };
+    }
+  | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
+  | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
+  | { op: 'view.delete'; view: string };
 export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };
 export interface Change {
   id: string;

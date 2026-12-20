@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AppInput, TypeInput } from '@trame/structure';
+import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput } from '@trame/structure';
 import { ProvenanceMap } from './domain.ts';
 
 const Id = z.uuid();
@@ -25,7 +25,7 @@ export const Operation = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('entry.delete'), entry: Id }),
   z.object({ op: z.literal('app.create'), app: AppInput }),
-  z.object({ op: z.literal('app.update'), app: Id, values: AppInput }),
+  z.object({ op: z.literal('app.update'), app: Id, values: AppPatch }),
   z.object({
     op: z.literal('type.create'),
     type: TypeInput,
@@ -35,7 +35,19 @@ export const Operation = z.discriminatedUnion('op', [
       .union([z.object({ use: Id }), z.object({ keepBoth: z.string().max(400) })])
       .optional(),
   }),
-  z.object({ op: z.literal('type.update'), type: Id, values: TypeInput }),
+  z.object({ op: z.literal('type.update'), type: Id, values: TypePatch }),
+  z.object({
+    op: z.literal('view.create'),
+    view: ViewInput,
+    /** Puts the view in an app created earlier in this Change (replaces `view.appId`). */
+    appOp: Earlier,
+  }),
+  z.object({
+    op: z.literal('view.update'),
+    view: Id,
+    values: ViewInput.pick({ name: true, kind: true }),
+  }),
+  z.object({ op: z.literal('view.delete'), view: Id }),
 ]);
 export type Operation = z.infer<typeof Operation>;
 

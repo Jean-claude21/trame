@@ -17,5 +17,13 @@ function App() {
   if (!app) throw notFound();
   const types = new Set(structure.types.filter((t) => t.appId === id).map((t) => t.id));
   const entries = Route.useLoaderData().filter((e) => e.typeId && types.has(e.typeId));
-  return <AppView app={app} entries={entries} selected={search.e} />;
+  return (
+    <AppView
+      app={app}
+      entries={entries}
+      selected={search.e}
+      viewId={search.v}
+      query={search.q ?? ''}
+    />
+  );
 }

@@ -45,14 +45,83 @@ export type FieldInput = z.input<typeof Field>;
 /** Every type has this field; it can be renamed, never removed or changed to another kind. */
 export const TITLE_KEY = 'title';
 
+/**
+ * What Trame does with a type's entries (the mockup's « Ce que Trame fait avec ce type »). Only the
+ * rules that act today exist: the others come with their specs (reminders, file reading, calendar).
+ */
+export const TypeRules = z.object({
+  /** Add up the money fields in tables and the overview. */
+  sum: z.boolean().default(false),
+  /** Show entries in columns, one per option of the type's stage field. */
+  stages: z.boolean().default(false),
+});
+export type TypeRules = z.infer<typeof TypeRules>;
+
 export const TypeInput = z.object({
   name: Label,
   aliases: z.array(Label).max(20).default([]),
   description: z.string().trim().max(400).default(''),
   appId: z.uuid().nullable().default(null),
   fields: z.array(Field).max(80),
+  rules: TypeRules.default({ sum: false, stages: false }),
 });
 export type TypeInput = z.input<typeof TypeInput>;
+
+/** A type's change: what it leaves out stays as it is (no defaults here, unlike `TypeInput`). */
+export const TypePatch = z.object({
+  name: Label,
+  aliases: z.array(Label).max(20).optional(),
+  description: z.string().trim().max(400).optional(),
+  appId: z.uuid().nullable().optional(),
+  fields: z.array(Field).max(80),
+  rules: TypeRules.optional(),
+});
+
+/** The field whose options are a type's stages: its first single choice. */
+export const stageField = (fields: Field[]) =>
+  fields.find((f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple) ??
+  null;
+
+/** A rule that cannot act on these fields, or null: sum needs an amount, stages a choice. */
+export function ruleProblem(fields: Field[], rules: TypeRules): 'sum' | 'stages' | null {
+  if (rules.sum && !fields.some((f) => f.kind === 'money')) return 'sum';
+  if (rules.stages && !stageField(fields)) return 'stages';
+  return null;
+}
+
+/** The layouts of a saved view (the mockup's `KINDS`). */
+export const VIEW_KINDS = [
+  'table',
+  'kanban',
+  'deadline',
+  'calendar',
+  'gallery',
+  'overview',
+] as const;
+export type ViewKind = (typeof VIEW_KINDS)[number];
+
+export const ViewInput = z.object({
+  appId: z.uuid().nullable().default(null),
+  name: Label,
+  kind: z.enum(VIEW_KINDS),
+});
+export type ViewInput = z.input<typeof ViewInput>;
+
+/**
+ * The layouts an app's types make possible: a table and an overview always; columns when a type
+ * tracks stages; by deadline and calendar with a date; a gallery with files.
+ */
+export function viewKindsFor(types: { fields: Field[]; rules: TypeRules }[]): ViewKind[] {
+  const has = (kind: Kind) => types.some((t) => t.fields.some((f) => f.kind === kind));
+  return VIEW_KINDS.filter(
+    (k) =>
+      k === 'table' ||
+      k === 'overview' ||
+      (k === 'kanban' && types.some((t) => t.rules.stages && stageField(t.fields))) ||
+      ((k === 'deadline' || k === 'calendar') && has('date')) ||
+      (k === 'gallery' && has('file')),
+  );
+}
 
 export const AppInput = z.object({
   name: Label,
@@ -60,6 +129,13 @@ export const AppInput = z.object({
   hue: z.number().int().min(0).max(359).default(250),
 });
 export type AppInput = z.input<typeof AppInput>;
+
+/** An app's change: what it leaves out stays as it is. */
+export const AppPatch = z.object({
+  name: Label.optional(),
+  description: z.string().trim().max(400).optional(),
+  hue: z.number().int().min(0).max(359).optional(),
+});
 
 export type FieldProblem =
   | { code: 'title_missing' }

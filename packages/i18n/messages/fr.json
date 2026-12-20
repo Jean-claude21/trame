@@ -381,5 +381,190 @@
   ],
   "propose_submit": "Proposer",
   "summary_add_named": "ajoute « {title} » · {type}",
-  "summary_add_note_named": "ajoute la note « {title} »"
+  "summary_add_note_named": "ajoute la note « {title} »",
+  "app_empty": "Rien encore dans cette app",
+  "app_empty_lead": "Ajoutez une première entrée, ou dites-la à votre assistant.",
+  "app_no_types_lead": "Ouvrez Structure pour dire ce qu’une entrée contient.",
+  "dated_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée datée",
+        "countPlural=other": "{count} entrées datées"
+      }
+    }
+  ],
+  "days_ago": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "il y a {count} jour",
+        "countPlural=other": "il y a {count} jours"
+      }
+    }
+  ],
+  "field_new_name": "Nouveau nom du champ",
+  "field_one": "Champ",
+  "field_options_of": "Options du champ {label}",
+  "field_remove_short": "Retirer",
+  "field_rename": "Renommer",
+  "field_title_stays": "Le titre reste toujours.",
+  "filter": "Filtrer",
+  "filter_clear": "Effacer",
+  "filter_none": "Aucune entrée ne contient ces mots.",
+  "filter_placeholder": "Mots à chercher dans cette app",
+  "impact_add": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ajoute « {label} » à {count} entrée de {type}.",
+        "countPlural=other": "Ajoute « {label} » aux {count} entrées de {type}."
+      }
+    }
+  ],
+  "impact_hint": "Les changements attendent ici avec ce qu’ils touchent, puis s’appliquent ensemble en un seul Changement, annulable.",
+  "impact_remove": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Retire « {label} » : sa valeur disparaît de {count} entrée. Annulable.",
+        "countPlural=other": "Retire « {label} » : sa valeur disparaît de {count} entrées. Annulable."
+      }
+    }
+  ],
+  "impact_rename": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Renomme « {from} » en « {to} » sur {count} entrée.",
+        "countPlural=other": "Renomme « {from} » en « {to} » sur {count} entrées."
+      }
+    }
+  ],
+  "impact_rule_off": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Arrête « {rule} » ({count} entrée).",
+        "countPlural=other": "Arrête « {rule} » ({count} entrées)."
+      }
+    }
+  ],
+  "impact_rule_on": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Active « {rule} » ({count} entrée).",
+        "countPlural=other": "Active « {rule} » ({count} entrées)."
+      }
+    }
+  ],
+  "kind_file": "Fichier",
+  "kind_link": "Lien",
+  "no_file": "aucun fichier",
+  "overview_by_stage": "Par étape",
+  "overview_coming": "À venir",
+  "overview_deadlines": "Échéances sous 30 jours",
+  "overview_entries": "Entrées",
+  "overview_nothing_ahead": "Rien de daté à venir.",
+  "overview_nothing_urgent": "rien d’urgent",
+  "overview_open": "En cours",
+  "overview_open_note": "pas encore à « {stage} »",
+  "overview_sum_note": "sur les entrées affichées",
+  "overview_to_look": "à regarder",
+  "pend_new": "nouveau",
+  "pend_removed": "retiré",
+  "pend_renamed": "renommé",
+  "rule_stages": "Suivre les étapes",
+  "rule_stages_does": "Montre les entrées en colonnes, une par option du premier choix.",
+  "rule_stages_needs": "Il faut un champ Choix (un seul choix) pour suivre des étapes.",
+  "rule_sum": "Faire les totaux",
+  "rule_sum_does": "Additionne les montants en bas du tableau et dans la vue d’ensemble.",
+  "rule_sum_needs": "Il faut un champ Montant pour faire des totaux.",
+  "rules_more": "Rappels, lecture des fichiers et agenda viennent avec leurs fonctions.",
+  "rules_title": "Ce que Trame fait avec ce type",
+  "stage_none": "Sans étape",
+  "structure": "Structure",
+  "structure_apply": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Appliquer · {count} changement",
+        "countPlural=other": "Appliquer · {count} changements"
+      }
+    }
+  ],
+  "structure_discard": "Tout abandonner",
+  "structure_propose": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Proposer · {count} changement",
+        "countPlural=other": "Proposer · {count} changements"
+      }
+    }
+  ],
+  "toast_structure_applied": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} changement de structure enregistré",
+        "countPlural=other": "{count} changements de structure enregistrés"
+      }
+    }
+  ],
+  "toast_type_created": "Type « {name} » créé",
+  "toast_view_created": "Vue « {name} » créée",
+  "toast_view_deleted": "Vue retirée",
+  "toast_view_saved": "Vue enregistrée",
+  "type_create": "Créer le type",
+  "type_entries_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée de ce type",
+        "countPlural=other": "{count} entrées de ce type"
+      }
+    }
+  ],
+  "type_new_placeholder": "Ce qu’une entrée est : Facture, Rendez-vous…",
+  "type_one": "Type",
+  "types": "Types",
+  "view_calendar": "Calendrier",
+  "view_create": "Créer la vue",
+  "view_deadline": "Par échéance",
+  "view_delete": "Retirer cette vue",
+  "view_edit": "Modifier la vue {name}",
+  "view_gallery": "Galerie",
+  "view_kanban": "Colonnes",
+  "view_layout": "Forme",
+  "view_layout_hint": "Seules les formes que les champs de l’app permettent sont proposées.",
+  "view_name": "Nom",
+  "view_name_example": "Ex. À payer, Ce mois-ci",
+  "view_new": "Nouvelle vue",
+  "view_no_dates": "Aucune entrée datée.",
+  "view_overview": "Vue d’ensemble",
+  "view_table": "Tableau",
+  "views_label": "Vues de l’app",
+  "summary_view_create": "crée la vue « {name} »",
+  "summary_view_update": "change la vue « {name} »",
+  "summary_view_delete": "retire la vue « {name} »",
+  "summary_view_gone": "retirée",
+  "summary_type_update_detail": "change le type « {name} » : {detail}",
+  "change_field_added": "ajoute « {label} »",
+  "change_field_renamed": "renomme « {from} » en « {to} »",
+  "change_field_removed": "retire « {label} »",
+  "change_rule_on": "active « {rule} »",
+  "change_rule_off": "arrête « {rule} »"
 }
