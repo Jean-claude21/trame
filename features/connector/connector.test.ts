@@ -1,0 +1,395 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Hono } from 'hono';
+import { createTestDatabase, type TestDatabase } from '@trame/testing';
+import {
+  createDatabase,
+  createLogger,
+  PLATFORM_MIGRATIONS,
+  runMigrations,
+  toErrorBody,
+  withSystem,
+  type Database,
+} from '@trame/platform';
+import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
+import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { STRUCTURE_MIGRATIONS } from '@trame/structure';
+import { ENTRIES_MIGRATIONS } from '@trame/entries';
+import { FILES_MIGRATIONS } from '@trame/files';
+import { localFiles } from '@trame/adapter-local-files';
+import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
+
+const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
+const PUBLIC = 'https://console.test';
+const PASSWORD = 'un-mot-de-passe-long';
+const BACK = 'https://assistant.test/callback';
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', () => {
+  let test: TestDatabase;
+  let db: Database;
+  let dir: string;
+  let app: Hono;
+  const cookies: Record<string, string> = {};
+  const ids: Record<string, string> = {};
+  const spaces: Record<string, string> = {};
+
+  const json = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+    app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+  const console_ = (who: string) => ({ cookie: cookies[who]!, origin: PUBLIC });
+
+  /** The whole OAuth dance for one person; returns the tokens. */
+  async function connect(who: string, access = 'edit', name = 'Claude') {
+    const client = (await (
+      await json('/oauth/register', { client_name: name, redirect_uris: [BACK] })
+    ).json()) as Json;
+    const verifier = randomBytes(32).toString('base64url');
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    const authorize = await app.request(
+      `/oauth/authorize?${new URLSearchParams({
+        response_type: 'code',
+        client_id: client.client_id,
+        redirect_uri: BACK,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        state: 'xyz',
+      })}`,
+    );
+    expect(authorize.status).toBe(302);
+    const request = new URL(authorize.headers.get('location')!).searchParams.get('r')!;
+    const shown = (await (
+      await app.request(`/v1/oauth/requests/${request}`, { headers: console_(who) })
+    ).json()) as Json;
+    expect(shown).toMatchObject({ clientName: name, redirectHost: 'assistant.test' });
+    const answer = (await (
+      await json(`/v1/oauth/requests/${request}`, { approve: true, access }, console_(who))
+    ).json()) as Json;
+    const back = new URL(answer.redirect);
+    expect(back.searchParams.get('state')).toBe('xyz');
+    const code = back.searchParams.get('code')!;
+    const form = (extra: Record<string, string>) =>
+      app.request('/oauth/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: client.client_id, ...extra }).toString(),
+      });
+    const tokens = (await (
+      await form({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: BACK,
+        code_verifier: verifier,
+      })
+    ).json()) as Json;
+    // A code serves once.
+    const replay = await form({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: BACK,
+      code_verifier: verifier,
+    });
+    expect(replay.status).toBe(400);
+    expect(tokens).toMatchObject({ token_type: 'Bearer', expires_in: 3600 });
+    return {
+      ...(tokens as { access_token: string; refresh_token: string }),
+      client_id: client.client_id as string,
+      form,
+    };
+  }
+
+  let rpcId = 0;
+  const rpc = (token: string, method: string, params: unknown = {}) =>
+    json(
+      '/mcp',
+      { jsonrpc: '2.0', id: ++rpcId, method, params },
+      { authorization: `Bearer ${token}` },
+    );
+  async function call(token: string, name: string, args: Json = {}) {
+    const r = (await (await rpc(token, 'tools/call', { name, arguments: args })).json()) as Json;
+    return { text: r.result.content[0].text as string, error: r.result.isError === true };
+  }
+  const changeId = (text: string) => /change ([0-9a-f-]{36})/.exec(text)![1]!;
+
+  beforeAll(async () => {
+    test = await createTestDatabase(adminUrl!);
+    db = createDatabase(test.url);
+    await runMigrations(db, [
+      PLATFORM_MIGRATIONS,
+      ACCOUNTS_MIGRATIONS,
+      SPACES_MIGRATIONS,
+      STRUCTURE_MIGRATIONS,
+      FILES_MIGRATIONS,
+      ENTRIES_MIGRATIONS,
+      CONNECTOR_MIGRATIONS,
+    ]);
+    dir = await mkdtemp(join(tmpdir(), 'trame-connector-'));
+    const originals = { kind: 'local' as const, local: localFiles(dir) };
+    app = new Hono();
+    app.route(
+      '/',
+      accountsRoutes({
+        db,
+        mailer: { send: async () => {} },
+        admins: [],
+        publicUrl: PUBLIC,
+        log: createLogger('error'),
+      }),
+    );
+    app.route(
+      '/',
+      connectorRoutes({ deps: { db, originals, publicUrl: PUBLIC }, publicUrl: PUBLIC }),
+    );
+    app.onError((error, c) => {
+      const { status, body } = toErrorBody(error);
+      return c.json(body, status as 400);
+    });
+    for (const name of ['ada', 'pia']) {
+      const r = await json(
+        '/auth/sign-up',
+        {
+          email: `${name}@example.com`,
+          password: PASSWORD,
+          confirm: PASSWORD,
+          terms: true,
+          locale: 'fr',
+        },
+        { origin: PUBLIC },
+      );
+      cookies[name] =
+        `trame_session=${/trame_session=([^;]+)/.exec(r.headers.get('set-cookie')!)![1]}`;
+      ids[name] = ((await r.json()) as Json).id;
+    }
+    await withSystem(db, async (c) => {
+      const make = async (name: string, kind: string, by: string) =>
+        (
+          await c.query(
+            'insert into spaces (name, kind, created_by) values ($1, $2, $3) returning id',
+            [name, kind, by],
+          )
+        ).rows[0].id as string;
+      spaces.moi = await make('Moi', 'personal', ids.ada!);
+      spaces.maison = await make('Maison', 'shared', ids.ada!);
+      spaces.club = await make('Club', 'personal', ids.pia!);
+      await c.query(
+        `insert into members (space_id, account_id, role) values
+         ($1, $4, 'owner'), ($2, $4, 'owner'), ($2, $5, 'propose'), ($3, $5, 'owner')`,
+        [spaces.moi, spaces.maison, spaces.club, ids.ada, ids.pia],
+      );
+    });
+  });
+
+  afterAll(async () => {
+    await db?.end();
+    await test?.drop();
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('runs OAuth end to end and guards /mcp (C1, C2)', async () => {
+    const meta = (await (
+      await app.request('/.well-known/oauth-authorization-server')
+    ).json()) as Json;
+    expect(meta).toMatchObject({
+      issuer: PUBLIC,
+      code_challenge_methods_supported: ['S256'],
+      registration_endpoint: `${PUBLIC}/oauth/register`,
+    });
+    const resource = (await (
+      await app.request('/.well-known/oauth-protected-resource')
+    ).json()) as Json;
+    expect(resource.resource).toBe(`${PUBLIC}/mcp`);
+
+    const none = await json('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' });
+    expect(none.status).toBe(401);
+    expect(none.headers.get('www-authenticate')).toContain('resource_metadata=');
+    expect((await rpc('trame-at-faux', 'ping')).status).toBe(401);
+
+    const t = await connect('ada');
+    const init = (await (
+      await rpc(t.access_token, 'initialize', { protocolVersion: '2025-06-18' })
+    ).json()) as Json;
+    expect(init.result.serverInfo.name).toBe('trame');
+    expect(init.result.instructions).toContain('find without arguments');
+    const list = (await (await rpc(t.access_token, 'tools/list')).json()) as Json;
+    expect(list.result.tools.map((x: Json) => x.name)).toEqual([
+      'find',
+      'count',
+      'show',
+      'remember',
+      'upload',
+      'shape',
+      'decide',
+    ]);
+
+    // The refresh token turns: the new one works, the old one no longer.
+    const renewed = (await (
+      await t.form({ grant_type: 'refresh_token', refresh_token: t.refresh_token })
+    ).json()) as Json;
+    expect(renewed.access_token).toMatch(/^trame-at-/);
+    expect(
+      (await t.form({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).status,
+    ).toBe(400);
+    expect((await rpc(renewed.access_token, 'ping')).status).toBe(200);
+  });
+
+  it('shapes, remembers, finds, counts and shows through the gestures (C3, C4, C5)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+
+    // Structure always waits for an OK, even for an assistant that may edit.
+    const shaped = await call(ada, 'shape', {
+      said: 'range mes factures',
+      ops: [
+        { op: 'app.create', app: { name: 'Maison' } },
+        {
+          op: 'type.create',
+          appOp: 0,
+          type: {
+            name: 'Facture',
+            aliases: ['Facturette'],
+            fields: [
+              { key: 'title', label: 'Titre', kind: 'text' },
+              { key: 'amount', label: 'Montant', kind: 'money', currency: 'EUR' },
+              { key: 'scan', label: 'Scan', kind: 'file' },
+            ],
+          },
+        },
+      ],
+    });
+    expect(shaped.text).toMatch(/^Proposed/);
+    const waiting = await call(ada, 'decide', {});
+    expect(waiting.text).toContain(changeId(shaped.text));
+    expect(waiting.text).toContain('by Claude');
+    expect(
+      (await call(ada, 'decide', { change: changeId(shaped.text), answer: 'accept' })).text,
+    ).toContain('applied');
+
+    const map = await call(ada, 'find');
+    expect(map.text).toContain('## Moi (personal, your role: owner');
+    expect(map.text).toContain('## Maison (shared');
+    expect(map.text).toContain('Type Facture (also: Facturette), 0 entries');
+    expect(map.text).toContain('amount (money EUR) “Montant”');
+    const typeId = /Type Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
+
+    const wrote = await call(ada, 'remember', {
+      said: 'facture EDF 82,40 et plombier 120',
+      ops: [
+        {
+          op: 'entry.create',
+          type: typeId,
+          values: { title: 'EDF janvier', amount: { amount: '82.40', currency: 'EUR' } },
+          provenance: { amount: { how: 'said' } },
+        },
+        { op: 'entry.create', type: typeId, values: { title: 'Plombier évier', amount: 120 } },
+      ],
+      note: 'rappeler le syndic',
+    });
+    expect(wrote.text).toMatch(/^Applied/);
+    expect(
+      (await call(ada, 'remember', { ops: [{ op: 'app.create', app: { name: 'X' } }] })).text,
+    ).toContain('structure goes through shape');
+
+    const found = await call(ada, 'find', { query: 'evier' });
+    expect(found.text).toContain('Plombier évier · Maison · Facture');
+    const listed = await call(ada, 'find', { type: 'facturette' });
+    expect(listed.text).toContain('2 Facture in Moi');
+    expect(listed.text).toContain('Montant: 82.40 EUR');
+
+    const counted = await call(ada, 'count', { type: 'Facture', field: 'amount' });
+    expect(counted.text).toContain('2 Facture in Moi.');
+    expect(counted.text).toContain('Sum of Montant: 202.40 EUR.');
+    expect(
+      (await call(ada, 'count', { type: 'Facture', field: 'amount', query: 'edf' })).text,
+    ).toContain('Sum of Montant: 82.40 EUR.');
+
+    const entry = /EDF janvier · Maison · Facture · entry ([0-9a-f-]{36})/.exec(
+      (await call(ada, 'find', { query: 'edf' })).text,
+    )![1]!;
+    const shown = await call(ada, 'show', { entry });
+    expect(shown.text).toContain('- Montant (amount): 82.40 EUR [said]');
+    expect(shown.text).toContain('Claude via chat: applied — “facture EDF 82,40 et plombier 120”');
+
+    // A file dropped through the assistant: its original kept, its text read, then linked.
+    const up = await call(ada, 'upload', {
+      name: 'edf.txt',
+      mime: 'text/plain',
+      text: 'Facture EDF janvier, total 82,40 EUR',
+      app: 'Maison',
+    });
+    expect(up.text).toMatch(/^Applied/);
+    const fileId = /file\.added ([0-9a-f-]{36})/.exec(up.text)![1]!;
+    expect(
+      (
+        await call(ada, 'upload', {
+          name: 'copie.txt',
+          text: 'Facture EDF janvier, total 82,40 EUR',
+        })
+      ).text,
+    ).toContain('already in Moi');
+    await call(ada, 'remember', {
+      ops: [{ op: 'entry.update', entry, values: { scan: [{ file: fileId }] } }],
+    });
+    const file = await call(ada, 'show', { file: fileId });
+    expect(file.text).toContain('Used by 1 entry: EDF janvier');
+    expect(file.text).toContain('total 82,40 EUR');
+  });
+
+  it('never goes beyond the person, the access given, a pause or a disconnection (C6)', async () => {
+    // Pia's assistant sees Pia's spaces only, and her role in Maison is propose.
+    const { access_token: pia } = await connect('pia', 'edit', 'ChatGPT');
+    const map = await call(pia, 'find');
+    expect(map.text).toContain('## Club');
+    expect(map.text).toContain('## Maison (shared, your role: propose');
+    expect(map.text).not.toContain('## Moi');
+    expect((await call(pia, 'find', { space: 'Moi' })).text).toContain('space_not_found');
+    const capped = await call(pia, 'remember', { space: 'Maison', note: 'acheter des ampoules' });
+    expect(capped.text).toMatch(/^Proposed/);
+
+    // An assistant allowed to propose only: its writes wait, it cannot decide.
+    const { access_token: proposer } = await connect('ada', 'propose', 'Codex');
+    expect((await call(proposer, 'remember', { note: 'idée' })).text).toMatch(/^Proposed/);
+    expect(
+      (
+        await call(proposer, 'decide', {
+          change: changeId(capped.text),
+          space: 'Maison',
+          answer: 'accept',
+        })
+      ).error,
+    ).toBe(true);
+
+    // Read only: every write refused with the way to change it.
+    const { access_token: reader } = await connect('ada', 'read', 'Lecteur');
+    const refused = await call(reader, 'remember', { note: 'non' });
+    expect(refused).toMatchObject({ error: true });
+    expect(refused.text).toContain('may only read');
+    expect((await call(reader, 'find')).error).toBe(false);
+
+    // Pause, then disconnect, from the console.
+    const listed = (await (
+      await app.request('/v1/assistants', { headers: console_('ada') })
+    ).json()) as Json;
+    expect(listed.url).toBe(`${PUBLIC}/mcp`);
+    const lecteur = listed.assistants.find((a: Json) => a.name === 'Lecteur');
+    expect(lecteur).toMatchObject({ access: 'read', paused: false });
+    await json(`/v1/assistants/${lecteur.id}`, { paused: true }, console_('ada'));
+    expect((await rpc(reader, 'ping')).status).toBe(401);
+    await json(`/v1/assistants/${lecteur.id}`, { paused: false, access: 'edit' }, console_('ada'));
+    expect((await call(reader, 'remember', { note: 'maintenant oui' })).text).toMatch(/^Applied/);
+    expect(
+      (await json(`/v1/assistants/${lecteur.id}`, { access: 'all' }, console_('ada'))).status,
+    ).toBe(400);
+    // Pia cannot touch Ada's assistants.
+    expect((await json(`/v1/assistants/${lecteur.id}/revoke`, {}, console_('pia'))).status).toBe(
+      404,
+    );
+    await json(`/v1/assistants/${lecteur.id}/revoke`, {}, console_('ada'));
+    expect((await rpc(reader, 'ping')).status).toBe(401);
+  });
+});

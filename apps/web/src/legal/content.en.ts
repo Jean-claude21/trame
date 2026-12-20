@@ -94,6 +94,7 @@ export const legalEn: LegalPages = {
 <li><strong>What you keep in your spaces:</strong> apps, types, entries, views and the history of each change (who, when, by what means), visible to the space’s members according to their role.</li>
 <li><strong>Your files:</strong> the originals stay in your Google Drive (My Drive › Trame). Trame keeps their name, size, fingerprint (SHA-256), place in the Drive, the text read from text and PDF files, and their versions.</li>
 <li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes any.</li>
+<li><strong>The AIs you connect</strong> (Claude, ChatGPT…): their name, the right you give them, when they were connected and last used, and fingerprints of their tokens (one hour for access, thirty days for renewal). What an AI reads in Trame then goes through that AI’s service, under your own account there and its terms.</li>
 </ul>`,
       },
       {

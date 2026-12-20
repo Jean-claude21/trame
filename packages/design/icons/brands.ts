@@ -9,3 +9,12 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   calendar: { name: 'Google Agenda', icon: 'l-gcal' },
   google: { name: 'Google', icon: 'l-google' },
 };
+
+/** The logo for an assistant from the name it registered with (Claude, ChatGPT…), or a robot. */
+export function assistantLogo(name: string): IconName {
+  const n = name.toLowerCase();
+  if (n.includes('claude')) return BRANDS.claude!.icon;
+  if (n.includes('chatgpt') || n.includes('openai') || n.includes('codex'))
+    return BRANDS.chatgpt!.icon;
+  return 'i-bot';
+}

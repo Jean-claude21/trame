@@ -1,0 +1,22 @@
+INIT { name: 'trame', title: 'Trame', version: '1' }
+TOOLS find,count,show,remember,upload,shape,decide
+--- find {}
+# What the person has in Trame
+## Personnel (personal, your role: owner, id f7365d11-1a08-452d-91b1-b1244f567af3)
+Notes waiting to be filed: 1. Changes waiting for a decision: 0.
+- App Papiers (id 46726898-41ce-411d-a925-6289d2d45e0a)
+  - Type Papier, 1 entries, id 5c2ee90a-0671-4c12-a952-09fe9c661790. Fields: title (text) “Titre”, expire_le (date) “Expire le”, cout (money EUR) “Coût”
+## Foyer (shared, your role: owner, id 4e6e4f7f-97a7-4cbe-9823-4c228df7df2f)
+Notes waiting to be filed: 2. Changes waiting for a decision: 0.
+- App Maison (id 609f99e0-e50b-4c42-9caa-085f68589876)
+  - Type Achat, 2 entries, id d3a16e5a-d77f-4c3d-b82e-a3a705cc774f. Fields: title (text) “Titre”, price (money EUR) “Prix”, state (choice) “État”
+- App Projets (id e1f5d28d-6e73-452d-9577-c881d66ed364)
+  - Type Projet, 5 entries, id b95021b2-429a-41db-bb4e-20dd2c293d78. Fields: title (text) “Titre”, etape (choice) “Étape”, echeance (date) “Échéance”, budget (money EUR) “Budget prévu”, artisan (text) “Artisan”, documents (file) “Documents”
+--- find {"space":"Foyer","query":"peintre"}
+Search “peintre” in Foyer (every word, accents ignored):
+- Devis peintre salon 1 250 € reçu ce matin · Maison · Achat · entry 8bacf21d-0858-45c1-a069-71ac70063e07
+- rappeler le peintre mardi · note · entry 7a40d09d-8add-46c0-884e-7fae8c62f6f9
+--- remember {"space":"Foyer","note":"Rappeler le plombier jeudi (noté par l’essai MCP)","said":"note que je dois rappeler le plombier jeudi"}
+Applied (change 1860abdc-1459-4267-a6a4-efddbbd6c655), undoable from the history:
+- entry.created e479e8dc-2deb-43b6-9937-5d8fe19e6f35
+DONE
