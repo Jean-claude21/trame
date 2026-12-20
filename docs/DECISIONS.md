@@ -186,6 +186,17 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-017 · L'agenda lit Google à l'affichage et ne garde rien
+
+L'agenda d'un espace montre ses fiches datées (tous les champs date, échéances marquées) et, pour
+qui l'a branché, les événements de son Google Agenda principal. Lecture seule
+(`calendar.events.readonly`, même client OAuth que le Drive) : les événements sont lus à
+l'ouverture de l'agenda, sur 62 jours au plus et 250 événements, et jamais écrits en base. Seul le
+lien est gardé, scellé, par compte (pas par espace : l'agenda Google est celui de la personne). Un
+refus de Google (jeton retiré ou expiré) marque le lien « à reconnecter » au lieu d'une erreur ;
+débrancher le révoque chez Google. Pas de synchronisation ni d'interrogation régulière : la base ne
+se réveille que quand quelqu'un regarde. Une journée entière suit Google : date de fin exclue.
+
 ## D-018 · La page publique montre une journée, pas une liste d'arguments
 
 La page `/` raconte une journée heure par heure (exemple dit comme tel) : Trame agit à l'heure dite et

@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-google-calendar",
+  "private": true,
+  "type": "module",
+  "description": "Google Calendar for Trame: the person's events, read only (calendar.events.readonly).",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -5,11 +5,12 @@ import * as m from '@/paraglide/messages.js';
 
 /** The public page for a visitor; a signed-in person goes to their first space (personal first). */
 export const Route = createFileRoute('/')({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     if (!context.viewer) return;
     if (!context.viewer.termsAccepted) throw redirect({ to: '/welcome' });
     const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
-    throw redirect({ to: '/s/$space', params: { space: spaces[0]!.id } });
+    // The query is kept: a refused or failed Google consent lands here and says so in the space.
+    throw redirect({ href: `/s/${spaces[0]!.id}${location.searchStr}` });
   },
   // A door is named only when this installation has it connected; unknown means not named.
   loader: async (): Promise<Capabilities> =>
