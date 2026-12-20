@@ -16,6 +16,7 @@ export const legalEn: LegalPages = {
         id: 'hebergement',
         title: 'Hosting',
         html: `<ul><li><strong>Database:</strong> Neon, Inc. Data is stored in a data centre in Frankfurt, Germany (European Union).</li>
+<li><strong>Application server:</strong> Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Germany.</li>
 <li><strong>E-mail delivery:</strong> Resend, Inc.</li></ul>`,
       },
       {
@@ -95,6 +96,8 @@ export const legalEn: LegalPages = {
 <li><strong>Your files:</strong> the originals stay in your Google Drive (My Drive › Trame). Trame keeps their name, size, fingerprint (SHA-256), place in the Drive, the text read from text and PDF files, and their versions.</li>
 <li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes any.</li>
 <li><strong>The AIs you connect</strong> (Claude, ChatGPT…): their name, the right you give them, when they were connected and last used, and fingerprints of their tokens (one hour for access, thirty days for renewal). What an AI reads in Trame then goes through that AI’s service, under your own account there and its terms.</li>
+<li><strong>The link with Telegram</strong>, if you link it: the number of your conversation with Trame’s bot and the space your messages arrive in; the link code is kept only as a fingerprint, ten minutes at most; the number of each message received, seven days, so it is never counted twice. What you send to the bot (text, photo, document) becomes a note in your space.</li>
+<li><strong>The agents you create:</strong> their name, their rights, their daily limit, their key’s fingerprint (never the key itself), the wake address you give them and the count of their writes per day.</li>
 </ul>`,
       },
       {
@@ -111,9 +114,11 @@ export const legalEn: LegalPages = {
         id: 'acces',
         title: 'Who has access',
         html: `<ul>
+<li><strong>Contabo GmbH</strong>, which hosts the application server in Munich (Germany).</li>
 <li><strong>Neon, Inc.</strong>, which hosts Trame’s database in Frankfurt (Germany).</li>
 <li><strong>Resend, Inc.</strong>, which sends Trame’s e-mails: it receives your address and the content of the e-mail.</li>
 <li><strong>Google LLC</strong>, if you connect your Drive: your files’ originals are kept there, in your own account. Disconnecting the Drive removes Trame’s access; the files stay in your Drive.</li>
+<li><strong>Telegram Messenger</strong>, if you link your phone: it carries the messages between you and Trame’s bot, and the reminders you choose to receive there.</li>
 </ul>
 <p>Members of a shared space see that space’s files: Trame shows them from the Drive of whoever dropped them.</p>
 <p>In Trame, each account is kept apart from the others by the database itself.</p>`,

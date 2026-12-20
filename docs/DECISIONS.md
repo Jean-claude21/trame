@@ -185,3 +185,10 @@ de réveil https de l'agent avec un simple numéro ; l'agent lit la consigne che
 Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
+
+## D-018 · La page publique montre une journée, pas une liste d'arguments
+
+La page `/` raconte une journée heure par heure (exemple dit comme tel) : Trame agit à l'heure dite et
+dort entre deux. Les images sont de vraies captures de la console sur un compte de démonstration. Une
+porte (Telegram, Drive) n'est nommée que si l'installation l'a branchée (`GET /v1/capabilities`, sans
+base). Pas de prix affiché tant que rien n'est payant.
