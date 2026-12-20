@@ -105,3 +105,12 @@ supprimer la note : la même identité garde l'historique, les liens futurs et l
 l'annulation rend la note exacte. Un lot peut créer le type puis y ranger des notes (`typeOp`) :
 c'est la forme que prendra « vide mon inbox » par l'IA. Le formulaire reprend le titre et le premier
 montant de la note comme point de départ ; la personne valide, rien n'est rangé sans elle.
+
+### D-010 · Recherche par mots (spec 010, 20/12/2026, pris en autonomie)
+
+La recherche demande chaque mot, sans accents ni majuscules, sur les valeurs texte des entrées, le
+nom de leur type, et le nom et le texte lu des fichiers. Le pliage est fait par une fonction SQL
+(`trame_fold`, sans extension, pour rester portable sur Neon) et son double en code (`fold`), tenus
+identiques par les tests. Pas d'index ni de recherche par le sens en v1 : le volume d'un espace
+personnel ne le demande pas, et la palette n'annonce que ce qui existe. La palette est aussi le
+geste « noter vite » : ce qui ne trouve rien se garde en note, par le même tuyau.

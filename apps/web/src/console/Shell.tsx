@@ -4,6 +4,7 @@ import { Icon } from '@trame/design';
 import { call, type Space } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { LangSwitch } from '@/shell/Entry.tsx';
+import { Palette } from './Palette.tsx';
 import { postJson } from '@/account/viewer.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -137,7 +138,23 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const [switcher, setSwitcher] = useState(false);
   const [menu, setMenu] = useState(false);
   const [newSpace, setNewSpace] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [mac, setMac] = useState(false);
   const base = `/s/${space.id}`;
+
+  // Ctrl K, or ⌘ K on a Mac, opens and closes the palette from anywhere in the console.
+  useEffect(() => {
+    setMac(/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent));
+    const open = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setMenu(false);
+        setPalette((on) => !on);
+      }
+    };
+    window.addEventListener('keydown', open);
+    return () => window.removeEventListener('keydown', open);
+  }, []);
   const top = path === base || path === `${base}/` || path === `${base}/apps`;
 
   useEffect(() => {
@@ -296,6 +313,11 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <Icon name="i-back" />
               </button>
             )}
+            <button className="cap" type="button" onClick={() => setPalette(true)}>
+              <Icon name="i-search" />
+              <span>{m.palette_cap()}</span>
+              <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
+            </button>
             <div className="sp" />
             <button
               className="avatar"
@@ -387,7 +409,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-gear" />
           <span>{m.nav_settings()}</span>
         </Link>
+        <button type="button" onClick={() => setPalette(true)}>
+          <Icon name="i-search" />
+          <span>{m.nav_search()}</span>
+        </button>
       </nav>
+      {palette ? <Palette onClose={() => setPalette(false)} /> : null}
       {newSpace ? <NewSpace onClose={() => setNewSpace(false)} /> : null}
     </>
   );

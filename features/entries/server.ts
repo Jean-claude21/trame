@@ -7,6 +7,7 @@ import {
   listEntries,
   readEntry,
   refuseChange,
+  search,
   submitChange,
   undoChange,
 } from './application.ts';
@@ -58,6 +59,9 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
     });
   });
 
+  app.get('/v1/spaces/:id/search', member, async (c) =>
+    c.json(await search(db, c.get('account'), space(c), (c.req.query('q') ?? '').slice(0, 500))),
+  );
   app.get('/v1/spaces/:id/entries/:entry', member, async (c) =>
     c.json(await readEntry(db, c.get('account'), space(c), c.req.param('entry'))),
   );

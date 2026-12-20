@@ -639,3 +639,39 @@ export async function fileNamesIn(
   ).rows;
   return new Map(rows.map((r) => [r.id, r.name]));
 }
+
+/** A file found by search (spec 010): its name, where it is, and the read text around the word. */
+export interface FileHit {
+  id: string;
+  name: string;
+  mime: string;
+  path: string;
+  snippet: string;
+}
+
+/**
+ * Live files whose name or read text holds every word (already folded, see `trame_fold`). Names
+ * found first; the snippet is the read text around the first word, when it is there.
+ */
+export async function searchFilesIn(
+  c: Scoped,
+  spaceId: string,
+  words: string[],
+  limit = 8,
+): Promise<FileHit[]> {
+  if (!words.length) return [];
+  const rows = await c.query<FileHit>(
+    `with hay as (
+       select id, name, mime, path, text, created_at, trame_fold(name) as n, trame_fold(text) as t
+       from files where space_id = $1 and forgotten_at is null)
+     select id, name, mime, path,
+       case when strpos(t, ($2::text[])[1]) > 0
+         then substr(text, greatest(1, strpos(t, ($2::text[])[1]) - 60), 160) else '' end as snippet
+     from hay
+     where (select bool_and(strpos(n || ' ' || t, w) > 0) from unnest($2::text[]) w)
+     order by (select bool_and(strpos(n, w) > 0) from unnest($2::text[]) w) desc, created_at desc
+     limit $3`,
+    [spaceId, words, limit],
+  );
+  return rows.rows.map((r) => ({ ...r, snippet: r.snippet.replace(/\s+/g, ' ').trim() }));
+}

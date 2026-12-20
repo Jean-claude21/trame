@@ -8,10 +8,12 @@ export {
   listEntries,
   readEntry,
   refuseChange,
+  search,
   submitChange,
   undoChange,
   type Change,
   type Entry,
+  type SearchResult,
 } from './application.ts';
 export { entriesRoutes } from './server.ts';
 

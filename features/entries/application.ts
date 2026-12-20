@@ -31,9 +31,11 @@ import {
   forgetFileIn,
   liveFilesIn,
   restoreFileStateIn,
+  searchFilesIn,
   unforgetFileIn,
   uploadNamesIn,
   versionFileIn,
+  type FileHit,
   type FileState,
 } from '@trame/files';
 import { ChangeInput, type Operation } from './operations.ts';
@@ -42,6 +44,7 @@ import {
   linkTargets,
   mergeProvenance,
   mergeValues,
+  searchWords,
   uniqueKey,
   type ChangeState,
   type Effect,
@@ -796,5 +799,44 @@ export async function readEntry(
       deleted: row.deleted_at != null,
       history: history.rows.map(toChange),
     };
+  });
+}
+
+/** What search found in a space (spec 010). */
+export interface SearchResult {
+  entries: Entry[];
+  files: FileHit[];
+}
+
+/**
+ * Search by words in a space: every word must be found, accents and case ignored. Entries (their
+ * text values and their type's name, notes included) and files (name and read text). Entries
+ * whose title holds the words come first, then the most recently changed.
+ */
+export async function search(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  query: string,
+): Promise<SearchResult> {
+  await requireRole(db, account.id, spaceId, 'read');
+  const words = searchWords(query);
+  if (!words.length) return { entries: [], files: [] };
+  return withAccount(db, account.id, async (c) => {
+    const rows = await c.query<EntryRow>(
+      `with hay as (
+         select e.*, trame_fold(coalesce(e.values ->> 'title', '')) as title_f,
+           trame_fold(jsonb_path_query_array(e.values, 'strict $.** ? (@.type() == "string")')::text
+             || ' ' || coalesce(t.name, '')) as hay_f
+         from entries e left join types t on t.id = e.type_id
+         where e.space_id = $1 and e.deleted_at is null)
+       select ${ENTRY_COLUMNS} from hay
+       where (select bool_and(strpos(hay_f, w) > 0) from unnest($2::text[]) w)
+       order by (select bool_and(strpos(title_f, w) > 0) from unnest($2::text[]) w) desc,
+         updated_at desc
+       limit 20`,
+      [spaceId, words],
+    );
+    return { entries: rows.rows.map(toEntry), files: await searchFilesIn(c, spaceId, words) };
   });
 }
