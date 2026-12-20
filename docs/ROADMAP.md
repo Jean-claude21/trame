@@ -25,7 +25,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 008 files   | Fichier référencé, Drive de la personne, empreinte, texte lu, versions | ✅   |
 | 009 inbox   | notes, ranger une note en entrée, « vide mon inbox »                   | ✅   |
 | 010 search  | recherche par mots, palette Ctrl K                                     | ✅   |
-| 011 history | historique filtrable, réglages, export Markdown, suppression du compte | ⏳   |
+| 011 history | historique filtrable, réglages, export Markdown, suppression du compte | ✅   |
 
 ## P2 · Brancher : l'IA, Telegram, le temps
 

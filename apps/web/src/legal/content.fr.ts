@@ -120,7 +120,7 @@ export const legalFr: LegalPages = {
       {
         id: 'droits',
         title: 'Tes droits',
-        html: '<p>Tu peux obtenir une copie de tes données, les faire corriger ou faire supprimer ton compte en écrivant à <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Tu peux aussi saisir l’autorité de protection des données de ton pays.</p>',
+        html: '<p>Dans les réglages de ton compte, tu exportes toi-même toutes tes données (un dossier Markdown, avec les originaux que Trame peut lire) et tu supprimes ton compte. À la suppression, tes espaces dont tu es le seul membre sont effacés avec leurs entrées et leurs fichiers, ton journal aussi ; tu quittes les espaces partagés, et leur historique garde ce qui a été fait sans ton nom ni ton adresse. Les originaux déjà dans ton Drive restent à toi. Tu peux aussi obtenir une copie de tes données, les faire corriger ou faire supprimer ton compte en écrivant à <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Tu peux aussi saisir l’autorité de protection des données de ton pays.</p>',
       },
       {
         id: 'changements',

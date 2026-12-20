@@ -4,6 +4,7 @@ export * from './domain.ts';
 export type { DriveClient, LocalStore, PdfReader } from './ports.ts';
 export {
   addFileIn,
+  driveDisconnect,
   dropFile,
   fileContent,
   fileNamesIn,

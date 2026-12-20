@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -30,6 +30,10 @@ export function localFiles(root: string) {
         (b) => new Uint8Array(b),
         () => null,
       );
+    },
+    async remove(ref: string): Promise<void> {
+      if (ref.includes('..')) return;
+      await rm(join(root, ref), { force: true });
     },
   };
 }

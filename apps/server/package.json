@@ -22,6 +22,7 @@
     "hono": "^4.13.12",
     "unpdf": "^3.1.0",
     "@trame/files": "workspace:*",
+    "@trame/data": "workspace:*",
     "@trame/adapter-google-drive": "workspace:*",
     "@trame/adapter-local-files": "workspace:*"
   },

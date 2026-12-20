@@ -4,6 +4,7 @@ export * from './domain.ts';
 export * from './operations.ts';
 export {
   acceptChange,
+  changeSources,
   listChanges,
   listEntries,
   readEntry,

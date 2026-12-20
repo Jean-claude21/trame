@@ -1,0 +1,28 @@
+{
+  "name": "@trame/data",
+  "private": true,
+  "type": "module",
+  "description": "The person's data as a whole: Markdown export and account deletion.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "fflate": "^0.8.4",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/adapter-local-files": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

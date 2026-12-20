@@ -114,3 +114,13 @@ nom de leur type, et le nom et le texte lu des fichiers. Le pliage est fait par 
 identiques par les tests. Pas d'index ni de recherche par le sens en v1 : le volume d'un espace
 personnel ne le demande pas, et la palette n'annonce que ce qui existe. La palette est aussi le
 geste « noter vite » : ce qui ne trouve rien se garde en note, par le même tuyau.
+
+### D-011 · Historique filtré, export, suppression du compte (spec 011, 20/12/2026, pris en autonomie)
+
+L'historique est filtré par le serveur (qui, app, page), pour rester juste au-delà des 50 dernières
+lignes. Les données de la personne forment un paquet à part (`features/data`) : l'export `.zip` en
+Markdown (une fiche par entrée, avec ses repères pour un futur import) et la suppression du compte.
+La suppression efface les espaces où la personne est seule et son journal ; ailleurs elle part, et
+l'historique garde ce qui a été fait sans son nom. Elle est refusée tant qu'elle est la dernière
+propriétaire d'un espace partagé : on ne laisse pas un espace sans personne pour le gérer. Un espace
+partagé ne dépend plus de son créateur.
