@@ -1,0 +1,588 @@
+import {
+  AppError,
+  recordJournal,
+  withAccount,
+  withSystem,
+  type Database,
+  type Scoped,
+} from '@trame/platform';
+import type { Account } from '@trame/accounts';
+import { can, requireRole } from '@trame/spaces';
+import {
+  createAppIn,
+  createTypeIn,
+  deleteTypeIn,
+  restoreTypeIn,
+  typeIn,
+  updateAppIn,
+  updateTypeIn,
+  type Type,
+} from '@trame/structure';
+import { ChangeInput, type Operation } from './operations.ts';
+import {
+  linkTargets,
+  mergeProvenance,
+  mergeValues,
+  uniqueKey,
+  type ChangeState,
+  type Effect,
+  type Provenance,
+  type Values,
+} from './domain.ts';
+
+export interface Change {
+  id: string;
+  state: ChangeState;
+  createdAt: Date;
+  actor: string;
+  agent: string | null;
+  via: string;
+  said: string;
+  ops: Operation[];
+  effects: Effect[];
+  decidedAt: Date | null;
+  undoneAt: Date | null;
+}
+
+export interface Entry {
+  id: string;
+  typeId: string | null;
+  values: Values;
+  provenance: Record<string, Provenance>;
+  createdAt: Date;
+  updatedAt: Date;
+  version: number;
+}
+
+type ChangeRow = {
+  id: string;
+  state: ChangeState;
+  created_at: Date;
+  actor: string;
+  agent: string | null;
+  via: string;
+  said: string;
+  ops: Operation[];
+  effects: Effect[];
+  decided_at: Date | null;
+  undone_at: Date | null;
+};
+const CHANGE_COLUMNS =
+  'id, state, created_at, actor, agent, via, said, ops, effects, decided_at, undone_at';
+const toChange = (r: ChangeRow): Change => ({
+  id: r.id,
+  state: r.state,
+  createdAt: r.created_at,
+  actor: r.actor,
+  agent: r.agent,
+  via: r.via,
+  said: r.said,
+  ops: r.ops,
+  effects: r.effects,
+  decidedAt: r.decided_at,
+  undoneAt: r.undone_at,
+});
+
+type EntryRow = {
+  id: string;
+  type_id: string | null;
+  values: Values;
+  provenance: Record<string, Provenance>;
+  created_at: Date;
+  updated_at: Date;
+  version: number;
+  deleted_at?: Date | null;
+};
+const ENTRY_COLUMNS =
+  'id, type_id, values, provenance, created_at, updated_at, version, deleted_at';
+const toEntry = (r: EntryRow): Entry => ({
+  id: r.id,
+  typeId: r.type_id,
+  values: r.values,
+  provenance: r.provenance,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  version: r.version,
+});
+
+/** JSON with sorted keys: two values compare equal whatever order the database gave the keys. */
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value)
+      .sort()
+      .filter((k) => (value as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${stable((value as Record<string, unknown>)[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+async function journal(
+  c: Scoped,
+  account: Account,
+  kind: string,
+  change: string,
+  data: Record<string, unknown>,
+) {
+  await recordJournal(c, {
+    accountId: account.id,
+    actor: account.email,
+    kind,
+    subject: change,
+    data,
+  });
+}
+
+async function checkEntryValues(
+  c: Scoped,
+  spaceId: string,
+  type: Type | null,
+  values: Values,
+  except?: string,
+) {
+  for (const link of linkTargets(type?.fields ?? null, values)) {
+    const found = await c.query<{ n: string }>(
+      'select count(*) as n from entries where id = any($1) and space_id = $2 and type_id = $3 and deleted_at is null',
+      [link.ids, spaceId, link.target],
+    );
+    if (Number(found.rows[0]!.n) !== link.ids.length)
+      throw new AppError('value_link_invalid', 400, { key: link.key });
+  }
+  for (const field of type?.fields ?? []) {
+    if (field.kind !== 'text' || !field.unique || typeof values[field.key] !== 'string') continue;
+    const twin = await c.query(
+      `select 1 from entries where space_id = $1 and type_id = $2 and deleted_at is null
+       and id is distinct from $3 and lower(trim(values ->> $4)) = $5 limit 1`,
+      [spaceId, type!.id, except ?? null, field.key, uniqueKey(values[field.key] as string)],
+    );
+    if (twin.rowCount) throw new AppError('value_not_unique', 409, { key: field.key });
+  }
+}
+
+async function typeOf(c: Scoped, spaceId: string, typeId: string | null): Promise<Type | null> {
+  if (!typeId) return null;
+  const type = await typeIn(c, spaceId, typeId);
+  if (!type) throw new AppError('type_not_found', 404);
+  return type;
+}
+
+function merged(type: Type | null, current: Values, patch: Record<string, unknown>): Values {
+  const result = mergeValues(type?.fields ?? null, current, patch);
+  if ('problem' in result)
+    throw new AppError(`value_${result.problem.code}`, 400, { ...result.problem });
+  return result.values;
+}
+
+async function applyOp(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  changeId: string,
+  op: Operation,
+): Promise<Effect> {
+  switch (op.op) {
+    case 'entry.create': {
+      const type = await typeOf(c, spaceId, op.type);
+      const values = merged(type, {}, op.values);
+      await checkEntryValues(c, spaceId, type, values);
+      const provenance = mergeProvenance({}, op.values, op.provenance);
+      const row = (
+        await c.query<{ id: string }>(
+          'insert into entries (space_id, type_id, values, provenance, created_by) values ($1, $2, $3, $4, $5) returning id',
+          [spaceId, op.type, values, provenance, changeId],
+        )
+      ).rows[0]!;
+      return { kind: 'entry.created', id: row.id, after: { values, provenance } };
+    }
+    case 'entry.update': {
+      const row = (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 and deleted_at is null for update`,
+          [op.entry, spaceId],
+        )
+      ).rows[0];
+      if (!row) throw new AppError('entry_not_found', 404);
+      const type = await typeOf(c, spaceId, row.type_id);
+      const values = merged(type, row.values, op.values);
+      await checkEntryValues(c, spaceId, type, values, row.id);
+      const provenance = mergeProvenance(row.provenance, op.values, op.provenance);
+      await c.query(
+        'update entries set values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
+        [row.id, values, provenance],
+      );
+      return {
+        kind: 'entry.updated',
+        id: row.id,
+        before: { values: row.values, provenance: row.provenance },
+        after: { values, provenance },
+      };
+    }
+    case 'entry.delete': {
+      const row = (
+        await c.query<EntryRow>(
+          `update entries set deleted_at = now(), version = version + 1, updated_at = now() where id = $1 and space_id = $2 and deleted_at is null returning ${ENTRY_COLUMNS}`,
+          [op.entry, spaceId],
+        )
+      ).rows[0];
+      if (!row) throw new AppError('entry_not_found', 404);
+      return {
+        kind: 'entry.deleted',
+        id: op.entry,
+        before: { values: row.values, provenance: row.provenance },
+      };
+    }
+    case 'app.create':
+      return { kind: 'app.created', id: (await createAppIn(c, account, spaceId, op.app)).id };
+    case 'app.update': {
+      const { before, after } = await updateAppIn(c, account, spaceId, op.app, op.values);
+      return { kind: 'app.updated', id: op.app, before, after };
+    }
+    case 'type.create': {
+      const before =
+        op.decision && 'use' in op.decision ? await typeIn(c, spaceId, op.decision.use) : null;
+      const result = await createTypeIn(c, account, spaceId, op.type, op.decision);
+      if ('aliased' in result)
+        return { kind: 'type.aliased', id: result.aliased.id, before, after: result.aliased };
+      return { kind: 'type.created', id: result.created.id };
+    }
+    case 'type.update': {
+      const { before, after } = await updateTypeIn(c, account, spaceId, op.type, op.values);
+      return { kind: 'type.updated', id: op.type, before, after };
+    }
+  }
+}
+
+/** Runs a batch in the caller's transaction; an error names the failing operation. */
+async function applyOps(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  changeId: string,
+  ops: Operation[],
+): Promise<Effect[]> {
+  const effects: Effect[] = [];
+  for (const [index, op] of ops.entries()) {
+    try {
+      effects.push(await applyOp(c, account, spaceId, changeId, op));
+    } catch (error) {
+      if (error instanceof AppError)
+        throw new AppError(error.code, error.status, { ...error.details, op: index });
+      throw error;
+    }
+  }
+  return effects;
+}
+
+const changed = (what: string, id: string) => new AppError('changed_since', 409, { what, id });
+
+async function undoEffect(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  effect: Effect,
+): Promise<void> {
+  switch (effect.kind) {
+    case 'entry.created':
+    case 'entry.updated':
+    case 'entry.deleted': {
+      const row = (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 for update`,
+          [effect.id, spaceId],
+        )
+      ).rows[0];
+      // The entry must be as this Change left it: same content, and live unless it deleted it.
+      const expected = effect.kind === 'entry.deleted' ? effect.before : effect.after;
+      const live = row?.deleted_at == null;
+      if (
+        !row ||
+        live !== (effect.kind !== 'entry.deleted') ||
+        stable({ values: row.values, provenance: row.provenance }) !== stable(expected)
+      ) {
+        throw changed('entry', effect.id);
+      }
+      if (effect.kind === 'entry.created') {
+        await c.query(
+          'update entries set deleted_at = now(), version = version + 1, updated_at = now() where id = $1',
+          [effect.id],
+        );
+      } else if (effect.kind === 'entry.deleted') {
+        await c.query(
+          'update entries set deleted_at = null, version = version + 1, updated_at = now() where id = $1',
+          [effect.id],
+        );
+      } else {
+        await c.query(
+          'update entries set values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
+          [effect.id, effect.before.values, effect.before.provenance],
+        );
+      }
+      return;
+    }
+    case 'app.created': {
+      const used = await c.query('select 1 from types where app_id = $1 limit 1', [effect.id]);
+      if (used.rowCount) throw changed('app', effect.id);
+      await c.query('delete from apps where id = $1 and space_id = $2', [effect.id, spaceId]);
+      await recordJournal(c, {
+        accountId: account.id,
+        actor: account.email,
+        kind: 'structure.app_deleted',
+        subject: effect.id,
+        data: { space: spaceId },
+      });
+      return;
+    }
+    case 'app.updated': {
+      const now = (
+        await c.query('select id, name, description, hue from apps where id = $1 for update', [
+          effect.id,
+        ])
+      ).rows[0];
+      if (!now || stable(now) !== stable(effect.after)) throw changed('app', effect.id);
+      const before = effect.before as { name: string; description: string; hue: number };
+      await c.query('update apps set name = $2, description = $3, hue = $4 where id = $1', [
+        effect.id,
+        before.name,
+        before.description,
+        before.hue,
+      ]);
+      return;
+    }
+    case 'type.created': {
+      const live = await c.query(
+        'select 1 from entries where type_id = $1 and deleted_at is null limit 1',
+        [effect.id],
+      );
+      if (live.rowCount) throw changed('type', effect.id);
+      await deleteTypeIn(c, account, spaceId, effect.id);
+      return;
+    }
+    case 'type.aliased':
+    case 'type.updated': {
+      const now = await typeIn(c, spaceId, effect.id);
+      if (!now || stable(now) !== stable(effect.after)) throw changed('type', effect.id);
+      await restoreTypeIn(c, account, spaceId, effect.before as Type);
+      return;
+    }
+  }
+}
+
+async function lockedChange(
+  c: Scoped,
+  spaceId: string,
+  changeId: string,
+): Promise<ChangeRow & { account_id: string | null }> {
+  const row = (
+    await c.query<ChangeRow & { account_id: string | null }>(
+      `select ${CHANGE_COLUMNS}, account_id from changes where id = $1 and space_id = $2 for update`,
+      [changeId, spaceId],
+    )
+  ).rows[0];
+  if (!row) throw new AppError('change_not_found', 404);
+  return row;
+}
+
+/**
+ * The single pipe: every write of a space. With the right to apply, the batch applies now (unless
+ * a proposal is asked); with the right to propose, it is checked in full, then waits for approval.
+ */
+export async function submitChange(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+): Promise<Change> {
+  const role = await requireRole(db, account.id, spaceId, 'propose');
+  const parsed = ChangeInput.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError('invalid_change', 400, {
+      path: parsed.error.issues[0]?.path.map(String).join('.') ?? '',
+    });
+  }
+  const change = parsed.data;
+  const applyNow = can(role, 'apply') && !change.propose;
+  return withSystem(db, async (c) => {
+    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    const id = (
+      await c.query<{ id: string }>(
+        `insert into changes (space_id, state, account_id, actor, agent, via, said, ops)
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+        [
+          spaceId,
+          applyNow ? 'applied' : 'proposed',
+          account.id,
+          account.name ?? account.email,
+          change.agent ?? null,
+          change.via,
+          change.said,
+          JSON.stringify(change.ops),
+        ],
+      )
+    ).rows[0]!.id;
+    if (applyNow) {
+      const effects = await applyOps(c, account, spaceId, id, change.ops);
+      await c.query(
+        'update changes set effects = $2, decided_by = $3, decided_at = now() where id = $1',
+        [id, JSON.stringify(effects), account.id],
+      );
+    } else {
+      // A proposal is checked in full now, then nothing of it is kept until it is accepted.
+      await c.query('savepoint proposal');
+      await applyOps(c, account, spaceId, id, change.ops);
+      await c.query('rollback to savepoint proposal');
+    }
+    await journal(c, account, applyNow ? 'change.applied' : 'change.proposed', id, {
+      space: spaceId,
+      ops: change.ops.length,
+      via: change.via,
+      ...(change.agent ? { agent: change.agent } : {}),
+    });
+    return toChange(
+      (await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id]))
+        .rows[0]!,
+    );
+  });
+}
+
+/** Accepts a proposal: checked again against the space as it is now, then applied. */
+export async function acceptChange(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  changeId: string,
+): Promise<Change> {
+  await requireRole(db, account.id, spaceId, 'apply');
+  return withSystem(db, async (c) => {
+    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    const row = await lockedChange(c, spaceId, changeId);
+    if (row.state !== 'proposed') throw new AppError('change_not_proposed', 409);
+    const effects = await applyOps(c, account, spaceId, changeId, row.ops);
+    const updated = (
+      await c.query<ChangeRow>(
+        `update changes set state = 'applied', effects = $2, decided_by = $3, decided_at = now() where id = $1 returning ${CHANGE_COLUMNS}`,
+        [changeId, JSON.stringify(effects), account.id],
+      )
+    ).rows[0]!;
+    await journal(c, account, 'change.accepted', changeId, { space: spaceId });
+    return toChange(updated);
+  });
+}
+
+/** Refuses a proposal: someone who can apply, or its author withdrawing it. */
+export async function refuseChange(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  changeId: string,
+): Promise<Change> {
+  const role = await requireRole(db, account.id, spaceId, 'read');
+  return withSystem(db, async (c) => {
+    const row = await lockedChange(c, spaceId, changeId);
+    if (!can(role, 'apply') && row.account_id !== account.id) throw new AppError('forbidden', 403);
+    if (row.state !== 'proposed') throw new AppError('change_not_proposed', 409);
+    const updated = (
+      await c.query<ChangeRow>(
+        `update changes set state = 'refused', decided_by = $2, decided_at = now() where id = $1 returning ${CHANGE_COLUMNS}`,
+        [changeId, account.id],
+      )
+    ).rows[0]!;
+    await journal(c, account, 'change.refused', changeId, { space: spaceId });
+    return toChange(updated);
+  });
+}
+
+/** Undoes an applied Change in full, last operation first; refused when something changed since. */
+export async function undoChange(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  changeId: string,
+): Promise<Change> {
+  await requireRole(db, account.id, spaceId, 'apply');
+  return withSystem(db, async (c) => {
+    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    const row = await lockedChange(c, spaceId, changeId);
+    if (row.state !== 'applied') throw new AppError('change_not_applied', 409);
+    for (const effect of [...row.effects].reverse()) await undoEffect(c, account, spaceId, effect);
+    const updated = (
+      await c.query<ChangeRow>(
+        `update changes set state = 'undone', undone_by = $2, undone_at = now() where id = $1 returning ${CHANGE_COLUMNS}`,
+        [changeId, account.id],
+      )
+    ).rows[0]!;
+    await journal(c, account, 'change.undone', changeId, { space: spaceId });
+    return toChange(updated);
+  });
+}
+
+/** The Changes of a space, newest first: proposed ones are « À valider », all are the history. */
+export async function listChanges(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  options: { state?: ChangeState; limit?: number } = {},
+): Promise<Change[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const rows = await c.query<ChangeRow>(
+      `select ${CHANGE_COLUMNS} from changes where space_id = $1 and ($2::text is null or state = $2)
+       order by created_at desc limit $3`,
+      [spaceId, options.state ?? null, Math.min(options.limit ?? 50, 200)],
+    );
+    return rows.rows.map(toChange);
+  });
+}
+
+/** Live entries of a type, or notes (`'note'`), or all, newest first. */
+export async function listEntries(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  options: { type?: string; limit?: number } = {},
+): Promise<Entry[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const note = options.type === 'note';
+    const rows = await c.query<EntryRow>(
+      `select ${ENTRY_COLUMNS} from entries where space_id = $1 and deleted_at is null
+       and ($2::boolean is false or type_id is null) and ($3::uuid is null or type_id = $3)
+       order by created_at desc limit $4`,
+      [
+        spaceId,
+        note,
+        note || !options.type ? null : options.type,
+        Math.min(options.limit ?? 100, 500),
+      ],
+    );
+    return rows.rows.map(toEntry);
+  });
+}
+
+/** One entry and its history: every Change that touched it, newest first. */
+export async function readEntry(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  entryId: string,
+): Promise<{ entry: Entry; deleted: boolean; history: Change[] }> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const row = (
+      await c.query<EntryRow>(
+        `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2`,
+        [entryId, spaceId],
+      )
+    ).rows[0];
+    if (!row) throw new AppError('entry_not_found', 404);
+    const history = await c.query<ChangeRow>(
+      `select ${CHANGE_COLUMNS} from changes where space_id = $1 and effects @> $2::jsonb order by created_at desc`,
+      [spaceId, JSON.stringify([{ id: entryId }])],
+    );
+    return {
+      entry: toEntry(row),
+      deleted: row.deleted_at != null,
+      history: history.rows.map(toChange),
+    };
+  });
+}

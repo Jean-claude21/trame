@@ -1,0 +1,48 @@
+import { z } from 'zod';
+import { AppInput, TypeInput } from '@trame/structure';
+import { ProvenanceMap } from './domain.ts';
+
+const Id = z.uuid();
+const Patch = z.record(z.string(), z.unknown());
+
+/** One operation of a Change. A Change is a batch: all apply, or none. */
+export const Operation = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('entry.create'),
+    type: Id.nullable(),
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
+  z.object({
+    op: z.literal('entry.update'),
+    entry: Id,
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
+  z.object({ op: z.literal('entry.delete'), entry: Id }),
+  z.object({ op: z.literal('app.create'), app: AppInput }),
+  z.object({ op: z.literal('app.update'), app: Id, values: AppInput }),
+  z.object({
+    op: z.literal('type.create'),
+    type: TypeInput,
+    decision: z
+      .union([z.object({ use: Id }), z.object({ keepBoth: z.string().max(400) })])
+      .optional(),
+  }),
+  z.object({ op: z.literal('type.update'), type: Id, values: TypeInput }),
+]);
+export type Operation = z.infer<typeof Operation>;
+
+export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine'] as const;
+
+export const ChangeInput = z.object({
+  ops: z.array(Operation).min(1).max(200),
+  /** The person's own words, or the reason an agent gives. */
+  said: z.string().trim().max(2000).default(''),
+  via: z.enum(VIAS).default('console'),
+  /** Who acts when it is not the person (an assistant, an agent): a short label. */
+  agent: z.string().trim().max(60).optional(),
+  /** Ask for approval even with the right to apply. */
+  propose: z.boolean().default(false),
+});
+export type ChangeInput = z.input<typeof ChangeInput>;

@@ -122,6 +122,25 @@ function parseOrThrow<T>(
   return parsed.data;
 }
 
+/** Creates an app inside a caller's transaction (the single pipe); the role is checked by the caller. */
+export async function createAppIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+): Promise<App> {
+  const app = parseOrThrow(AppInput, input, 'invalid_app');
+  const row = (
+    await c.query<App>(
+      `insert into apps (space_id, name, description, hue, position)
+       values ($1, $2, $3, $4, (select count(*) from apps where space_id = $1)) returning id, name, description, hue`,
+      [spaceId, app.name, app.description, app.hue],
+    )
+  ).rows[0]!;
+  await journal(c, account, 'structure.app_created', row.id, { space: spaceId, after: row });
+  return row;
+}
+
 export async function createApp(
   db: Database,
   account: Account,
@@ -129,18 +148,35 @@ export async function createApp(
   input: unknown,
 ): Promise<App> {
   await requireRole(db, account.id, spaceId, 'apply');
+  return withSystem(db, (c) => createAppIn(c, account, spaceId, input));
+}
+
+/** Changes an app inside a caller's transaction; returns before and after. */
+export async function updateAppIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  appId: string,
+  input: unknown,
+): Promise<{ before: App; after: App }> {
   const app = parseOrThrow(AppInput, input, 'invalid_app');
-  return withSystem(db, async (c) => {
-    const row = (
-      await c.query<App>(
-        `insert into apps (space_id, name, description, hue, position)
-         values ($1, $2, $3, $4, (select count(*) from apps where space_id = $1)) returning id, name, description, hue`,
-        [spaceId, app.name, app.description, app.hue],
-      )
-    ).rows[0]!;
-    await journal(c, account, 'structure.app_created', row.id, { space: spaceId, after: row });
-    return row;
+  const before = await c.query<App>(
+    'select id, name, description, hue from apps where id = $1 and space_id = $2 for update',
+    [appId, spaceId],
+  );
+  if (!before.rows[0]) throw new AppError('app_not_found', 404);
+  const after = (
+    await c.query<App>(
+      'update apps set name = $2, description = $3, hue = $4 where id = $1 returning id, name, description, hue',
+      [appId, app.name, app.description, app.hue],
+    )
+  ).rows[0]!;
+  await journal(c, account, 'structure.app_updated', appId, {
+    space: spaceId,
+    before: before.rows[0],
+    after,
   });
+  return { before: before.rows[0], after };
 }
 
 export async function updateApp(
@@ -151,25 +187,7 @@ export async function updateApp(
   input: unknown,
 ) {
   await requireRole(db, account.id, spaceId, 'apply');
-  const app = parseOrThrow(AppInput, input, 'invalid_app');
-  await withSystem(db, async (c) => {
-    const before = await c.query<App>(
-      'select id, name, description, hue from apps where id = $1 and space_id = $2',
-      [appId, spaceId],
-    );
-    if (!before.rows[0]) throw new AppError('app_not_found', 404);
-    const after = (
-      await c.query<App>(
-        'update apps set name = $2, description = $3, hue = $4 where id = $1 returning id, name, description, hue',
-        [appId, app.name, app.description, app.hue],
-      )
-    ).rows[0]!;
-    await journal(c, account, 'structure.app_updated', appId, {
-      space: spaceId,
-      before: before.rows[0],
-      after,
-    });
-  });
+  await withSystem(db, (c) => updateAppIn(c, account, spaceId, appId, input));
 }
 
 /** What the person decided when the guard said `close`. */
@@ -217,8 +235,19 @@ export async function createType(
   decision?: CloseDecision,
 ): Promise<CreateTypeResult> {
   await requireRole(db, account.id, spaceId, 'apply');
+  return withSystem(db, (c) => createTypeIn(c, account, spaceId, input, decision));
+}
+
+/** `createType` inside a caller's transaction (the single pipe); the role is checked by the caller. */
+export async function createTypeIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+  decision?: CloseDecision,
+): Promise<CreateTypeResult> {
   const type = parseOrThrow(TypeInput, input, 'invalid_type');
-  return withSystem(db, async (c) => {
+  {
     await c.query('select pg_advisory_xact_lock(hashtext($1))', [`types:${spaceId}`]);
     if (type.appId) {
       const app = await c.query('select 1 from apps where id = $1 and space_id = $2', [
@@ -292,7 +321,7 @@ export async function createType(
       ...(kept ? { keptNextTo: guard.verdict === 'close' ? guard.type.id : null } : {}),
     });
     return { created };
-  });
+  }
 }
 
 /**
@@ -307,8 +336,19 @@ export async function updateType(
   input: unknown,
 ): Promise<Type> {
   await requireRole(db, account.id, spaceId, 'apply');
+  return (await withSystem(db, (c) => updateTypeIn(c, account, spaceId, typeId, input))).after;
+}
+
+/** `updateType` inside a caller's transaction; returns before and after. */
+export async function updateTypeIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  typeId: string,
+  input: unknown,
+): Promise<{ before: Type; after: Type }> {
   const next = parseOrThrow(TypeInput, input, 'invalid_type');
-  return withSystem(db, async (c) => {
+  {
     await c.query('select pg_advisory_xact_lock(hashtext($1))', [`types:${spaceId}`]);
     const types = await typesOf(c, spaceId);
     const before = types.find((t) => t.id === typeId);
@@ -359,8 +399,64 @@ export async function updateType(
     ).rows[0]!;
     const after = toType(row);
     await journal(c, account, 'structure.type_updated', typeId, { space: spaceId, before, after });
-    return after;
+    return { before, after };
+  }
+}
+
+/** Deletes a type with no live entry inside a caller's transaction (undoing its creation). */
+export async function deleteTypeIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  typeId: string,
+): Promise<Type> {
+  const row = (
+    await c.query<TypeRow>(
+      'delete from types where id = $1 and space_id = $2 returning id, app_id, name, aliases, description, fields, kept_reason',
+      [typeId, spaceId],
+    )
+  ).rows[0];
+  if (!row) throw new AppError('type_not_found', 404);
+  await journal(c, account, 'structure.type_deleted', typeId, {
+    space: spaceId,
+    before: toType(row),
   });
+  return toType(row);
+}
+
+/** Puts a type back exactly as it was (undoing a change), inside a caller's transaction. */
+export async function restoreTypeIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  type: Type,
+): Promise<void> {
+  await c.query(
+    `update types set name = $3, aliases = $4, description = $5, app_id = $6, fields = $7, kept_reason = $8, updated_at = now()
+     where id = $1 and space_id = $2`,
+    [
+      type.id,
+      spaceId,
+      type.name,
+      type.aliases,
+      type.description,
+      type.appId,
+      JSON.stringify(type.fields),
+      type.keptReason,
+    ],
+  );
+  await journal(c, account, 'structure.type_restored', type.id, { space: spaceId, after: type });
+}
+
+/** Reads one type of a space inside a caller's transaction, or null. */
+export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promise<Type | null> {
+  const row = (
+    await c.query<TypeRow>(
+      'select id, app_id, name, aliases, description, fields, kept_reason from types where id = $1 and space_id = $2',
+      [typeId, spaceId],
+    )
+  ).rows[0];
+  return row ? toType(row) : null;
 }
 
 export { TITLE_KEY };

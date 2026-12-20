@@ -3,7 +3,14 @@ import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
 export {
   createApp,
+  createAppIn,
   createType,
+  createTypeIn,
+  deleteTypeIn,
+  restoreTypeIn,
+  typeIn,
+  updateAppIn,
+  updateTypeIn,
   previewType,
   readStructure,
   updateApp,
