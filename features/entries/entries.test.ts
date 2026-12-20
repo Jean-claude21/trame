@@ -559,6 +559,131 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     ).rejects.toThrow(/row-level security/);
   });
 
+  it('saves views and type rules through the pipe, each undoable (spec 007)', async () => {
+    const structure = async () =>
+      json(await call('GET', `/v1/spaces/${space}/structure`, undefined, 'ada'));
+    const before = await structure();
+    const finances = (before.apps as Json[]).find((a) => a.name === 'Finances')!.id as string;
+    const expense = (before.types as Json[]).find((t) => t.id === expenseType)!;
+    expect(expense.rules).toEqual({ sum: false, stages: false });
+
+    const ruled = await json(
+      await change({
+        ops: [
+          {
+            op: 'type.update',
+            type: expenseType,
+            values: {
+              name: expense.name,
+              appId: finances,
+              fields: expense.fields,
+              rules: { sum: true, stages: true },
+            },
+          },
+          { op: 'view.create', view: { appId: finances, name: 'Étapes', kind: 'kanban' } },
+        ],
+      }),
+    );
+    expect(ruled.state).toBe('applied');
+    const view = ruled.effects[1].id as string;
+    let now = await structure();
+    expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
+      sum: true,
+      stages: true,
+    });
+    expect(now.views).toContainEqual({ id: view, appId: finances, name: 'Étapes', kind: 'kanban' });
+
+    // A layout the app's fields cannot show, and a rule without its field, are refused.
+    const gallery = await change({
+      ops: [{ op: 'view.create', view: { appId: finances, name: 'Galerie', kind: 'gallery' } }],
+    });
+    expect(await json(gallery)).toEqual({
+      error: { code: 'view_kind_unavailable', details: { kind: 'gallery', op: 0 } },
+    });
+    const contact = (now.types as Json[]).find((t) => t.id === contactType)!;
+    const noStage = await change({
+      ops: [
+        {
+          op: 'type.update',
+          type: contactType,
+          values: {
+            name: contact.name,
+            fields: contact.fields,
+            rules: { sum: false, stages: true },
+          },
+        },
+      ],
+    });
+    expect((await json(noStage)).error).toMatchObject({
+      code: 'rule_needs_field',
+      details: { rule: 'stages' },
+    });
+
+    // Rename, then undo; delete, then undo: the view comes back with its id.
+    const renamed = await json(
+      await change({
+        ops: [{ op: 'view.update', view, values: { name: 'Pipeline', kind: 'kanban' } }],
+      }),
+    );
+    expect(
+      (await call('POST', `/v1/spaces/${space}/changes/${renamed.id}/undo`, undefined, 'ada'))
+        .status,
+    ).toBe(200);
+    const removed = await json(await change({ ops: [{ op: 'view.delete', view }] }));
+    expect((await structure()).views.some((v: Json) => v.id === view)).toBe(false);
+    expect(
+      (await call('POST', `/v1/spaces/${space}/changes/${removed.id}/undo`, undefined, 'ada'))
+        .status,
+    ).toBe(200);
+    now = await structure();
+    expect(now.views).toContainEqual({ id: view, appId: finances, name: 'Étapes', kind: 'kanban' });
+
+    // Undoing the first Change removes the view and turns the rules off again.
+    expect(
+      (await call('POST', `/v1/spaces/${space}/changes/${ruled.id}/undo`, undefined, 'ada')).status,
+    ).toBe(200);
+    now = await structure();
+    expect(now.views.some((v: Json) => v.id === view)).toBe(false);
+    expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
+      sum: false,
+      stages: false,
+    });
+    // An update that leaves out the app and rules keeps them (the screen and the AI send only what changes).
+    const fields = expense.fields;
+    const first = await json(
+      await change({
+        ops: [
+          {
+            op: 'type.update',
+            type: expenseType,
+            values: {
+              name: expense.name,
+              appId: finances,
+              fields,
+              rules: { sum: true, stages: false },
+            },
+          },
+        ],
+      }),
+    );
+    expect(first.state).toBe('applied');
+    await change({
+      ops: [{ op: 'type.update', type: expenseType, values: { name: expense.name, fields } }],
+    });
+    const kept = ((await structure()).types as Json[]).find((t) => t.id === expenseType)!;
+    expect([kept.appId, kept.rules]).toEqual([finances, { sum: true, stages: false }]);
+    await change({
+      ops: [
+        { op: 'app.update', app: finances, values: { hue: 120 } },
+        { op: 'app.update', app: finances, values: { name: 'Argent' } },
+      ],
+    });
+    expect(((await structure()).apps as Json[]).find((a) => a.id === finances)).toMatchObject({
+      name: 'Argent',
+      hue: 120,
+    });
+  });
+
   it('journals every state of a Change (C11)', async () => {
     const kinds = (await withSystem(db, (c) => readJournal(c, 500))).map((l) => l.kind);
     for (const kind of [

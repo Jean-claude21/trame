@@ -6,6 +6,11 @@ export {
   createAppIn,
   createType,
   createTypeIn,
+  createViewIn,
+  deleteViewIn,
+  restoreViewIn,
+  updateViewIn,
+  viewIn,
   deleteTypeIn,
   restoreTypeIn,
   typeIn,
@@ -20,6 +25,7 @@ export {
   type CreateTypeResult,
   type Structure,
   type Type,
+  type View,
 } from './application.ts';
 export { structureRoutes } from './server.ts';
 

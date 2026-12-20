@@ -72,3 +72,13 @@ seulement) et écrit toujours par le tuyau (`via: console`). Une adresse par éc
 Un Changement peut renvoyer à une opération plus ancienne du même lot (`appOp`, `typeOp`) : une
 app, son type et ses premières fiches naissent ensemble. Ce que la console ne sait pas encore faire
 n'apparaît pas (recherche, fichiers, agenda, agents, routines) : chaque élément arrive avec sa spec.
+
+### D-007 · Vues et structure (spec 007, 20/12/2026, pris en autonomie)
+
+Une vue est une donnée de l'espace (app, nom, forme), écrite par le tuyau comme le reste. Six formes ;
+la forme possible dépend des champs, vérifiée au serveur et à l'écran, et une vue devenue impossible
+s'affiche en tableau. Le tableau de l'app est toujours là, sans être enregistré. Filtre et tri vivent
+dans l'adresse (`?q=`, `?s=`), pas dans la vue : partageables, sans écriture. Un type porte ses
+règles en JSON ; la 007 n'en fait que deux (totaux, étapes), les autres arrivent avec leurs specs.
+L'écran Structure envoie un seul Changement de `type.update` ; une mise à jour garde ce qu'on ne lui
+envoie pas, pour que l'IA puisse ne dire que ce qui change.

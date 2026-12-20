@@ -88,6 +88,30 @@ export const VIA_TEXT: Record<Change['via'], () => string> = {
 };
 
 /** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
+/** What a type change does, against the type as it is now: « ajoute « Artisan », arrête les étapes ». */
+function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['rules'] }): string {
+  if (!type) return '';
+  const now = new Map(type.fields.map((f) => [f.key, f]));
+  const keys = new Set(next.fields.map((f) => f.key));
+  const said: string[] = [];
+  for (const f of next.fields) {
+    const before = now.get(f.key);
+    if (!before) said.push(m.change_field_added({ label: f.label }));
+    else if (before.label !== f.label)
+      said.push(m.change_field_renamed({ from: before.label, to: f.label }));
+  }
+  for (const f of type.fields)
+    if (!keys.has(f.key)) said.push(m.change_field_removed({ label: f.label }));
+  for (const rule of ['sum', 'stages'] as const)
+    if (next.rules && next.rules[rule] !== (type.rules?.[rule] ?? false))
+      said.push(
+        (next.rules[rule] ? m.change_rule_on : m.change_rule_off)({
+          rule: rule === 'sum' ? m.rule_sum() : m.rule_stages(),
+        }),
+      );
+  return said.join(', ');
+}
+
 export function summaryOf(change: Change, structure: Structure): string {
   const parts: string[] = [];
   const creates = new Map<string, { count: number; values: Record<string, unknown> }>();
@@ -125,9 +149,31 @@ export function summaryOf(change: Change, structure: Structure): string {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_delete_named({ title }) : m.summary_delete());
     } else if (op.op === 'app.create') parts.push(m.summary_app_create({ name: op.app.name }));
-    else if (op.op === 'app.update') parts.push(m.summary_app_update({ name: op.values.name }));
+    else if (op.op === 'app.update')
+      parts.push(
+        m.summary_app_update({
+          name: op.values.name ?? structure.apps.find((a) => a.id === op.app)?.name ?? '',
+        }),
+      );
     else if (op.op === 'type.create') parts.push(m.summary_type_create({ name: op.type.name }));
-    else if (op.op === 'type.update') parts.push(m.summary_type_update({ name: op.values.name }));
+    else if (op.op === 'type.update') {
+      // Applied, the change keeps the type as it was; waiting, the type as it is now is the before.
+      const kept = change.effects.find((e) => e.kind === 'type.updated' && e.id === op.type);
+      const before = (kept?.before as Type | undefined) ?? typeById(structure, op.type);
+      const detail = typeChanges(before, op.values);
+      parts.push(
+        detail
+          ? m.summary_type_update_detail({ name: op.values.name, detail })
+          : m.summary_type_update({ name: op.values.name }),
+      );
+    } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
+    else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
+    else if (op.op === 'view.delete')
+      parts.push(
+        m.summary_view_delete({
+          name: structure.views.find((v) => v.id === op.view)?.name ?? m.summary_view_gone(),
+        }),
+      );
   }
   const shown = parts.slice(0, 3).join(', ');
   return parts.length > 3 ? m.summary_more({ text: shown, count: parts.length - 3 }) : shown;

@@ -26,6 +26,7 @@ import { Route as SSpaceNewAppRouteImport } from './routes/s.$space.new-app'
 import { Route as SSpaceNotesRouteImport } from './routes/s.$space.notes'
 import { Route as SSpaceSettingsRouteImport } from './routes/s.$space.settings'
 import { Route as SSpaceAppAppRouteImport } from './routes/s.$space.app.$app'
+import { Route as SSpaceAppAppStructureRouteImport } from './routes/s.$space.app.$app_.structure'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -112,6 +113,11 @@ const SSpaceAppAppRoute = SSpaceAppAppRouteImport.update({
   path: '/app/$app',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceAppAppStructureRoute = SSpaceAppAppStructureRouteImport.update({
+  id: '/app/$app_/structure',
+  path: '/app/$app/structure',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/app/$app_/structure': typeof SSpaceAppAppStructureRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/s/$space/settings'
     | '/s/$space/'
     | '/s/$space/app/$app'
+    | '/s/$space/app/$app/structure'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/s/$space/settings'
     | '/s/$space'
     | '/s/$space/app/$app'
+    | '/s/$space/app/$app/structure'
   id:
     | '__root__'
     | '/'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/s/$space/settings'
     | '/s/$space/'
     | '/s/$space/app/$app'
+    | '/s/$space/app/$app_/structure'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -363,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceAppAppRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/app/$app_/structure': {
+      id: '/s/$space/app/$app_/structure'
+      path: '/app/$app/structure'
+      fullPath: '/s/$space/app/$app/structure'
+      preLoaderRoute: typeof SSpaceAppAppStructureRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
   }
 }
 
@@ -374,6 +393,7 @@ interface SSpaceRouteChildren {
   SSpaceSettingsRoute: typeof SSpaceSettingsRoute
   SSpaceIndexRoute: typeof SSpaceIndexRoute
   SSpaceAppAppRoute: typeof SSpaceAppAppRoute
+  SSpaceAppAppStructureRoute: typeof SSpaceAppAppStructureRoute
 }
 
 const SSpaceRouteChildren: SSpaceRouteChildren = {
@@ -384,6 +404,7 @@ const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceSettingsRoute: SSpaceSettingsRoute,
   SSpaceIndexRoute: SSpaceIndexRoute,
   SSpaceAppAppRoute: SSpaceAppAppRoute,
+  SSpaceAppAppStructureRoute: SSpaceAppAppStructureRoute,
 }
 
 const SSpaceRouteWithChildren =

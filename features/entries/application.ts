@@ -17,6 +17,12 @@ import {
   updateAppIn,
   updateTypeIn,
   type Type,
+  createViewIn,
+  deleteViewIn,
+  restoreViewIn,
+  updateViewIn,
+  viewIn,
+  type View,
 } from '@trame/structure';
 import { ChangeInput, type Operation } from './operations.ts';
 import {
@@ -250,6 +256,18 @@ async function applyOp(
       const { before, after } = await updateTypeIn(c, account, spaceId, op.type, op.values);
       return { kind: 'type.updated', id: op.type, before, after };
     }
+    case 'view.create':
+      return { kind: 'view.created', id: (await createViewIn(c, account, spaceId, op.view)).id };
+    case 'view.update': {
+      const { before, after } = await updateViewIn(c, account, spaceId, op.view, op.values);
+      return { kind: 'view.updated', id: op.view, before, after };
+    }
+    case 'view.delete':
+      return {
+        kind: 'view.deleted',
+        id: op.view,
+        before: await deleteViewIn(c, account, spaceId, op.view),
+      };
   }
 }
 
@@ -284,6 +302,8 @@ function resolveEarlier(op: Operation, effects: Effect[]): Operation {
   };
   if (op.op === 'type.create' && op.appOp !== undefined)
     return { ...op, type: { ...op.type, appId: created(op.appOp, ['app.created']) } };
+  if (op.op === 'view.create' && op.appOp !== undefined)
+    return { ...op, view: { ...op.view, appId: created(op.appOp, ['app.created']) } };
   if (op.op === 'entry.create' && op.typeOp !== undefined)
     return { ...op, type: created(op.typeOp, ['type.created', 'type.aliased']) };
   return op;
@@ -336,7 +356,10 @@ async function undoEffect(
       return;
     }
     case 'app.created': {
-      const used = await c.query('select 1 from types where app_id = $1 limit 1', [effect.id]);
+      const used = await c.query(
+        'select 1 from types where app_id = $1 union all select 1 from views where app_id = $1 limit 1',
+        [effect.id],
+      );
       if (used.rowCount) throw changed('app', effect.id);
       await c.query('delete from apps where id = $1 and space_id = $2', [effect.id, spaceId]);
       await recordJournal(c, {
@@ -376,8 +399,27 @@ async function undoEffect(
     case 'type.aliased':
     case 'type.updated': {
       const now = await typeIn(c, spaceId, effect.id);
-      if (!now || stable(now) !== stable(effect.after)) throw changed('type', effect.id);
+      // A type saved before rules existed (spec 007) compares as having none.
+      const after = { rules: { sum: false, stages: false }, ...(effect.after as object) };
+      if (!now || stable(now) !== stable(after)) throw changed('type', effect.id);
       await restoreTypeIn(c, account, spaceId, effect.before as Type);
+      return;
+    }
+    case 'view.created':
+      await deleteViewIn(c, account, spaceId, effect.id).catch(() => {
+        throw changed('view', effect.id);
+      });
+      return;
+    case 'view.updated': {
+      const now = await viewIn(c, spaceId, effect.id);
+      if (!now || stable(now) !== stable(effect.after)) throw changed('view', effect.id);
+      const before = effect.before as View;
+      await updateViewIn(c, account, spaceId, effect.id, { name: before.name, kind: before.kind });
+      return;
+    }
+    case 'view.deleted': {
+      if (await viewIn(c, spaceId, effect.id)) throw changed('view', effect.id);
+      await restoreViewIn(c, account, spaceId, effect.before as View);
       return;
     }
   }

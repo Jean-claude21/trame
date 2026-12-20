@@ -203,7 +203,10 @@ export type Effect =
   | { kind: 'app.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'type.created'; id: string }
   | { kind: 'type.aliased'; id: string; before: unknown; after: unknown }
-  | { kind: 'type.updated'; id: string; before: unknown; after: unknown };
+  | { kind: 'type.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'view.created'; id: string }
+  | { kind: 'view.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'view.deleted'; id: string; before: unknown };
 
 /** Provenance of a patch: given per key, `said` for the others; cleared values lose theirs. */
 export function mergeProvenance(

@@ -4,6 +4,7 @@ import { Icon } from '@trame/design';
 import type { Field, Kind } from './api.ts';
 import { useConsole } from './context.tsx';
 import { PageHead } from './Shell.tsx';
+import { keyFrom } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
 const KIND_NAME: Record<Exclude<Kind, 'link' | 'file'>, () => string> = {
@@ -19,23 +20,6 @@ interface Draft {
   kind: keyof typeof KIND_NAME;
   options: string;
   deadline: boolean;
-}
-
-/** A stable key from a label (same rule as the structure domain's `keyFrom`). */
-function keyFrom(label: string, taken: Set<string>): string {
-  const stem =
-    label
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .replace(/^(\d)/, 'f_$1')
-      .slice(0, 36) || 'field';
-  let key = stem;
-  for (let i = 2; taken.has(key); i++) key = `${stem}_${i}`;
-  taken.add(key);
-  return key;
 }
 
 /**

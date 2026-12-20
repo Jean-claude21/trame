@@ -485,7 +485,10 @@ h3.sh{font-size:13px;font-weight:600;margin:8px 0 0}
 .apph{display:flex;align-items:center;gap:6px;padding:0 12px 0 20px;min-height:52px;border-bottom:1px solid var(--b1);flex:none}
 .apph h1{font-size:15px;font-weight:600;margin-right:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .apph .sp{flex:1}
-.vts{display:flex;align-items:center;gap:2px;height:52px}
+.vts{display:flex;align-items:center;gap:2px;height:52px;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+.vts::-webkit-scrollbar{display:none}
+.vts{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.apph>.btn,.apph>.iconbtn{flex:none}
 .vts .vt{height:52px;border-radius:0}
 .vts .vt.on{box-shadow:inset 0 -2px 0 var(--acc-fill)}
 .grp td{background:var(--section)!important;color:var(--text-3);font-size:12px;font-weight:600;padding:7px 12px;cursor:default}
@@ -756,7 +759,7 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .invite-to{font-size:12.5px;margin-bottom:12px}
 
 /* console shell (spec 006) */
-a.ni,a.mrow,a.btn,.bnav a,.side-sec a{color:inherit;text-decoration:none}
+a.ni,a.mrow,a.btn,a.vt,a.iconbtn,a.kadd,.bnav a,.side-sec a{color:inherit;text-decoration:none}
 .side-sec a{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:var(--r2)}
 .side-sec a:hover{background:var(--section);color:var(--text)}
 .menu-catch{position:fixed;inset:0;z-index:44}
@@ -778,3 +781,9 @@ a.it{color:inherit;text-decoration:none}
 /* the console's bottom bar uses links where the mockup used buttons */
 .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--text-3);position:relative;min-height:52px}
 .bnav a.on{color:var(--text)}
+/* The app header follows the panel's own width (narrow when a sheet is open), not the window's. */
+.panel{container:panel/inline-size}
+@container panel (max-width:640px){.apph{flex-wrap:wrap}.apph .vts{order:9;flex:1 0 100%}.apph .hm-l{display:none}}
+.th-sort{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:var(--r1)}
+.th-sort:hover{color:var(--text)}
+.th-sort:focus-visible{outline:2px solid var(--acc-fill);outline-offset:2px}
