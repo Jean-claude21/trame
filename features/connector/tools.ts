@@ -15,7 +15,8 @@ import {
   type Entry,
 } from '@trame/entries';
 import { dropFile, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
-import { INSTRUCTIONS, STRUCTURE_OPS, TOOLS, WRITE_OPS, valueLine } from './domain.ts';
+import { INSTRUCTIONS, STRUCTURE_OPS, TOOLS, WRITE_OPS, routineLine, valueLine } from './domain.ts';
+import { listRoutines, takeChatMessages } from '@trame/routines';
 
 export { INSTRUCTIONS, TOOLS };
 
@@ -65,6 +66,7 @@ function opLabel(op: Record<string, unknown>): string {
     pick(op.app, ['name']) ??
     pick(op.type, ['name']) ??
     pick(op.view, ['name']) ??
+    pick((op.routine as Record<string, unknown> | undefined)?.what, ['text']) ??
     (typeof op.name === 'string' ? op.name : undefined);
   return typeof label === 'string' ? label.slice(0, 80) : '';
 }
@@ -201,7 +203,7 @@ async function run(
 ): Promise<ToolResult> {
   const { db } = deps;
   const base = deps.publicUrl;
-  const writes = ['remember', 'upload', 'shape', 'decide'];
+  const writes = ['remember', 'upload', 'shape', 'decide', 'schedule'];
   if (writes.includes(name) && person.access === 'read')
     return fail(
       `${person.client} may only read in Trame. The person can change this in Settings › AIs and agents.`,
@@ -215,7 +217,19 @@ async function run(
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       if (!query && !args.type) {
         const only = args.space ? await spaceOf(db, account, args.space) : undefined;
-        return text(['# What the person has in Trame', ...(await mapOf(deps, account, only))]);
+        const said = await takeChatMessages(db, account.id);
+        const names = new Map((await listSpaces(db, account)).map((s) => [s.id, s.name]));
+        return text([
+          ...(said.length
+            ? [
+                '# From the person’s routines (tell them this first)',
+                ...said.map((m) => `[${names.get(m.space) ?? ''}] ${m.text}`),
+                '',
+              ]
+            : []),
+          '# What the person has in Trame',
+          ...(await mapOf(deps, account, only)),
+        ]);
       }
       const space = await spaceOf(db, account, args.space);
       const structure = await readStructure(db, account, space.id);
@@ -407,6 +421,49 @@ async function run(
         agent: person.client.slice(0, 60),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
         propose,
+        ops,
+      });
+      return text(changeText(change, `${base}/s/${space.id}`));
+    }
+
+    case 'schedule': {
+      const space = await spaceOf(db, account, args.space);
+      const ops =
+        typeof args.routine === 'string'
+          ? args.remove === true
+            ? [{ op: 'routine.delete', routine: args.routine }]
+            : [{ op: 'routine.update', routine: args.routine, values: args.values ?? {} }]
+          : args.when
+            ? [
+                {
+                  op: 'routine.create',
+                  routine: {
+                    when: args.when,
+                    what: args.what ?? { kind: 'brief' },
+                    where: args.where ?? 'chat',
+                    ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),
+                  },
+                },
+              ]
+            : null;
+      if (!ops) {
+        const routines = await listRoutines(db, account, space.id);
+        const structure = await readStructure(db, account, space.id);
+        const typeName = (id: string) => structure.types.find((t) => t.id === id)?.name;
+        return text(
+          routines.length
+            ? [
+                `${routines.length} routine(s) in ${space.name}:`,
+                ...routines.map((r) => routineLine(r, typeName)),
+              ]
+            : [`No routine in ${space.name} yet.`],
+        );
+      }
+      const change = await submitChange(db, account, space.id, {
+        via: 'chat',
+        agent: person.client.slice(0, 60),
+        said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
+        propose: person.access === 'propose',
         ops,
       });
       return text(changeText(change, `${base}/s/${space.id}`));

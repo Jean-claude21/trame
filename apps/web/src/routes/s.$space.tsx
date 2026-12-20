@@ -6,6 +6,7 @@ import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
 import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
+import { RoutineSheet } from '@/console/RoutineSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -61,6 +62,8 @@ function Layout() {
     <EntrySheet key={search.e} id={search.e} />
   ) : search.f ? (
     <FileSheet key={search.f} id={search.f} />
+  ) : search.add === 'routine' ? (
+    <RoutineSheet />
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (

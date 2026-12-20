@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput } from '@trame/structure';
+import { RoutineInput, RoutinePatch } from '@trame/routines';
 import { ProvenanceMap } from './domain.ts';
 
 const Id = z.uuid();
@@ -60,6 +61,10 @@ export const Operation = z.discriminatedUnion('op', [
     values: ViewInput.pick({ name: true, kind: true }),
   }),
   z.object({ op: z.literal('view.delete'), view: Id }),
+  /** A routine (spec 014): it speaks to the author of the Change. */
+  z.object({ op: z.literal('routine.create'), routine: RoutineInput }),
+  z.object({ op: z.literal('routine.update'), routine: Id, values: RoutinePatch }),
+  z.object({ op: z.literal('routine.delete'), routine: Id }),
   /** A dropped original (`POST /v1/spaces/:id/uploads`) becomes a file of the space. */
   /** `name` is filled by the server from the upload, so whoever decides reads what it is. */
   z.object({ op: z.literal('file.add'), upload: Id, name: z.string().max(255).optional() }),

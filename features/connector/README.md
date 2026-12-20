@@ -6,7 +6,7 @@ and the OAuth that lets the assistant act for the person. Structure taken from P
 - `oauth.ts`: dynamic client registration, authorization code with PKCE (S256), one-hour access
   tokens and rotating refresh tokens, all kept hashed; consent and disconnection.
 - `domain.ts`: the instructions and the tools the assistant sees (pure).
-- `tools.ts`: the gestures `find`, `count`, `show`, `remember`, `upload`, `shape`, `decide`. They
+- `tools.ts`: the gestures `find`, `count`, `show`, `remember`, `upload`, `shape`, `schedule`, `decide`. They
   call the same use cases as the console; every write is a Change with `via: 'chat'` and the
   assistant's name as `agent`. `schedule` comes with the routines (014).
 - `server.ts`: OAuth metadata and endpoints, the MCP endpoint (JSON-RPC over HTTP), the console's

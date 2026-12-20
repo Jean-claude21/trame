@@ -16,6 +16,7 @@ import {
 } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { ROUTINES_MIGRATIONS, runDue } from '@trame/routines';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
@@ -132,6 +133,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       STRUCTURE_MIGRATIONS,
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-connector-'));
@@ -229,6 +231,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       'remember',
       'upload',
       'shape',
+      'schedule',
       'decide',
     ]);
 
@@ -484,5 +487,54 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       base64: Buffer.from('Billet de train Lyon').toString('base64'),
     });
     expect(sent.text).toMatch(/^Applied/);
+  });
+
+  it('schedules routines, and says what they left in the chat (spec 014)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');
+    const made = await call(ada, 'schedule', {
+      space: 'Moi',
+      said: 'rappelle-moi chaque matin de boire de l’eau',
+      when: { kind: 'daily', hour: 8 },
+      what: { kind: 'remind', text: 'Boire de l’eau' },
+      where: 'chat',
+      timeZone: 'Europe/Paris',
+    });
+    expect(made.text).toMatch(/^Applied/);
+    const listed = await call(ada, 'schedule', { space: 'Moi' });
+    expect(listed.text).toContain(
+      'every day at 08:00 (Europe/Paris): remind “Boire de l’eau”, by chat; next',
+    );
+    const id = /id ([0-9a-f-]{36})/.exec(listed.text)![1]!;
+    expect(
+      (await call(ada, 'schedule', { space: 'Moi', when: { kind: 'daily', hour: 25 } })).text,
+    ).toContain('Refused: invalid_change {"path":"ops.0.routine.when.hour"}');
+
+    // When it has run, the next map starts with it, once.
+    await withSystem(db, (c) =>
+      c.query("update routines set next_run_at = now() - interval '1 minute'"),
+    );
+    await runDue(db, { mailer: { send: async () => {} }, publicUrl: PUBLIC });
+    const map = await call(ada, 'find');
+    expect(
+      map.text.startsWith(
+        '# From the person’s routines (tell them this first)\n[Moi] Boire de l’eau',
+      ),
+    ).toBe(true);
+    expect((await call(ada, 'find')).text).not.toContain('From the person’s routines');
+
+    // Pause, then remove; a proposing assistant only proposes.
+    expect(
+      (await call(ada, 'schedule', { space: 'Moi', routine: id, values: { paused: true } })).text,
+    ).toMatch(/^Applied/);
+    expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('; paused');
+    const { access_token: careful } = await connect('ada', 'propose', 'Mistral');
+    expect(
+      (await call(careful, 'schedule', { space: 'Moi', routine: id, remove: true })).text,
+    ).toMatch(/^Proposed/);
+    expect((await call(ada, 'schedule', { space: 'Moi', routine: id, remove: true })).text).toMatch(
+      /^Applied/,
+    );
+    expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');
   });
 });

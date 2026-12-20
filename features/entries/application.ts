@@ -25,6 +25,15 @@ import {
   type View,
 } from '@trame/structure';
 import {
+  createRoutineIn,
+  deleteRoutineIn,
+  restoreRoutineIn,
+  routineIn,
+  routineState,
+  updateRoutineIn,
+  type Routine,
+} from '@trame/routines';
+import {
   addFileIn,
   fileUsesIn,
   fileNamesIn,
@@ -315,6 +324,26 @@ async function applyOp(
         id: op.view,
         before: await deleteViewIn(c, account, spaceId, op.view),
       };
+    case 'routine.create': {
+      const author = (
+        await c.query<{ account_id: string | null }>(
+          'select account_id from changes where id = $1',
+          [changeId],
+        )
+      ).rows[0]?.account_id;
+      const routine = await createRoutineIn(c, account, spaceId, author ?? account.id, op.routine);
+      return { kind: 'routine.created', id: routine.id, after: routineState(routine) };
+    }
+    case 'routine.update': {
+      const { before, after } = await updateRoutineIn(c, account, spaceId, op.routine, op.values);
+      return { kind: 'routine.updated', id: op.routine, before, after };
+    }
+    case 'routine.delete':
+      return {
+        kind: 'routine.deleted',
+        id: op.routine,
+        before: await deleteRoutineIn(c, account, spaceId, op.routine),
+      };
     case 'file.add':
       return { kind: 'file.added', id: await addFileIn(c, spaceId, op.upload) };
     case 'file.version': {
@@ -531,6 +560,25 @@ async function undoEffect(
     case 'view.deleted': {
       if (await viewIn(c, spaceId, effect.id)) throw changed('view', effect.id);
       await restoreViewIn(c, account, spaceId, effect.before as View);
+      return;
+    }
+    case 'routine.created': {
+      const now = await routineIn(c, spaceId, effect.id);
+      if (!now || stable(routineState(now)) !== stable(effect.after))
+        throw changed('routine', effect.id);
+      await deleteRoutineIn(c, account, spaceId, effect.id);
+      return;
+    }
+    case 'routine.updated': {
+      const now = await routineIn(c, spaceId, effect.id);
+      if (!now || stable(routineState(now)) !== stable(effect.after))
+        throw changed('routine', effect.id);
+      await updateRoutineIn(c, account, spaceId, effect.id, effect.before);
+      return;
+    }
+    case 'routine.deleted': {
+      if (await routineIn(c, spaceId, effect.id)) throw changed('routine', effect.id);
+      await restoreRoutineIn(c, account, spaceId, effect.before as Routine);
       return;
     }
     case 'file.added': {
