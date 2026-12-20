@@ -787,3 +787,21 @@ a.it{color:inherit;text-decoration:none}
 .th-sort{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:var(--r1)}
 .th-sort:hover{color:var(--text)}
 .th-sort:focus-visible{outline:2px solid var(--acc-fill);outline-offset:2px}
+
+/* Files (spec 008): previews from the original, kept inside their frame. */
+.filebox .pv{overflow:hidden;flex:none}
+.filebox .pv img,.gpv img{width:100%;height:100%;object-fit:cover;display:block}
+.filebox .fbody{flex:1;min-width:0;text-align:left;color:inherit;text-decoration:none}
+.filebox .fbody b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filepv-img{display:block;max-width:100%;max-height:320px;margin:0 auto;border-radius:var(--r2)}
+.filepv:has(.filepv-img){padding:8px;justify-content:center}
+.gpv{overflow:hidden}
+.fnote{font-size:12.5px;margin:6px 0 0}
+.facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.linkf{margin-top:8px}
+.seg a{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:var(--r1);color:var(--text-3);font-size:12px;font-weight:550;text-decoration:none}
+.seg a.on{background:var(--sec-h);color:var(--text)}
+.seg a:not(.on):hover{color:var(--text)}
+.sheet .longtxt{max-height:260px;overflow:auto;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.fthumb{width:32px;height:32px;border-radius:var(--r1);overflow:hidden;display:grid;place-items:center;background:var(--section);flex:none}
+.fthumb img{width:100%;height:100%;object-fit:cover}

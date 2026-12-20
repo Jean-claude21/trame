@@ -6,6 +6,7 @@ import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { LangSwitch } from '@/shell/Entry.tsx';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
+import { connectDrive, useDrive } from './FilesView.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -260,6 +261,7 @@ export function SettingsView({
             <LangSwitch signedIn />
           </div>
         </section>
+        <DriveSection />
 
         {shared ? (
           <>
@@ -295,6 +297,61 @@ export function SettingsView({
           </>
         ) : null}
       </div>
+    </>
+  );
+}
+
+/** Where the person's originals go: their own Drive, connected once (spec 008). */
+function DriveSection() {
+  const { toast } = useConsole();
+  const drive = useDrive();
+  const [gone, setGone] = useState(false);
+  const connected = drive?.connected && !gone;
+  async function disconnect() {
+    try {
+      await call('DELETE', '/v1/me/drive');
+      setGone(true);
+      toast(m.drive_disconnected());
+    } catch (error) {
+      toast(failure(error));
+    }
+  }
+  if (!drive) return null;
+  return (
+    <>
+      <div className="sec-h">
+        <h3>{m.drive_title()}</h3>
+      </div>
+      <section className="blk pad">
+        {drive.store === 'local' ? (
+          <p className="muted">{m.drive_local()}</p>
+        ) : drive.store === 'none' ? (
+          <p className="muted">{m.files_drive_unavailable()}</p>
+        ) : connected ? (
+          <>
+            <p>
+              <Icon name="l-drive" /> {m.drive_connected_as()} <b>{drive.email}</b>
+            </p>
+            <p className="muted">{m.drive_scope()}</p>
+            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
+              {m.drive_disconnect()}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="muted">{m.drive_lead()}</p>
+            <p className="muted">{m.drive_scope()}</p>
+            <button
+              className="btn sm"
+              type="button"
+              onClick={() => void connectDrive().catch((e: unknown) => toast(failure(e)))}
+            >
+              <Icon name="l-drive" />
+              {m.drive_connect()}
+            </button>
+          </>
+        )}
+      </section>
     </>
   );
 }

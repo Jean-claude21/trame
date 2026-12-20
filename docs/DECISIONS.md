@@ -82,3 +82,18 @@ dans l'adresse (`?q=`, `?s=`), pas dans la vue : partageables, sans écriture. U
 règles en JSON ; la 007 n'en fait que deux (totaux, étapes), les autres arrivent avec leurs specs.
 L'écran Structure envoie un seul Changement de `type.update` ; une mise à jour garde ce qu'on ne lui
 envoie pas, pour que l'IA puisse ne dire que ce qui change.
+
+### D-008 · Fichiers (spec 008, 20/12/2026, pris en autonomie)
+
+Le Fichier est un objet de l'espace que les fiches référencent (`{file, role}`), jamais une valeur
+copiée. L'original part dans le Google Drive de qui dépose (Mon Drive › Trame › <App>), avec la
+seule autorisation `drive.file` : Trame ne voit que ce qu'il a créé et ne supprime jamais rien dans
+le Drive. Déposer met l'original de côté (« dépôt ») ; seul le Changement `file.add` en fait un
+fichier, donc un dépôt est proposable et annulable comme le reste, et une fiche peut le lier dans le
+même lot (`{fileOp: n}`). L'empreinte SHA-256 empêche les doublons dans un espace. Le texte des
+fichiers texte et PDF est lu au dépôt et gardé pour la recherche ; aucune valeur métier n'en est
+tirée ici. Retirer un fichier est refusé tant qu'une fiche l'utilise. Le contenu est servi par Trame
+depuis le Drive du propriétaire : images, PDF et texte s'affichent, le reste se télécharge (pas de
+HTML ni de SVG exécuté). Un envoi de fichier exige l'en-tête `x-trame-upload` et notre origine.
+Sans client OAuth propre à Trame, la production refuse les dépôts ; le développement et les tests
+gardent les originaux dans un dossier local. Le client OAuth d'un autre projet n'est jamais réutilisé.

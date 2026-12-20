@@ -17,6 +17,11 @@ const Env = z.object({
   TRAME_SECRETS_KEY: optional,
   // Sends the e-mails (password reset); without it, development keeps them in a local outbox.
   TRAME_MAIL_KEY: optional,
+  // The person's Drive (spec 008): an OAuth client of Trame's own. Unset outside production,
+  // originals go to a local folder instead.
+  TRAME_DRIVE_CLIENT_ID: optional,
+  TRAME_DRIVE_CLIENT_SECRET: optional,
+  TRAME_FILES_DIR: z.string().default('.files'),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.
   TRAME_ADMINS: z

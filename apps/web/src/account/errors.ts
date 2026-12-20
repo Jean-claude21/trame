@@ -38,6 +38,19 @@ const MESSAGES: Record<string, () => string> = {
   change_not_proposed: m.error_change_not_proposed,
   change_not_applied: m.error_change_not_applied,
   invalid_change: m.error_invalid_change,
+  drive_not_connected: m.error_drive_not_connected,
+  drive_unavailable: m.error_drive_unavailable,
+  drive_state_invalid: m.error_drive_state_invalid,
+  file_too_large: m.error_file_too_large,
+  file_empty: m.error_file_empty,
+  file_duplicate: m.error_file_duplicate,
+  file_in_use: m.error_file_in_use,
+  file_missing: m.error_file_missing,
+  file_unreachable: m.error_file_unreachable,
+  file_not_found: m.error_file_not_found,
+  upload_not_found: m.error_upload_not_found,
+  value_file_invalid: m.error_value_file_invalid,
+  invalid_upload: m.error_invalid_upload,
 };
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */

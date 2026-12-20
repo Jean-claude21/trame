@@ -36,7 +36,7 @@ export function Home({
   entries,
   today,
 }: Readonly<{ proposed: Change[]; entries: Entry[]; today: number }>) {
-  const { viewer, space, structure, refresh, toast } = useConsole();
+  const { viewer, space, structure, files, refresh, toast } = useConsole();
   const notes = entries.filter((e) => e.typeId === null);
   const soon = comingUp(entries, structure);
   const hour = new Date().getHours();
@@ -86,7 +86,7 @@ export function Home({
               <span className="av">{actorInitial(change)}</span>
               <div className="body">
                 <b>
-                  {whoOf(change, viewer.email)} · {summaryOf(change, structure)}
+                  {whoOf(change, viewer.email)} · {summaryOf(change, structure, files)}
                 </b>
                 <small>
                   {VIA_TEXT[change.via]()}

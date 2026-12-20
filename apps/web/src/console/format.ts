@@ -1,6 +1,6 @@
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Change, Entry, Field, Structure, Type, Value } from './api.ts';
+import type { Change, Entry, Field, FileItem, Structure, Type, Value } from './api.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
 
@@ -112,7 +112,7 @@ function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['r
   return said.join(', ');
 }
 
-export function summaryOf(change: Change, structure: Structure): string {
+export function summaryOf(change: Change, structure: Structure, files?: FileItem[]): string {
   const parts: string[] = [];
   const creates = new Map<string, { count: number; values: Record<string, unknown> }>();
   for (const op of change.ops) {
@@ -166,6 +166,17 @@ export function summaryOf(change: Change, structure: Structure): string {
           ? m.summary_type_update_detail({ name: op.values.name, detail })
           : m.summary_type_update({ name: op.values.name }),
       );
+    } else if (op.op === 'file.add')
+      parts.push(op.name ? m.summary_file_add({ name: op.name }) : m.summary_file_add_unnamed());
+    else if (op.op === 'file.version')
+      parts.push(
+        m.summary_file_version({
+          name: op.name ?? files?.find((f) => f.id === op.file)?.name ?? '',
+        }),
+      );
+    else if (op.op === 'file.forget') {
+      const name = op.name ?? files?.find((f) => f.id === op.file)?.name;
+      parts.push(name ? m.summary_file_forget({ name }) : m.summary_file_forget_unnamed());
     } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
     else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
     else if (op.op === 'view.delete')
@@ -184,4 +195,17 @@ export function daysUntil(value: string, today = new Date()): number {
   const [y, mo, d] = value.split('-').map(Number);
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((Date.UTC(y!, mo! - 1, d!) - start) / 86_400_000);
+}
+
+/** A size as people read it: « 1,2 Mo », « 340 ko », « 94 o ». */
+export function formatSize(bytes: number): string {
+  if (bytes < 1e3) return m.size_bytes({ count: new Intl.NumberFormat(tag()).format(bytes) });
+  const [unit, n] =
+    bytes >= 1e6 ? (['megabyte', bytes / 1e6] as const) : (['kilobyte', bytes / 1e3] as const);
+  return new Intl.NumberFormat(tag(), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: n < 10 ? 1 : 0,
+  }).format(n);
 }

@@ -91,6 +91,9 @@ export const legalFr: LegalPages = {
 <li><strong>Tes sessions :</strong> une empreinte de chaque session ouverte et sa date de fin, jamais la session elle-même.</li>
 <li><strong>Les liens de nouveau mot de passe :</strong> une empreinte de chaque lien, valable une heure et une seule fois.</li>
 <li><strong>Le journal :</strong> la création du compte, les connexions, les demandes de nouveau mot de passe et l’acceptation des conditions, datées.</li>
+<li><strong>Ce que tu ranges dans tes espaces :</strong> apps, types, entrées, vues et l’historique de chaque changement (qui, quand, par quel moyen), visibles des membres de l’espace selon leur rôle.</li>
+<li><strong>Tes fichiers :</strong> les originaux restent dans ton Google Drive (Mon Drive › Trame). Trame garde leur nom, leur taille, leur empreinte (SHA-256), leur emplacement dans le Drive, le texte lu dans les fichiers texte et PDF, et leurs versions.</li>
+<li><strong>Le lien avec ton Drive :</strong> l’adresse du compte Google et un jeton d’accès chiffré. Trame ne voit que les fichiers qu’il a créés lui-même (autorisation « drive.file ») et n’en supprime jamais.</li>
 </ul>`,
       },
       {
@@ -101,7 +104,7 @@ export const legalFr: LegalPages = {
       {
         id: 'duree',
         title: 'Combien de temps',
-        html: '<p>Ton compte et son journal tant que ton compte existe. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé.</p>',
+        html: '<p>Ton compte et son journal tant que ton compte existe. Un fichier retiré de Trame y reste noté (pour pouvoir l’annuler) ; son original n’est jamais supprimé de ton Drive par Trame. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé.</p>',
       },
       {
         id: 'acces',
@@ -109,7 +112,9 @@ export const legalFr: LegalPages = {
         html: `<ul>
 <li><strong>Neon, Inc.</strong>, qui héberge la base de données de Trame à Francfort (Allemagne).</li>
 <li><strong>Resend, Inc.</strong>, qui envoie les e-mails de Trame : il reçoit ton adresse et le contenu de l’e-mail.</li>
+<li><strong>Google LLC</strong>, si tu branches ton Drive : les originaux de tes fichiers y sont rangés, dans ton propre compte. Débrancher le Drive retire l’accès de Trame ; les fichiers restent dans ton Drive.</li>
 </ul>
+<p>Les membres d’un espace partagé voient les fichiers de cet espace : Trame les leur montre depuis le Drive de qui les a déposés.</p>
 <p>Dans Trame, chaque compte est isolé des autres par la base elle-même.</p>`,
       },
       {

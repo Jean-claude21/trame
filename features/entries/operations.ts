@@ -48,6 +48,18 @@ export const Operation = z.discriminatedUnion('op', [
     values: ViewInput.pick({ name: true, kind: true }),
   }),
   z.object({ op: z.literal('view.delete'), view: Id }),
+  /** A dropped original (`POST /v1/spaces/:id/uploads`) becomes a file of the space. */
+  /** `name` is filled by the server from the upload, so whoever decides reads what it is. */
+  z.object({ op: z.literal('file.add'), upload: Id, name: z.string().max(255).optional() }),
+  /** A new original replaces the file's current one, which joins its versions. */
+  z.object({
+    op: z.literal('file.version'),
+    file: Id,
+    upload: Id,
+    name: z.string().max(255).optional(),
+  }),
+  /** Trame lets the file go; the original stays in the Drive. Refused while entries use it. */
+  z.object({ op: z.literal('file.forget'), file: Id, name: z.string().max(255).optional() }),
 ]);
 export type Operation = z.infer<typeof Operation>;
 

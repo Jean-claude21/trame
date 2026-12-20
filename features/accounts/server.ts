@@ -29,17 +29,26 @@ export interface AccountsRoutesOptions {
 export type AccountEnv = { Variables: { account: Account } };
 type Env = AccountEnv;
 
+/** The header a file drop carries: a cross-site form cannot set it without a preflight. */
+export const UPLOAD_HEADER = 'x-trame-upload';
+
 /**
  * A write with the session cookie must come from the console itself: JSON only (a cross-site form
  * cannot send it without a preflight) and, when the browser says where it comes from, our origin.
+ * A file drop (multipart) needs `x-trame-upload` and an origin that is ours, always.
  */
 export function sameOrigin(publicUrl: string): MiddlewareHandler {
   const origin = new URL(publicUrl).origin;
   return async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
       const from = c.req.header('origin');
-      const json = c.req.header('content-type')?.startsWith('application/json');
-      if (!json || (from && from !== origin)) throw new AppError('forbidden', 403);
+      const type = c.req.header('content-type') ?? '';
+      const json = type.startsWith('application/json');
+      const upload =
+        type.startsWith('multipart/form-data') &&
+        c.req.header(UPLOAD_HEADER) === '1' &&
+        from === origin;
+      if (!(json || upload) || (from && from !== origin)) throw new AppError('forbidden', 403);
     }
     await next();
   };

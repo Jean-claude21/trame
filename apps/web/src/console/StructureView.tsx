@@ -41,8 +41,8 @@ const KIND_NAME: Record<Kind, () => string> = {
   file: m.kind_file,
   link: m.kind_link,
 };
-/** Kinds a field can be created with here (files arrive with spec 008, links need a target). */
-const NEW_KINDS: Kind[] = ['text', 'date', 'money', 'number', 'choice'];
+/** Kinds a field can be created with here (links need a target). */
+const NEW_KINDS: Kind[] = ['text', 'date', 'money', 'number', 'choice', 'file'];
 
 const RULES: { rule: Rule; title: () => string; does: () => string; needs: () => string }[] = [
   { rule: 'sum', title: m.rule_sum, does: m.rule_sum_does, needs: m.rule_sum_needs },
@@ -161,7 +161,9 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
             ? { key, label, kind: 'money', currency: 'EUR' }
             : draft.kind === 'number'
               ? { key, label, kind: 'number' }
-              : { key, label, kind: 'text', long: false, unique: false };
+              : draft.kind === 'file'
+                ? { key, label, kind: 'file', multiple: true }
+                : { key, label, kind: 'text', long: false, unique: false };
     add(type.id, { op: 'add', field });
     setDraft(null);
   }

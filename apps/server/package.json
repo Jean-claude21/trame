@@ -11,18 +11,22 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.3",
-    "@trame/contracts": "workspace:*",
-    "@trame/platform": "workspace:*",
-    "hono": "^4.13.12",
     "@trame/accounts": "workspace:*",
     "@trame/adapter-dev-mailer": "workspace:*",
     "@trame/adapter-resend": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/platform": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
-    "@trame/entries": "workspace:*"
+    "hono": "^4.13.12",
+    "unpdf": "^3.1.0",
+    "@trame/files": "workspace:*",
+    "@trame/adapter-google-drive": "workspace:*",
+    "@trame/adapter-local-files": "workspace:*"
   },
   "devDependencies": {
-    "tsx": "^4.23.15",
-    "@trame/testing": "workspace:*"
+    "@trame/testing": "workspace:*",
+    "tsx": "^4.23.15"
   }
 }

@@ -7,9 +7,14 @@ import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
 import { entriesRoutes } from '@trame/entries';
+import { filesRoutes, type Originals } from '@trame/files';
+import { googleDrive } from '@trame/adapter-google-drive';
+import { localFiles } from '@trame/adapter-local-files';
+import { extractText, getDocumentProxy } from 'unpdf';
 import {
   bypassesRowLevelSecurity,
   createDatabase,
+  createVault,
   createLogger,
   loadConfig,
   pingDatabase,
@@ -42,6 +47,27 @@ const mailer = config.TRAME_MAIL_KEY
       log.info('e-mail kept in the local outbox', { to: mail.to, text: mail.text }),
     );
 
+// Originals: each person's Google Drive when Trame's OAuth client is set; a local folder in
+// development; in production without it, dropping a file is refused.
+const readPdf = async (bytes: Uint8Array) =>
+  (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
+const originals: Originals =
+  config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
+    ? {
+        kind: 'drive',
+        drive: googleDrive({
+          clientId: config.TRAME_DRIVE_CLIENT_ID,
+          clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
+          redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
+        }),
+        vault: createVault(config.TRAME_SECRETS_KEY),
+        pdf: readPdf,
+      }
+    : config.NODE_ENV === 'production'
+      ? { kind: 'none' }
+      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
+if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
+
 const features = db
   ? [
       accountsRoutes({
@@ -54,6 +80,7 @@ const features = db
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
       structureRoutes({ db }),
       entriesRoutes({ db }),
+      filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');

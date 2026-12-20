@@ -4,6 +4,8 @@ import { Icon, type IconName } from '@trame/design';
 import {
   canApply,
   canPropose,
+  fileUrl,
+  isImage,
   type App,
   type Entry,
   type Field,
@@ -386,30 +388,44 @@ function CalendarView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
   );
 }
 
-/** Cards with each entry's files (mockup `VK.gallery`); files are attached with spec 008. */
+/** Cards with each entry's files (mockup `VK.gallery`): the first image shows, from the Drive. */
 function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
   const open = useOpen();
-  const files = (entry: Entry) => {
+  const { space, files: known } = useConsole();
+  const refs = (entry: Entry) => {
     const type = types.find((t) => t.id === entry.typeId);
     return (type?.fields ?? [])
       .filter((f) => f.kind === 'file')
-      .reduce((n, f) => n + ((entry.values[f.key] as unknown[] | undefined)?.length ?? 0), 0);
+      .flatMap((f) =>
+        Array.isArray(entry.values[f.key]) ? (entry.values[f.key] as unknown[]) : [],
+      )
+      .map((r) => (typeof r === 'string' ? r : (r as { file: string }).file));
   };
   return (
     <div className="pb">
       <div className="gal">
-        {entries.map((entry) => (
-          <button className="gcard" type="button" key={entry.id} onClick={() => open(entry.id)}>
-            <span className="gpv">
-              <Icon name="i-file" />
-            </span>
-            <b>{titleOf(entry)}</b>
-            <small>
-              {types.find((t) => t.id === entry.typeId)?.name} ·{' '}
-              {files(entry) ? m.value_files({ count: files(entry) }) : m.no_file()}
-            </small>
-          </button>
-        ))}
+        {entries.map((entry) => {
+          const ids = refs(entry);
+          const image = ids
+            .map((id) => known.find((f) => f.id === id))
+            .find((f) => f && isImage(f.mime) && !f.missingSince);
+          return (
+            <button className="gcard" type="button" key={entry.id} onClick={() => open(entry.id)}>
+              <span className="gpv">
+                {image ? (
+                  <img src={fileUrl(space.id, image)} alt="" loading="lazy" />
+                ) : (
+                  <Icon name="i-file" />
+                )}
+              </span>
+              <b>{titleOf(entry)}</b>
+              <small>
+                {types.find((t) => t.id === entry.typeId)?.name} ·{' '}
+                {ids.length ? m.value_files({ count: ids.length }) : m.no_file()}
+              </small>
+            </button>
+          );
+        })}
       </div>
       <p className="kfoot">{m.entries_count({ count: entries.length })}</p>
     </div>
@@ -660,6 +676,7 @@ export function AppView({
           className="btn sm ghost"
           to="/s/$space/app/$app/structure"
           params={{ space: space.id, app: app.id }}
+          aria-label={m.structure()}
         >
           <Icon name="i-layers" />
           <span className="hm-l">{m.structure()}</span>
@@ -669,6 +686,7 @@ export function AppView({
             className="btn sm pri"
             to="."
             search={(p: Record<string, unknown>) => ({ ...p, add: first.id, e: undefined })}
+            aria-label={m.add()}
           >
             <Icon name="i-plus" />
             <span className="hm-l">{m.add()}</span>
@@ -735,6 +753,10 @@ export function AppsList() {
       <div className="ph">
         <h1>{m.nav_apps()}</h1>
         <div className="sp" />
+        <Link className="btn sm ghost" to="/s/$space/files" params={{ space: space.id }}>
+          <Icon name="i-file" />
+          {m.nav_files()}
+        </Link>
         {canApply(space.role) ? (
           <Link className="btn sm" to="/s/$space/new-app" params={{ space: space.id }}>
             <Icon name="i-plus" />

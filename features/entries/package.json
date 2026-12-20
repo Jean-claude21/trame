@@ -16,9 +16,11 @@
     "zod": "^4.6.6",
     "@trame/accounts": "workspace:*",
     "@trame/spaces": "workspace:*",
-    "@trame/structure": "workspace:*"
+    "@trame/structure": "workspace:*",
+    "@trame/files": "workspace:*"
   },
   "devDependencies": {
-    "@trame/testing": "workspace:*"
+    "@trame/testing": "workspace:*",
+    "@trame/adapter-local-files": "workspace:*"
   }
 }

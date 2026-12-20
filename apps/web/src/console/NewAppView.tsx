@@ -7,12 +7,13 @@ import { PageHead } from './Shell.tsx';
 import { keyFrom } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
-const KIND_NAME: Record<Exclude<Kind, 'link' | 'file'>, () => string> = {
+const KIND_NAME: Record<Exclude<Kind, 'link'>, () => string> = {
   text: m.kind_text,
   date: m.kind_date,
   money: m.kind_money,
   number: m.kind_number,
   choice: m.kind_choice,
+  file: m.kind_file,
 };
 
 interface Draft {
@@ -53,6 +54,7 @@ export function NewAppView() {
       if (f.kind === 'date') built.push({ key, label, kind: 'date', deadline: f.deadline });
       if (f.kind === 'money') built.push({ key, label, kind: 'money', currency: 'EUR' });
       if (f.kind === 'number') built.push({ key, label, kind: 'number' });
+      if (f.kind === 'file') built.push({ key, label, kind: 'file', multiple: true });
       if (f.kind === 'choice') {
         const options = [
           ...new Set(
