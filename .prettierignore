@@ -1,0 +1,16 @@
+pnpm-lock.yaml
+.specify/
+.claude/
+**/routeTree.gen.ts
+**/.output/
+**/dist/
+apps/web/src/paraglide/
+apps/web/project.inlang/
+# Verbatim copies of the validated mockup and schemas.
+docs/schemas.html
+docs/maquette/
+docs/scenarios-maquette.md
+docs/carte-ux.md
+
+# Verbatim copy of the mockup's stylesheet (D-001): kept diffable against docs/maquette.
+packages/design/styles/trame.css

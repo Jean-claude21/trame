@@ -1,0 +1,15 @@
+{
+  "name": "@trame/contracts",
+  "private": true,
+  "type": "module",
+  "description": "Shapes shared across the server, the console and the chat: zod schemas, no behaviour.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  }
+}

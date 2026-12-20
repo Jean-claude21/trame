@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trame : schémas de l'architecture</title>
+  <style>
+    body {
+      font:
+        15.5px/1.55 system-ui,
+        sans-serif;
+      margin: 0;
+      background: #f4f3f0;
+      color: #1c1b19;
+    }
+    main {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+    h1 {
+      font-size: 27px;
+      margin: 0 0 6px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 46px 0 8px;
+    }
+    h3 {
+      font-size: 17px;
+      margin: 26px 0 6px;
+    }
+    p,
+    li {
+      color: #3c3a36;
+      max-width: 900px;
+    }
+    p {
+      margin: 0 0 12px;
+    }
+    svg.d {
+      width: 100%;
+      height: auto;
+      background: #fff;
+      border: 1px solid #ddd;
+      margin: 6px 0 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border: 1px solid #ddd;
+      margin: 8px 0 10px;
+      font-size: 14px;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
+    }
+    th {
+      background: #f8f7f4;
+      font-weight: 600;
+    }
+    .note {
+      background: #fff;
+      border-left: 4px solid #1c1b19;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+      max-width: 900px;
+    }
+    .q {
+      background: #fff7ed;
+      border-left: 4px solid #c2410c;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+      max-width: 900px;
+    }
+    .src {
+      font-size: 12.5px;
+      color: #666;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin: 10px 0 0;
+    }
+    nav a {
+      color: #9a3412;
+      font-size: 14px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      padding: 1px 7px;
+      border: 1px solid #ccc;
+      background: #fff;
+      margin-right: 4px;
+    }
+    /* diagrams */
+    .tx {
+      font:
+        13.5px system-ui,
+        sans-serif;
+      fill: #1c1b19;
+    }
+    .tt {
+      font-weight: 600;
+    }
+    .ts {
+      font-size: 12.5px;
+      fill: #555;
+    }
+    .tl {
+      font-size: 12px;
+      fill: #9a3412;
+    }
+    .pl {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 1.5;
+      stroke-dasharray: 6 4;
+    }
+    .bx {
+      fill: #f8fafc;
+      stroke: #64748b;
+      stroke-width: 2;
+    }
+    .bp {
+      fill: #eff6ff;
+      stroke: #1d4ed8;
+      stroke-width: 2;
+    }
+    .bg {
+      fill: #f0fdf4;
+      stroke: #15803d;
+      stroke-width: 2;
+    }
+    .bc {
+      fill: #fff7ed;
+      stroke: #c2410c;
+      stroke-width: 2;
+    }
+    .bk {
+      fill: #1c1b19;
+      stroke: #1c1b19;
+    }
+    .tw {
+      fill: #fff;
+    }
+    .ar {
+      fill: none;
+      stroke: #1c1b19;
+      stroke-width: 1.6;
+      marker-end: url(#ar);
+    }
+    .ad {
+      fill: none;
+      stroke: #c2410c;
+      stroke-width: 1.6;
+      stroke-dasharray: 5 4;
+      marker-end: url(#ao);
+    }
+    .ll {
+      stroke: #cbd5e1;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 4;
+    }
+  </style>
+  <svg width="0" height="0" style="position: absolute">
+    <defs>
+      <marker
+        id="ar"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto"
+      >
+        <path d="M0 0L10 5L0 10z" fill="#1c1b19" />
+      </marker>
+      <marker
+        id="ao"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto"
+      >
+        <path d="M0 0L10 5L0 10z" fill="#c2410c" />
+      </marker>
+    </defs>
+  </svg>
+  <main>
+    <h1>Trame : l'architecture, en schémas</h1>
+    <p>
+      Trame est le nouveau nom de Jarvis (la trame : les fils qui se croisent pour faire le tissu).
+      Document de travail du 20 décembre 2026, même méthode que Pono v3 : d'abord les systèmes et
+      les cycles, puis les décisions, puis les preuves, et seulement ensuite le code dans un nouveau
+      dépôt. Base de lecture : le code de <code>jarvis-os-057</code> (spec 112), la vision v3 du 17
+      novembre, Teable et NocoBase.
+    </p>
+    <p>
+      <span class="tag">bleu : les portes</span><span class="tag">vert : ce que Trame fait</span
+      ><span class="tag">orange : ce qui attend ta parole ou une décision</span>
+    </p>
+    <nav>
+      <a href="#promesse">1. La promesse</a><a href="#ensemble">2. Vue d'ensemble</a
+      ><a href="#donnees">3. Les données</a><a href="#vie">4. La vie d'une info</a
+      ><a href="#passeport">5. Le passeport</a><a href="#apps">6. Les apps</a
+      ><a href="#vues">7. Vues et MCP Apps</a><a href="#routines">8. Routines</a
+      ><a href="#recherche">9. Recherche</a><a href="#agents">10. Agents</a
+      ><a href="#verre">11. Le tuyau unique</a><a href="#journee">12. Une journée</a
+      ><a href="#contrat">13. Contrat de l'IA</a><a href="#garde">14. Garde des types</a
+      ><a href="#inbox">15. Vide l'inbox</a><a href="#ecrans">16. Les écrans</a
+      ><a href="#revue">17. La revue</a><a href="#references">18. Teable et NocoBase</a
+      ><a href="#elagage">19. L'élagage</a><a href="#decisions">20. Décisions</a>
+    </nav>
+
+    <h2 id="promesse">1. La promesse, en une phrase</h2>
+    <div class="note">
+      <strong
+        >Tu ranges tout ce que tu veux, comme tu veux, et tu changes la structure quand tu veux.
+        L'IA de ton choix comprend, retrouve et te rappelle ; Trame se souvient et montre tout ce
+        qui a été fait.</strong
+      >
+    </div>
+    <p>
+      Ce qui ne change pas depuis le premier Jarvis :
+      <strong>le modèle pense, le système se souvient</strong>. Trame ne code pas d'intelligence en
+      mots-clés ; elle garde, structure, calcule juste, réveille au bon moment et trace.
+    </p>
+
+    <h2 id="ensemble">2. Vue d'ensemble : trois étages</h2>
+    <svg class="d" viewBox="0 0 1080 470" role="img" aria-label="Vue d'ensemble">
+      <rect class="pl" x="10" y="10" width="1060" height="106" />
+      <text class="tx ts" x="20" y="28">LES PORTES</text>
+      <rect class="bp" x="40" y="38" width="230" height="66" />
+      <text class="tx tt" x="52" y="62">Ton chat</text>
+      <text class="tx ts" x="52" y="82">Claude, ChatGPT : MCP</text>
+      <text class="tx ts" x="52" y="98">et MCP Apps (écrans dans le chat)</text>
+      <rect class="bp" x="300" y="38" width="200" height="66" />
+      <text class="tx tt" x="312" y="62">Telegram</text>
+      <text class="tx ts" x="312" y="82">texte, photo, document,</text>
+      <text class="tx ts" x="312" y="98">vocal ; rappels</text>
+      <rect class="bp" x="530" y="38" width="220" height="66" />
+      <text class="tx tt" x="542" y="62">Web et mobile</text>
+      <text class="tx ts" x="542" y="82">voir, vérifier, corriger,</text>
+      <text class="tx ts" x="542" y="98">construire ses apps</text>
+      <rect class="bp" x="780" y="38" width="260" height="66" />
+      <text class="tx tt" x="792" y="62">Agents d'ailleurs</text>
+      <text class="tx ts" x="792" y="82">ton serveur, le Service :</text>
+      <text class="tx ts" x="792" y="98">une clé limitée, l'API</text>
+
+      <rect class="pl" x="10" y="128" width="1060" height="182" />
+      <text class="tx ts" x="20" y="146">LE NOYAU : CINQ BLOCS</text>
+      <rect class="bg" x="40" y="156" width="180" height="84" />
+      <text class="tx tt" x="52" y="180">Mémoire</text>
+      <text class="tx ts" x="52" y="200">entrées, fichiers,</text>
+      <text class="tx ts" x="52" y="216">liens, provenance</text>
+      <rect class="bg" x="240" y="156" width="180" height="84" />
+      <text class="tx tt" x="252" y="180">Structure</text>
+      <text class="tx ts" x="252" y="200">types, apps,</text>
+      <text class="tx ts" x="252" y="216">vues, pages</text>
+      <rect class="bg" x="440" y="156" width="180" height="84" />
+      <text class="tx tt" x="452" y="180">Temps</text>
+      <text class="tx ts" x="452" y="200">routines : rappeler,</text>
+      <text class="tx ts" x="452" y="216">vérifier, lancer</text>
+      <rect class="bg" x="640" y="156" width="180" height="84" />
+      <text class="tx tt" x="652" y="180">Recherche</text>
+      <text class="tx ts" x="652" y="200">par mots et par sens,</text>
+      <text class="tx ts" x="652" y="216">fichiers compris</text>
+      <rect class="bg" x="840" y="156" width="200" height="84" />
+      <text class="tx tt" x="852" y="180">Agents</text>
+      <text class="tx ts" x="852" y="200">qui agit, où,</text>
+      <text class="tx ts" x="852" y="216">avec quels droits</text>
+      <rect class="bc" x="40" y="252" width="1000" height="44" />
+      <text class="tx tt" x="52" y="279">Le tuyau unique : chaque écriture est un Changement</text>
+      <text class="tx ts" x="430" y="279">gardé, proposé ou appliqué, signé, annulable</text>
+
+      <rect class="pl" x="10" y="330" width="1060" height="126" />
+      <text class="tx ts" x="20" y="348">LES DONNÉES ET L'EXTÉRIEUR</text>
+      <rect class="bx" x="40" y="358" width="320" height="82" />
+      <text class="tx tt" x="52" y="382">Postgres (Neon)</text>
+      <text class="tx ts" x="52" y="402">entrées, journal, vecteurs ;</text>
+      <text class="tx ts" x="52" y="418">sécurité par espace (RLS)</text>
+      <rect class="bx" x="400" y="358" width="240" height="82" />
+      <text class="tx tt" x="412" y="382">Fichiers</text>
+      <text class="tx ts" x="412" y="402">originaux, texte lu,</text>
+      <text class="tx ts" x="412" y="418">aperçus</text>
+      <rect class="bx" x="680" y="358" width="360" height="82" />
+      <text class="tx tt" x="692" y="382">Connexions</text>
+      <text class="tx ts" x="692" y="402">Drive (dossier Trame), Agenda, Gmail,</text>
+      <text class="tx ts" x="692" y="418">services : un seul relais, clés scellées</text>
+
+      <path class="ar" d="M155 104V154" />
+      <text class="tx tl" x="162" y="121">MCP</text>
+      <path class="ar" d="M400 104V154" />
+      <text class="tx tl" x="407" y="121">bot</text>
+      <path class="ar" d="M640 104V154" />
+      <text class="tx tl" x="647" y="121">API</text>
+      <path class="ar" d="M910 104V154" />
+      <text class="tx tl" x="917" y="121">API + clé limitée</text>
+      <path class="ar" d="M200 296V356" />
+      <path class="ar" d="M520 296V356" />
+      <path class="ar" d="M860 296V356" />
+      <text class="tx tl" x="867" y="318">relais</text>
+    </svg>
+    <p>
+      Les portes sont minces : elles appellent toutes les mêmes fonctions du noyau. Ce qu'on fait
+      par le chat, on peut le faire à l'écran, et inversement.
+      <strong>Tes données restent à toi :</strong> export complet en Markdown (avec les fichiers),
+      import, suppression du compte.
+    </p>
+
+    <h2 id="donnees">3. Les données : neuf notions, pas plus</h2>
+    <svg class="d" viewBox="0 0 1080 440" role="img" aria-label="Modèle de données">
+      <rect class="bx" x="30" y="30" width="210" height="70" />
+      <text class="tx tt" x="42" y="56">Espace</text>
+      <text class="tx ts" x="42" y="76">perso, ou partagé (membres, rôles)</text>
+      <rect class="bx" x="400" y="20" width="280" height="80" />
+      <text class="tx tt" x="412" y="46">Type</text>
+      <text class="tx ts" x="412" y="66">champs, facettes (daté, montant,</text>
+      <text class="tx ts" x="412" y="82">échéance…), liens déclarés</text>
+      <rect class="bx" x="770" y="20" width="280" height="80" />
+      <text class="tx tt" x="782" y="46">App</text>
+      <text class="tx ts" x="782" y="66">un domaine de vie : un paquet de</text>
+      <text class="tx ts" x="782" y="82">types, vues et routines</text>
+      <rect class="bg" x="400" y="150" width="280" height="122" />
+      <text class="tx tt" x="412" y="176">Entrée</text>
+      <text class="tx ts" x="412" y="196">valeurs + provenance (dit · lu · déduit)</text>
+      <text class="tx ts" x="412" y="214">un champ fichier : des références</text>
+      <text class="tx ts" x="412" y="232">un lien : une valeur qui pointe</text>
+      <text class="tx ts" x="412" y="248">vers une autre entrée</text>
+      <text class="tx ts" x="412" y="264">sans type : une note</text>
+      <rect class="bx" x="770" y="160" width="280" height="80" />
+      <text class="tx tt" x="782" y="186">Vue</text>
+      <text class="tx ts" x="782" y="206">une requête + un rendu du registre ;</text>
+      <text class="tx ts" x="782" y="222">un tableau de bord = des vues</text>
+      <rect class="bx" x="30" y="170" width="210" height="90" />
+      <text class="tx tt" x="42" y="196">Routine</text>
+      <text class="tx ts" x="42" y="216">quand → si → quoi → où ;</text>
+      <text class="tx ts" x="42" y="232">la seule chose qui</text>
+      <text class="tx ts" x="42" y="248">déclenche</text>
+      <rect class="bx" x="30" y="330" width="210" height="90" />
+      <text class="tx tt" x="42" y="356">Agent</text>
+      <text class="tx ts" x="42" y="376">qui exécute : sans IA, ton IA,</text>
+      <text class="tx ts" x="42" y="392">un agent d'ailleurs ;</text>
+      <text class="tx ts" x="42" y="408">ses droits, son budget</text>
+      <rect class="bc" x="400" y="320" width="280" height="100" />
+      <text class="tx tt" x="412" y="346">Changement</text>
+      <text class="tx ts" x="412" y="366">proposé → appliqué → annulé</text>
+      <text class="tx ts" x="412" y="382">qui, par où, pourquoi, avant / après</text>
+      <text class="tx ts" x="412" y="402">= À valider + Journal, en un seul objet</text>
+      <path class="ar" d="M240 70L398 165" />
+      <text class="tx tl" x="250" y="122">contient</text>
+      <path class="ar" d="M540 100V148" />
+      <text class="tx tl" x="548" y="128">donne sa forme (si typée)</text>
+      <path class="ar" d="M770 60H682" />
+      <text class="tx tl" x="698" y="52">regroupe</text>
+      <path class="ar" d="M910 100V158" />
+      <text class="tx tl" x="918" y="132">montre par</text>
+      <path class="ar" d="M770 200H682" />
+      <text class="tx tl" x="704" y="192">lit</text>
+      <path class="ar" d="M240 215H398" />
+      <text class="tx tl" x="262" y="207">lit une date</text>
+      <path class="ar" d="M135 260V328" />
+      <text class="tx tl" x="143" y="298">confie à</text>
+      <path class="ar" d="M240 375H398" />
+      <text class="tx tl" x="262" y="367">écrit par</text>
+      <rect class="bx" x="770" y="300" width="280" height="120" />
+      <text class="tx tt" x="782" y="326">Fichier</text>
+      <text class="tx ts" x="782" y="346">original dans ton Drive</text>
+      <text class="tx ts" x="782" y="364">empreinte (pas de doublon),</text>
+      <text class="tx ts" x="782" y="382">texte lu, versions ;</text>
+      <text class="tx ts" x="782" y="400">aucune valeur métier</text>
+      <path class="ar" d="M682 250L768 330" />
+      <text class="tx tl" x="700" y="300">référence (rôle)</text>
+      <path class="ar" d="M540 272V318" />
+      <text class="tx tl" x="548" y="300">toute écriture passe par</text>
+    </svg>
+    <p>
+      Ce qui est plus épuré qu'avant : le lien n’est plus une notion à part (c’est une valeur qui
+      pointe vers une autre entrée) ; le <strong>Fichier</strong> devient un objet à part que les
+      entrées référencent : un même relevé peut justifier quatre dépenses, un bail sert au logement
+      et à l’assurance. Son original vit dans <strong>ton Drive</strong> ; Trame garde la référence,
+      l’empreinte, le texte lu et les versions. Les valeurs (numéro, date) restent dans l’entrée,
+      avec la provenance « lu dans tel fichier ». Trame extrait le texte au dépôt ; ton IA
+      l’interprète quand tu le demandes ; « À valider » et « Journal » deviennent un seul objet, le
+      Changement, avec son état ; la Page disparaît (un tableau de bord est une vue faite de vues) ;
+      seule la Routine déclenche, l'Agent ne fait qu'exécuter.
+    </p>
+    <h2 id="vie">4. La vie d'une information : du vrac à l'app</h2>
+    <svg class="d" viewBox="0 0 1080 330" role="img" aria-label="Cycle de vie d'une information">
+      <rect class="bp" x="10" y="40" width="190" height="80" />
+      <text class="tx tt" x="22" y="66">1. Dit ou envoyé</text>
+      <text class="tx ts" x="22" y="86">chat, Telegram,</text>
+      <text class="tx ts" x="22" y="102">web, agent</text>
+      <rect class="bg" x="225" y="40" width="190" height="80" />
+      <text class="tx tt" x="237" y="66">2. Compris</text>
+      <text class="tx ts" x="237" y="86">par ton IA, dans la</text>
+      <text class="tx ts" x="237" y="102">conversation, aussitôt</text>
+      <rect class="bg" x="440" y="40" width="190" height="80" />
+      <text class="tx tt" x="452" y="66">3. Un changement</text>
+      <text class="tx ts" x="452" y="86">type, valeurs, dates,</text>
+      <text class="tx ts" x="452" y="102">liens, fichier joint</text>
+      <rect class="bg" x="655" y="40" width="190" height="80" />
+      <text class="tx tt" x="667" y="66">4. Rangé</text>
+      <text class="tx ts" x="667" y="86">dans un type ; dans</text>
+      <text class="tx ts" x="667" y="102">une app s'il y en a une</text>
+      <rect class="bg" x="870" y="40" width="190" height="80" />
+      <text class="tx tt" x="882" y="66">5. Utilisé</text>
+      <text class="tx ts" x="882" y="86">vues, recherche,</text>
+      <text class="tx ts" x="882" y="102">routines, rappels</text>
+      <path class="ar" d="M200 80H223" />
+      <path class="ar" d="M415 80H438" />
+      <path class="ar" d="M630 80H653" />
+      <path class="ar" d="M845 80H868" />
+      <rect class="bc" x="10" y="200" width="330" height="80" />
+      <text class="tx tt" x="22" y="226">Personne pour comprendre</text>
+      <text class="tx ts" x="22" y="246">gardé tel quel en note, jamais perdu ;</text>
+      <text class="tx ts" x="22" y="262">ton IA vide l'inbox quand tu le dis</text>
+      <rect class="bc" x="440" y="200" width="420" height="80" />
+      <text class="tx tt" x="452" y="226">La structure change, à tout moment</text>
+      <text class="tx ts" x="452" y="246">
+        un champ ajouté, un type renommé, deux types fusionnés :
+      </text>
+      <text class="tx ts" x="452" y="262">
+        changement proposé, essayé, appliqué, annulable d'un coup
+      </text>
+      <path class="ad" d="M105 120V198" />
+      <text class="tx tl" x="113" y="166">Telegram sans IA</text>
+      <path class="ar" d="M250 200V170H535V122" />
+      <text class="tx tl" x="300" y="164">compris plus tard</text>
+      <path class="ar" d="M750 120V198" />
+      <text class="tx tl" x="758" y="166">« ajoute la date de relance »</text>
+      <path class="ar" d="M860 240H965V122" />
+      <text class="tx tl" x="872" y="232">les entrées suivent</text>
+      <text class="tx ts" x="10" y="312">
+        Avec une IA, c'est direct : compris et rangé en un seul changement. Sans IA, rien n'est
+        perdu : la note entre plus tard dans un type ou une app et garde son histoire.
+      </text>
+    </svg>
+
+    <h2 id="passeport">5. Un cas réel de bout en bout : « voici mon passeport »</h2>
+    <svg class="d" viewBox="0 0 1080 540" role="img" aria-label="Le cas du passeport">
+      <rect class="bp" x="20" y="14" width="130" height="36" />
+      <text class="tx tt" x="62" y="37">Toi</text>
+      <rect class="bp" x="200" y="14" width="150" height="36" />
+      <text class="tx tt" x="226" y="37">Ton chat (IA)</text>
+      <rect class="bg" x="410" y="14" width="150" height="36" />
+      <text class="tx tt" x="456" y="37">Trame</text>
+      <rect class="bx" x="620" y="14" width="190" height="36" />
+      <text class="tx tt" x="638" y="37">Ton Drive</text>
+      <rect class="bx" x="870" y="14" width="190" height="36" />
+      <text class="tx tt" x="890" y="37">Routine, Telegram</text>
+      <line class="ll" x1="85" y1="50" x2="85" y2="520" />
+      <line class="ll" x1="275" y1="50" x2="275" y2="520" />
+      <line class="ll" x1="485" y1="50" x2="485" y2="520" />
+      <line class="ll" x1="715" y1="50" x2="715" y2="520" />
+      <line class="ll" x1="965" y1="50" x2="965" y2="520" />
+      <path class="ar" d="M85 92H273" />
+      <text class="tx ts" x="95" y="84">photo + « mon passeport, il expire le 12/03/2031 »</text>
+      <path class="ar" d="M275 134H483" />
+      <text class="tx ts" x="285" y="126">
+        dépôt par MCP App : les octets ne passent pas par l'IA
+      </text>
+      <path class="ar" d="M485 176H713" />
+      <text class="tx ts" x="495" y="168">
+        rangé dans ton Drive › Trame › Papiers ; empreinte, texte lu
+      </text>
+      <rect class="bg" x="420" y="194" width="300" height="32" />
+      <text class="tx ts" x="430" y="215">texte lu (OCR) → indexé pour la recherche</text>
+      <path class="ar" d="M275 258H483" />
+      <text class="tx ts" x="285" y="250">
+        save : Passeport { numéro, expire_le } (dit) + référence au Fichier
+      </text>
+      <rect class="bg" x="420" y="276" width="330" height="32" />
+      <text class="tx ts" x="430" y="297">
+        le type Passeport : expire_le porte la facette Échéance
+      </text>
+      <path class="ar" d="M485 340H963" />
+      <text class="tx ts" x="495" y="332">
+        l'échéance crée ses rappels : 6 mois et 1 mois avant (réglables)
+      </text>
+      <path class="ar" d="M483 382H277" />
+      <text class="tx ts" x="287" y="374">
+        la fiche du passeport, dans le chat (MCP App) : vérifier, corriger
+      </text>
+      <path class="ar" d="M963 430H87" />
+      <text class="tx ts" x="97" y="422">
+        12/09/2030, Telegram : « ton passeport expire dans 6 mois. Renouveler ? »
+      </text>
+      <path class="ar" d="M85 478H273" />
+      <text class="tx ts" x="95" y="470">plus tard : « où est mon passeport ? »</text>
+      <path class="ar" d="M275 500H483" />
+      <text class="tx ts" x="285" y="516">
+        recherche par mots ou par sens → l'entrée et le fichier
+      </text>
+    </svg>
+    <p>
+      Ce que ce cas corrige par rapport à l'existant : le genre du document n'est plus deviné par
+      des mots-clés (c'est l'IA qui comprend), et une date d'expiration déclenche ses rappels grâce
+      à la facette Échéance, quel que soit le nom du champ. Si tu l'envoies par Telegram sans IA
+      branchée, la photo est gardée en note et attend dans « À valider » qu'une IA ou toi la
+      complétiez.
+    </p>
+
+    <h2 id="apps">6. Les applications : créer, puis changer à tout moment</h2>
+    <svg class="d" viewBox="0 0 1080 340" role="img" aria-label="Créer et modifier une app">
+      <rect class="bp" x="10" y="40" width="190" height="80" />
+      <text class="tx tt" x="22" y="66">1. Une phrase</text>
+      <text class="tx ts" x="22" y="86">« je veux suivre</text>
+      <text class="tx ts" x="22" y="102">mes candidatures »</text>
+      <rect class="bg" x="225" y="40" width="190" height="80" />
+      <text class="tx tt" x="237" y="66">2. Le catalogue</text>
+      <text class="tx ts" x="237" y="86">une app existe : proposée ;</text>
+      <text class="tx ts" x="237" y="102">sinon conçue sur le socle</text>
+      <rect class="bg" x="440" y="40" width="190" height="80" />
+      <text class="tx tt" x="452" y="66">3. Un plan clair</text>
+      <text class="tx ts" x="452" y="86">types, champs, vues,</text>
+      <text class="tx ts" x="452" y="102">routines, en mots simples</text>
+      <rect class="bg" x="655" y="40" width="190" height="80" />
+      <text class="tx tt" x="667" y="66">4. Aperçu à blanc</text>
+      <text class="tx ts" x="667" y="86">avec un exemple, dans</text>
+      <text class="tx ts" x="667" y="102">le chat (MCP App) ou web</text>
+      <rect class="bc" x="870" y="40" width="190" height="80" />
+      <text class="tx tt" x="882" y="66">5. Ton oui</text>
+      <text class="tx ts" x="882" y="86">installée, journalisée,</text>
+      <text class="tx ts" x="882" y="102">désinstallable</text>
+      <path class="ar" d="M200 80H223" />
+      <path class="ar" d="M415 80H438" />
+      <path class="ar" d="M630 80H653" />
+      <path class="ar" d="M845 80H868" />
+      <rect class="bp" x="10" y="200" width="240" height="80" />
+      <text class="tx tt" x="22" y="226">Une phrase ou l'écran</text>
+      <text class="tx ts" x="22" y="246">« ajoute la date de relance » ;</text>
+      <text class="tx ts" x="22" y="262">éditeur de type à la Teable</text>
+      <rect class="bg" x="280" y="200" width="240" height="80" />
+      <text class="tx tt" x="292" y="226">Changement proposé</text>
+      <text class="tx ts" x="292" y="246">ce qui change, et sur</text>
+      <text class="tx ts" x="292" y="262">combien d'entrées</text>
+      <rect class="bg" x="550" y="200" width="240" height="80" />
+      <text class="tx tt" x="562" y="226">Aperçu</text>
+      <text class="tx ts" x="562" y="246">la vue telle qu'elle sera,</text>
+      <text class="tx ts" x="562" y="262">avec tes vraies données</text>
+      <rect class="bc" x="820" y="200" width="240" height="80" />
+      <text class="tx tt" x="832" y="226">Ton oui</text>
+      <text class="tx ts" x="832" y="246">appliqué en une ligne de</text>
+      <text class="tx ts" x="832" y="262">journal, annulable d'un coup</text>
+      <path class="ar" d="M250 240H278" />
+      <path class="ar" d="M520 240H548" />
+      <path class="ar" d="M790 240H818" />
+      <path class="ar" d="M965 120V160H130V198" />
+      <text class="tx tl" x="560" y="154">plus tard, autant de fois qu'on veut</text>
+      <text class="tx ts" x="10" y="316">
+        L'IA assemble des pièces qui existent (types, facettes, vues du registre) ; elle ne dessine
+        jamais une page à la main. Le rendu est toujours le nôtre, donc toujours propre.
+      </text>
+    </svg>
+
+    <h2 id="vues">7. Une vue, plusieurs écrans : le web et les MCP Apps</h2>
+    <svg class="d" viewBox="0 0 1080 310" role="img" aria-label="Vues et MCP Apps">
+      <rect class="bg" x="20" y="80" width="300" height="130" />
+      <text class="tx tt" x="32" y="106">Définition d'une vue</text>
+      <text class="tx ts" x="32" y="126">source : un ou plusieurs types</text>
+      <text class="tx ts" x="32" y="142">filtres, tri, groupes, colonnes</text>
+      <text class="tx ts" x="32" y="158">rendu : tableau, kanban, calendrier,</text>
+      <text class="tx ts" x="32" y="174">galerie, frise, carte, fiche, chiffres</text>
+      <text class="tx ts" x="32" y="194">gardée comme une entrée</text>
+      <rect class="bg" x="400" y="80" width="270" height="130" />
+      <text class="tx tt" x="412" y="106">Registre des composants</text>
+      <text class="tx ts" x="412" y="126">une fiche par rendu :</text>
+      <text class="tx ts" x="412" y="142">ce qu'il demande (une facette),</text>
+      <text class="tx ts" x="412" y="158">ses réglages, un exemple</text>
+      <text class="tx ts" x="412" y="178">l'IA ne choisit que là-dedans</text>
+      <rect class="bp" x="760" y="24" width="300" height="76" />
+      <text class="tx tt" x="772" y="50">Web et mobile</text>
+      <text class="tx ts" x="772" y="70">le composant, en pleine page,</text>
+      <text class="tx ts" x="772" y="86">avec ses gestes (glisser, éditer)</text>
+      <rect class="bp" x="760" y="118" width="300" height="76" />
+      <text class="tx tt" x="772" y="144">Dans ton chat : MCP App</text>
+      <text class="tx ts" x="772" y="164">le même composant, ui://trame/…,</text>
+      <text class="tx ts" x="772" y="180">qui rappelle les outils de Trame</text>
+      <rect class="bx" x="760" y="212" width="300" height="70" />
+      <text class="tx tt" x="772" y="238">Repli en texte</text>
+      <text class="tx ts" x="772" y="258">pour un assistant sans MCP Apps</text>
+      <path class="ar" d="M320 145H398" />
+      <path class="ar" d="M670 130L758 64" />
+      <path class="ar" d="M670 150L758 156" />
+      <path class="ar" d="M670 175L758 244" />
+    </svg>
+    <p>
+      Les MCP Apps servent à trois moments clés : <strong>déposer</strong> un fichier sans le faire
+      passer par l'IA, <strong>montrer</strong> une vue ou une fiche dans la conversation, et
+      <strong>valider</strong> (aperçu d'une app, « À valider ») sans quitter le chat.
+    </p>
+
+    <h2 id="routines">8. Les routines : une seule notion au lieu de sept</h2>
+    <svg class="d" viewBox="0 0 1080 360" role="img" aria-label="Les routines">
+      <rect class="bp" x="10" y="50" width="250" height="180" />
+      <text class="tx tt" x="22" y="76">QUAND</text>
+      <text class="tx ts" x="22" y="100">une heure, une répétition</text>
+      <text class="tx ts" x="22" y="120">une date d'une entrée</text>
+      <text class="tx ts" x="22" y="136">(6 mois avant l'échéance)</text>
+      <text class="tx ts" x="22" y="156">un changement (créé, modifié)</text>
+      <text class="tx ts" x="22" y="176">une phrase (« /bilan »)</text>
+      <text class="tx ts" x="22" y="196">un message reçu</text>
+      <rect class="bx" x="285" y="50" width="220" height="180" />
+      <text class="tx tt" x="297" y="76">SI (facultatif)</text>
+      <text class="tx ts" x="297" y="100">une condition sur tes</text>
+      <text class="tx ts" x="297" y="116">données, calculée par</text>
+      <text class="tx ts" x="297" y="132">la base : « aucune dépense</text>
+      <text class="tx ts" x="297" y="148">notée depuis 3 jours »</text>
+      <rect class="bg" x="530" y="50" width="270" height="180" />
+      <text class="tx tt" x="542" y="76">QUOI</text>
+      <text class="tx ts" x="542" y="100">rappeler : un texte</text>
+      <text class="tx ts" x="542" y="120">vérifier : une requête, sans IA</text>
+      <text class="tx ts" x="542" y="140">créer ou modifier des entrées</text>
+      <text class="tx ts" x="542" y="160">lancer un agent : avec IA,</text>
+      <text class="tx ts" x="542" y="176">ses instructions (skill)</text>
+      <rect class="bc" x="825" y="50" width="245" height="180" />
+      <text class="tx tt" x="837" y="76">OÙ</text>
+      <text class="tx ts" x="837" y="100">Telegram, e-mail</text>
+      <text class="tx ts" x="837" y="120">ton chat, à ta prochaine</text>
+      <text class="tx ts" x="837" y="136">conversation (dans la carte)</text>
+      <text class="tx ts" x="837" y="160">À valider</text>
+      <text class="tx ts" x="837" y="180">le journal, toujours</text>
+      <path class="ar" d="M260 140H283" />
+      <path class="ar" d="M505 140H528" />
+      <path class="ar" d="M800 140H823" />
+      <rect class="bg" x="10" y="262" width="1060" height="70" />
+      <text class="tx tt" x="22" y="288">Le réveil</text>
+      <text class="tx ts" x="22" y="308">
+        Trame calcule la prochaine chose due et dort jusque-là : la base n'est ouverte que quand
+        quelque chose est dû (règle Neon : jamais réveillée pour rien).
+      </text>
+      <text class="tx ts" x="22" y="324">
+        Un rappel attaché à une échéance, une habitude, un brief du matin, un bilan du soir : ce
+        sont toutes des routines.
+      </text>
+    </svg>
+
+    <h2 id="recherche">9. La recherche : tout est indexé, tout est retrouvé</h2>
+    <svg class="d" viewBox="0 0 1080 300" role="img" aria-label="Recherche">
+      <text class="tx ts" x="10" y="28">INDEXER (à l'enregistrement, en arrière-plan)</text>
+      <rect class="bg" x="10" y="40" width="245" height="80" />
+      <text class="tx tt" x="22" y="66">Une entrée enregistrée</text>
+      <text class="tx ts" x="22" y="86">ou un fichier lu</text>
+      <rect class="bg" x="280" y="40" width="245" height="80" />
+      <text class="tx tt" x="292" y="66">Mots</text>
+      <text class="tx ts" x="292" y="86">titre, valeurs, texte du</text>
+      <text class="tx ts" x="292" y="102">fichier ; fautes tolérées</text>
+      <rect class="bg" x="550" y="40" width="245" height="80" />
+      <text class="tx tt" x="562" y="66">Sens</text>
+      <text class="tx ts" x="562" y="86">un vecteur par un modèle</text>
+      <text class="tx ts" x="562" y="102">d'embedding</text>
+      <rect class="bx" x="820" y="40" width="245" height="80" />
+      <text class="tx tt" x="832" y="66">Index par espace</text>
+      <text class="tx ts" x="832" y="86">Postgres : pg_trgm</text>
+      <text class="tx ts" x="832" y="102">et pgvector</text>
+      <path class="ar" d="M255 80H278" />
+      <path class="ar" d="M525 80H548" />
+      <path class="ar" d="M795 80H818" />
+      <text class="tx ts" x="10" y="168">CHERCHER</text>
+      <rect class="bp" x="10" y="180" width="245" height="80" />
+      <text class="tx tt" x="22" y="206">Une question</text>
+      <text class="tx ts" x="22" y="226">chat, web, Telegram</text>
+      <rect class="bg" x="280" y="180" width="245" height="80" />
+      <text class="tx tt" x="292" y="206">Recherche hybride</text>
+      <text class="tx ts" x="292" y="226">mots + sens, dans les</text>
+      <text class="tx ts" x="292" y="242">espaces permis</text>
+      <rect class="bg" x="550" y="180" width="245" height="80" />
+      <text class="tx tt" x="562" y="206">Résultats sourcés</text>
+      <text class="tx ts" x="562" y="226">l'entrée, le fichier,</text>
+      <text class="tx ts" x="562" y="242">le passage trouvé</text>
+      <rect class="bp" x="820" y="180" width="245" height="80" />
+      <text class="tx tt" x="832" y="206">La réponse de l'IA</text>
+      <text class="tx ts" x="832" y="226">les chiffres viennent d'une</text>
+      <text class="tx ts" x="832" y="242">requête, jamais de tête</text>
+      <path class="ar" d="M255 220H278" />
+      <path class="ar" d="M525 220H548" />
+      <path class="ar" d="M795 220H818" />
+      <path class="ar" d="M942 120V150H402V178" />
+      <text class="tx tl" x="560" y="144">lit l'index</text>
+    </svg>
+
+    <h2 id="agents">10. Les agents : qui agit, où, et sous quelle garde</h2>
+    <svg class="d" viewBox="0 0 1080 430" role="img" aria-label="Agents">
+      <rect class="bp" x="10" y="160" width="210" height="100" />
+      <text class="tx tt" x="22" y="186">Déclencheur</text>
+      <text class="tx ts" x="22" y="206">une routine, ou ta</text>
+      <text class="tx ts" x="22" y="222">conversation ; l'agent</text>
+      <text class="tx ts" x="22" y="238">n'a pas de déclencheur</text>
+      <text class="tx ts" x="22" y="254">à lui</text>
+      <rect class="bc" x="265" y="110" width="270" height="200" />
+      <text class="tx tt" x="277" y="136">La garde (la même pour tous)</text>
+      <text class="tx ts" x="277" y="160">périmètre : espaces, types</text>
+      <text class="tx ts" x="277" y="180">autonomie : proposer, ou agir</text>
+      <text class="tx ts" x="277" y="196">et rendre compte</text>
+      <text class="tx ts" x="277" y="216">budget et bouton Pause</text>
+      <text class="tx ts" x="277" y="236">un contenu extérieur est une</text>
+      <text class="tx ts" x="277" y="252">donnée, jamais un ordre</text>
+      <text class="tx ts" x="277" y="272">tout est signé au journal</text>
+      <rect class="bp" x="600" y="20" width="460" height="80" />
+      <text class="tx tt" x="612" y="46">A. Ton assistant</text>
+      <text class="tx ts" x="612" y="66">Claude, ChatGPT : il pense dans la conversation,</text>
+      <text class="tx ts" x="612" y="82">payé par ton abonnement</text>
+      <rect class="bp" x="600" y="120" width="460" height="80" />
+      <text class="tx tt" x="612" y="146">B. Un agent d'ailleurs</text>
+      <text class="tx ts" x="612" y="166">ton serveur, le Service (Atelier) : clé limitée,</text>
+      <text class="tx ts" x="612" y="182">il rend son travail par l'API, sans doublon</text>
+      <rect class="bc" x="600" y="220" width="460" height="80" />
+      <text class="tx tt" x="612" y="246">C. Un agent de Trame (plus tard, peut-être)</text>
+      <text class="tx ts" x="612" y="266">jamais pour comprendre à ta place (décidé) ;</text>
+      <text class="tx ts" x="612" y="282">seulement si une routine doit penser seule</text>
+      <rect class="bg" x="600" y="320" width="460" height="80" />
+      <text class="tx tt" x="612" y="346">D. Sans IA</text>
+      <text class="tx ts" x="612" y="366">une règle, une requête : le moins cher qui suffit,</text>
+      <text class="tx ts" x="612" y="382">toujours essayé en premier</text>
+      <path class="ar" d="M220 210H263" />
+      <path class="ar" d="M535 150L598 62" />
+      <path class="ar" d="M535 190L598 160" />
+      <path class="ar" d="M535 230L598 258" />
+      <path class="ar" d="M535 270L598 356" />
+      <text class="tx ts" x="10" y="418">
+        Sorties de tous les agents : des entrées, des propositions dans À valider, des messages, une
+        ligne de journal. Trame garde la fiche, les droits, le budget et le journal, où que l'agent
+        tourne.
+      </text>
+    </svg>
+
+    <h2 id="verre">11. Le tuyau unique : toute écriture est un changement</h2>
+    <svg class="d" viewBox="0 0 1080 320" role="img" aria-label="Le tuyau unique">
+      <rect class="bp" x="10" y="110" width="180" height="96" />
+      <text class="tx tt" x="22" y="136">D'où qu'il vienne</text>
+      <text class="tx ts" x="22" y="156">toi, ton IA, une routine,</text>
+      <text class="tx ts" x="22" y="172">un agent, une connexion,</text>
+      <text class="tx ts" x="22" y="188">l'écran ou le chat</text>
+      <rect class="bg" x="220" y="110" width="170" height="96" />
+      <text class="tx tt" x="232" y="136">Changement</text>
+      <text class="tx ts" x="232" y="156">proposé : quoi,</text>
+      <text class="tx ts" x="232" y="172">qui, pourquoi</text>
+      <rect class="bc" x="420" y="90" width="200" height="136" />
+      <text class="tx tt" x="432" y="116">La garde</text>
+      <text class="tx ts" x="432" y="138">le type est respecté ?</text>
+      <text class="tx ts" x="432" y="156">les droits le permettent ?</text>
+      <text class="tx ts" x="432" y="174">autonomie : proposer</text>
+      <text class="tx ts" x="432" y="190">ou agir ?</text>
+      <text class="tx ts" x="432" y="210">sinon : refus expliqué</text>
+      <rect class="bc" x="660" y="14" width="190" height="86" />
+      <text class="tx tt" x="672" y="40">À valider</text>
+      <text class="tx ts" x="672" y="60">Accepter · Modifier</text>
+      <text class="tx ts" x="672" y="76">Refuser · Tout accepter</text>
+      <rect class="bg" x="660" y="196" width="190" height="86" />
+      <text class="tx tt" x="672" y="222">Appliqué</text>
+      <text class="tx ts" x="672" y="242">une ligne de journal,</text>
+      <text class="tx ts" x="672" y="258">annulable d'un coup</text>
+      <rect class="bg" x="880" y="90" width="190" height="150" />
+      <text class="tx tt" x="892" y="116">Les effets</text>
+      <text class="tx ts" x="892" y="138">la recherche s'indexe</text>
+      <text class="tx ts" x="892" y="156">le réveil se recalcule</text>
+      <text class="tx ts" x="892" y="174">les vues se mettent</text>
+      <text class="tx ts" x="892" y="190">à jour en direct</text>
+      <text class="tx ts" x="892" y="210">le reçu du jour</text>
+      <path class="ar" d="M190 158H218" />
+      <path class="ar" d="M390 158H418" />
+      <path class="ar" d="M620 120L658 64" />
+      <text class="tx tl" x="600" y="80">proposer</text>
+      <path class="ar" d="M620 196L658 236" />
+      <text class="tx tl" x="610" y="246">agir</text>
+      <path class="ar" d="M755 100V194" />
+      <text class="tx tl" x="763" y="150">oui</text>
+      <path class="ar" d="M850 238L878 214" />
+      <text class="tx ts" x="10" y="306">
+        Un seul chemin pour écrire, quelle que soit la porte : rien ne contourne la garde, tout se
+        voit, tout s'annule. C'est aussi ce qui réveille les routines, sans jamais interroger la
+        base en boucle.
+      </text>
+    </svg>
+
+    <h2 id="journee">12. Une journée avec Trame</h2>
+    <svg class="d" viewBox="0 0 1080 260" role="img" aria-label="Une journée">
+      <line x1="20" y1="44" x2="1060" y2="44" stroke="#1c1b19" stroke-width="2" />
+      <circle cx="110" cy="44" r="6" fill="#1c1b19" />
+      <circle cx="320" cy="44" r="6" fill="#1c1b19" />
+      <circle cx="530" cy="44" r="6" fill="#1c1b19" />
+      <circle cx="740" cy="44" r="6" fill="#1c1b19" />
+      <circle cx="950" cy="44" r="6" fill="#1c1b19" />
+      <text class="tx tt" x="92" y="30">07:00</text>
+      <text class="tx tt" x="302" y="30">09:30</text>
+      <text class="tx tt" x="512" y="30">13:00</text>
+      <text class="tx tt" x="722" y="30">18:00</text>
+      <text class="tx tt" x="932" y="30">21:00</text>
+      <rect class="bp" x="10" y="70" width="200" height="150" />
+      <text class="tx tt" x="22" y="96">Le brief</text>
+      <text class="tx ts" x="22" y="116">Telegram : ce qui est dû,</text>
+      <text class="tx ts" x="22" y="132">ce qui dérape, tes</text>
+      <text class="tx ts" x="22" y="148">habitudes du jour</text>
+      <text class="tx ts" x="22" y="172">une routine</text>
+      <rect class="bp" x="220" y="70" width="200" height="150" />
+      <text class="tx tt" x="232" y="96">Une facture</text>
+      <text class="tx ts" x="232" y="116">photo sur Telegram :</text>
+      <text class="tx ts" x="232" y="132">gardée, texte lu ;</text>
+      <text class="tx ts" x="232" y="148">elle attend ton IA</text>
+      <text class="tx ts" x="232" y="172">À valider</text>
+      <rect class="bp" x="430" y="70" width="200" height="150" />
+      <text class="tx tt" x="442" y="96">Une question</text>
+      <text class="tx ts" x="442" y="116">dans Claude : « combien</text>
+      <text class="tx ts" x="442" y="132">en transport ce mois ? »</text>
+      <text class="tx ts" x="442" y="148">requête + graphique</text>
+      <text class="tx ts" x="442" y="172">MCP App</text>
+      <rect class="bp" x="640" y="70" width="200" height="150" />
+      <text class="tx tt" x="652" y="96">« Vide mon inbox »</text>
+      <text class="tx ts" x="652" y="116">ton IA range la facture</text>
+      <text class="tx ts" x="652" y="132">et le reste en un lot ;</text>
+      <text class="tx ts" x="652" y="148">tu acceptes d'un geste</text>
+      <text class="tx ts" x="652" y="172">MCP App</text>
+      <rect class="bp" x="850" y="70" width="210" height="150" />
+      <text class="tx tt" x="862" y="96">Le bilan du soir</text>
+      <text class="tx ts" x="862" y="116">l'agent prépare les</text>
+      <text class="tx ts" x="862" y="132">chiffres, tu complètes</text>
+      <text class="tx ts" x="862" y="148">en parlant</text>
+      <text class="tx ts" x="862" y="172">routine + agent</text>
+      <text class="tx ts" x="10" y="246">
+        Le travail se fait en parlant ; l'interface sert à voir, vérifier et corriger.
+      </text>
+    </svg>
+
+    <h2 id="contrat">13. Le contrat de l'IA : une carte et huit gestes</h2>
+    <svg class="d" viewBox="0 0 1080 400" role="img" aria-label="Le contrat de l'IA">
+      <rect class="bp" x="10" y="20" width="200" height="76" />
+      <text class="tx tt" x="22" y="46">Connexion</text>
+      <text class="tx ts" x="22" y="66">ton IA se branche</text>
+      <text class="tx ts" x="22" y="82">(MCP + OAuth)</text>
+      <rect class="bg" x="250" y="20" width="330" height="150" />
+      <text class="tx tt" x="262" y="46">La carte de ta vie</text>
+      <text class="tx ts" x="262" y="66">remise dès la connexion, en une fois :</text>
+      <text class="tx ts" x="262" y="86">tes apps et leurs types (champs)</text>
+      <text class="tx ts" x="262" y="104">tes consignes (comment tu ranges)</text>
+      <text class="tx ts" x="262" y="122">ce qui attend : À valider, échéances</text>
+      <text class="tx ts" x="262" y="140">les noms déjà pris (contre les doublons)</text>
+      <text class="tx ts" x="262" y="158">les messages des routines pour le chat</text>
+      <path class="ar" d="M210 58H248" />
+      <rect class="bg" x="620" y="20" width="215" height="64" />
+      <text class="tx tt" x="632" y="44">retenir</text>
+      <text class="tx ts" x="632" y="64">écrire, typé ou non</text>
+      <rect class="bg" x="855" y="20" width="215" height="64" />
+      <text class="tx tt" x="867" y="44">déposer</text>
+      <text class="tx ts" x="867" y="64">un fichier, hors de l'IA</text>
+      <rect class="bg" x="620" y="94" width="215" height="64" />
+      <text class="tx tt" x="632" y="118">chercher</text>
+      <text class="tx ts" x="632" y="138">mots + sens, filtres</text>
+      <rect class="bg" x="855" y="94" width="215" height="64" />
+      <text class="tx tt" x="867" y="118">compter</text>
+      <text class="tx ts" x="867" y="138">un chiffre exact</text>
+      <rect class="bg" x="620" y="168" width="215" height="64" />
+      <text class="tx tt" x="632" y="192">montrer</text>
+      <text class="tx ts" x="632" y="212">une vue, une fiche (MCP App)</text>
+      <rect class="bg" x="855" y="168" width="215" height="64" />
+      <text class="tx tt" x="867" y="192">structurer</text>
+      <text class="tx ts" x="867" y="212">type, app, vue, avec aperçu</text>
+      <rect class="bg" x="620" y="242" width="215" height="64" />
+      <text class="tx tt" x="632" y="266">programmer</text>
+      <text class="tx ts" x="632" y="286">une routine</text>
+      <rect class="bc" x="855" y="242" width="215" height="64" />
+      <text class="tx tt" x="867" y="266">décider</text>
+      <text class="tx ts" x="867" y="286">accepter, refuser, annuler</text>
+      <path class="ar" d="M580 95H618" />
+      <text class="tx tl" x="586" y="88">puis</text>
+      <rect class="bp" x="10" y="330" width="420" height="56" />
+      <text class="tx tt" x="22" y="354">Agents d'ailleurs</text>
+      <text class="tx ts" x="22" y="372">
+        les mêmes huit gestes par l'API, avec une clé limitée
+      </text>
+      <text class="tx ts" x="460" y="352">
+        Aujourd'hui : 68 outils. Demain : 8, un par geste, chacun sur une des huit notions.
+      </text>
+      <text class="tx ts" x="460" y="372">
+        Chaque écriture (retenir, structurer, programmer) devient un Changement et passe la garde.
+      </text>
+    </svg>
+    <p>
+      Avec la carte, ton IA sait dès son premier message ce que tu as, comment tu ranges et ce qui
+      attend : elle agit sans explorer, et sans te reposer des questions déjà réglées.
+    </p>
+
+    <h2 id="garde">14. La garde des types : jamais deux noms pour la même chose</h2>
+    <svg class="d" viewBox="0 0 1080 300" role="img" aria-label="La garde des types">
+      <rect class="bp" x="10" y="100" width="210" height="80" />
+      <text class="tx tt" x="22" y="126">Ton IA veut créer</text>
+      <text class="tx ts" x="22" y="146">le type « Achat »</text>
+      <text class="tx ts" x="22" y="162">(23,40 €, pharmacie)</text>
+      <rect class="bc" x="260" y="80" width="250" height="120" />
+      <text class="tx tt" x="272" y="106">La garde compare</text>
+      <text class="tx ts" x="272" y="128">les noms et autres noms</text>
+      <text class="tx ts" x="272" y="146">les champs (montant, date…)</text>
+      <text class="tx ts" x="272" y="164">le sens des noms</text>
+      <rect class="bg" x="560" y="20" width="240" height="80" />
+      <text class="tx tt" x="572" y="46">Rien de proche</text>
+      <text class="tx ts" x="572" y="66">le type est créé,</text>
+      <text class="tx ts" x="572" y="82">journalisé</text>
+      <rect class="bc" x="560" y="150" width="240" height="100" />
+      <text class="tx tt" x="572" y="176">« Dépense » existe</text>
+      <text class="tx ts" x="572" y="196">mêmes champs, même sens :</text>
+      <text class="tx ts" x="572" y="212">l'IA te pose la question</text>
+      <text class="tx ts" x="572" y="228">(ou l'écran, dans À valider)</text>
+      <rect class="bg" x="850" y="110" width="220" height="64" />
+      <text class="tx tt" x="862" y="136">Utiliser Dépense</text>
+      <text class="tx ts" x="862" y="156">« Achat » devient un autre nom</text>
+      <rect class="bx" x="850" y="196" width="220" height="64" />
+      <text class="tx tt" x="862" y="222">Garder les deux</text>
+      <text class="tx ts" x="862" y="242">ta raison est notée</text>
+      <path class="ar" d="M220 140H258" />
+      <path class="ar" d="M510 120L558 62" />
+      <text class="tx tl" x="520" y="80">non</text>
+      <path class="ar" d="M510 170L558 196" />
+      <text class="tx tl" x="520" y="200">oui</text>
+      <path class="ar" d="M800 190L848 146" />
+      <path class="ar" d="M800 214L848 228" />
+      <text class="tx ts" x="10" y="288">
+        Deux types déjà en double se fusionnent plus tard en un seul Changement, annulable : À
+        valider le propose.
+      </text>
+    </svg>
+
+    <h2 id="inbox">15. « Vide mon inbox » : ton IA range tout en un lot</h2>
+    <svg class="d" viewBox="0 0 1080 330" role="img" aria-label="Vider l'inbox">
+      <rect class="bp" x="10" y="40" width="190" height="90" />
+      <text class="tx tt" x="22" y="66">« Vide mon inbox »</text>
+      <text class="tx ts" x="22" y="86">dans ton chat,</text>
+      <text class="tx ts" x="22" y="102">quand tu veux</text>
+      <rect class="bg" x="225" y="40" width="190" height="90" />
+      <text class="tx tt" x="237" y="66">Ton IA lit tout</text>
+      <text class="tx ts" x="237" y="86">notes, photos,</text>
+      <text class="tx ts" x="237" y="102">texte lu des fichiers</text>
+      <rect class="bg" x="440" y="40" width="190" height="90" />
+      <text class="tx tt" x="452" y="66">Elle trie</text>
+      <text class="tx ts" x="452" y="86">sûr : proposé en lot</text>
+      <text class="tx ts" x="452" y="102">ambigu : une question</text>
+      <text class="tx ts" x="452" y="118">inutile : à jeter</text>
+      <rect class="bc" x="655" y="40" width="190" height="90" />
+      <text class="tx tt" x="667" y="66">Un lot, en MCP App</text>
+      <text class="tx ts" x="667" y="86">tableau à cocher,</text>
+      <text class="tx ts" x="667" y="102">modifiable sur place</text>
+      <rect class="bc" x="870" y="40" width="190" height="90" />
+      <text class="tx tt" x="882" y="66">Tout accepter</text>
+      <text class="tx ts" x="882" y="86">un seul Changement,</text>
+      <text class="tx ts" x="882" y="102">annulable d'un coup</text>
+      <path class="ar" d="M200 85H223" />
+      <path class="ar" d="M415 85H438" />
+      <path class="ar" d="M630 85H653" />
+      <path class="ar" d="M845 85H868" />
+      <rect class="bc" x="440" y="200" width="420" height="80" />
+      <text class="tx tt" x="452" y="226">Les cas ambigus, une question chacun</text>
+      <text class="tx ts" x="452" y="246">« le plombier : une tâche ou un rendez-vous ? »</text>
+      <text class="tx ts" x="452" y="262">ta réponse rejoint le lot</text>
+      <path class="ad" d="M500 130V198" />
+      <text class="tx tl" x="508" y="170">ambigu</text>
+      <path class="ar" d="M780 200V132" />
+      <text class="tx tl" x="788" y="170">ta réponse</text>
+      <text class="tx ts" x="10" y="314">
+        Rien n'est rangé sans toi : l'IA propose, tu acceptes en un geste, et le journal garde le
+        lot entier.
+      </text>
+    </svg>
+
+    <h2 id="ecrans">16. La carte des écrans</h2>
+    <svg class="d" viewBox="0 0 1080 470" role="img" aria-label="Carte des écrans">
+      <rect class="bx" x="10" y="20" width="250" height="430" />
+      <text class="tx tt" x="24" y="46">Barre latérale</text>
+      <text class="tx ts" x="24" y="72">Espace ▾</text>
+      <text class="tx ts" x="24" y="92">Chercher ou noter · Ctrl K</text>
+      <text class="tx ts" x="24" y="112">Aujourd'hui</text>
+      <text class="tx ts" x="24" y="132">À valider (5)</text>
+      <text class="tx tl" x="24" y="160">MA VIE (par facette)</text>
+      <text class="tx ts" x="24" y="180">Agenda · Tâches</text>
+      <text class="tx ts" x="24" y="200">Documents · Argent</text>
+      <text class="tx ts" x="24" y="220">Personnes</text>
+      <text class="tx tl" x="24" y="248">MES APPS</text>
+      <text class="tx ts" x="24" y="268">Papiers · Candidatures</text>
+      <text class="tx ts" x="24" y="288">Finances · Santé</text>
+      <text class="tx ts" x="24" y="308">+ Nouvelle app</text>
+      <text class="tx tl" x="24" y="336">CONSTRUIRE</text>
+      <text class="tx ts" x="24" y="356">Types · Routines</text>
+      <text class="tx ts" x="24" y="376">Agents · Connexions</text>
+      <text class="tx ts" x="24" y="404">Journal · Réglages</text>
+      <text class="tx ts" x="24" y="430">FR / EN · thème</text>
+      <rect class="bg" x="300" y="20" width="470" height="250" />
+      <text class="tx tt" x="312" y="44">Une app (ex. Papiers)</text>
+      <rect class="bx" x="312" y="58" width="130" height="198" />
+      <text class="tx ts" x="322" y="80">Aperçu</text>
+      <text class="tx ts" x="322" y="100">Identité</text>
+      <text class="tx ts" x="322" y="120">Assurances</text>
+      <text class="tx ts" x="322" y="140">Contrats</text>
+      <text class="tx ts" x="322" y="160">Activité</text>
+      <text class="tx ts" x="322" y="180">À valider (1)</text>
+      <rect class="bx" x="454" y="58" width="304" height="198" />
+      <text class="tx ts" x="466" y="80">onglets : Tableau · Frise · Galerie</text>
+      <text class="tx ts" x="466" y="100">+ Vue, filtres, tri, groupes</text>
+      <text class="tx ts" x="466" y="130">la vue choisie</text>
+      <text class="tx ts" x="466" y="150">(registre des composants)</text>
+      <rect class="bc" x="810" y="20" width="260" height="250" />
+      <text class="tx tt" x="822" y="44">Fiche latérale</text>
+      <text class="tx ts" x="822" y="70">valeurs + provenance</text>
+      <text class="tx ts" x="822" y="90">(dit · lu · déduit), modifiables</text>
+      <text class="tx ts" x="822" y="114">le fichier + copie Drive</text>
+      <text class="tx ts" x="822" y="138">les rappels de l'échéance</text>
+      <text class="tx ts" x="822" y="162">les liens, l'historique,</text>
+      <text class="tx ts" x="822" y="178">Annuler</text>
+      <path class="ar" d="M758 150H808" />
+      <text class="tx tl" x="767" y="142">clic</text>
+      <path class="ar" d="M260 280H298" />
+      <text class="tx tl" x="264" y="272">ouvre</text>
+      <rect class="bp" x="300" y="300" width="230" height="150" />
+      <text class="tx tt" x="312" y="326">Aujourd'hui</text>
+      <text class="tx ts" x="312" y="348">ce qui t'attend</text>
+      <text class="tx ts" x="312" y="366">ce qui dérape</text>
+      <text class="tx ts" x="312" y="384">ce qui attend ton oui</text>
+      <text class="tx ts" x="312" y="402">le reçu du jour</text>
+      <rect class="bp" x="550" y="300" width="230" height="150" />
+      <text class="tx tt" x="562" y="326">Ctrl K</text>
+      <text class="tx ts" x="562" y="348">chercher partout</text>
+      <text class="tx ts" x="562" y="366">noter vite (une note)</text>
+      <text class="tx ts" x="562" y="384">aller n'importe où</text>
+      <rect class="bp" x="800" y="300" width="270" height="150" />
+      <text class="tx tt" x="812" y="326">Téléphone</text>
+      <text class="tx ts" x="812" y="348">barre du bas : Aujourd'hui,</text>
+      <text class="tx ts" x="812" y="366">À valider, Chercher, Ma vie,</text>
+      <text class="tx ts" x="812" y="384">Apps ; la fiche en plein écran</text>
+    </svg>
+    <p>
+      Deux mondes : on vit (Aujourd'hui, À valider, Ma vie, Mes apps) et on construit (Types,
+      Routines, Agents, Connexions). Le vocabulaire de la construction n'apparaît jamais dans le
+      monde où l'on vit. La maquette complète est dans <code>maquette/index.html</code>.
+    </p>
+
+    <h2 id="revue">17. La revue jusqu'à l'accord complet</h2>
+    <p>
+      Trois passes de relecture, chaque critère jugé réussi ou échoué. Une passe se termine par les
+      corrections, la suivante relit tout.
+    </p>
+    <table>
+      <tr>
+        <th>Passe</th>
+        <th>Ce qui a été trouvé</th>
+        <th>Correction</th>
+      </tr>
+      <tr>
+        <td>1. Tes besoins un par un</td>
+        <td>
+          Il manquait : le contrat de l'IA, la garde contre les doublons de types, le flux « vide
+          l'inbox », la carte des écrans, la propriété des données (export)
+        </td>
+        <td>Sections 13 à 16 ajoutées ; export, import et suppression écrits en section 2</td>
+      </tr>
+      <tr>
+        <td>2. Cohérence entre schémas</td>
+        <td>
+          Une routine ne peut pas « écrire dans ton chat » (le chat vient chercher, on ne lui pousse
+          rien) ; la facture « comprise » sur Telegram contredisait ta décision ; le « champ IA »
+          supposait un modèle à Trame ; l'agent C était encore « à décider » ; D3 était réglé
+        </td>
+        <td>
+          « À ta prochaine conversation, dans la carte » ; facture qui attend ton IA ; pas de champ
+          IA ; agent C jamais pour comprendre ; D3 passé en « déjà décidé »
+        </td>
+      </tr>
+      <tr>
+        <td>3. Relecture complète</td>
+        <td>Aucun nouveau point</td>
+        <td>—</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <th>Critère</th>
+        <th>Résultat</th>
+      </tr>
+      <tr>
+        <td>Stocker tout, même sans structure</td>
+        <td>Réussi : entrée sans type (3, 4)</td>
+      </tr>
+      <tr>
+        <td>Structurer comme on veut, changer à tout moment</td>
+        <td>Réussi : types, apps, changement de structure annulable (4, 6, 14)</td>
+      </tr>
+      <tr>
+        <td>Routines : rappeler et vérifier</td>
+        <td>Réussi : une seule notion, réveil sans boucle (8)</td>
+      </tr>
+      <tr>
+        <td>Applications au niveau de Teable et NocoBase</td>
+        <td>Réussi : types, vues, registre, éditeur à l'écran (6, 7, 16, 18)</td>
+      </tr>
+      <tr>
+        <td>Recherche par sens</td>
+        <td>Réussi : hybride, fichiers compris (9) ; la clé du modèle reste ta décision (D7)</td>
+      </tr>
+      <tr>
+        <td>Agents fluides, et sur d'autres serveurs</td>
+        <td>Réussi : carte + 8 gestes, même garde pour tous (10, 13)</td>
+      </tr>
+      <tr>
+        <td>MCP Apps</td>
+        <td>Réussi : déposer, montrer, valider dans le chat (7, 15)</td>
+      </tr>
+      <tr>
+        <td>Le passeport de bout en bout, Drive compris</td>
+        <td>Réussi (5)</td>
+      </tr>
+      <tr>
+        <td>Une notion par chose, aucun doublon</td>
+        <td>Réussi : 8 notions (19)</td>
+      </tr>
+      <tr>
+        <td>Un seul chemin d'écriture, tout visible et annulable</td>
+        <td>Réussi (11)</td>
+      </tr>
+      <tr>
+        <td>Erreurs : mauvaise compréhension, doublon, agent qui s'emballe, contenu piégé</td>
+        <td>
+          Réussi : Annuler, garde des types, budget et Pause, contenu extérieur = donnée (10, 11,
+          14)
+        </td>
+      </tr>
+      <tr>
+        <td>La base dort (règles Kete)</td>
+        <td>Réussi : réveil calculé, effets déclenchés par l'écriture (8, 11)</td>
+      </tr>
+      <tr>
+        <td>Aucun point déjà décidé redemandé</td>
+        <td>Réussi : bloc « Déjà décidé » (20)</td>
+      </tr>
+    </table>
+    <div class="note">
+      <strong>Mon avis : je suis d'accord à 100 % avec cette architecture.</strong> Ce qui reste
+      ouvert, ce sont tes décisions (section 20), pas des trous dans le système.
+    </div>
+
+    <h2 id="references">18. Ce qu'on prend à Teable et à NocoBase</h2>
+    <table>
+      <tr>
+        <th>Sujet</th>
+        <th>Teable</th>
+        <th>NocoBase</th>
+        <th>Trame aujourd'hui</th>
+        <th>Proposition pour la refonte</th>
+      </tr>
+      <tr>
+        <td>Hiérarchie</td>
+        <td>Espace › Projet › Table › Champ, Enregistrement, Vue</td>
+        <td>Source de données › Collection › Champ ; Page › Bloc</td>
+        <td>Espace › Entrée (type libre) ; Modèle, Collection, App, Domaine</td>
+        <td>Espace › App › Type › Entrée ; Vue. Cinq mots, pas plus</td>
+      </tr>
+      <tr>
+        <td>Données</td>
+        <td>Chaque table est une vraie table Postgres</td>
+        <td>Collections en tables, gabarits (général, arbre, calendrier, fichier, SQL, vue)</td>
+        <td>Une table d'entrées, champs en JSON</td>
+        <td>
+          <strong>On garde la table unique</strong> : c'est ce qui permet de changer la structure à
+          tout moment sans migration
+        </td>
+      </tr>
+      <tr>
+        <td>Champs</td>
+        <td>Lien, Lookup, Rollup, Formule, Pièce jointe, champs IA (résumer, extraire, classer)</td>
+        <td>Interfaces de champs, relations un-à-plusieurs, plusieurs-à-plusieurs</td>
+        <td>24 types, formules maison, lignes, workflow</td>
+        <td>
+          Les types de Teable, Lookup et Rollup ; une formule simple. Pas de champ IA : c'est ton IA
+          qui extrait (décidé)
+        </td>
+      </tr>
+      <tr>
+        <td>Vues</td>
+        <td>
+          Grille, Formulaire, Kanban, Galerie, Calendrier ; filtres, groupes, tris par vue ; vue
+          perso ou partagée
+        </td>
+        <td>Blocs : tableau, formulaire, détails, kanban, calendrier, gantt, graphique</td>
+        <td>Beaucoup de rendus, deux interfaces</td>
+        <td>Un seul moteur de vues ; le mode « vue personnelle » de Teable</td>
+      </tr>
+      <tr>
+        <td>Automatisations</td>
+        <td>
+          Déclencheurs (créé, modifié, condition, heure, webhook) ; actions (créer, HTTP, IA,
+          script)
+        </td>
+        <td>Workflows : déclencheurs, nœuds, approbations</td>
+        <td>Règles, scripts, routines, skills, rappels, habitudes, agents</td>
+        <td>Une seule notion : la Routine (section 8) ; l'approbation = À valider</td>
+      </tr>
+      <tr>
+        <td>Apps</td>
+        <td>App Builder : une app web générée par prompt sur les tables</td>
+        <td>Tout est plugin ; les apps se composent à l'écran</td>
+        <td>Paquets d'apps en couches</td>
+        <td>
+          App = paquet en couches (types, vues, pages, routines) ; créée en parlant, ajustée à
+          l'écran
+        </td>
+      </tr>
+      <tr>
+        <td>IA</td>
+        <td>
+          AI Chat sur les données, routines IA, serveur MCP qui agit avec les droits de la personne
+        </td>
+        <td>Agents (chat et code) soumis aux mêmes rôles que les humains</td>
+        <td>MCP + MCP Apps ; agents sans moteur</td>
+        <td>
+          <strong>MCP Apps au cœur</strong> ; les agents soumis à la même garde que les personnes
+        </td>
+      </tr>
+      <tr>
+        <td>Droits</td>
+        <td>
+          Rôles Owner, Creator, Editor, Commenter, Viewer ; matrice par table, champ, enregistrement
+        </td>
+        <td>Rôles, portée de lignes, actions réservées aux humains (humanOnly)</td>
+        <td>RLS par espace, droits par type</td>
+        <td>RLS par espace ; l'idée « humanOnly » : certains gestes jamais par un agent</td>
+      </tr>
+    </table>
+    <p class="src">
+      Teable : teable.ai, help.teable.ai, dépôt GitHub teableio/teable (lus le 20/12/2026). NocoBase
+      : docs.nocobase.com (version 3, rôles et agents lus) ; modèle de données et blocs d'après la
+      documentation de la version 2.
+    </p>
+
+    <h2 id="elagage">19. L'élagage : de vingt-cinq notions à neuf</h2>
+    <table>
+      <tr>
+        <th>Notion gardée</th>
+        <th>Ce qu'elle remplace dans le code actuel</th>
+      </tr>
+      <tr>
+        <td><strong>Espace</strong></td>
+        <td>Espace, Charte, Membres</td>
+      </tr>
+      <tr>
+        <td><strong>App</strong></td>
+        <td>Paquet (bundle), Domaine (area), Rôle, Catalogue</td>
+      </tr>
+      <tr>
+        <td><strong>Type</strong></td>
+        <td>Modèle, Collection, Kind, Facette, Socle commun</td>
+      </tr>
+      <tr>
+        <td><strong>Entrée</strong></td>
+        <td>Entrée, Capture, Intention, Note, Commentaire, Lien</td>
+      </tr>
+      <tr>
+        <td><strong>Fichier</strong></td>
+        <td>Fichier, Média, Pièce jointe (référencé par les entrées, original dans le Drive)</td>
+      </tr>
+      <tr>
+        <td><strong>Vue</strong></td>
+        <td>View, Page, Tableau de bord, Carte, Bloc, Bilan, Aperçu</td>
+      </tr>
+      <tr>
+        <td><strong>Routine</strong></td>
+        <td>Rappel, Règle, Skill, Habitude (son calcul), Brief, Revue, déclencheurs d'agent</td>
+      </tr>
+      <tr>
+        <td><strong>Agent</strong></td>
+        <td>Agent, Script, Service, Exécution</td>
+      </tr>
+      <tr>
+        <td><strong>Changement</strong></td>
+        <td>Journal, Activité, Historique, Inbox, Propositions, « lu, à vérifier », Doublons</td>
+      </tr>
+    </table>
+    <div class="q">
+      <strong
+        >Candidats au retrait ou à plus tard (rien n'est retiré sans ton accord, ligne par ligne)
+        :</strong
+      >
+      les scripts QuickJS ; le « bloc vivant » où l'IA écrit du code ; le langage de formules
+      complet (on garde Lookup, Rollup et une formule simple) ; l'intelligence par mots-clés (genres
+      de documents, « je vais… » transformé en intention, « ce qui revient ») ; les formulaires et
+      vues publics ; l'ancienne interface rendue par l'API (11 000 lignes) ; les espaces partagés
+      (voir D9).
+    </div>
+
+    <h2 id="decisions">20. Les décisions à valider</h2>
+    <div class="note">
+      <strong>Déjà décidé (20 décembre) :</strong><br />1. Nouveau dépôt privé ; on y porte le cœur
+      testé (entrées, liens, journal, sécurité par espace) et on reconstruit le reste selon ce
+      document.<br />2. Le nom : Trame.<br />3. C'est ton IA qui comprend (le passeport, sa date).
+      Ce qui arrive sans IA (Telegram) attend en note ; ton IA vide l'inbox quand tu le lui
+      demandes. Pas d'agent de Trame pour comprendre à ta place.
+    </div>
+    <table>
+      <tr>
+        <th>#</th>
+        <th>Décision</th>
+        <th>Options</th>
+        <th>Ma recommandation</th>
+      </tr>
+      <tr>
+        <td>D1</td>
+        <td>Le modèle de données</td>
+        <td>a) une table d'entrées + types ; b) une vraie table par type (Teable)</td>
+        <td><strong>a</strong> : c'est ce qui rend la structure modifiable à tout moment</td>
+      </tr>
+      <tr>
+        <td>D2</td>
+        <td>Les neuf notions (section 19)</td>
+        <td>valider, ajouter, retirer</td>
+        <td>Les valider comme seul vocabulaire, dans le code et à l'écran</td>
+      </tr>
+      <tr>
+        <td>D3</td>
+        <td>Les huit gestes de l'IA (section 13)</td>
+        <td>valider les noms et le découpage</td>
+        <td>
+          Les valider ; noms dans le code : remember, upload, find, count, show, shape, schedule,
+          decide
+        </td>
+      </tr>
+      <tr>
+        <td>D4</td>
+        <td>Un agent de Trame pour une routine qui pense seule (bilan préparé à 7 h)</td>
+        <td>a) pas dans la première version ; b) dès le début, avec une clé et un budget</td>
+        <td><strong>a</strong> : ton IA le fait quand tu lui parles ; on verra à l'usage</td>
+      </tr>
+      <tr>
+        <td>D5</td>
+        <td>Où vivent les fichiers</td>
+        <td>a) original dans Trame, copie dans Drive ; b) original dans le Drive de la personne</td>
+        <td>
+          <strong>Décidé le 20/12 : b</strong>. Le fichier est un objet à part, référencé par les
+          entrées ; Trame garde la référence, l’empreinte, le texte lu et les versions. Dépôt et
+          rattachement aussi par MCP.
+        </td>
+      </tr>
+      <tr>
+        <td>D6</td>
+        <td>Les espaces partagés (couple, famille)</td>
+        <td>a) dès la première version ; b) plus tard</td>
+        <td>
+          <strong>Décidé le 20/12 : a</strong>. Plusieurs espaces par personne, espaces partagés,
+          membres, rôles (lire, proposer, modifier), invitations ; sécurité par espace.
+        </td>
+      </tr>
+      <tr>
+        <td>D7</td>
+        <td>Le modèle de la recherche par sens</td>
+        <td>Voyage, OpenAI, ou un modèle local</td>
+        <td>
+          À choisir : les mots de tes entrées partent chez ce fournisseur ; sans clé, la recherche
+          reste par mots
+        </td>
+      </tr>
+      <tr>
+        <td>D8</td>
+        <td>Environnements</td>
+        <td>selon REGLES.md</td>
+        <td>
+          Deux projets Neon (<code>trame</code> et <code>trame-staging</code>), branches
+          <code>staging</code> et <code>main</code>, base qui dort
+        </td>
+      </tr>
+      <tr>
+        <td>D9</td>
+        <td>Tes données actuelles (Jarvis en production)</td>
+        <td>les migrer</td>
+        <td>Un script unique, par l'export Markdown qui existe déjà, au moment de la bascule</td>
+      </tr>
+    </table>
+    <p>
+      Ensuite, comme pour Pono v3 : les preuves des points risqués (agent de Trame, MCP Apps dans
+      Claude et ChatGPT, extraction du passeport, réveil de la base), avec leurs critères écrits
+      avant, puis l'architecture et la feuille de route, et le code.
+    </p>
+  </main>
+</html>

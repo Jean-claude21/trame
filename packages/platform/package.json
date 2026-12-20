@@ -1,0 +1,20 @@
+{
+  "name": "@trame/platform",
+  "private": true,
+  "type": "module",
+  "description": "Plumbing shared by every feature: configuration, coded errors, typed events, database.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "^8.23.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@trame/testing": "workspace:*"
+  }
+}

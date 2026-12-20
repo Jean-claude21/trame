@@ -1,0 +1,117 @@
+# Architecture de Trame
+
+Validée par l'auteur le 20 décembre 2026 (schémas : `docs/schemas.html`, maquette :
+`docs/maquette/index.html`). Structure du code reprise de Pono v3 (D-001). Historique :
+`docs/DECISIONS.md`.
+
+## 1. Trois étages
+
+| Étage    | Rôle                                 | Contenu                                                                                      |
+| -------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Portes   | là où la personne parle et regarde   | son IA (connecteur MCP + écrans MCP Apps), la console web et téléphone, Telegram, les agents |
+| Noyau    | garder, structurer, calculer, tracer | `apps/server` : les features, le seul tuyau d'écriture, les réveils                          |
+| Stockage | ce qui appartient à la personne      | Postgres (Neon) par espace sous RLS ; les originaux des fichiers dans son Google Drive       |
+
+Les portes sont minces : elles appellent les mêmes fonctions du noyau. Ce qu'on fait par le chat se
+fait aussi à l'écran, et inversement.
+
+## 2. Le modèle : neuf notions
+
+| Notion     | Ce que c'est                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Espace     | perso ou partagé ; membres avec un rôle (lire, proposer, modifier) ; invitations                                                  |
+| App        | un domaine de vie (Papiers, Finances…) : un paquet de types, de vues et de routines                                               |
+| Type       | la forme d'une entrée : ses champs, chacun d'une nature (texte, nombre, montant, date, choix, lien, fichier…)                     |
+| Entrée     | une chose gardée ; sans type, c'est une note qui attend son rangement ; chaque valeur a sa provenance (dit, lu, déduit)           |
+| Fichier    | un objet à part, référencé par les entrées (avec un rôle) ; original dans le Drive de la personne ; empreinte, texte lu, versions |
+| Vue        | une manière de montrer un type : tableau, kanban, galerie, calendrier, frise ; filtres, tris, groupes                             |
+| Routine    | la seule chose qui déclenche : rappel, vérification, bilan ; réveil calculé                                                       |
+| Agent      | un acteur extérieur avec une clé et des droits : il propose ou exécute, jamais au-delà                                            |
+| Changement | toute écriture : proposée ou appliquée, signée, annulable ; c'est le journal et « À valider »                                     |
+
+D1 (a) : une seule table d'entrées, valeurs en JSON validées par le type. Changer la structure ne
+demande aucune migration.
+
+## 3. Le seul tuyau d'écriture
+
+```
+porte (écran, IA, Telegram, agent, routine)
+  ↓ intention (créer, modifier, ranger, façonner, attacher…)
+garde des types (champ connu, nature respectée, aucun type en double)
+  ↓
+droits de l'acteur dans l'espace : modifier → appliqué ; proposer → proposé (À valider)
+  ↓
+Changement écrit avec avant / après, dans la même transaction que l'effet
+  ↓
+effets déclenchés par l'écriture (prochain réveil d'une routine, index de recherche)
+```
+
+Annuler un Changement écrit un Changement inverse. Rien ne s'efface sans trace.
+
+## 4. Le code
+
+```
+apps/
+  server/                Hono : API de la console, MCP, webhooks, réveils
+    src/main.ts          racine de composition : seul endroit où les adaptateurs sont branchés
+  web/                   TanStack Start : la console, routes minces
+features/                un dossier par besoin (paquet @trame/<nom>)
+  accounts/  spaces/  structure/  entries/  files/  views/  search/
+  routines/  agents/  connector/  telegram/  calendar/  export/
+packages/
+  platform/              config, erreurs, événements, journal technique, base (pg, RLS), coffre
+  contracts/             schémas zod : API, outils MCP, événements
+  adapters/<fournisseur> un paquet par fournisseur, qui implémente un port
+  design/                la feuille de style de la maquette, ses icônes, la marque
+  i18n/                  messages fr et en (paraglide)
+  testing/               faux de chaque port, base de test
+```
+
+L'intérieur d'une feature, les règles vérifiées par `pnpm check:architecture` et le sens des
+dépendances sont ceux de Pono v3 : `README.md`, `index.ts`, `domain.ts` pur toujours là ;
+`application.ts`, `ports.ts`, `server.ts`, `events.ts`, `migrations/` quand il le faut.
+
+### Données et portée
+
+Toute lecture ou écriture passe par `withAccount(db, compte, …)` ou `withSystem(db, …)` : une
+transaction qui fixe `trame.account_id` et `trame.scope`. Les politiques RLS des tables d'un espace
+vérifient l'appartenance du compte à l'espace et son rôle. La RLS est forcée ; le rôle du serveur
+ne la contourne pas (la production refuse de démarrer sinon). Migrations numérotées, jamais
+modifiées après coup.
+
+### Tests
+
+| Couche           | Test                                                  |
+| ---------------- | ----------------------------------------------------- |
+| `domain.ts`      | unitaires purs                                        |
+| `application.ts` | avec les faux de `packages/testing` et une vraie base |
+| adaptateurs      | contrat du port, contre le faux et le vrai service    |
+| bout en bout     | preuves avec critères enregistrés                     |
+
+La CI joue les tests sur une vraie base Postgres.
+
+## 5. Le connecteur MCP
+
+Une carte (ce que la personne a, comment elle range, ce qui attend) et huit gestes (D3) :
+`remember`, `upload`, `find`, `count`, `show`, `shape`, `schedule`, `decide`. Authentification
+OAuth ; l'IA d'un membre ne voit que ses espaces. Écrans MCP Apps avec repli texte : déposer un
+fichier, montrer une vue ou une fiche, valider.
+
+## 6. Fichiers
+
+Port `FileStore` : déposer, lire, retrouver un original dans le Drive de la personne (Mon Drive ›
+Trame › <App>). Trame garde la référence, l'empreinte (aucun doublon), le texte lu et les versions ;
+les valeurs métier restent dans l'entrée avec la provenance « lu dans tel fichier ». Sans Drive
+branché, le dépôt est refusé avec le lien pour le brancher.
+
+## 7. Sécurité
+
+Mots de passe en scrypt, sessions par cookie httpOnly (seule l'empreinte SHA-256 est gardée).
+Jetons des services scellés par le coffre. Contenu extérieur (fichier, message, page) = donnée,
+jamais instruction. Certains gestes ne sont jamais faits par un agent (supprimer un espace, changer
+les membres).
+
+## 8. Déploiement
+
+Une image : la console sur le port 3000 et le serveur à côté. Deux projets Neon (`trame`,
+`trame-staging`), 0,25 CU, base qui dort.

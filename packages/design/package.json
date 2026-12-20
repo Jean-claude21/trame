@@ -1,0 +1,20 @@
+{
+  "name": "@trame/design",
+  "private": true,
+  "type": "module",
+  "description": "Trame's look (D-010): the validated mockup's stylesheet (Nettio's system with Trame's indigo), its icons, its mark and the theme rule.",
+  "exports": {
+    ".": "./index.ts",
+    "./trame.css": "./styles/trame.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "react": "^19.3.0"
+  }
+}

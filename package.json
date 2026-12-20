@@ -1,0 +1,31 @@
+{
+  "name": "trame",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm check:architecture && pnpm check:strings",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:strings": "node scripts/check-strings.mjs",
+    "test": "vitest run",
+    "dev:server": "pnpm --filter @trame/server dev",
+    "dev:web": "pnpm --filter @trame/web dev",
+    "migrate": "pnpm --filter @trame/server migrate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.4",
+    "eslint": "^9.39.5",
+    "prettier": "^3.9.9",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.70.1",
+    "vitest": "^4.1.11"
+  }
+}

@@ -1,0 +1,31 @@
+# Décisions de Trame
+
+Chaque décision tranchée, datée. « Décidé » = parole de l'auteur ; « Pris en autonomie » = ma
+recommandation appliquée pendant la construction autonome du 20/12/2026, révisable sur un mot.
+
+## Avant le code (document `docs/schemas.html`, section 20)
+
+| #   | Sujet                         | Décision                                                                            | Statut                        |
+| --- | ----------------------------- | ----------------------------------------------------------------------------------- | ----------------------------- |
+| —   | Dépôt                         | Nouveau dépôt privé ; le cœur testé de Jarvis est porté, le reste reconstruit       | Décidé 20/12                  |
+| —   | Nom                           | Trame                                                                               | Décidé 20/12                  |
+| —   | Qui comprend                  | L'IA de la personne ; ce qui arrive sans IA attend en note ; « vide mon inbox »     | Décidé 20/12                  |
+| D1  | Modèle de données             | a) une table d'entrées + types (structure modifiable sans migration)                | Pris en autonomie             |
+| D2  | Vocabulaire                   | Neuf notions : Espace, App, Type, Entrée, Fichier, Vue, Routine, Agent, Changement  | Décidé 20/12                  |
+| D3  | Gestes de l'IA                | `remember`, `upload`, `find`, `count`, `show`, `shape`, `schedule`, `decide`        | Pris en autonomie             |
+| D4  | Agent de Trame qui pense seul | a) pas dans la première version                                                     | Pris en autonomie             |
+| D5  | Fichiers                      | b) original dans le Drive de la personne ; Fichier = objet à part référencé ; MCP   | Décidé 20/12                  |
+| D6  | Espaces partagés              | a) dès la v1 : membres, rôles, invitations, sécurité par espace                     | Décidé 20/12                  |
+| D7  | Recherche par sens            | Pas de fournisseur tant qu'aucune clé n'est choisie : recherche par mots (Postgres) | Pris en autonomie             |
+| D8  | Environnements                | Neon `trame` (main seule) et `trame-staging` ; branches `staging` et `main`         | Pris en autonomie (REGLES.md) |
+| D9  | Données de Jarvis             | Migration plus tard, par un script depuis l'export Markdown, à la bascule           | Pris en autonomie             |
+
+## Pendant le code
+
+### D-001 · Structure de Pono v3 (spec 001, 20/12/2026)
+
+Trame reprend la structure et l'architecture de Pono v3 (demande de l'auteur) : monorepo pnpm,
+`features/` atteintes par leur `index.ts`, `domain.ts` pur, adaptateurs isolés, contrôles
+d'architecture et de textes, CI sur vraie base, RLS forcée. Le paquet `platform` est repris tel
+quel. Le design est la feuille de style de la maquette validée, recopiée verbatim dans
+`packages/design/styles/trame.css`, avec ses 56 icônes et la marque (le T tissé, accent indigo).

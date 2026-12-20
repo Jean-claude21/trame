@@ -1,0 +1,11 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "meta_title": "Trame",
+  "meta_description": "Trame organises your life: papers, money, applications and routines, in your spaces, with your AI.",
+  "lang_label": "Language",
+  "lang_fr": "Français",
+  "lang_en": "English",
+  "home_title": "Trame",
+  "home_lead": "Your life system: apps you shape, one way in for everything, your AI doing the filing.",
+  "home_status": "The console is built spec by spec. This base already answers: server, database and languages."
+}

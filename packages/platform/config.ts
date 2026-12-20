@@ -1,0 +1,49 @@
+import { z } from 'zod';
+
+/** Every variable the server reads. `.env.example` documents each one. */
+/** An empty value (as in .env.example) means "not configured". */
+const optional = z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional());
+
+const Env = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  DATABASE_URL: optional,
+  // The role that owns the tables, for migrations only; the server runs as DATABASE_URL.
+  DATABASE_OWNER_URL: optional,
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // The console's public address: identity providers and links in e-mails come back there.
+  TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
+  // 32 random bytes in base64: seals the tokens of connected services (the vault).
+  TRAME_SECRETS_KEY: optional,
+  // Comma-separated e-mail addresses that get the admin role at sign-in.
+  TRAME_ADMINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((login) => login.trim())
+        .filter(Boolean),
+    ),
+  // "1" offers the local sign-in; the server ignores it in production.
+  TRAME_DEV_SIGN_IN: z.enum(['0', '1']).default('0'),
+});
+
+export type Config = Readonly<z.infer<typeof Env>>;
+
+export class ConfigError extends Error {
+  constructor(readonly variables: readonly string[]) {
+    // Names only: a value may be a secret and must never reach a log.
+    super(`Invalid environment variables: ${variables.join(', ')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Reads and checks the environment once, at start. Fails with the names of bad variables. */
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  const parsed = Env.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError([...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))]);
+  }
+  return Object.freeze(parsed.data);
+}

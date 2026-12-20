@@ -1,0 +1,13 @@
+{
+  "name": "@trame/i18n",
+  "private": true,
+  "type": "module",
+  "description": "Every visible text, in French (base) and English: messages/{fr,en}.json.",
+  "exports": {
+    ".": "./index.ts",
+    "./messages/*": "./messages/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
