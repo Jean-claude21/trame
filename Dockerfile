@@ -4,6 +4,11 @@ FROM node:22-slim
 WORKDIR /app
 # CI=true: pnpm and corepack never wait for an answer; IPv4 first against a stalling route.
 ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NODE_OPTIONS=--dns-result-order=ipv4first
+# curl first, before any code: Coolify checks the container's health with it, and this layer stays
+# cached across releases (Debian's mirrors are slow from the server; IPv4 avoids the stalls).
+RUN apt-get -o Acquire::ForceIPv4=true update \
+ && apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm once, with a time limit and three tries (a stalled download cut Nettio builds).
@@ -11,9 +16,7 @@ RUN for try in 1 2 3; do timeout 120 corepack install && break; echo "pnpm downl
  && pnpm --version
 COPY . .
 RUN pnpm install --frozen-lockfile && pnpm --filter @trame/web build
-# curl: Coolify checks the container's health with it before switching to a new release.
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
- && rm -rf /var/lib/apt/lists/* && chown -R node:node /app
+RUN chown -R node:node /app
 # Coolify passes the commit it builds as SOURCE_COMMIT: /health answers it.
 ARG SOURCE_COMMIT=dev
 ENV NODE_ENV=production APP_VERSION=$SOURCE_COMMIT PORT=3000 NODE_OPTIONS=
