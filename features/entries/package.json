@@ -1,0 +1,28 @@
+{
+  "name": "@trame/entries",
+  "private": true,
+  "type": "module",
+  "description": "Entries and the single pipe: every write is a Change, proposed or applied, signed and undoable.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6",
+    "@trame/accounts": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/agents": "workspace:*"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*",
+    "@trame/adapter-local-files": "workspace:*"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-local-files",
+  "private": true,
+  "type": "module",
+  "description": "A folder on the server's disk standing in for the Drive, in development and tests only.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

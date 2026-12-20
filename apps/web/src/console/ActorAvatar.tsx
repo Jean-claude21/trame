@@ -1,0 +1,19 @@
+import { assistantLogo, BRANDS, Icon } from '@trame/design';
+import type { Change } from './api.ts';
+import { actorInitial } from './format.ts';
+
+/**
+ * Who made a Change, as a face: the assistant's real logo (Claude, ChatGPT), the messenger's logo,
+ * a robot for an agent, else the person's initial.
+ */
+export function ActorAvatar({ change }: Readonly<{ change: Change }>) {
+  const icon =
+    change.via === 'chat' && change.agent
+      ? assistantLogo(change.agent)
+      : change.via === 'messenger'
+        ? BRANDS.messenger!.icon
+        : change.via === 'api' && change.agent
+          ? 'i-bot'
+          : null;
+  return <span className="av">{icon ? <Icon name={icon} /> : actorInitial(change)}</span>;
+}

@@ -1,0 +1,243 @@
+import * as m from '@/paraglide/messages.js';
+import { getLocale } from '@/paraglide/runtime.js';
+import type { Change, Entry, Field, FileItem, Structure, Type, Value } from './api.ts';
+import { routineSentence } from './routines.ts';
+
+const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
+
+/** A calendar date (`2031-03-12`) as the person reads it, without a time zone shift. */
+export function formatDate(value: string): string {
+  const [y, mo, d] = value.split('-').map(Number);
+  return new Date(Date.UTC(y!, mo! - 1, d!)).toLocaleDateString(tag(), {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function formatMoney(value: { amount: string; currency: string }): string {
+  return new Intl.NumberFormat(tag(), { style: 'currency', currency: value.currency }).format(
+    Number(value.amount),
+  );
+}
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(tag(), { hour: '2-digit', minute: '2-digit' });
+}
+
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString(tag(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+/** A value as text; links and files are shown by their own components. */
+export function formatValue(field: Field, value: Value | undefined): string {
+  if (value === undefined) return '';
+  switch (field.kind) {
+    case 'date':
+      return formatDate(value as string);
+    case 'money':
+      return formatMoney(value as { amount: string; currency: string });
+    case 'number':
+      return `${new Intl.NumberFormat(tag()).format(value as number)}${field.unit ? ` ${field.unit}` : ''}`;
+    case 'choice':
+      return Array.isArray(value) ? (value as string[]).join(', ') : String(value);
+    case 'file':
+      return m.value_files({ count: (value as unknown[]).length });
+    case 'link':
+      return m.value_links({ count: Array.isArray(value) ? value.length : 1 });
+    default:
+      return String(value);
+  }
+}
+
+export const isNumeric = (field: Field) =>
+  field.kind === 'money' || field.kind === 'number' || field.kind === 'date';
+
+/** The title of an entry: its title value, or for a note its first words. */
+export function titleOf(entry: Pick<Entry, 'values' | 'typeId'>): string {
+  const title = entry.values.title;
+  if (typeof title === 'string' && title) return title;
+  const text = entry.values.text;
+  if (typeof text === 'string') return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  return m.entry_untitled();
+}
+
+export const typeById = (structure: Structure, id: string | null): Type | null =>
+  (id && structure.types.find((t) => t.id === id)) || null;
+
+/** Who did it, as the screen says it: « Toi » for the person, else the agent then the account. */
+export function whoOf(change: Change, myEmail: string): string {
+  if (change.agent) return change.agent;
+  if (!change.actor) return m.who_deleted();
+  return change.actor === myEmail ? m.who_you() : change.actor;
+}
+
+/** The avatar letter of who made a Change: the agent, or the person's address. */
+export const actorInitial = (change: Change): string =>
+  (change.agent ?? change.actor).trim().charAt(0).toUpperCase() || '?';
+
+export const VIA_TEXT: Record<Change['via'], () => string> = {
+  console: m.via_console,
+  chat: m.via_chat,
+  messenger: m.via_messenger,
+  api: m.via_api,
+  routine: m.via_routine,
+};
+
+/** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
+/** What a type change does, against the type as it is now: « ajoute « Artisan », arrête les étapes ». */
+function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['rules'] }): string {
+  if (!type) return '';
+  const now = new Map(type.fields.map((f) => [f.key, f]));
+  const keys = new Set(next.fields.map((f) => f.key));
+  const said: string[] = [];
+  for (const f of next.fields) {
+    const before = now.get(f.key);
+    if (!before) said.push(m.change_field_added({ label: f.label }));
+    else if (before.label !== f.label)
+      said.push(m.change_field_renamed({ from: before.label, to: f.label }));
+  }
+  for (const f of type.fields)
+    if (!keys.has(f.key)) said.push(m.change_field_removed({ label: f.label }));
+  for (const rule of ['sum', 'stages'] as const)
+    if (next.rules && next.rules[rule] !== (type.rules?.[rule] ?? false))
+      said.push(
+        (next.rules[rule] ? m.change_rule_on : m.change_rule_off)({
+          rule: rule === 'sum' ? m.rule_sum() : m.rule_stages(),
+        }),
+      );
+  return said.join(', ');
+}
+
+export function summaryOf(change: Change, structure: Structure, files?: FileItem[]): string {
+  const parts: string[] = [];
+  const creates = new Map<string, { count: number; values: Record<string, unknown> }>();
+  for (const op of change.ops) {
+    if (op.op === 'entry.create') {
+      const key = op.type ?? '';
+      const seen = creates.get(key);
+      creates.set(key, { count: (seen?.count ?? 0) + 1, values: seen?.values ?? op.values });
+    }
+  }
+  for (const [typeId, { count, values }] of creates) {
+    const type = typeById(structure, typeId || null);
+    // One new entry is named, so whoever decides sees what it is.
+    const named = count === 1 && (Boolean(values.title) || Boolean(values.text));
+    const title = named ? titleOf({ values: values as Entry['values'], typeId: null }) : '';
+    if (type)
+      parts.push(
+        title
+          ? m.summary_add_named({ title, type: type.name })
+          : m.summary_add_entries({ count, type: type.name }),
+      );
+    else parts.push(title ? m.summary_add_note_named({ title }) : m.summary_add_notes({ count }));
+  }
+  const effectTitle = (id: string) => {
+    const effect = change.effects.find((e) => e.id === id) as
+      { before?: { values?: Entry['values'] } } | undefined;
+    const values = effect?.before?.values;
+    return values ? titleOf({ values, typeId: null }) : null;
+  };
+  for (const op of change.ops) {
+    if (op.op === 'entry.update') {
+      const title = effectTitle(op.entry);
+      parts.push(title ? m.summary_update_named({ title }) : m.summary_update());
+    } else if (op.op === 'note.file') {
+      const type = op.type ? typeById(structure, op.type) : null;
+      const title = typeof op.values.title === 'string' ? op.values.title : '';
+      parts.push(
+        m.summary_note_file({
+          title,
+          type: type?.name ?? m.summary_note_new_type(),
+        }),
+      );
+    } else if (op.op === 'entry.delete') {
+      const title = effectTitle(op.entry);
+      parts.push(title ? m.summary_delete_named({ title }) : m.summary_delete());
+    } else if (op.op === 'app.create') parts.push(m.summary_app_create({ name: op.app.name }));
+    else if (op.op === 'app.update')
+      parts.push(
+        m.summary_app_update({
+          name: op.values.name ?? structure.apps.find((a) => a.id === op.app)?.name ?? '',
+        }),
+      );
+    else if (op.op === 'type.create') parts.push(m.summary_type_create({ name: op.type.name }));
+    else if (op.op === 'type.update') {
+      // Applied, the change keeps the type as it was; waiting, the type as it is now is the before.
+      const kept = change.effects.find((e) => e.kind === 'type.updated' && e.id === op.type);
+      const before = (kept?.before as Type | undefined) ?? typeById(structure, op.type);
+      const detail = typeChanges(before, op.values);
+      parts.push(
+        detail
+          ? m.summary_type_update_detail({ name: op.values.name, detail })
+          : m.summary_type_update({ name: op.values.name }),
+      );
+    } else if (op.op === 'file.add')
+      parts.push(op.name ? m.summary_file_add({ name: op.name }) : m.summary_file_add_unnamed());
+    else if (op.op === 'file.version')
+      parts.push(
+        m.summary_file_version({
+          name: op.name ?? files?.find((f) => f.id === op.file)?.name ?? '',
+        }),
+      );
+    else if (op.op === 'file.forget') {
+      const name = op.name ?? files?.find((f) => f.id === op.file)?.name;
+      parts.push(name ? m.summary_file_forget({ name }) : m.summary_file_forget_unnamed());
+    } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
+    else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
+    else if (op.op === 'routine.create')
+      parts.push(m.summary_routine_create({ what: routineSentence(op.routine, structure) }));
+    else if (op.op === 'routine.update')
+      parts.push(
+        Object.keys(op.values).join() === 'paused'
+          ? op.values.paused
+            ? m.summary_routine_pause()
+            : m.summary_routine_resume()
+          : m.summary_routine_update(),
+      );
+    else if (op.op === 'routine.delete') parts.push(m.summary_routine_delete());
+    else if (op.op === 'agent.create') parts.push(m.summary_agent_create({ name: op.agent.name }));
+    else if (op.op === 'agent.update')
+      parts.push(
+        Object.keys(op.values).join() === 'paused'
+          ? op.values.paused
+            ? m.summary_agent_pause()
+            : m.summary_agent_resume()
+          : m.summary_agent_update(),
+      );
+    else if (op.op === 'agent.revoke') parts.push(m.summary_agent_revoke());
+    else if (op.op === 'view.delete')
+      parts.push(
+        m.summary_view_delete({
+          name: structure.views.find((v) => v.id === op.view)?.name ?? m.summary_view_gone(),
+        }),
+      );
+  }
+  const shown = parts.slice(0, 3).join(', ');
+  return parts.length > 3 ? m.summary_more({ text: shown, count: parts.length - 3 }) : shown;
+}
+
+/** Days from today to a calendar date (negative when past). */
+export function daysUntil(value: string, today = new Date()): number {
+  const [y, mo, d] = value.split('-').map(Number);
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.UTC(y!, mo! - 1, d!) - start) / 86_400_000);
+}
+
+/** A size as people read it: « 1,2 Mo », « 340 ko », « 94 o ». */
+export function formatSize(bytes: number): string {
+  if (bytes < 1e3) return m.size_bytes({ count: new Intl.NumberFormat(tag()).format(bytes) });
+  const [unit, n] =
+    bytes >= 1e6 ? (['megabyte', bytes / 1e6] as const) : (['kilobyte', bytes / 1e3] as const);
+  return new Intl.NumberFormat(tag(), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: n < 10 ? 1 : 0,
+  }).format(n);
+}

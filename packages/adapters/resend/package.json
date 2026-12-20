@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-resend",
+  "private": true,
+  "type": "module",
+  "description": "Resend for Trame: sends the e-mails (password reset, invitations).",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -10,38 +10,38 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 
 | Spec              | Contenu                                                                                                           | État |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
-| 001 repo-skeleton | structure de Pono v3, plateforme, design de la maquette, marque, CI, branches protégées, Neon                     | 🔨   |
-| 002 accounts      | compte par e-mail et mot de passe (deux fois, afficher/masquer), conditions datées, mot de passe oublié, sessions | ⏳   |
-| 003 spaces        | espaces perso et partagés, membres, rôles lire/proposer/modifier, invitations, RLS par espace                     | ⏳   |
-| 004 structure     | apps, types, champs et natures, garde des types (aucun doublon)                                                   | ⏳   |
-| 005 entries       | le seul tuyau : Changements proposés ou appliqués, provenance, annuler, notes sans type                           | ⏳   |
-| 006 console-shell | la fenêtre de la maquette : barre latérale, sélecteur d'espace, Accueil, À valider, fiche                         | ⏳   |
+| 001 repo-skeleton | structure de Pono v3, plateforme, design de la maquette, marque, CI, branches protégées, Neon                     | ✅   |
+| 002 accounts      | compte par e-mail et mot de passe (deux fois, afficher/masquer), conditions datées, mot de passe oublié, sessions | ✅   |
+| 003 spaces        | espaces perso et partagés, membres, rôles lire/proposer/modifier, invitations, RLS par espace                     | ✅   |
+| 004 structure     | apps, types, champs et natures, garde des types (aucun doublon)                                                   | ✅   |
+| 005 entries       | le seul tuyau : Changements proposés ou appliqués, provenance, annuler, notes sans type                           | ✅   |
+| 006 console-shell | la fenêtre de la maquette : barre latérale, sélecteur d'espace, Accueil, À valider, fiche                         | ✅   |
 
 ## P1 · Vivre : voir, ranger, retrouver
 
 | Spec        | Contenu                                                                | État |
 | ----------- | ---------------------------------------------------------------------- | ---- |
-| 007 views   | tableau, kanban, galerie, calendrier, frise ; filtres, tris, groupes   | ⏳   |
-| 008 files   | Fichier référencé, Drive de la personne, empreinte, texte lu, versions | ⏳   |
-| 009 inbox   | notes, ranger une note en entrée, « vide mon inbox »                   | ⏳   |
-| 010 search  | recherche par mots, palette Ctrl K                                     | ⏳   |
-| 011 history | historique filtrable, réglages, export Markdown, suppression du compte | ⏳   |
+| 007 views   | tableau, kanban, galerie, calendrier, frise ; filtres, tris, groupes   | ✅   |
+| 008 files   | Fichier référencé, Drive de la personne, empreinte, texte lu, versions | ✅   |
+| 009 inbox   | notes, ranger une note en entrée, « vide mon inbox »                   | ✅   |
+| 010 search  | recherche par mots, palette Ctrl K                                     | ✅   |
+| 011 history | historique filtrable, réglages, export Markdown, suppression du compte | ✅   |
 
 ## P2 · Brancher : l'IA, Telegram, le temps
 
-| Spec          | Contenu                                                           | État |
-| ------------- | ----------------------------------------------------------------- | ---- |
-| 012 connector | MCP avec OAuth : la carte et les huit gestes                      | ⏳   |
-| 013 mcp-apps  | écrans dans le chat : déposer, montrer, valider ; repli texte     | ⏳   |
-| 014 routines  | rappels, échéances, vérifications ; réveil calculé à l'heure pile | ⏳   |
-| 015 telegram  | texte, photo, document en note ; rappels envoyés                  | ⏳   |
-| 016 agents    | clés limitées, droits, proposer ou exécuter, budget, pause        | ⏳   |
-| 017 calendar  | Google Agenda dans l'agenda de Trame                              | ⏳   |
+| Spec          | Contenu                                                                      | État |
+| ------------- | ---------------------------------------------------------------------------- | ---- |
+| 012 connector | MCP avec OAuth : la carte et sept gestes (`schedule` ajouté par la 014)      | ✅   |
+| 013 mcp-apps  | écrans dans le chat : déposer, montrer, valider ; repli texte                | ✅   |
+| 014 routines  | rappels, échéances, brief ; réveil calculé à l'heure pile ; geste `schedule` | ✅   |
+| 015 telegram  | texte, photo, document en note ; rappels envoyés                             | ✅   |
+| 016 agents    | clés limitées, droits par app, limite par jour, pause, réveil par routine    | ✅   |
+| 017 calendar  | Google Agenda dans l'agenda de Trame                                         | ⏳   |
 
 ## P3 · En ligne
 
 | Spec        | Contenu                                                         | État |
 | ----------- | --------------------------------------------------------------- | ---- |
-| 018 public  | landing FR/EN, pages légales, pied de page, choix de langue     | ⏳   |
+| 018 public  | landing FR/EN, pages légales, pied de page, choix de langue     | ✅   |
 | 019 deploy  | image, staging puis production, vérification de la consommation | ⏳   |
 | 020 migrate | données de Jarvis par l'export Markdown (D9)                    | ⏳   |

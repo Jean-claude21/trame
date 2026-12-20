@@ -1,0 +1,311 @@
+import { createServerFn } from '@tanstack/react-start';
+import { getRequestHeader } from '@tanstack/react-start/server';
+
+/** Shapes the console reads from the API (features/spaces, structure, entries). */
+export type Role = 'read' | 'propose' | 'edit' | 'owner';
+export interface Space {
+  id: string;
+  name: string;
+  kind: 'personal' | 'shared';
+  role: Role;
+  members: number;
+}
+export type Field =
+  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
+  | { key: string; label: string; kind: 'date'; deadline: boolean }
+  | { key: string; label: string; kind: 'money'; currency: string }
+  | { key: string; label: string; kind: 'number'; unit?: string }
+  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
+  | { key: string; label: string; kind: 'file'; multiple: boolean }
+  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+export type Kind = Field['kind'];
+export interface App {
+  id: string;
+  name: string;
+  description: string;
+  hue: number;
+}
+export interface Type {
+  id: string;
+  appId: string | null;
+  name: string;
+  aliases: string[];
+  description: string;
+  fields: Field[];
+  rules: { sum: boolean; stages: boolean };
+}
+export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
+export interface View {
+  id: string;
+  appId: string;
+  name: string;
+  kind: ViewKind;
+}
+export interface Structure {
+  apps: App[];
+  types: Type[];
+  views: View[];
+  names: { name: string; typeId: string }[];
+}
+export type Value =
+  | string
+  | number
+  | string[]
+  | { amount: string; currency: string }
+  | { file: string; role: string }[];
+export interface Provenance {
+  how: 'said' | 'read' | 'deduced';
+  from?: string;
+  quote?: string;
+}
+export interface Entry {
+  id: string;
+  typeId: string | null;
+  values: Record<string, Value>;
+  provenance: Record<string, Provenance>;
+  createdAt: string;
+  updatedAt: string;
+}
+export type Operation =
+  | { op: 'entry.create'; type: string | null; values: Record<string, unknown> }
+  | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
+  | {
+      op: 'note.file';
+      note: string;
+      type?: string;
+      typeOp?: number;
+      values: Record<string, unknown>;
+    }
+  | { op: 'entry.delete'; entry: string }
+  | { op: 'app.create'; app: { name: string } }
+  | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
+  | {
+      op: 'type.create';
+      appOp?: number;
+      type: { name: string; appId?: string; fields: Field[] };
+    }
+  | {
+      op: 'type.update';
+      type: string;
+      values: { name: string; fields: Field[]; rules?: Type['rules'] };
+    }
+  | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
+  | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
+  | { op: 'view.delete'; view: string }
+  | { op: 'routine.create'; routine: RoutineInput }
+  | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
+  | { op: 'routine.delete'; routine: string }
+  | { op: 'agent.create'; agent: AgentSettings }
+  | { op: 'agent.update'; agent: string; values: Partial<AgentSettings> & { paused?: boolean } }
+  | { op: 'agent.revoke'; agent: string }
+  | { op: 'file.add'; upload: string; name?: string }
+  | { op: 'file.version'; file: string; upload: string; name?: string }
+  | { op: 'file.forget'; file: string; name?: string };
+/** A file of the space: the original is in someone's Drive (spec 008). */
+export interface FileItem {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  store: 'drive' | 'local';
+  link: string;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
+  ownerId: string | null;
+  missingSince: string | null;
+  versions: { name: string; size: number; sha256: string; at: string }[];
+  uses: number;
+}
+export interface FileDetail {
+  file: FileItem;
+  text: string;
+  usedBy: {
+    entry: string;
+    typeId: string | null;
+    key: string;
+    role: string;
+    values: Entry['values'];
+  }[];
+}
+export interface DriveStatus {
+  store: 'drive' | 'local' | 'none';
+  connected: boolean;
+  email: string;
+}
+export type Dropped =
+  | { upload: string; name: string; size: number; sha256: string }
+  | { duplicate: string; name: string };
+
+/** Images the console shows from their original (the server serves these inline). */
+export const isImage = (mime: string) =>
+  ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(mime);
+
+/**
+ * The URL of a file's original, served from its owner's Drive through the console. The fingerprint
+ * changes with each version, so a cached copy of an older version is never shown.
+ */
+export const fileUrl = (space: string, file: { id: string; sha256: string }, download = false) =>
+  `/v1/spaces/${space}/files/${file.id}/content?v=${file.sha256.slice(0, 16)}${download ? '&download' : ''}`;
+
+/** Stores an original in the dropper's Drive; the Change `file.add` then makes it a file. */
+export async function dropFile(space: string, file: File, app?: string): Promise<Dropped> {
+  const form = new FormData();
+  form.set('file', file);
+  if (app) form.set('app', app);
+  const response = await fetch(`/v1/spaces/${space}/uploads`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-trame-upload': '1' },
+    body: form,
+  });
+  const json = (await response.json().catch(() => null)) as
+    (Dropped & { error?: { code: string; details?: Record<string, unknown> } }) | null;
+  if (!response.ok || !json || json.error)
+    throw new ApiError(
+      json?.error?.code ?? 'internal',
+      response.status,
+      json?.error?.details ?? {},
+    );
+  return json;
+}
+
+export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };
+export interface Change {
+  id: string;
+  state: 'proposed' | 'applied' | 'refused' | 'undone';
+  createdAt: string;
+  actor: string;
+  agent: string | null;
+  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine';
+  said: string;
+  ops: Operation[];
+  effects: Effect[];
+}
+export interface Member {
+  accountId: string;
+  email: string;
+  role: Role;
+  joinedAt: string;
+}
+export interface Invitation {
+  id: string;
+  email: string;
+  role: Exclude<Role, 'owner'>;
+  createdAt: string;
+  expiresAt: string;
+}
+
+const API = () => process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status: number,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(code);
+  }
+}
+
+/**
+ * A read of the API from a route loader, with the browser's cookie. Only `/v1/` paths; a refusal
+ * comes back as `{ error }` so the screen can say it.
+ */
+export const apiRead = createServerFn({ method: 'GET' })
+  .validator((path: string) => {
+    if (!/^\/v1\/[\w/?=&.-]*$/.test(path)) throw new Error('path refused');
+    return path;
+  })
+  .handler(
+    async ({
+      data: path,
+    }): Promise<{ ok: true; body: string } | { ok: false; status: number; code: string }> => {
+      const response = await fetch(`${API()}${path}`, {
+        headers: { cookie: getRequestHeader('cookie') ?? '' },
+      });
+      if (response.ok) return { ok: true, body: await response.text() };
+      const body = (await response.json().catch(() => null)) as {
+        error?: { code?: string };
+      } | null;
+      return { ok: false, status: response.status, code: body?.error?.code ?? 'internal' };
+    },
+  );
+
+/** Reads in a loader; throws `ApiError` so the route's error screen speaks. */
+export async function read<T>(path: string): Promise<T> {
+  const result = await apiRead({ data: path });
+  if (!result.ok) throw new ApiError(result.code, result.status);
+  return JSON.parse(result.body) as T;
+}
+
+/** A write or a read from the browser, same origin through the console's relay. */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (response.status === 204) return undefined as T;
+  const json = (await response.json().catch(() => null)) as
+    (T & { error?: { code: string; details?: Record<string, unknown> } }) | null;
+  if (!response.ok || json?.error) {
+    throw new ApiError(
+      json?.error?.code ?? 'internal',
+      response.status,
+      json?.error?.details ?? {},
+    );
+  }
+  return json as T;
+}
+
+export const canApply = (role: Role) => role === 'edit' || role === 'owner';
+export const canPropose = (role: Role) => role !== 'read';
+
+/** When a routine wakes: whole hours, in its time zone (spec 014). Monday is day 0. */
+export type RoutineWhen =
+  | { kind: 'daily'; hour: number }
+  | { kind: 'weekly'; day: number; hour: number }
+  | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
+export type RoutineWhat =
+  | { kind: 'remind'; text: string }
+  | { kind: 'brief' }
+  | { kind: 'agent'; agent: string; text: string };
+
+/** What an agent or an assistant may do in one app (spec 016). */
+export type Right = 'none' | 'read' | 'propose' | 'edit';
+export interface AgentSettings {
+  name: string;
+  rights: Record<string, Right>;
+  dailyLimit: number;
+  wakeUrl: string | null;
+}
+export interface Agent extends AgentSettings {
+  id: string;
+  keyTail: string;
+  paused: boolean;
+  createdAt: string;
+  usedToday: number;
+  routines: { id: string; text: string }[];
+  recent: { id: string; createdAt: string; state: string; said: string; ops: number }[];
+}
+
+export interface RoutineInput {
+  when: RoutineWhen;
+  what: RoutineWhat;
+  where: 'email' | 'chat' | 'messenger';
+  timeZone: string;
+  paused?: boolean;
+}
+
+export interface Routine extends RoutineInput {
+  id: string;
+  accountId: string;
+  paused: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastState: 'sent' | 'nothing' | 'failed' | null;
+  lastDetail: string | null;
+}

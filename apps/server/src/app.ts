@@ -10,13 +10,17 @@ export interface AppDependencies {
   features?: Hono<any>[];
   /** Told of every unexpected error (status 500 and above), to keep it grouped. Never awaited. */
   onUnexpected?: (error: unknown, route: string) => void;
+  /** The deployed commit, shown by `/health` so a deployment can be checked. */
+  version?: string;
 }
 
 /** The HTTP surface. Features add their routes through `features`. */
 export function createApp(deps: AppDependencies = {}): Hono {
   const app = new Hono();
 
-  app.get('/health', (c) => c.json<HealthResponse>({ status: 'ok' }));
+  app.get('/health', (c) =>
+    c.json<HealthResponse>({ status: 'ok', ...(deps.version ? { version: deps.version } : {}) }),
+  );
 
   app.get('/health/db', async (c) => {
     if (!deps.pingDatabase) return c.json<DatabaseHealthResponse>({ status: 'unconfigured' }, 503);

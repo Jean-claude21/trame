@@ -1,0 +1,154 @@
+import type { LegalPages } from './content.ts';
+
+// The legal pages in English. Same pages and sections as content.fr.ts.
+export const legalEn: LegalPages = {
+  notice: {
+    title: 'Legal notice',
+    lead: 'Who publishes Trame, where your data is kept, and how to reach us.',
+    sections: [
+      {
+        id: 'editeur',
+        title: 'Publisher',
+        html: `<p>Trame is an online service to file and find what matters in your life. It is published by <strong>Kete</strong> (<a href="https://kete.digital">kete.digital</a>), an independent business.</p>
+<ul><li><strong>Contact:</strong> <a href="mailto:contact@kete.digital">contact@kete.digital</a></li></ul>`,
+      },
+      {
+        id: 'hebergement',
+        title: 'Hosting',
+        html: `<ul><li><strong>Database:</strong> Neon, Inc. Data is stored in a data centre in Frankfurt, Germany (European Union).</li>
+<li><strong>Application server:</strong> Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Germany.</li>
+<li><strong>E-mail delivery:</strong> Resend, Inc.</li></ul>`,
+      },
+      {
+        id: 'propriete',
+        title: 'Intellectual property',
+        html: '<p>The Trame name, texts, interface and code belong to Kete. What you file in Trame belongs to you. See the <a href="/legal/terms">terms of use</a>.</p>',
+      },
+      {
+        id: 'signaler',
+        title: 'Report content or a vulnerability',
+        html: '<p>To report illegal content or a security vulnerability, write to <a href="mailto:contact@kete.digital">contact@kete.digital</a> describing the problem.</p>',
+      },
+    ],
+  },
+  terms: {
+    title: 'Terms of use',
+    lead: 'The rules between Kete, which publishes Trame, and you who use it. They apply as soon as you create your account.',
+    sections: [
+      {
+        id: 'acces',
+        title: 'Access to the service',
+        html: '<p>You enter Trame with an e-mail address and a password. You must be old enough under the law of your country to accept these terms. Trame is being built: the console offers only your account today. No payment is asked.</p>',
+      },
+      {
+        id: 'compte',
+        title: 'Your account',
+        html: '<p>Your account is personal. Keep your password to yourself; if you think someone else knows it, change it with “Forgot password” and write to us. You agree not to use Trame for anything illegal, to harm other people or to attack the service.</p>',
+      },
+      {
+        id: 'donnees',
+        title: 'Your data',
+        html: '<p>What you file in Trame belongs to you. Kete uses it only to run Trame for you. The <a href="/legal/privacy">privacy policy</a> says what Trame keeps and why.</p>',
+      },
+      {
+        id: 'disponibilite',
+        title: 'Availability and liability',
+        html: '<p>Kete does its best to keep Trame running without interruption, without being able to guarantee it. Kete is liable for direct damage caused by a proven breach of its obligations, and not for indirect damage.</p>',
+      },
+      {
+        id: 'fin',
+        title: 'End of the account',
+        html: '<p>You can ask for your account to be deleted at any time by writing to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Kete may close an account used against these terms, after warning you when possible.</p>',
+      },
+      {
+        id: 'modification',
+        title: 'Changes to the terms',
+        html: '<p>Kete may change these terms. The new version is dated and shown to you on your next visit: you accept it to continue, or you ask for your account to be deleted.</p>',
+      },
+      {
+        id: 'droit',
+        title: 'Applicable law and disputes',
+        html: '<p>These terms are governed by the law of the country where Kete operates, subject to the mandatory rules of your country. In case of disagreement, we first look for an amicable solution for 30 days.</p>',
+      },
+    ],
+  },
+  privacy: {
+    title: 'Privacy policy',
+    lead: 'What Trame keeps about you, why, and who it entrusts it to. This page describes what Trame really does today.',
+    sections: [
+      {
+        id: 'responsable',
+        title: 'Who is responsible for your data',
+        html: '<p>Kete, which publishes Trame. For any question about your data: <a href="mailto:contact@kete.digital">contact@kete.digital</a>.</p>',
+      },
+      {
+        id: 'donnees',
+        title: 'The data Trame keeps',
+        html: `<ul>
+<li><strong>Your e-mail address</strong>, to sign you in and send you the new-password link when you ask for it.</li>
+<li><strong>Your password</strong>, never in clear: only its fingerprint (scrypt).</li>
+<li><strong>Your language</strong> and your role (member or administrator).</li>
+<li><strong>Your acceptance of the terms:</strong> the accepted version and its date.</li>
+<li><strong>Your sessions:</strong> a fingerprint of each open session and its end date, never the session itself.</li>
+<li><strong>New-password links:</strong> a fingerprint of each link, valid for one hour and once.</li>
+<li><strong>The journal:</strong> account creation, sign-ins, new-password requests and acceptance of the terms, dated.</li>
+<li><strong>What you keep in your spaces:</strong> apps, types, entries, views and the history of each change (who, when, by what means), visible to the space’s members according to their role.</li>
+<li><strong>Your files:</strong> the originals stay in your Google Drive (My Drive › Trame). Trame keeps their name, size, fingerprint (SHA-256), place in the Drive, the text read from text and PDF files, and their versions.</li>
+<li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes any.</li>
+<li><strong>The AIs you connect</strong> (Claude, ChatGPT…): their name, the right you give them, when they were connected and last used, and fingerprints of their tokens (one hour for access, thirty days for renewal). What an AI reads in Trame then goes through that AI’s service, under your own account there and its terms.</li>
+<li><strong>The link with Telegram</strong>, if you link it: the number of your conversation with Trame’s bot and the space your messages arrive in; the link code is kept only as a fingerprint, ten minutes at most; the number of each message received, seven days, so it is never counted twice. What you send to the bot (text, photo, document) becomes a note in your space.</li>
+<li><strong>The agents you create:</strong> their name, their rights, their daily limit, their key’s fingerprint (never the key itself), the wake address you give them and the count of their writes per day.</li>
+</ul>`,
+      },
+      {
+        id: 'pourquoi',
+        title: 'Why',
+        html: '<p>To open your account, protect it, let you regain access and prove you agreed to the terms. Nothing else: no advertising, no resale, no audience measurement.</p>',
+      },
+      {
+        id: 'duree',
+        title: 'How long',
+        html: '<p>Your account and its journal as long as your account exists. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
+      },
+      {
+        id: 'acces',
+        title: 'Who has access',
+        html: `<ul>
+<li><strong>Contabo GmbH</strong>, which hosts the application server in Munich (Germany).</li>
+<li><strong>Neon, Inc.</strong>, which hosts Trame’s database in Frankfurt (Germany).</li>
+<li><strong>Resend, Inc.</strong>, which sends Trame’s e-mails: it receives your address and the content of the e-mail.</li>
+<li><strong>Google LLC</strong>, if you connect your Drive: your files’ originals are kept there, in your own account. Disconnecting the Drive removes Trame’s access; the files stay in your Drive.</li>
+<li><strong>Telegram Messenger</strong>, if you link your phone: it carries the messages between you and Trame’s bot, and the reminders you choose to receive there.</li>
+</ul>
+<p>Members of a shared space see that space’s files: Trame shows them from the Drive of whoever dropped them.</p>
+<p>In Trame, each account is kept apart from the others by the database itself.</p>`,
+      },
+      {
+        id: 'droits',
+        title: 'Your rights',
+        html: '<p>In your account settings, you export all your data yourself (a Markdown folder, with the originals Trame can read) and you delete your account. On deletion, the spaces where you are the only member are erased with their entries and files, and so is your journal; you leave shared spaces, and their history keeps what was done without your name or address. Originals already in your Drive stay yours. You can also get a copy of your data, have it corrected or have your account deleted by writing to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. You can also contact the data protection authority of your country.</p>',
+      },
+      {
+        id: 'changements',
+        title: 'Changes to this policy',
+        html: '<p>This page changes when Trame keeps new data or entrusts data to a new provider. The date at the top of the page says when it changed.</p>',
+      },
+    ],
+  },
+  cookies: {
+    title: 'Cookies',
+    lead: 'Trame uses no measurement or advertising cookie. Here is the full list.',
+    sections: [
+      {
+        id: 'liste',
+        title: 'Trame’s cookies',
+        html: `<ul>
+<li><code>trame_session</code>: keeps your session open, 30 days. Set when you sign in.</li>
+<li><code>trame_locale</code>: remembers your language, 400 days. Set when you choose a language.</li>
+<li><code>trame_theme</code>: remembers the light or dark theme, 400 days. Set when you change the theme.</li>
+</ul>
+<p>These cookies only make the service work: no consent is asked for them.</p>`,
+      },
+    ],
+  },
+};

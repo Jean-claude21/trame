@@ -44,7 +44,10 @@ describe.skipIf(!adminUrl)('platform foundations on a real Postgres', () => {
   });
 
   it('applies the migrations once, then nothing (C1)', async () => {
-    expect(await runMigrations(db, [PLATFORM_MIGRATIONS])).toEqual(['platform/0001_platform.sql']);
+    expect(await runMigrations(db, [PLATFORM_MIGRATIONS])).toEqual([
+      'platform/0001_platform.sql',
+      'platform/0002_journal_erasure.sql',
+    ]);
     expect(await runMigrations(db, [PLATFORM_MIGRATIONS])).toEqual([]);
   });
 

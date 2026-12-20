@@ -11,10 +11,22 @@ const Env = z.object({
   // The role that owns the tables, for migrations only; the server runs as DATABASE_URL.
   DATABASE_OWNER_URL: optional,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // The deployed commit (Coolify passes it at build); `/health` shows it.
+  APP_VERSION: optional,
   // The console's public address: identity providers and links in e-mails come back there.
   TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
   // 32 random bytes in base64: seals the tokens of connected services (the vault).
   TRAME_SECRETS_KEY: optional,
+  // Sends the e-mails (password reset); without it, development keeps them in a local outbox.
+  TRAME_MAIL_KEY: optional,
+  // The person's Drive (spec 008): an OAuth client of Trame's own. Unset outside production,
+  // originals go to a local folder instead.
+  TRAME_DRIVE_CLIENT_ID: optional,
+  TRAME_DRIVE_CLIENT_SECRET: optional,
+  TRAME_FILES_DIR: z.string().default('.files'),
+  // Telegram bot (spec 015): without it, the messenger door says it is not connected here.
+  TRAME_TELEGRAM_TOKEN: optional,
+  TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.
   TRAME_ADMINS: z
     .string()

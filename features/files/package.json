@@ -1,0 +1,23 @@
+{
+  "name": "@trame/files",
+  "private": true,
+  "type": "module",
+  "description": "Files: originals in the person's Drive, referenced by entries; fingerprint, read text, versions.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

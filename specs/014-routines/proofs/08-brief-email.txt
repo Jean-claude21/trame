@@ -1,0 +1,13 @@
+E-mail du brief, envoyé par « Essayer maintenant » (boîte locale de développement), 20/12/2026 14:48 :
+
+À : ada@exemple.com
+Objet : Trame : ton brief
+
+Rien d’ici 7 jours.
+3 notes à ranger.
+
+http://localhost:3000/s/4e6e4f7f-97a7-4cbe-9823-4c228df7df2f
+
+Tu reçois ce message parce que tu as créé cette routine. Tu peux la mettre en pause dans Réglages › Routines.
+
+Trame · contact@kete.digital

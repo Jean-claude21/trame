@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-telegram",
+  "private": true,
+  "type": "module",
+  "description": "Telegram for Trame: the bot that receives notes and files and sends reminders (webhook only).",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

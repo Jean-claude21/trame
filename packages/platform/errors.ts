@@ -6,6 +6,8 @@ export class AppError extends Error {
   constructor(
     readonly code: string,
     readonly status: number = 400,
+    /** Facts the caller needs to act, such as the existing type the guard found. Never a secret. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(code);
     this.name = 'AppError';
@@ -13,12 +15,15 @@ export class AppError extends Error {
 }
 
 export interface ErrorBody {
-  error: { code: string };
+  error: { code: string; details?: Record<string, unknown> };
 }
 
 /** The body sent for any error: known codes pass through, anything else becomes `internal`. */
 export function toErrorBody(error: unknown): { status: number; body: ErrorBody } {
   if (error instanceof AppError)
-    return { status: error.status, body: { error: { code: error.code } } };
+    return {
+      status: error.status,
+      body: { error: { code: error.code, ...(error.details ? { details: error.details } : {}) } },
+    };
   return { status: 500, body: { error: { code: 'internal' } } };
 }

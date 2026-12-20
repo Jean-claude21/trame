@@ -1,0 +1,106 @@
+import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
+import { requireMember } from '@/account/guards.ts';
+import { read, type FileItem, type Space, type Structure } from '@/console/api.ts';
+import { ConsoleProvider } from '@/console/context.tsx';
+import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
+import { Shell } from '@/console/Shell.tsx';
+import { ViewSheet } from '@/console/ViewSheet.tsx';
+import { FileSheet } from '@/console/FileSheet.tsx';
+import { RoutineSheet } from '@/console/RoutineSheet.tsx';
+import { AgentSheet } from '@/console/AgentSheet.tsx';
+import * as m from '@/paraglide/messages.js';
+
+export interface SheetSearch {
+  e?: string;
+  add?: string;
+  /** The saved view shown in an app, the word filter, and the stage of a column's « Ajouter ». */
+  v?: string;
+  q?: string;
+  stage?: string;
+  /** The table's sort: `field:asc` or `field:desc`. */
+  s?: string;
+  /** The file whose sheet is open. */
+  f?: string;
+}
+
+const text = (search: Record<string, unknown>, key: string) =>
+  typeof search[key] === 'string' && search[key] ? { [key]: search[key] as string } : {};
+
+/** One space of the console: the window of the mockup, and the sheet named by `?e=` or `?add=`. */
+export const Route = createFileRoute('/s/$space')({
+  validateSearch: (search: Record<string, unknown>): SheetSearch => ({
+    ...text(search, 'e'),
+    ...text(search, 'add'),
+    ...text(search, 'v'),
+    ...text(search, 'q'),
+    ...text(search, 'stage'),
+    ...text(search, 's'),
+    ...text(search, 'f'),
+  }),
+  beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
+  loader: async ({ params }) => {
+    const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
+    const space = spaces.find((s) => s.id === params.space);
+    if (!space) throw notFound();
+    const [structure, { files }] = await Promise.all([
+      read<Structure>(`/v1/spaces/${space.id}/structure`),
+      read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
+    ]);
+    return { spaces, space, structure, files };
+  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: loaderData ? `${loaderData.space.name} · ${m.meta_title()}` : m.meta_title() }],
+  }),
+  notFoundComponent: SpaceNotFound,
+  component: Layout,
+});
+
+function Layout() {
+  const { viewer } = Route.useRouteContext();
+  const { spaces, space, structure, files } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const sheet = search.e ? (
+    <EntrySheet key={search.e} id={search.e} />
+  ) : search.f ? (
+    <FileSheet key={search.f} id={search.f} />
+  ) : search.add === 'routine' ? (
+    <RoutineSheet />
+  ) : search.add === 'agent' ||
+    search.add?.startsWith('agent:') ||
+    search.add?.startsWith('assistant:') ? (
+    <AgentSheet key={search.add} id={search.add} />
+  ) : search.add === 'view' || search.add?.startsWith('view:') ? (
+    <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
+  ) : search.add ? (
+    <AddSheet key={search.add} typeId={search.add} stage={search.stage} />
+  ) : (
+    <aside className="sheet" />
+  );
+  return (
+    <ConsoleProvider
+      viewer={viewer}
+      spaces={spaces}
+      space={space}
+      structure={structure}
+      files={files}
+    >
+      <Shell sheet={sheet}>
+        <Outlet />
+      </Shell>
+    </ConsoleProvider>
+  );
+}
+
+function SpaceNotFound() {
+  return (
+    <div className="entry-wrap">
+      <div className="auth-card">
+        <h1>{m.space_not_found()}</h1>
+        <p className="lead">{m.space_not_found_lead()}</p>
+        <a className="btn pri lg full" href="/">
+          {m.invite_home()}
+        </a>
+      </div>
+    </div>
+  );
+}

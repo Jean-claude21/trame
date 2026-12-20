@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, call } from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import { formatDate } from './format.ts';
+import { LangSwitch } from '@/shell/Entry.tsx';
+import { postJson } from '@/account/viewer.ts';
+import { setTheme } from './Shell.tsx';
+import * as m from '@/paraglide/messages.js';
+
+const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
+
+/**
+ * The account's rows (mockup `account`): name, language, theme, export, sign out, deletion after
+ * the written word (spec 011).
+ */
+export function AccountSettings() {
+  const { viewer, toast } = useConsole();
+  const [shownName, setShownName] = useState(viewer.name);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(viewer.name ?? '');
+  const [deleting, setDeleting] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    try {
+      const me = await call<{ name: string | null }>('POST', '/v1/me/name', { name });
+      setShownName(me.name);
+      setEditing(false);
+      toast(m.toast_saved());
+    } catch (error) {
+      toast(failure(error));
+    }
+  }
+  async function signOut() {
+    await postJson('/auth/sign-out').catch(() => null);
+    window.location.href = '/';
+  }
+
+  return (
+    <>
+      <div className="sec-h">
+        <h3>{m.settings_account()}</h3>
+      </div>
+      <div className="srows">
+        <div className="srow">
+          <span className="avatar">{initial(shownName ?? viewer.email)}</span>
+          {editing ? (
+            <form className="form row body" onSubmit={save}>
+              <label className="field">
+                <span>{m.account_name()}</span>
+                <input
+                  className="finp"
+                  value={name}
+                  maxLength={80}
+                  autoComplete="name"
+                  autoFocus
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <button className="btn sm pri" type="submit">
+                {m.save()}
+              </button>
+              <button className="btn sm ghost" type="button" onClick={() => setEditing(false)}>
+                {m.cancel()}
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="body">
+                <b>{shownName ?? viewer.email}</b>
+                <small>
+                  {shownName ? `${viewer.email} · ` : ''}
+                  {m.account_terms_on({ date: formatDate(viewer.termsAcceptedAt.slice(0, 10)) })}
+                </small>
+              </div>
+              <button className="btn sm" type="button" onClick={() => setEditing(true)}>
+                {m.edit()}
+              </button>
+            </>
+          )}
+        </div>
+        <div className="srow">
+          <div className="body">
+            <b>{m.lang_label()}</b>
+            <small>{m.account_lang_hint()}</small>
+          </div>
+          <LangSwitch signedIn />
+        </div>
+        <div className="srow">
+          <div className="body">
+            <b>{m.account_theme()}</b>
+            <small>{m.account_theme_hint()}</small>
+          </div>
+          <button className="btn sm" type="button" onClick={setTheme}>
+            {m.account_theme_switch()}
+          </button>
+        </div>
+        <div className="srow">
+          <div className="body">
+            <b>{m.account_export()}</b>
+            <small>{m.account_export_hint()}</small>
+          </div>
+          <a className="btn sm" href="/v1/me/export" download>
+            {m.account_export_do()}
+          </a>
+        </div>
+        <div className="srow">
+          <div className="body">
+            <b>{m.sign_out()}</b>
+          </div>
+          <button className="btn sm" type="button" onClick={() => void signOut()}>
+            {m.sign_out()}
+          </button>
+        </div>
+        <div className="srow danger">
+          <div className="body">
+            <b>{m.account_delete()}</b>
+            <small>{m.account_delete_hint()}</small>
+          </div>
+          <button className="btn sm" type="button" onClick={() => setDeleting(true)}>
+            {m.account_delete_open()}
+          </button>
+        </div>
+      </div>
+      {deleting ? <DeleteAccount onClose={() => setDeleting(false)} /> : null}
+    </>
+  );
+}
+
+/** The mockup's `confirmBox` with a typed word: nothing goes before the word is written. */
+function DeleteAccount({ onClose }: Readonly<{ onClose: () => void }>) {
+  const word = m.account_delete_word();
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', close);
+    box.current?.querySelector('input')?.focus();
+    return () => window.removeEventListener('keydown', close);
+  }, [onClose]);
+
+  async function confirm(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await call('DELETE', '/v1/me', { confirm: typed.trim() });
+      window.location.href = '/sign-in?deleted=1';
+    } catch (e) {
+      const spaces = e instanceof ApiError ? e.details.spaces : undefined;
+      setError(
+        e instanceof ApiError && e.code === 'account_last_owner' && Array.isArray(spaces)
+          ? m.error_account_last_owner({ spaces: spaces.join(', ') })
+          : failure(e),
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="scrim on" onClick={onClose} />
+      <div
+        className="modal on"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="del-title"
+        ref={box}
+      >
+        <h2 id="del-title">{m.account_delete_title()}</h2>
+        <p>{m.account_delete_body({ word })}</p>
+        <form onSubmit={confirm}>
+          <input
+            className="finp"
+            style={{ marginTop: 12 }}
+            value={typed}
+            placeholder={word}
+            aria-label={word}
+            autoComplete="off"
+            onChange={(e) => setTyped(e.target.value)}
+          />
+          {error ? (
+            <p className="err" role="alert" style={{ marginTop: 10 }}>
+              {error}
+            </p>
+          ) : null}
+          <div className="acts">
+            <button
+              className="btn pri danger"
+              type="submit"
+              disabled={busy || typed.trim() !== word}
+            >
+              {m.account_delete_confirm()}
+            </button>
+            <button className="btn" type="button" onClick={onClose}>
+              {m.account_keep()}
+            </button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}

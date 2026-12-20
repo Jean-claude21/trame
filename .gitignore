@@ -18,4 +18,9 @@ apps/web/project.inlang/.meta.json
 apps/web/project.inlang/README.md
 .claude/skills/
 .agents/
-data/
+# Local data folders, never the features/data package.
+/data/
+apps/*/data/
+
+# Local stand-in for the Drive (development)
+.files/

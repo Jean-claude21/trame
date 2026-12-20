@@ -1,0 +1,108 @@
+import { z } from 'zod';
+import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput } from '@trame/structure';
+import { RoutineInput, RoutinePatch } from '@trame/routines';
+import { AgentInput, AgentPatch } from '@trame/agents';
+import { ProvenanceMap } from './domain.ts';
+
+const Id = z.uuid();
+const Patch = z.record(z.string(), z.unknown());
+/** The index of an earlier operation of the same Change, whose new id this one uses. */
+const Earlier = z.int().min(0).max(199).optional();
+
+/** One operation of a Change. A Change is a batch: all apply, or none. */
+export const Operation = z.discriminatedUnion('op', [
+  z.object({
+    op: z.literal('entry.create'),
+    type: Id.nullable(),
+    /** Files the entry under a type created earlier in this Change (replaces `type`). */
+    typeOp: Earlier,
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
+  z.object({
+    op: z.literal('entry.update'),
+    entry: Id,
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
+  z.object({ op: z.literal('entry.delete'), entry: Id }),
+  /**
+   * Files a note (an entry without a type) as an entry of `type`, in place: same id, history kept,
+   * undoable. `typeOp` names a type created earlier in this Change.
+   */
+  z.object({
+    op: z.literal('note.file'),
+    note: Id,
+    type: Id.optional(),
+    typeOp: Earlier,
+    values: Patch,
+    provenance: ProvenanceMap.default({}),
+  }),
+  z.object({ op: z.literal('app.create'), app: AppInput }),
+  z.object({ op: z.literal('app.update'), app: Id, values: AppPatch }),
+  z.object({
+    op: z.literal('type.create'),
+    type: TypeInput,
+    /** Puts the type in an app created earlier in this Change (replaces `type.appId`). */
+    appOp: Earlier,
+    decision: z
+      .union([z.object({ use: Id }), z.object({ keepBoth: z.string().max(400) })])
+      .optional(),
+  }),
+  z.object({ op: z.literal('type.update'), type: Id, values: TypePatch }),
+  z.object({
+    op: z.literal('view.create'),
+    view: ViewInput,
+    /** Puts the view in an app created earlier in this Change (replaces `view.appId`). */
+    appOp: Earlier,
+  }),
+  z.object({
+    op: z.literal('view.update'),
+    view: Id,
+    values: ViewInput.pick({ name: true, kind: true }),
+  }),
+  z.object({ op: z.literal('view.delete'), view: Id }),
+  /** A routine (spec 014): it speaks to the author of the Change. */
+  z.object({ op: z.literal('routine.create'), routine: RoutineInput }),
+  z.object({ op: z.literal('routine.update'), routine: Id, values: RoutinePatch }),
+  z.object({ op: z.literal('routine.delete'), routine: Id }),
+  /**
+   * An agent of the space (spec 016). Accepted only from the agents' routes, which make the key:
+   * the Change keeps its hash, never the key.
+   */
+  z.object({
+    op: z.literal('agent.create'),
+    agent: AgentInput,
+    keyHash: z.string().regex(/^[0-9a-f]{64}$/),
+    keyTail: z.string().min(4).max(4),
+  }),
+  z.object({ op: z.literal('agent.update'), agent: Id, values: AgentPatch }),
+  z.object({ op: z.literal('agent.revoke'), agent: Id }),
+  /** A dropped original (`POST /v1/spaces/:id/uploads`) becomes a file of the space. */
+  /** `name` is filled by the server from the upload, so whoever decides reads what it is. */
+  z.object({ op: z.literal('file.add'), upload: Id, name: z.string().max(255).optional() }),
+  /** A new original replaces the file's current one, which joins its versions. */
+  z.object({
+    op: z.literal('file.version'),
+    file: Id,
+    upload: Id,
+    name: z.string().max(255).optional(),
+  }),
+  /** Trame lets the file go; the original stays in the Drive. Refused while entries use it. */
+  z.object({ op: z.literal('file.forget'), file: Id, name: z.string().max(255).optional() }),
+]);
+export type Operation = z.infer<typeof Operation>;
+
+export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine'] as const;
+
+export const ChangeInput = z.object({
+  ops: z.array(Operation).min(1).max(200),
+  /** The person's own words, or the reason an agent gives. */
+  said: z.string().trim().max(2000).default(''),
+  via: z.enum(VIAS).default('console'),
+  /** Who acts when it is not the person (an assistant, an agent): a short label. */
+  agent: z.string().trim().max(60).optional(),
+  /** Ask for approval even with the right to apply. */
+  propose: z.boolean().default(false),
+});
+export type ChangeInput = z.input<typeof ChangeInput>;

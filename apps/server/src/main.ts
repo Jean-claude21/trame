@@ -1,9 +1,33 @@
 // Composition root: reads the configuration, wires adapters to ports, starts the server.
 // It is the only file outside packages/adapters/ allowed to name a provider.
 import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { accountsRoutes } from '@trame/accounts';
+import { devMailer } from '@trame/adapter-dev-mailer';
+import { resendMailer } from '@trame/adapter-resend';
+import { spacesRoutes } from '@trame/spaces';
+import { structureRoutes } from '@trame/structure';
+import { entriesRoutes, submitChange } from '@trame/entries';
+import { agentsRoutes } from '@trame/agents';
+import { filesRoutes, type Originals } from '@trame/files';
+import { connectorRoutes } from '@trame/connector';
+import { dataRoutes } from '@trame/data';
+import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
+import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
+import {
+  readUpdate,
+  SECRET_HEADER,
+  telegramBot,
+  WEBHOOK_PATH,
+  webhookSecret,
+} from '@trame/adapter-telegram';
+import { googleDrive } from '@trame/adapter-google-drive';
+import { localFiles } from '@trame/adapter-local-files';
+import { extractText, getDocumentProxy } from 'unpdf';
 import {
   bypassesRowLevelSecurity,
   createDatabase,
+  createVault,
   createLogger,
   loadConfig,
   pingDatabase,
@@ -25,8 +49,135 @@ if (db && (await bypassesRowLevelSecurity(db))) {
   log.warn('the database role bypasses row level security (allowed outside production)');
 }
 
+// E-mails: Resend when its key is set; otherwise a local outbox that logs the link (never in production).
+if (!config.TRAME_MAIL_KEY && config.NODE_ENV === 'production') {
+  log.error('TRAME_MAIL_KEY is not set: reset e-mails cannot be sent; refusing to start');
+  process.exit(1);
+}
+const mailer = config.TRAME_MAIL_KEY
+  ? resendMailer({ apiKey: config.TRAME_MAIL_KEY, from: config.TRAME_MAIL_FROM })
+  : devMailer((mail) =>
+      log.info('e-mail kept in the local outbox', { to: mail.to, text: mail.text }),
+    );
+
+// Originals: each person's Google Drive when Trame's OAuth client is set; a local folder in
+// development; in production without it, dropping a file is refused.
+const readPdf = async (bytes: Uint8Array) =>
+  (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
+const originals: Originals =
+  config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
+    ? {
+        kind: 'drive',
+        drive: googleDrive({
+          clientId: config.TRAME_DRIVE_CLIENT_ID,
+          clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
+          redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
+        }),
+        vault: createVault(config.TRAME_SECRETS_KEY),
+        pdf: readPdf,
+      }
+    : config.NODE_ENV === 'production'
+      ? { kind: 'none' }
+      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
+if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
+
+// Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
+// database sleeps); it is (re)registered at start when the public address is https.
+let messenger: Messenger | null = null;
+if (config.TRAME_TELEGRAM_TOKEN) {
+  const bot = telegramBot({ token: config.TRAME_TELEGRAM_TOKEN });
+  try {
+    const name = await bot.name();
+    messenger = { name, say: bot.say, download: bot.download };
+    if (config.TRAME_PUBLIC_URL.startsWith('https://'))
+      await bot.listen(`${config.TRAME_PUBLIC_URL}${WEBHOOK_PATH}`);
+    else log.warn('the public address is not https: Telegram cannot call the webhook');
+  } catch (error) {
+    log.error('the Telegram bot does not answer: messenger off', { error });
+  }
+}
+// Development without a bot: a local stand-in that logs what the bot would say, so the whole door
+// can be tried by posting to the webhook with the secret `local` (never in production).
+const localBot = !config.TRAME_TELEGRAM_TOKEN && config.NODE_ENV !== 'production';
+if (localBot)
+  messenger = {
+    name: 'trame_local_bot',
+    say: async (chat, text) => log.info('the bot would say', { chat, text }),
+    download: async () => new TextEncoder().encode('local file'),
+  };
+const routineDeps: RoutineDeps = {
+  mailer,
+  publicUrl: config.TRAME_PUBLIC_URL,
+  ...(db && messenger
+    ? {
+        say: async (accountId: string, text: string) => {
+          const chat = await chatOf(db, accountId);
+          if (!chat) return false;
+          await messenger!.say(chat, text);
+          return true;
+        },
+      }
+    : {}),
+};
+
+// What this installation has connected, for the public page: it names a door only when it works
+// here (no database access, the answer is known at start).
+const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
+  ctx.json({ messenger: Boolean(messenger), files: originals.kind !== 'none' }),
+);
+
+const features = db
+  ? [
+      capabilities,
+      accountsRoutes({
+        db,
+        mailer,
+        admins: config.TRAME_ADMINS,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        log,
+      }),
+      spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
+      structureRoutes({ db }),
+      entriesRoutes({ db }),
+      agentsRoutes({
+        db,
+        submit: (account, space, input) =>
+          submitChange(db, account, space, input, { internal: true }),
+      }),
+      filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      dataRoutes({ db, originals }),
+      routinesRoutes({ db, deps: routineDeps }),
+      messengerRoutes({
+        db,
+        originals,
+        messenger,
+        secret: config.TRAME_TELEGRAM_TOKEN
+          ? webhookSecret(config.TRAME_TELEGRAM_TOKEN)
+          : localBot
+            ? 'local'
+            : null,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        onError: (error) => log.error('messenger failed', { error }),
+      }),
+      connectorRoutes({
+        deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+        publicUrl: config.TRAME_PUBLIC_URL,
+      }),
+    ]
+  : [];
+if (!db) log.warn('DATABASE_URL is not set: only /health answers');
+
+// Routines: a clock on the hour that wakes the database only when one is due (REGLES §2).
+if (db)
+  await startRoutineClock(db, routineDeps, {
+    onError: (error) => log.error('routines failed', { error }),
+  });
+
 const app = createApp({
+  ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),
   ...(db ? { pingDatabase: () => pingDatabase(db) } : {}),
+  features,
   onUnexpected: (error, route) => log.error('unexpected error', { route, error }),
 });
 

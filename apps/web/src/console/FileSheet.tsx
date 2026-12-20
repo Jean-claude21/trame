@@ -1,0 +1,304 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { call, canPropose, fileUrl, isImage, type Entry, type FileDetail } from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import { SheetHead } from './EntrySheet.tsx';
+import { formatDate, formatSize, titleOf, typeById } from './format.ts';
+import { useDrop, whereOf } from './FilesView.tsx';
+import * as m from '@/paraglide/messages.js';
+
+/**
+ * A file (mockup `fileSheet`): where its original is, its fingerprint, the records that use it,
+ * the text Trame read, its versions. Linking, a new version and letting it go are Changes.
+ */
+export function FileSheet({ id }: Readonly<{ id: string }>) {
+  const { space, structure, files, submit, toast } = useConsole();
+  const navigate = useNavigate();
+  const known = files.find((f) => f.id === id);
+  const [detail, setDetail] = useState<FileDetail | null>(null);
+  const [linking, setLinking] = useState(false);
+  const [candidates, setCandidates] = useState<Entry[] | null>(null);
+  const [target, setTarget] = useState('');
+  const [role, setRole] = useState('');
+  const writes = canPropose(space.role);
+
+  // The detail follows the list: a Change reloads the list, the detail is read again.
+  useEffect(() => {
+    void call<FileDetail>('GET', `/v1/spaces/${space.id}/files/${id}`).then(setDetail, (error) => {
+      setDetail(null);
+      toast(failure(error));
+    });
+  }, [space.id, id, known?.updatedAt, known?.uses, toast]);
+
+  // A new version goes to the same folder as the original (Trame › <app>).
+  const folderApp = structure.apps.find((a) => known && known.path.endsWith(` › ${a.name}`))?.id;
+  const version = useDrop({
+    app: folderApp,
+    onUpload: (upload, name) =>
+      void submit(
+        { ops: [{ op: 'file.version', file: id, upload }] },
+        m.toast_file_versioned({ name }),
+      ),
+    onDuplicate: (_file, name) => toast(m.toast_file_known({ name })),
+  });
+
+  if (!known) return <aside className="sheet" />;
+  const file = detail?.file ?? known;
+  const fileFields = (typeId: string | null) =>
+    typeById(structure, typeId)?.fields.filter((f) => f.kind === 'file') ?? [];
+
+  async function openLink() {
+    setLinking(true);
+    if (candidates) return;
+    const { entries } = await call<{ entries: Entry[] }>(
+      'GET',
+      `/v1/spaces/${space.id}/entries?limit=500`,
+    );
+    const used = new Set(detail?.usedBy.map((u) => u.entry));
+    const list = entries.filter((e) => fileFields(e.typeId).length && !used.has(e.id));
+    setCandidates(list);
+    setTarget(list[0]?.id ?? '');
+  }
+
+  async function link(event: React.FormEvent) {
+    event.preventDefault();
+    const entry = candidates?.find((e) => e.id === target);
+    const field = entry ? fileFields(entry.typeId)[0] : undefined;
+    if (!entry || !field) return;
+    const current = Array.isArray(entry.values[field.key])
+      ? (entry.values[field.key] as { file: string; role: string }[])
+      : [];
+    const next = field.kind === 'file' && field.multiple ? current : [];
+    const change = await submit(
+      {
+        ops: [
+          {
+            op: 'entry.update',
+            entry: entry.id,
+            values: { [field.key]: [...next, { file: id, role: role.trim() }] },
+          },
+        ],
+      },
+      m.toast_file_linked({ name: file.name, title: titleOf(entry) }),
+    );
+    if (change) {
+      setLinking(false);
+      setCandidates(null);
+      setRole('');
+    }
+  }
+
+  async function forget() {
+    const change = await submit(
+      { ops: [{ op: 'file.forget', file: id }] },
+      m.toast_file_forgotten({ name: file.name }),
+    );
+    if (change)
+      void navigate({ to: '.', search: (p: Record<string, unknown>) => ({ ...p, f: undefined }) });
+  }
+
+  const open = file.store === 'drive' && file.link ? file.link : fileUrl(space.id, file);
+  return (
+    <aside className="sheet on" aria-label={file.name}>
+      <SheetHead title={file.name} />
+      <div className="sh-b">
+        <div className="filepv">
+          {isImage(file.mime) && !file.missingSince ? (
+            <img className="filepv-img" src={fileUrl(space.id, file)} alt={file.name} />
+          ) : (
+            <>
+              <Icon name="i-file" />
+              <span>{file.name}</span>
+            </>
+          )}
+        </div>
+        {file.missingSince ? (
+          <div className="alert">
+            <Icon name="l-drive" />
+            <span>
+              {m.files_missing_since({ date: formatDate(file.missingSince.slice(0, 10)) })}
+            </span>
+          </div>
+        ) : null}
+        <div className="props">
+          <div className="k">{m.files_where()}</div>
+          <div className="v">
+            <span>{whereOf(file)}</span>
+          </div>
+          <div className="k">{m.files_size()}</div>
+          <div className="v">
+            <span className="num">{formatSize(file.size)}</span>
+          </div>
+          <div className="k">{m.files_added()}</div>
+          <div className="v">
+            <span className="num">{formatDate(file.createdAt.slice(0, 10))}</span>
+          </div>
+          <div className="k">{m.files_fingerprint()}</div>
+          <div className="v">
+            <span className="num" title={file.sha256}>
+              {file.sha256.slice(0, 12)}
+            </span>
+          </div>
+        </div>
+        <p className="muted fnote">{m.files_fingerprint_note()}</p>
+
+        <div className="sh-sec">
+          {m.files_used_by()} <span className="muted">{detail?.usedBy.length ?? file.uses}</span>
+        </div>
+        {detail?.usedBy.length ? (
+          <section className="blk">
+            {detail.usedBy.map((u) => {
+              const type = typeById(structure, u.typeId);
+              const app = structure.apps.find((a) => a.id === type?.appId);
+              const field = type?.fields.find((f) => f.key === u.key);
+              return (
+                <Link
+                  key={`${u.entry}-${u.key}`}
+                  className="it click"
+                  to="/s/$space/app/$app"
+                  params={{ space: space.id, app: app?.id ?? '' }}
+                  search={{ e: u.entry }}
+                  disabled={!app}
+                >
+                  <span className="body">
+                    <b>{titleOf({ values: u.values as Entry['values'], typeId: u.typeId })}</b>
+                    <small>{[app?.name, field?.label, u.role].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <span className="end">
+                    <Icon name="i-chev" />
+                  </span>
+                </Link>
+              );
+            })}
+          </section>
+        ) : (
+          <p className="muted fnote">{m.files_no_record()}</p>
+        )}
+        {writes ? (
+          linking ? (
+            <form className="form linkf" onSubmit={link}>
+              {candidates && !candidates.length ? (
+                <p className="muted fnote">{m.files_no_candidate()}</p>
+              ) : (
+                <>
+                  <label className="field">
+                    <span>{m.files_record()}</span>
+                    <select
+                      className="finp"
+                      required
+                      value={target}
+                      onChange={(e) => setTarget(e.target.value)}
+                    >
+                      {(candidates ?? []).map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {titleOf(e)} · {typeById(structure, e.typeId)?.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>{m.files_role()}</span>
+                    <input
+                      className="finp"
+                      value={role}
+                      maxLength={60}
+                      placeholder={m.files_role_example()}
+                      onChange={(e) => setRole(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+              <div className="acts">
+                {candidates?.length ? (
+                  <button className="btn sm pri" type="submit">
+                    {m.files_link()}
+                  </button>
+                ) : null}
+                <button className="btn sm ghost" type="button" onClick={() => setLinking(false)}>
+                  {m.close()}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              className="btn sm"
+              type="button"
+              style={{ marginTop: 10 }}
+              onClick={() => void openLink()}
+            >
+              <Icon name="i-link" />
+              {m.files_link_to()}
+            </button>
+          )
+        ) : null}
+
+        <div className="sh-sec">{m.files_text()}</div>
+        {detail?.text ? (
+          <p className="longtxt">{detail.text}</p>
+        ) : (
+          <p className="muted fnote">{m.files_no_text()}</p>
+        )}
+        <p className="muted fnote">{m.files_text_note()}</p>
+
+        <div className="sh-sec">
+          {m.files_versions()} <span className="muted">{file.versions.length + 1}</span>
+        </div>
+        <section className="blk">
+          <div className="it">
+            <span className="t">{m.files_current()}</span>
+            <span className="body">
+              <b>{file.name}</b>
+              <small className="num">{formatDate(file.updatedAt.slice(0, 10))}</small>
+            </span>
+          </div>
+          {file.versions.map((v) => (
+            <div className="it" key={`${v.sha256}-${v.at}`}>
+              <span className="t" />
+              <span className="body">
+                <b className="dim">{v.name}</b>
+                <small className="num">
+                  {formatDate(v.at.slice(0, 10))} · {formatSize(v.size)}
+                </small>
+              </span>
+            </div>
+          ))}
+        </section>
+        {writes ? (
+          <button
+            className="btn sm"
+            type="button"
+            style={{ marginTop: 10 }}
+            disabled={version.busy}
+            onClick={version.pick}
+          >
+            <Icon name="i-upload" />
+            {m.files_new_version()}
+          </button>
+        ) : null}
+        {version.picker}
+
+        <div className="acts" style={{ marginTop: 22 }}>
+          <a className="btn sm ghost" href={open} target="_blank" rel="noopener noreferrer">
+            <Icon name={file.store === 'drive' ? 'l-drive' : 'i-file'} />
+            {file.store === 'drive' ? m.files_open_drive() : m.files_open()}
+          </a>
+          <a className="btn sm ghost" href={fileUrl(space.id, file, true)}>
+            {m.files_download()}
+          </a>
+          {writes ? (
+            <button
+              className="btn sm ghost danger"
+              type="button"
+              disabled={Boolean(detail?.usedBy.length)}
+              title={detail?.usedBy.length ? m.files_forget_used() : m.files_forget_hint()}
+              onClick={forget}
+            >
+              {m.files_forget()}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </aside>
+  );
+}

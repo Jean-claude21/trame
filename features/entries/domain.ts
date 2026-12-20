@@ -1,0 +1,275 @@
+import { z } from 'zod';
+
+/**
+ * The shape of a field this domain reads: the structure feature's `Field`, described here so the
+ * domain stays pure (it matches it field for field).
+ */
+export type Field =
+  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
+  | { key: string; label: string; kind: 'date'; deadline: boolean }
+  | { key: string; label: string; kind: 'money'; currency: string }
+  | { key: string; label: string; kind: 'number'; unit?: string | undefined }
+  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
+  | { key: string; label: string; kind: 'file'; multiple: boolean }
+  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+
+/** A value as stored: JSON only. A cleared value is removed, never stored as null. */
+export type Value =
+  | string
+  | number
+  | string[]
+  | { amount: string; currency: string }
+  | { file: string; role: string }[];
+export type Values = Record<string, Value>;
+
+/** Where a value comes from (schemas, section 3): said, read in a file, or deduced. */
+export const Provenance = z.object({
+  how: z.enum(['said', 'read', 'deduced']),
+  from: z.string().max(80).optional(),
+  quote: z.string().max(400).optional(),
+});
+export type Provenance = z.infer<typeof Provenance>;
+export const ProvenanceMap = z.record(z.string(), Provenance);
+
+/** A note: an entry without a type, a text and an optional title. */
+const NOTE_FIELDS: Field[] = [
+  { key: 'title', label: 'Titre', kind: 'text', long: false, unique: false },
+  { key: 'text', label: 'Texte', kind: 'text', long: true, unique: false },
+];
+
+export type ValueProblem =
+  | { code: 'unknown_field'; key: string }
+  | { code: 'bad_value'; key: string; kind: string }
+  | { code: 'required'; key: string };
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const m = DATE.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return (
+    d.getUTCFullYear() === Number(m[1]) &&
+    d.getUTCMonth() === Number(m[2]) - 1 &&
+    d.getUTCDate() === Number(m[3])
+  );
+}
+
+/** An exact amount as a decimal string with at most two decimals: never a float that rounds. */
+export function exactAmount(value: unknown): string | null {
+  const text =
+    typeof value === 'number'
+      ? Number.isFinite(value)
+        ? String(value)
+        : ''
+      : typeof value === 'string'
+        ? value.trim().replace(',', '.')
+        : '';
+  const m = /^(-?)(\d{1,12})(?:\.(\d{1,2}))?$/.exec(text);
+  if (!m) return null;
+  return `${m[1]}${m[2]!.replace(/^0+(?=\d)/, '')}.${(m[3] ?? '').padEnd(2, '0')}`;
+}
+
+/** Checks one value against its field; returns the stored form, or undefined when invalid. */
+export function checkValue(field: Field, raw: unknown): Value | undefined {
+  switch (field.kind) {
+    case 'text': {
+      if (typeof raw !== 'string') return undefined;
+      const text = field.long ? raw.replace(/\r\n/g, '\n').trim() : raw.trim();
+      return text.length > 0 && text.length <= (field.long ? 20000 : 500) ? text : undefined;
+    }
+    case 'date':
+      return isCalendarDate(raw) ? raw : undefined;
+    case 'money': {
+      const source =
+        typeof raw === 'object' && raw !== null && 'amount' in raw
+          ? (raw as { amount: unknown }).amount
+          : raw;
+      const currency =
+        typeof raw === 'object' && raw !== null && 'currency' in raw
+          ? (raw as { currency: unknown }).currency
+          : field.currency;
+      const amount = exactAmount(source);
+      return amount !== null && typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+        ? { amount, currency }
+        : undefined;
+    }
+    case 'number':
+      return typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
+    case 'choice': {
+      const list = field.multiple ? raw : [raw];
+      if (!Array.isArray(list) || list.length === 0) return undefined;
+      const picked: string[] = [];
+      for (const item of list) {
+        const option =
+          typeof item === 'string' ? field.options.find((o) => o === item.trim()) : undefined;
+        if (!option) return undefined;
+        if (!picked.includes(option)) picked.push(option);
+      }
+      return field.multiple ? picked : picked[0]!;
+    }
+    case 'file': {
+      if (!Array.isArray(raw) || raw.length === 0 || (!field.multiple && raw.length > 1))
+        return undefined;
+      const refs: { file: string; role: string }[] = [];
+      for (const item of raw) {
+        const ref = typeof item === 'string' ? { file: item, role: '' } : item;
+        if (typeof ref !== 'object' || ref === null || !UUID.test(String(ref.file)))
+          return undefined;
+        const role = typeof ref.role === 'string' ? ref.role.trim().slice(0, 40) : '';
+        refs.push({ file: String(ref.file).toLowerCase(), role });
+      }
+      return refs;
+    }
+    case 'link': {
+      const list = field.multiple ? raw : [raw];
+      if (
+        !Array.isArray(list) ||
+        list.length === 0 ||
+        !list.every((id) => typeof id === 'string' && UUID.test(id))
+      )
+        return undefined;
+      const ids = [...new Set((list as string[]).map((id) => id.toLowerCase()))];
+      return field.multiple ? ids : ids[0]!;
+    }
+  }
+}
+
+/**
+ * Applies a patch of values to the current ones, field by field: `null` clears a value. Returns the
+ * new values or the first problem. A typed entry needs its title; a note needs its text.
+ */
+export function mergeValues(
+  fields: Field[] | null,
+  current: Values,
+  patch: Record<string, unknown>,
+): { values: Values } | { problem: ValueProblem } {
+  const known = fields ?? NOTE_FIELDS;
+  const next: Values = { ...current };
+  for (const [key, raw] of Object.entries(patch)) {
+    const field = known.find((f) => f.key === key);
+    if (!field) return { problem: { code: 'unknown_field', key } };
+    if (raw === null) {
+      delete next[key];
+      continue;
+    }
+    const value = checkValue(field, raw);
+    if (value === undefined) return { problem: { code: 'bad_value', key, kind: field.kind } };
+    next[key] = value;
+  }
+  // Values of fields removed from the type since stay readable but are not required.
+  const required = fields ? 'title' : 'text';
+  if (next[required] === undefined) return { problem: { code: 'required', key: required } };
+  return { values: next };
+}
+
+/** The keys of link values, by field, to check their targets in the space. */
+export function linkTargets(
+  fields: Field[] | null,
+  values: Values,
+): { key: string; target: string; ids: string[] }[] {
+  if (!fields) return [];
+  return fields.flatMap((f) => {
+    if (f.kind !== 'link' || values[f.key] === undefined) return [];
+    const v = values[f.key]!;
+    return [
+      { key: f.key, target: f.target, ids: Array.isArray(v) ? (v as string[]) : [v as string] },
+    ];
+  });
+}
+
+/** The files an entry's file fields reference. */
+export function fileTargets(fields: Field[] | null, values: Values): string[] {
+  if (!fields) return [];
+  return fields.flatMap((f) =>
+    f.kind === 'file' && Array.isArray(values[f.key])
+      ? (values[f.key] as { file: string }[]).map((r) => r.file)
+      : [],
+  );
+}
+
+/** Normalized text for the « unique » check: case and spaces at the ends ignored. */
+export const uniqueKey = (text: string) => text.trim().toLowerCase();
+
+export type ChangeState = 'proposed' | 'applied' | 'refused' | 'undone';
+
+/** The content of an entry an undo compares and restores. */
+export interface EntryState {
+  values: Values;
+  provenance: Record<string, Provenance>;
+}
+
+/**
+ * What applying an operation did, kept to undo it exactly. An undo compares content, not a version
+ * number, so undoing a later Change first lets an earlier one be undone too.
+ */
+export type Effect =
+  | { kind: 'entry.created'; id: string; after: EntryState }
+  | { kind: 'entry.updated'; id: string; before: EntryState; after: EntryState }
+  | { kind: 'entry.deleted'; id: string; before: EntryState }
+  | { kind: 'note.filed'; id: string; type: string; before: EntryState; after: EntryState }
+  | { kind: 'app.created'; id: string }
+  | { kind: 'app.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'type.created'; id: string }
+  | { kind: 'type.aliased'; id: string; before: unknown; after: unknown }
+  | { kind: 'type.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'view.created'; id: string }
+  | { kind: 'view.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'view.deleted'; id: string; before: unknown }
+  | { kind: 'routine.created'; id: string; after: unknown }
+  | { kind: 'routine.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'routine.deleted'; id: string; before: unknown }
+  | { kind: 'agent.created'; id: string; after: unknown }
+  | { kind: 'agent.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'file.added'; id: string }
+  | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
+  | { kind: 'file.forgotten'; id: string };
+
+/** Provenance of a patch: given per key, `said` for the others; cleared values lose theirs. */
+export function mergeProvenance(
+  current: Record<string, Provenance>,
+  patch: Record<string, unknown>,
+  given: Record<string, Provenance>,
+): Record<string, Provenance> {
+  const next = { ...current };
+  for (const [key, raw] of Object.entries(patch)) {
+    if (raw === null) delete next[key];
+    else next[key] = given[key] ?? { how: 'said' };
+  }
+  return next;
+}
+
+/**
+ * Folds text for search, as `trame_fold` does in the database: lower case, no accents, œ/æ/ß
+ * spelled out, plain apostrophes. « Légumes » and « legumes » fold the same.
+ */
+export function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss')
+    .replace(/ø/g, 'o')
+    .replace(/[’‘]/g, "'")
+    .replace(/\u202f/g, ' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+}
+
+/** The words of a search: each one must be found. At most 8, empty when nothing is asked. */
+export function searchWords(query: string): string[] {
+  return [
+    ...new Set(
+      fold(query)
+        .split(/\s+/)
+        .map((w) => w.slice(0, 100))
+        .filter(Boolean),
+    ),
+  ].slice(0, 8);
+}
+
+/** Whose Changes the history shows (spec 011). */
+export const CHANGE_SOURCES = ['me', 'members', 'ai', 'routines'] as const;
+export type ChangeSource = (typeof CHANGE_SOURCES)[number];

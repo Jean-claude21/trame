@@ -1,0 +1,119 @@
+import { Hono, type Context } from 'hono';
+import type { InvitationResponse, MembersResponse, SpacesResponse } from '@trame/contracts';
+import type { Database } from '@trame/platform';
+import { requireSession, type AccountEnv } from '@trame/accounts';
+import {
+  acceptInvitation,
+  cancelInvitation,
+  createSpace,
+  declineInvitation,
+  deleteSpace,
+  invitationInfo,
+  invite,
+  listMembers,
+  listSpaces,
+  removeMember,
+  renameSpace,
+  setRole,
+} from './application.ts';
+import type { Mailer } from './ports.ts';
+
+export interface SpacesRoutesOptions {
+  db: Database;
+  mailer: Mailer;
+  /** The console's public address: invitation links point there. */
+  publicUrl: string;
+}
+
+async function body(c: Context): Promise<Record<string, unknown>> {
+  return (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+}
+
+/** `/v1/spaces*` for members; `/v1/invitations/*` for the invitation screen. */
+export function spacesRoutes(options: SpacesRoutesOptions): Hono<AccountEnv> {
+  const { db, mailer, publicUrl } = options;
+  const app = new Hono<AccountEnv>();
+  const member = requireSession(db, { terms: true });
+
+  app.get('/v1/spaces', member, async (c) =>
+    c.json<SpacesResponse>({ spaces: await listSpaces(db, c.get('account')) }),
+  );
+
+  app.post('/v1/spaces', member, async (c) =>
+    c.json(await createSpace(db, c.get('account'), (await body(c)).name), 201),
+  );
+
+  app.patch('/v1/spaces/:id', member, async (c) => {
+    await renameSpace(db, c.get('account'), c.req.param('id'), (await body(c)).name);
+    return c.body(null, 204);
+  });
+
+  app.delete('/v1/spaces/:id', member, async (c) => {
+    await deleteSpace(db, c.get('account'), c.req.param('id'), (await body(c)).confirm);
+    return c.body(null, 204);
+  });
+
+  app.get('/v1/spaces/:id/members', member, async (c) => {
+    const { members, invitations } = await listMembers(db, c.get('account'), c.req.param('id'));
+    return c.json<MembersResponse>({
+      members: members.map((m) => ({ ...m, joinedAt: m.joinedAt.toISOString() })),
+      invitations: invitations.map((i) => ({
+        ...i,
+        createdAt: i.createdAt.toISOString(),
+        expiresAt: i.expiresAt.toISOString(),
+      })),
+    });
+  });
+
+  app.post('/v1/spaces/:id/invitations', member, async (c) => {
+    const created = await invite(db, mailer, c.get('account'), c.req.param('id'), await body(c), {
+      publicUrl,
+    });
+    return c.json(
+      {
+        ...created,
+        createdAt: created.createdAt.toISOString(),
+        expiresAt: created.expiresAt.toISOString(),
+      },
+      201,
+    );
+  });
+
+  app.delete('/v1/spaces/:id/invitations/:invitation', member, async (c) => {
+    await cancelInvitation(db, c.get('account'), c.req.param('id'), c.req.param('invitation'));
+    return c.body(null, 204);
+  });
+
+  app.put('/v1/spaces/:id/members/:member', member, async (c) => {
+    await setRole(
+      db,
+      c.get('account'),
+      c.req.param('id'),
+      c.req.param('member'),
+      (await body(c)).role,
+    );
+    return c.body(null, 204);
+  });
+
+  app.delete('/v1/spaces/:id/members/:member', member, async (c) => {
+    await removeMember(db, c.get('account'), c.req.param('id'), c.req.param('member'));
+    return c.body(null, 204);
+  });
+
+  // The invitation screen reads the link before anyone signs in; the link is the proof.
+  app.post('/v1/invitations/read', async (c) => {
+    const token = String((await body(c)).token ?? '');
+    return c.json<InvitationResponse>(await invitationInfo(db, token));
+  });
+
+  app.post('/v1/invitations/accept', member, async (c) =>
+    c.json(await acceptInvitation(db, c.get('account'), String((await body(c)).token ?? ''))),
+  );
+
+  app.post('/v1/invitations/decline', async (c) => {
+    await declineInvitation(db, String((await body(c)).token ?? ''));
+    return c.body(null, 204);
+  });
+
+  return app;
+}

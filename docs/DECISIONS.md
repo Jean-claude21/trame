@@ -29,3 +29,166 @@ Trame reprend la structure et l'architecture de Pono v3 (demande de l'auteur) : 
 d'architecture et de textes, CI sur vraie base, RLS forcée. Le paquet `platform` est repris tel
 quel. Le design est la feuille de style de la maquette validée, recopiée verbatim dans
 `packages/design/styles/trame.css`, avec ses 56 icônes et la marque (le T tissé, accent indigo).
+
+### D-002 · Comptes par e-mail et mot de passe (spec 002, 20/12/2026)
+
+Entrée par e-mail et mot de passe (scrypt, 10 caractères au moins, saisi deux fois), conditions
+versionnées par leur date (`TERMS_VERSION`) et acceptées à l'inscription. Mot de passe oublié :
+lien d'une heure, à usage unique, envoyé par Resend depuis `trame@mail.kete.digital` ; la demande
+répond toujours pareil. La connexion par Google viendra avec le Drive (spec 008). Sans clé d'envoi,
+le développement garde les e-mails dans une boîte locale ; la production refuse de démarrer.
+
+### D-003 · Espaces et rôles (spec 003, 20/12/2026)
+
+Quatre rôles : lire, proposer, modifier, propriétaire. Un lien d'invitation ne donne jamais le rôle de
+propriétaire ; il sert une fois, sept jours, et seulement à l'adresse invitée. L'espace personnel est
+privé, ni partagé ni supprimé. La sécurité de toutes les tables d'un espace passe par
+`trame_member_role(space)` ; une personne ne lit directement que ses propres appartenances, Trame
+liste les autres membres après vérification. Supprimer un espace demande de retaper son nom.
+
+### D-004 · Structure et garde des types (spec 004, 20/12/2026, pris en autonomie)
+
+Natures de champ : celles de la maquette (texte, date, montant, nombre, choix, fichier) plus le lien
+vers une autre fiche (schémas, section 3). Les champs d'un type vivent dans un tableau JSON vérifié
+par le domaine ; chaque type a un champ titre. La garde compare les noms (sans accents, majuscules
+ni pluriel) puis les champs ; elle ne devine jamais le sens : l'IA le fait, avec tous les noms pris
+que la carte lui donne. Un changement de nature n'est permis qu'entre natures compatibles.
+
+### D-005 · Le seul tuyau (spec 005, 20/12/2026, pris en autonomie)
+
+Toute écriture d'un espace est un Changement : un lot d'opérations (fiches, apps, types) appliqué en
+entier ou pas du tout. Qui peut modifier applique tout de suite ; qui peut proposer propose, et la
+proposition est vérifiée en entier dès qu'elle arrive puis de nouveau à l'acceptation. Les fiches ne
+sont jamais effacées, seulement marquées supprimées. Une annulation compare le contenu laissé par le
+Changement (pas un numéro de version) et refuse en nommant ce qui a changé. Les montants sont gardés
+en texte décimal exact. Le canal de messagerie s'appelle `messenger` dans le code (Telegram est son
+adaptateur).
+
+### D-006 · La console (spec 006, 20/12/2026, pris en autonomie)
+
+La console lit l'API depuis le serveur web (fonction serveur qui relaie le cookie, chemins `/v1/`
+seulement) et écrit toujours par le tuyau (`via: console`). Une adresse par écran :
+`/s/<espace>/…`, la fiche ouverte en `?e=` et l'ajout en `?add=`, pour qu'un lien ouvre la même vue.
+Un Changement peut renvoyer à une opération plus ancienne du même lot (`appOp`, `typeOp`) : une
+app, son type et ses premières fiches naissent ensemble. Ce que la console ne sait pas encore faire
+n'apparaît pas (recherche, fichiers, agenda, agents, routines) : chaque élément arrive avec sa spec.
+
+### D-007 · Vues et structure (spec 007, 20/12/2026, pris en autonomie)
+
+Une vue est une donnée de l'espace (app, nom, forme), écrite par le tuyau comme le reste. Six formes ;
+la forme possible dépend des champs, vérifiée au serveur et à l'écran, et une vue devenue impossible
+s'affiche en tableau. Le tableau de l'app est toujours là, sans être enregistré. Filtre et tri vivent
+dans l'adresse (`?q=`, `?s=`), pas dans la vue : partageables, sans écriture. Un type porte ses
+règles en JSON ; la 007 n'en fait que deux (totaux, étapes), les autres arrivent avec leurs specs.
+L'écran Structure envoie un seul Changement de `type.update` ; une mise à jour garde ce qu'on ne lui
+envoie pas, pour que l'IA puisse ne dire que ce qui change.
+
+### D-008 · Fichiers (spec 008, 20/12/2026, pris en autonomie)
+
+Le Fichier est un objet de l'espace que les fiches référencent (`{file, role}`), jamais une valeur
+copiée. L'original part dans le Google Drive de qui dépose (Mon Drive › Trame › <App>), avec la
+seule autorisation `drive.file` : Trame ne voit que ce qu'il a créé et ne supprime jamais rien dans
+le Drive. Déposer met l'original de côté (« dépôt ») ; seul le Changement `file.add` en fait un
+fichier, donc un dépôt est proposable et annulable comme le reste, et une fiche peut le lier dans le
+même lot (`{fileOp: n}`). L'empreinte SHA-256 empêche les doublons dans un espace. Le texte des
+fichiers texte et PDF est lu au dépôt et gardé pour la recherche ; aucune valeur métier n'en est
+tirée ici. Retirer un fichier est refusé tant qu'une fiche l'utilise. Le contenu est servi par Trame
+depuis le Drive du propriétaire : images, PDF et texte s'affichent, le reste se télécharge (pas de
+HTML ni de SVG exécuté). Un envoi de fichier exige l'en-tête `x-trame-upload` et notre origine.
+Sans client OAuth propre à Trame, la production refuse les dépôts ; le développement et les tests
+gardent les originaux dans un dossier local. Le client OAuth d'un autre projet n'est jamais réutilisé.
+
+### D-009 · Boîte de réception (spec 009, 20/12/2026, pris en autonomie)
+
+Ranger une note la change sur place en entrée typée (`note.file`) au lieu de créer une entrée et de
+supprimer la note : la même identité garde l'historique, les liens futurs et la provenance, et
+l'annulation rend la note exacte. Un lot peut créer le type puis y ranger des notes (`typeOp`) :
+c'est la forme que prendra « vide mon inbox » par l'IA. Le formulaire reprend le titre et le premier
+montant de la note comme point de départ ; la personne valide, rien n'est rangé sans elle.
+
+### D-010 · Recherche par mots (spec 010, 20/12/2026, pris en autonomie)
+
+La recherche demande chaque mot, sans accents ni majuscules, sur les valeurs texte des entrées, le
+nom de leur type, et le nom et le texte lu des fichiers. Le pliage est fait par une fonction SQL
+(`trame_fold`, sans extension, pour rester portable sur Neon) et son double en code (`fold`), tenus
+identiques par les tests. Pas d'index ni de recherche par le sens en v1 : le volume d'un espace
+personnel ne le demande pas, et la palette n'annonce que ce qui existe. La palette est aussi le
+geste « noter vite » : ce qui ne trouve rien se garde en note, par le même tuyau.
+
+### D-011 · Historique filtré, export, suppression du compte (spec 011, 20/12/2026, pris en autonomie)
+
+L'historique est filtré par le serveur (qui, app, page), pour rester juste au-delà des 50 dernières
+lignes. Les données de la personne forment un paquet à part (`features/data`) : l'export `.zip` en
+Markdown (une fiche par entrée, avec ses repères pour un futur import) et la suppression du compte.
+La suppression efface les espaces où la personne est seule et son journal ; ailleurs elle part, et
+l'historique garde ce qui a été fait sans son nom. Elle est refusée tant qu'elle est la dernière
+propriétaire d'un espace partagé : on ne laisse pas un espace sans personne pour le gérer. Un espace
+partagé ne dépend plus de son créateur.
+
+### D-012 · Le connecteur : OAuth maison, sept gestes, un droit par IA (spec 012, 20/12/2026, pris en autonomie)
+
+Repris de Pono v3 : OAuth 2.1 avec inscription dynamique et PKCE, MCP en JSON-RPC sur HTTP, sans
+SDK. L'IA agit au nom de la personne, jamais au-delà de son rôle ; au consentement, la personne lui
+donne un droit (Modifier, Proposer, Lire), réglable ensuite, avec pause et déconnexion. Tout écrit
+est un Changement « via chat » signé du nom de l'IA ; les changements de structure attendent toujours
+un accord (règle de la maquette). Sept gestes : `schedule` arrive avec les routines (014). Le droit
+par app vient avec les agents (016).
+
+### D-013 · Écrans dans le chat (spec 013, 20/12/2026, pris en autonomie)
+
+Trois écrans MCP Apps, comme Pono v3 : montrer (fiche ou tableau), valider (changements en
+attente, Accepter ou Refuser) et déposer un fichier. Ils ne chargent rien de l'extérieur, passent
+chaque action par l'hôte (un appel d'outil), suivent sa langue et son thème, et chaque outil garde sa
+réponse texte complète pour les IA sans écrans. Les valeurs arrivent typées et sont mises en forme
+dans l'écran.
+
+### D-014 · Routines (spec 014, 20/12/2026, pris en autonomie)
+
+Une routine est un objet de l'espace, écrit par un Changement (proposé, accepté, annulable), qui
+parle à l'auteur du Changement. Quand : chaque jour ou chaque semaine à une heure pile, ou chaque
+jour pour les échéances d'un champ date (N jours avant, quatre au plus). Quoi : un rappel dans les
+mots de la personne, ou le brief (7 prochains jours, changements à décider, notes à ranger). Où :
+e-mail ou chat ; Telegram avec la 015, les agents avec la 016.
+
+Heures pleines seulement : l'horloge bat une seconde après chaque heure pile et ne réveille la base
+que si une routine est due (REGLES §2). Le prochain réveil est calculé à l'écriture et gardé en
+mémoire, ce qui suppose un seul serveur. Une exécution n'est pas un Changement : elle n'écrit rien
+dans les données, elle envoie ; son dernier état (envoyé, rien, échec et raison) reste sur la routine.
+
+### D-015 · Telegram, la porte du téléphone (spec 015, 20/12/2026, pris en autonomie)
+
+Telegram appelle Trame par webhook, jamais l'inverse : aucune interrogation, la base dort. Chaque
+appel porte un secret dérivé du jeton du bot ; sans lui, 401. Relier se fait avec un code à usage
+unique de dix minutes (seule son empreinte est gardée), envoyé au bot ; un compte Trame relie un seul
+compte Telegram, et choisit l'espace d'arrivée (son espace personnel d'abord). Un texte devient une
+note signée « messagerie » ; une photo ou un document est déposé comme fichier (Drive) avec sa
+légende en note ; la personne qui peut seulement proposer envoie des propositions. Un même message
+reçu deux fois ne compte qu'une fois. Un compte Telegram inconnu ne crée rien. Les routines peuvent
+envoyer sur Telegram ; sans liaison, elles échouent en le disant. En développement sans jeton, un bot
+local écrit dans le journal ce qu'il dirait (jamais en production).
+
+L'accueil « Bienvenue » de la maquette (trois étapes cochées d'après l'état réel) arrive avec cette
+spec : il reste tant que l'espace personnel n'a que des notes.
+
+### D-016 · Agents (spec 016, 20/12/2026, pris en autonomie)
+
+Un agent est un programme extérieur à qui une personne qui peut modifier l'espace donne une clé
+limitée à cet espace. Il passe par la même porte que les IA du chat (MCP), avec des droits app par
+app (rien, lire, proposer, modifier), sans jamais dépasser le rôle de qui a donné la clé. Il ne voit
+jamais les notes, ne touche jamais la structure, les routines ni les décisions. Seule l'empreinte de
+la clé est gardée ; « Nouvelle clé » arrête l'ancienne. Donner une clé, régler, mettre en pause,
+retirer : des Changements annulables, acceptés seulement depuis les routes des agents (le tuyau
+refuse `agent.*` venu d'ailleurs). Une limite d'appels par jour est comptée en base.
+
+Les routines déclenchent, les agents exécutent : une routine « Demander à un agent » appelle l'adresse
+de réveil https de l'agent avec un simple numéro ; l'agent lit la consigne chez Trame avec sa clé.
+Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
+
+Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
+
+## D-018 · La page publique montre une journée, pas une liste d'arguments
+
+La page `/` raconte une journée heure par heure (exemple dit comme tel) : Trame agit à l'heure dite et
+dort entre deux. Les images sont de vraies captures de la console sur un compte de démonstration. Une
+porte (Telegram, Drive) n'est nommée que si l'installation l'a branchée (`GET /v1/capabilities`, sans
+base). Pas de prix affiché tant que rien n'est payant.

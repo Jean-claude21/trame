@@ -38,22 +38,70 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.3
         version: 2.1.13(hono@4.13.27)
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../../features/accounts
+      '@trame/adapter-dev-mailer':
+        specifier: workspace:*
+        version: link:../../packages/adapters/dev-mailer
+      '@trame/adapter-google-drive':
+        specifier: workspace:*
+        version: link:../../packages/adapters/google-drive
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/adapter-resend':
+        specifier: workspace:*
+        version: link:../../packages/adapters/resend
+      '@trame/adapter-telegram':
+        specifier: workspace:*
+        version: link:../../packages/adapters/telegram
+      '@trame/agents':
+        specifier: workspace:*
+        version: link:../../features/agents
+      '@trame/connector':
+        specifier: workspace:*
+        version: link:../../features/connector
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@trame/data':
+        specifier: workspace:*
+        version: link:../../features/data
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../../features/entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../../features/files
+      '@trame/messenger':
+        specifier: workspace:*
+        version: link:../../features/messenger
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../../features/routines
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../../features/spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../../features/structure
       hono:
         specifier: ^4.13.12
         version: 4.13.27
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.16
+      unpdf:
+        specifier: ^3.1.0
+        version: 3.1.0
     devDependencies:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.16
 
   apps/web:
     dependencies:
@@ -103,6 +151,323 @@ importers:
       vite:
         specifier: ^8.3.4
         version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
+
+  features/accounts:
+    dependencies:
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/agents:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/connector:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/data:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/entries:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/agents':
+        specifier: workspace:*
+        version: link:../agents
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/files:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/messenger:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/adapter-local-files':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-files
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/routines:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/spaces:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/structure:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  packages/adapters/dev-mailer: {}
+
+  packages/adapters/google-drive: {}
+
+  packages/adapters/local-files: {}
+
+  packages/adapters/resend: {}
+
+  packages/adapters/telegram: {}
 
   packages/contracts:
     dependencies:
@@ -1822,6 +2187,17 @@ packages:
 
   undici-types@6.21.0:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
+        optional: true
 
   unplugin@2.3.11:
     resolution: {integrity: sha512-5uKD0nqiYVzlmCRs01Fhs2BdkEgBS3SAVP6ndrBsuK42iC2+JHyxM05Rm9G8+5mkmRtzMZGY8Ct5+mliZxU/Ww==}
@@ -3585,6 +3961,8 @@ snapshots:
   ufo@1.6.4: {}
 
   undici-types@6.21.0: {}
+
+  unpdf@3.1.0: {}
 
   unplugin@2.3.11:
     dependencies:

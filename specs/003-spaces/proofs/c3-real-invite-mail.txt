@@ -1,0 +1,9 @@
+1. space created and invitation asked: 201
+2. e-mail delivered by the real sender: delivered · from Trame <trame@mail.kete.digital>
+   subject: Trame : invitation dans l’espace « Maison »
+   role line: Ton rôle : modifier : tu ranges et corriges ; tout reste annulable.
+3. seven-day link found in the e-mail: true
+4. invitation screen reads: Maison · edit · pending
+5. invited address joins: 200
+6. same link again: 400
+7. spaces of the invited person: Personnel (owner), Maison (edit)

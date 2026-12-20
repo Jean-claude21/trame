@@ -1,0 +1,41 @@
+import { Hono } from 'hono';
+import { deleteCookie } from 'hono/cookie';
+import type { Database } from '@trame/platform';
+import { requireSession, SESSION_COOKIE, type AccountEnv } from '@trame/accounts';
+import type { Originals } from '@trame/files';
+import { deleteAccount, exportArchive } from './application.ts';
+
+export interface DataRoutesOptions {
+  db: Database;
+  originals: Originals;
+}
+
+/** The person's data as a whole: `GET /v1/me/export` (a `.zip`) and `DELETE /v1/me`. */
+export function dataRoutes(options: DataRoutesOptions): Hono<AccountEnv> {
+  const { db, originals } = options;
+  const app = new Hono<AccountEnv>();
+  const signedIn = requireSession(db);
+
+  app.get('/v1/me/export', signedIn, async (c) => {
+    const { bytes, name } = await exportArchive(db, originals, c.get('account'));
+    return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': 'application/zip',
+      'content-disposition': `attachment; filename="${name}"`,
+      'cache-control': 'no-store',
+    });
+  });
+
+  app.delete('/v1/me', signedIn, async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { confirm?: unknown };
+    const result = await deleteAccount(
+      db,
+      originals,
+      c.get('account'),
+      typeof body.confirm === 'string' ? body.confirm : '',
+    );
+    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    return c.json(result);
+  });
+
+  return app;
+}
