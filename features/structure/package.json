@@ -1,0 +1,23 @@
+{
+  "name": "@trame/structure",
+  "private": true,
+  "type": "module",
+  "description": "Structure: apps, types and their fields, and the guard that keeps one name per thing.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6",
+    "@trame/accounts": "workspace:*",
+    "@trame/spaces": "workspace:*"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

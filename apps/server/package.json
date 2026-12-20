@@ -17,7 +17,8 @@
     "@trame/accounts": "workspace:*",
     "@trame/adapter-dev-mailer": "workspace:*",
     "@trame/adapter-resend": "workspace:*",
-    "@trame/spaces": "workspace:*"
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15",
