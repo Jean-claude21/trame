@@ -16,7 +16,8 @@
     "hono": "^4.13.12",
     "@trame/accounts": "workspace:*",
     "@trame/adapter-dev-mailer": "workspace:*",
-    "@trame/adapter-resend": "workspace:*"
+    "@trame/adapter-resend": "workspace:*",
+    "@trame/spaces": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

@@ -37,3 +37,11 @@ versionnées par leur date (`TERMS_VERSION`) et acceptées à l'inscription. Mot
 lien d'une heure, à usage unique, envoyé par Resend depuis `trame@mail.kete.digital` ; la demande
 répond toujours pareil. La connexion par Google viendra avec le Drive (spec 008). Sans clé d'envoi,
 le développement garde les e-mails dans une boîte locale ; la production refuse de démarrer.
+
+### D-003 · Espaces et rôles (spec 003, 20/12/2026)
+
+Quatre rôles : lire, proposer, modifier, propriétaire. Un lien d'invitation ne donne jamais le rôle de
+propriétaire ; il sert une fois, sept jours, et seulement à l'adresse invitée. L'espace personnel est
+privé, ni partagé ni supprimé. La sécurité de toutes les tables d'un espace passe par
+`trame_member_role(space)` ; une personne ne lit directement que ses propres appartenances, Trame
+liste les autres membres après vérification. Supprimer un espace demande de retaper son nom.

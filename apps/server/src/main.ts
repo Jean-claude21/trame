@@ -4,6 +4,7 @@ import { serve } from '@hono/node-server';
 import { accountsRoutes } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
+import { spacesRoutes } from '@trame/spaces';
 import {
   bypassesRowLevelSecurity,
   createDatabase,
@@ -48,6 +49,7 @@ const features = db
         publicUrl: config.TRAME_PUBLIC_URL,
         log,
       }),
+      spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');

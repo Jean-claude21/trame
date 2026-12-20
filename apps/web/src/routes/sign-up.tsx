@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { requireVisitor } from '@/account/guards.ts';
+import { joinAfterEntry, readInvitation } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { LEGAL_PATHS } from '@/legal/index.ts';
@@ -9,13 +10,19 @@ import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
 export const Route = createFileRoute('/sign-up')({
+  validateSearch: (search: Record<string, unknown>): { invite?: string } =>
+    typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {},
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
+  loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
+  loader: ({ deps }) => readInvitation({ data: deps.invite }),
   head: () => ({ meta: [{ title: `${m.signup_title()} · ${m.meta_title()}` }] }),
   component: SignUp,
 });
 
 function SignUp() {
-  const [email, setEmail] = useState('');
+  const invite = Route.useSearch().invite ?? '';
+  const invitation = Route.useLoaderData();
+  const [email, setEmail] = useState(invitation?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [terms, setTerms] = useState(false);
@@ -37,7 +44,7 @@ function SignUp() {
       locale: getLocale(),
     });
     if (response.ok) {
-      window.location.href = '/';
+      await joinAfterEntry(invitation?.state === 'pending' ? invite : '');
       return;
     }
     setError(errorText(await errorCode(response)));
@@ -47,6 +54,9 @@ function SignUp() {
   return (
     <Entry>
       <h1>{m.signup_title()}</h1>
+      {invitation?.state === 'pending' ? (
+        <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
+      ) : null}
       <p className="lead">{m.signup_lead()}</p>
       <form onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
@@ -88,7 +98,10 @@ function SignUp() {
         </button>
       </form>
       <p className="muted switch">
-        {m.signup_have_account()} <a href="/sign-in">{m.signup_sign_in()}</a>
+        {m.signup_have_account()}{' '}
+        <a href={invite ? `/sign-in?invite=${encodeURIComponent(invite)}` : '/sign-in'}>
+          {m.signup_sign_in()}
+        </a>
       </p>
     </Entry>
   );

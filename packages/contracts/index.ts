@@ -25,3 +25,47 @@ export const MeResponse = z.object({
   termsAccepted: z.boolean(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
+
+const Role = z.enum(['read', 'propose', 'edit', 'owner']);
+const InviteRole = z.enum(['read', 'propose', 'edit']);
+
+/** `GET /v1/spaces`: the person's spaces, personal first, with their role. */
+export const SpacesResponse = z.object({
+  spaces: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      kind: z.enum(['personal', 'shared']),
+      role: Role,
+      members: z.number(),
+    }),
+  ),
+});
+export type SpacesResponse = z.infer<typeof SpacesResponse>;
+
+/** `GET /v1/spaces/:id/members`: members for any member; pending invitations for owners. */
+export const MembersResponse = z.object({
+  members: z.array(
+    z.object({ accountId: z.string(), email: z.string(), role: Role, joinedAt: z.string() }),
+  ),
+  invitations: z.array(
+    z.object({
+      id: z.string(),
+      email: z.string(),
+      role: InviteRole,
+      createdAt: z.string(),
+      expiresAt: z.string(),
+    }),
+  ),
+});
+export type MembersResponse = z.infer<typeof MembersResponse>;
+
+/** `POST /v1/invitations/read`: what the invitation screen shows before any sign-in. */
+export const InvitationResponse = z.object({
+  space: z.string(),
+  from: z.string(),
+  email: z.string(),
+  role: InviteRole,
+  state: z.enum(['pending', 'accepted', 'declined', 'expired']),
+});
+export type InvitationResponse = z.infer<typeof InvitationResponse>;
