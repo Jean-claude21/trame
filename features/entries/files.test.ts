@@ -454,5 +454,90 @@ describe.skipIf(!adminUrl)(
         (await json(await call('GET', '/v1/me/drive', undefined, 'pia', drive))).connected,
       ).toBe(false);
     });
+
+    it('searches by words across entries, notes and files, accents ignored (spec 010)', async () => {
+      const find = async (q: string, who = 'ada') =>
+        json(
+          await call(
+            'GET',
+            `/v1/spaces/${space}/search?q=${encodeURIComponent(q)}`,
+            undefined,
+            who,
+          ),
+        );
+      const made = await json(
+        await change({
+          ops: [
+            {
+              op: 'type.create',
+              type: {
+                name: 'Local',
+                fields: [
+                  { key: 'title', label: 'Titre', kind: 'text' },
+                  { key: 'notes', label: 'Notes', kind: 'text' },
+                ],
+              },
+            },
+            { op: 'entry.create', type: leaseType, values: { title: 'Bail de l’atelier' } },
+            {
+              op: 'entry.create',
+              typeOp: 0,
+              type: null,
+              values: { title: 'Cave', notes: 'bail atelier' },
+            },
+            { op: 'entry.create', type: null, values: { text: 'Acheter des LÉGUMES pour Œuvre' } },
+          ],
+        }),
+      );
+      expect(made.error).toBeUndefined();
+      const [, atelier, cave, note] = made.effects.map((e: Json) => e.id as string);
+      const up = await json(
+        await drop(
+          'facture-électricité.txt',
+          'text/plain',
+          'Facture EDF : consommation de l’hiver, 84 kWh au compteur.',
+        ),
+      );
+      expect(
+        (await json(await change({ ops: [{ op: 'file.add', upload: up.upload }] }))).state,
+      ).toBe('applied');
+
+      // Every word, accents and case ignored; titles first.
+      const both = await find('BAIL atelier');
+      expect(both.error).toBeUndefined();
+      expect(both.entries.map((e: Json) => e.id).slice(0, 2)).toEqual([atelier, cave]);
+      expect((await find('legumes oeuvre')).entries.map((e: Json) => e.id)).toEqual([note]);
+      expect((await find('atelier zebre')).entries).toEqual([]);
+      // The type's name is searched too.
+      expect((await find('bail')).entries.length).toBeGreaterThanOrEqual(2);
+
+      // Files: by name and by read text, with a snippet around the word.
+      const byName = await find('electricite');
+      expect(byName.files.map((f: Json) => f.name)).toContain('facture-électricité.txt');
+      const byText = await find('compteur');
+      expect(byText.files[0]).toMatchObject({ name: 'facture-électricité.txt' });
+      expect(byText.files[0].snippet).toContain('84 kWh au compteur');
+
+      // Members only; deleted entries do not come back.
+      expect((await find('atelier', 'leo')).entries.length).toBe(2);
+      const outsider = await app.request('/auth/sign-up', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: PUBLIC },
+        body: JSON.stringify({
+          email: 'zoe@example.com',
+          password: PASSWORD,
+          confirm: PASSWORD,
+          terms: true,
+          locale: 'fr',
+        }),
+      });
+      cookies.zoe = `trame_session=${/trame_session=([^;]+)/.exec(outsider.headers.get('set-cookie')!)![1]}`;
+      expect(
+        (await call('GET', `/v1/spaces/${space}/search?q=bail`, undefined, 'zoe')).status,
+      ).toBe(404);
+      await change({ ops: [{ op: 'entry.delete', entry: cave }] });
+      expect((await find('atelier')).entries.map((e: Json) => e.id)).toEqual([atelier]);
+      expect(await find('   ')).toEqual({ entries: [], files: [] });
+    });
   },
 );

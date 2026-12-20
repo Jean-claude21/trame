@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Field } from '@trame/structure';
-import { checkValue, exactAmount, mergeProvenance, mergeValues } from './domain.ts';
+import {
+  checkValue,
+  exactAmount,
+  fold,
+  mergeProvenance,
+  mergeValues,
+  searchWords,
+} from './domain.ts';
 import { ChangeInput } from './operations.ts';
 
 const f = (x: unknown) => Field.parse(x);
@@ -88,5 +95,16 @@ describe('entries domain', () => {
       agent: 'Claude',
     });
     expect(parsed).toMatchObject({ via: 'chat', agent: 'Claude', propose: false });
+  });
+});
+
+describe('search words (spec 010)', () => {
+  it('folds case, accents, ligatures and apostrophes as the database does', () => {
+    expect(fold('Bail de l’ATELIER Œuvre Électricité')).toBe(
+      "bail de l'atelier oeuvre electricite",
+    );
+    expect(searchWords('  Légumes  legumes oeuvre ')).toEqual(['legumes', 'oeuvre']);
+    expect(searchWords('   ')).toEqual([]);
+    expect(searchWords('a b c d e f g h i j')).toHaveLength(8);
   });
 });

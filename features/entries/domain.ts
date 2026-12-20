@@ -235,3 +235,32 @@ export function mergeProvenance(
   }
   return next;
 }
+
+/**
+ * Folds text for search, as `trame_fold` does in the database: lower case, no accents, œ/æ/ß
+ * spelled out, plain apostrophes. « Légumes » and « legumes » fold the same.
+ */
+export function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss')
+    .replace(/ø/g, 'o')
+    .replace(/[’‘]/g, "'")
+    .replace(/\u202f/g, ' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+}
+
+/** The words of a search: each one must be found. At most 8, empty when nothing is asked. */
+export function searchWords(query: string): string[] {
+  return [
+    ...new Set(
+      fold(query)
+        .split(/\s+/)
+        .map((w) => w.slice(0, 100))
+        .filter(Boolean),
+    ),
+  ].slice(0, 8);
+}
