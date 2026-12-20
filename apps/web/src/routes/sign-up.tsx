@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { requireVisitor } from '@/account/guards.ts';
-import { joinAfterEntry, readInvitation } from '@/account/invitation.ts';
+import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { LEGAL_PATHS } from '@/legal/index.ts';
@@ -10,8 +10,10 @@ import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
 export const Route = createFileRoute('/sign-up')({
-  validateSearch: (search: Record<string, unknown>): { invite?: string } =>
-    typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {},
+  validateSearch: (search: Record<string, unknown>): { invite?: string; next?: string } => ({
+    ...(typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {}),
+    ...(safeNext(search.next) ? { next: safeNext(search.next) } : {}),
+  }),
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
   loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
   loader: ({ deps }) => readInvitation({ data: deps.invite }),
@@ -20,7 +22,7 @@ export const Route = createFileRoute('/sign-up')({
 });
 
 function SignUp() {
-  const invite = Route.useSearch().invite ?? '';
+  const { invite = '', next } = Route.useSearch();
   const invitation = Route.useLoaderData();
   const [email, setEmail] = useState(invitation?.email ?? '');
   const [password, setPassword] = useState('');
@@ -44,7 +46,7 @@ function SignUp() {
       locale: getLocale(),
     });
     if (response.ok) {
-      await joinAfterEntry(invitation?.state === 'pending' ? invite : '');
+      await joinAfterEntry(invitation?.state === 'pending' ? invite : '', next);
       return;
     }
     setError(errorText(await errorCode(response)));
@@ -99,7 +101,15 @@ function SignUp() {
       </form>
       <p className="muted switch">
         {m.signup_have_account()}{' '}
-        <a href={invite ? `/sign-in?invite=${encodeURIComponent(invite)}` : '/sign-in'}>
+        <a
+          href={
+            invite
+              ? `/sign-in?invite=${encodeURIComponent(invite)}`
+              : next
+                ? `/sign-in?next=${encodeURIComponent(next)}`
+                : '/sign-in'
+          }
+        >
           {m.signup_sign_in()}
         </a>
       </p>

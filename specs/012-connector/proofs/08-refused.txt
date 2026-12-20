@@ -1,0 +1,1 @@
+Refus dans la console : l'IA reçoit ?state=s1&error=access_denied

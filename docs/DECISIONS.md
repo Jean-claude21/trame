@@ -124,3 +124,12 @@ La suppression efface les espaces où la personne est seule et son journal ; ail
 l'historique garde ce qui a été fait sans son nom. Elle est refusée tant qu'elle est la dernière
 propriétaire d'un espace partagé : on ne laisse pas un espace sans personne pour le gérer. Un espace
 partagé ne dépend plus de son créateur.
+
+### D-012 · Le connecteur : OAuth maison, sept gestes, un droit par IA (spec 012, 20/12/2026, pris en autonomie)
+
+Repris de Pono v3 : OAuth 2.1 avec inscription dynamique et PKCE, MCP en JSON-RPC sur HTTP, sans
+SDK. L'IA agit au nom de la personne, jamais au-delà de son rôle ; au consentement, la personne lui
+donne un droit (Modifier, Proposer, Lire), réglable ensuite, avec pause et déconnexion. Tout écrit
+est un Changement « via chat » signé du nom de l'IA ; les changements de structure attendent toujours
+un accord (règle de la maquette). Sept gestes : `schedule` arrive avec les routines (014). Le droit
+par app vient avec les agents (016).

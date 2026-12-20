@@ -94,7 +94,8 @@ La CI joue les tests sur une vraie base Postgres.
 
 Une carte (ce que la personne a, comment elle range, ce qui attend) et huit gestes (D3) :
 `remember`, `upload`, `find`, `count`, `show`, `shape`, `schedule`, `decide`. Authentification
-OAuth ; l'IA d'un membre ne voit que ses espaces. Écrans MCP Apps avec repli texte : déposer un
+OAuth (D-012) ; l'IA d'un membre ne voit que ses espaces, avec le droit qu'il lui donne (Modifier,
+Proposer, Lire), jamais au-delà de son rôle. Écrans MCP Apps avec repli texte : déposer un
 fichier, montrer une vue ou une fiche, valider.
 
 ## 6. Fichiers

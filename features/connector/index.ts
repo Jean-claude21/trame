@@ -1,0 +1,11 @@
+import { join } from 'node:path';
+import type { MigrationSource } from '@trame/platform';
+export * from './domain.ts';
+export { connectedAssistants, personOf, revokeAssistant } from './oauth.ts';
+export { callTool, type ConnectorDeps, type Person } from './tools.ts';
+export { connectorRoutes, type ConnectorRoutesOptions } from './server.ts';
+
+export const CONNECTOR_MIGRATIONS: MigrationSource = {
+  scope: 'connector',
+  dir: join(import.meta.dirname, 'migrations'),
+};

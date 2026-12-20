@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { requireVisitor } from '@/account/guards.ts';
-import { joinAfterEntry, readInvitation } from '@/account/invitation.ts';
+import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { EmailField, Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/sign-in')({
-  validateSearch: (search: Record<string, unknown>): { invite?: string; deleted?: boolean } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { invite?: string; deleted?: boolean; next?: string } => ({
+    ...(safeNext(search.next) ? { next: safeNext(search.next) } : {}),
     ...(typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {}),
     ...(search.deleted === 1 || search.deleted === '1' || search.deleted === true
       ? { deleted: true }
@@ -22,7 +25,7 @@ export const Route = createFileRoute('/sign-in')({
 });
 
 function SignIn() {
-  const { invite = '', deleted } = Route.useSearch();
+  const { invite = '', deleted, next } = Route.useSearch();
   const invitation = Route.useLoaderData();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +38,7 @@ function SignIn() {
     setError(null);
     const response = await postJson('/auth/sign-in', { email, password });
     if (response.ok) {
-      await joinAfterEntry(invitation?.state === 'pending' ? invite : '');
+      await joinAfterEntry(invitation?.state === 'pending' ? invite : '', next);
       return;
     }
     setError(errorText(await errorCode(response)));
@@ -73,7 +76,15 @@ function SignIn() {
       </form>
       <p className="muted switch">
         {m.signin_no_account()}{' '}
-        <a href={invite ? `/sign-up?invite=${encodeURIComponent(invite)}` : '/sign-up'}>
+        <a
+          href={
+            invite
+              ? `/sign-up?invite=${encodeURIComponent(invite)}`
+              : next
+                ? `/sign-up?next=${encodeURIComponent(next)}`
+                : '/sign-up'
+          }
+        >
           {m.signin_create()}
         </a>
       </p>

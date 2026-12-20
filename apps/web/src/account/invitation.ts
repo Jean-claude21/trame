@@ -16,8 +16,13 @@ export const readInvitation = createServerFn({ method: 'GET' })
     return response.ok ? ((await response.json()) as InvitationResponse) : null;
   });
 
+/** Only a path of this console (`/connect?r=…`), never another site. */
+export function safeNext(raw: unknown): string | undefined {
+  return typeof raw === 'string' && /^\/connect\?r=[0-9a-f-]{36}$/.test(raw) ? raw : undefined;
+}
+
 /** After signing up or in from an invitation: joins the space, then opens the application. */
-export async function joinAfterEntry(token: string): Promise<void> {
+export async function joinAfterEntry(token: string, next?: string): Promise<void> {
   if (token) {
     await fetch('/v1/invitations/accept', {
       method: 'POST',
@@ -26,5 +31,5 @@ export async function joinAfterEntry(token: string): Promise<void> {
       body: JSON.stringify({ token }),
     }).catch(() => null);
   }
-  window.location.href = '/';
+  window.location.href = next ?? '/';
 }

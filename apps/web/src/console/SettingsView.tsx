@@ -7,6 +7,7 @@ import { formatDate } from './format.ts';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
+import { AssistantsSection } from './AssistantsSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -250,6 +251,7 @@ export function SettingsView({
         ) : null}
 
         <AccountSettings />
+        <AssistantsSection />
         <DriveSection />
 
         {shared ? (

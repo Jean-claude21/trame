@@ -8,6 +8,7 @@ import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
 import { entriesRoutes } from '@trame/entries';
 import { filesRoutes, type Originals } from '@trame/files';
+import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
 import { googleDrive } from '@trame/adapter-google-drive';
 import { localFiles } from '@trame/adapter-local-files';
@@ -83,6 +84,10 @@ const features = db
       entriesRoutes({ db }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
+      connectorRoutes({
+        deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+        publicUrl: config.TRAME_PUBLIC_URL,
+      }),
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');

@@ -5,6 +5,7 @@ export type { Mailer, OutgoingMail } from './ports.ts';
 export { resetMail } from './mail.ts';
 export {
   acceptTerms,
+  accountById,
   hashPassword,
   hashToken,
   requestReset,
