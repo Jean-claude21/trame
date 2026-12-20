@@ -36,3 +36,9 @@ Corrigé pendant les tests :
 - Une proposition de structure disait seulement « change le type » : le résumé dit ce qui change,
   comparé au type actuel (en attente) ou à l'état gardé dans le Changement (appliqué).
 - Noms de mois avec majuscule ; onglets sans soulignement.
+
+Ajouté après coup (20/12/2026, écart trouvé en relisant la maquette) :
+
+- **La vue « Étapes » s'ajoute seule** : activer « Suivre les étapes » sur un type qui a un champ
+  choix ajoute la vue en colonnes « Étapes » dans le même Changement, si l'app n'en a pas encore
+  (comme la maquette) ; annuler le Changement retire les deux (`13`).

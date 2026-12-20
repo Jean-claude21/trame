@@ -945,5 +945,6 @@
   "state_applied": "appliqué",
   "agent_apps_set": "réglé pour {count} app(s)",
   "agent_wake_placeholder": "https://",
-  "agent_key_hidden": "trm_••••••••{tail}"
+  "agent_key_hidden": "trm_••••••••{tail}",
+  "view_stages": "Étapes"
 }
