@@ -72,6 +72,7 @@ export const typeById = (structure: Structure, id: string | null): Type | null =
 /** Who did it, as the screen says it: « Toi » for the person, else the agent then the account. */
 export function whoOf(change: Change, myEmail: string): string {
   if (change.agent) return change.agent;
+  if (!change.actor) return m.who_deleted();
   return change.actor === myEmail ? m.who_you() : change.actor;
 }
 

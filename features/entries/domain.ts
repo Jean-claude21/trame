@@ -264,3 +264,7 @@ export function searchWords(query: string): string[] {
     ),
   ].slice(0, 8);
 }
+
+/** Whose Changes the history shows (spec 011). */
+export const CHANGE_SOURCES = ['me', 'members', 'ai', 'routines'] as const;
+export type ChangeSource = (typeof CHANGE_SOURCES)[number];

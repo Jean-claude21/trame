@@ -8,6 +8,7 @@ import {
   resetPassword,
   resolveSession,
   setLocale,
+  setName,
   signIn,
   signOut,
   signUp,
@@ -132,6 +133,12 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
     return c.json<MeResponse>(toMe(await acceptTerms(db, c.get('account'))));
   });
 
+  app.post('/v1/me/name', requireAccount, async (c) => {
+    const account = c.get('account');
+    const name = await setName(db, account, (await body(c)).name);
+    return c.json<MeResponse>(toMe({ ...account, name }));
+  });
+
   app.post('/v1/me/locale', requireAccount, async (c) => {
     const locale = (await body(c)).locale;
     if (!LOCALES.includes(locale as Locale)) throw new AppError('invalid_locale', 400);
@@ -150,5 +157,6 @@ function toMe(account: Account): MeResponse {
     role: account.role,
     locale: account.locale,
     termsAccepted: !needsTerms(account),
+    termsAcceptedAt: account.termsAcceptedAt.toISOString(),
   };
 }

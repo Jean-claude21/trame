@@ -309,6 +309,21 @@ export async function acceptTerms(db: Database, account: Account): Promise<Accou
 }
 
 /** The person's language, kept on the account so e-mails and the console follow it. */
+/** The name the console shows (spec 011): 1 to 80 characters, or none. */
+export async function setName(
+  db: Database,
+  account: Account,
+  raw: unknown,
+): Promise<string | null> {
+  if (raw !== null && typeof raw !== 'string') throw new AppError('invalid_name', 400);
+  const name = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  if (name.length > 80) throw new AppError('invalid_name', 400);
+  await withAccount(db, account.id, (c) =>
+    c.query('update accounts set name = $2 where id = $1', [account.id, name || null]),
+  );
+  return name || null;
+}
+
 export async function setLocale(db: Database, account: Account, locale: Locale): Promise<void> {
   await withAccount(db, account.id, (c) =>
     c.query('update accounts set locale = $2 where id = $1', [account.id, locale]),

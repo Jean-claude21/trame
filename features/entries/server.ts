@@ -3,6 +3,7 @@ import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import {
   acceptChange,
+  changeSources,
   listChanges,
   listEntries,
   readEntry,
@@ -11,7 +12,21 @@ import {
   submitChange,
   undoChange,
 } from './application.ts';
-import type { ChangeState } from './domain.ts';
+import { CHANGE_SOURCES, type ChangeSource, type ChangeState } from './domain.ts';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The history filters of a query (spec 011); anything malformed is ignored. */
+function history(c: Context): { who?: ChangeSource; app?: string; before?: string } {
+  const who = c.req.query('who') as ChangeSource | undefined;
+  const app = c.req.query('app');
+  const before = c.req.query('before');
+  return {
+    ...(who && CHANGE_SOURCES.includes(who) ? { who } : {}),
+    ...(app && UUID.test(app) ? { app } : {}),
+    ...(before && !Number.isNaN(Date.parse(before)) ? { before } : {}),
+  };
+}
 
 const STATES = new Set<ChangeState>(['proposed', 'applied', 'refused', 'undone']);
 
@@ -33,10 +48,14 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
     return c.json({
       changes: await listChanges(db, c.get('account'), space(c), {
         ...(state && STATES.has(state) ? { state } : {}),
+        ...history(c),
         limit,
       }),
     });
   });
+  app.get('/v1/spaces/:id/changes/sources', member, async (c) =>
+    c.json({ sources: await changeSources(db, c.get('account'), space(c)) }),
+  );
 
   app.post('/v1/spaces/:id/changes/:change/accept', member, async (c) =>
     c.json(await acceptChange(db, c.get('account'), space(c), c.req.param('change'))),

@@ -8,8 +8,12 @@ import { EmailField, Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/sign-in')({
-  validateSearch: (search: Record<string, unknown>): { invite?: string } =>
-    typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {},
+  validateSearch: (search: Record<string, unknown>): { invite?: string; deleted?: boolean } => ({
+    ...(typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {}),
+    ...(search.deleted === 1 || search.deleted === '1' || search.deleted === true
+      ? { deleted: true }
+      : {}),
+  }),
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
   loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
   loader: ({ deps }) => readInvitation({ data: deps.invite }),
@@ -18,7 +22,7 @@ export const Route = createFileRoute('/sign-in')({
 });
 
 function SignIn() {
-  const invite = Route.useSearch().invite ?? '';
+  const { invite = '', deleted } = Route.useSearch();
   const invitation = Route.useLoaderData();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,6 +44,11 @@ function SignIn() {
 
   return (
     <Entry>
+      {deleted ? (
+        <p className="note" style={{ marginBottom: 16 }}>
+          {m.account_deleted()}
+        </p>
+      ) : null}
       <h1>{m.signin_title()}</h1>
       {invitation?.state === 'pending' ? (
         <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>

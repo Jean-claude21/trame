@@ -26,6 +26,8 @@ export interface LocalStore {
     bytes: Uint8Array;
   }): Promise<{ ref: string; link: string }>;
   get(ref: string): Promise<Uint8Array | null>;
+  /** Removes an original, when its account is deleted (spec 011). */
+  remove?(ref: string): Promise<void>;
 }
 
 /** Reads the words of a PDF (a library, not a service). */

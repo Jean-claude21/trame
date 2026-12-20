@@ -11,6 +11,7 @@ export {
   resetPassword,
   resolveSession,
   setLocale,
+  setName,
   signIn,
   signOut,
   signUp,

@@ -45,6 +45,8 @@ import {
   mergeProvenance,
   mergeValues,
   searchWords,
+  CHANGE_SOURCES,
+  type ChangeSource,
   uniqueKey,
   type ChangeState,
   type Effect,
@@ -736,16 +738,68 @@ export async function listChanges(
   db: Database,
   account: Account,
   spaceId: string,
-  options: { state?: ChangeState; limit?: number } = {},
+  options: {
+    state?: ChangeState;
+    limit?: number;
+    /** Whose Changes (spec 011): the person, other members, AIs and agents, routines. */
+    who?: ChangeSource;
+    /** Only Changes that touched this app, its types or their entries. */
+    app?: string;
+    /** Only Changes made before this time (« Voir plus »). */
+    before?: string;
+  } = {},
 ): Promise<Change[]> {
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
     const rows = await c.query<ChangeRow>(
-      `select ${CHANGE_COLUMNS} from changes where space_id = $1 and ($2::text is null or state = $2)
+      `select ${CHANGE_COLUMNS} from changes ch where space_id = $1 and ($2::text is null or state = $2)
+       and ($4::timestamptz is null or created_at < $4)
+       and (case $5::text
+         when 'me' then account_id = $6 and agent is null and via = 'console'
+         when 'members' then account_id is distinct from $6 and agent is null and via = 'console'
+         when 'ai' then agent is not null or via in ('chat', 'api')
+         when 'routines' then via in ('routine', 'messenger')
+         else true end)
+       and ($7::uuid is null or exists (
+         select 1 from jsonb_array_elements(ch.effects) ef
+         where ef ->> 'id' = $7::text
+           or ef ->> 'id' in (select id::text from types where app_id = $7)
+           or ef ->> 'id' in (select e.id::text from entries e join types t on t.id = e.type_id
+                              where t.app_id = $7)))
        order by created_at desc limit $3`,
-      [spaceId, options.state ?? null, Math.min(options.limit ?? 50, 200)],
+      [
+        spaceId,
+        options.state ?? null,
+        Math.min(options.limit ?? 50, 200),
+        options.before ?? null,
+        options.who ?? null,
+        account.id,
+        options.app ?? null,
+      ],
     );
     return rows.rows.map(toChange);
+  });
+}
+
+/** Which kinds of Changes a space has, to show only the history filters that find something. */
+export async function changeSources(
+  db: Database,
+  account: Account,
+  spaceId: string,
+): Promise<ChangeSource[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const row = (
+      await c.query<Record<ChangeSource, boolean>>(
+        `select bool_or(account_id = $2 and agent is null and via = 'console') as me,
+           bool_or(account_id is distinct from $2 and agent is null and via = 'console') as members,
+           bool_or(agent is not null or via in ('chat', 'api')) as ai,
+           bool_or(via in ('routine', 'messenger')) as routines
+         from changes where space_id = $1`,
+        [spaceId, account.id],
+      )
+    ).rows[0]!;
+    return CHANGE_SOURCES.filter((k) => row[k]);
   });
 }
 

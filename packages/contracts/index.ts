@@ -25,6 +25,8 @@ export const MeResponse = z.object({
   locale: z.enum(['fr', 'en']),
   /** False until the current terms are accepted: the console then asks for them first. */
   termsAccepted: z.boolean(),
+  /** When the terms were accepted (shown in the account settings, spec 011). */
+  termsAcceptedAt: z.string(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 

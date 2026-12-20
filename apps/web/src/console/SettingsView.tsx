@@ -4,9 +4,9 @@ import { Icon } from '@trame/design';
 import { call, type Invitation, type Member, type Role } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
-import { LangSwitch } from '@/shell/Entry.tsx';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
+import { AccountSettings } from './AccountSettings.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -249,18 +249,7 @@ export function SettingsView({
           </>
         ) : null}
 
-        <div className="sec-h">
-          <h3>{m.settings_account()}</h3>
-        </div>
-        <section className="blk pad">
-          <p>
-            {m.settings_signed_as()} <b>{viewer.email}</b>
-          </p>
-          <div className="row-line">
-            <span>{m.lang_label()}</span>
-            <LangSwitch signedIn />
-          </div>
-        </section>
+        <AccountSettings />
         <DriveSection />
 
         {shared ? (

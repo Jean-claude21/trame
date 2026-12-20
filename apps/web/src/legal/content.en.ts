@@ -120,7 +120,7 @@ export const legalEn: LegalPages = {
       {
         id: 'droits',
         title: 'Your rights',
-        html: '<p>You can get a copy of your data, have it corrected or have your account deleted by writing to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. You can also contact the data protection authority of your country.</p>',
+        html: '<p>In your account settings, you export all your data yourself (a Markdown folder, with the originals Trame can read) and you delete your account. On deletion, the spaces where you are the only member are erased with their entries and files, and so is your journal; you leave shared spaces, and their history keeps what was done without your name or address. Originals already in your Drive stay yours. You can also get a copy of your data, have it corrected or have your account deleted by writing to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. You can also contact the data protection authority of your country.</p>',
       },
       {
         id: 'changements',
