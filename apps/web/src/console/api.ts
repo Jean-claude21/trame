@@ -92,6 +92,9 @@ export type Operation =
   | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
   | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
   | { op: 'view.delete'; view: string }
+  | { op: 'routine.create'; routine: RoutineInput }
+  | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
+  | { op: 'routine.delete'; routine: string }
   | { op: 'file.add'; upload: string; name?: string }
   | { op: 'file.version'; file: string; upload: string; name?: string }
   | { op: 'file.forget'; file: string; name?: string };
@@ -257,3 +260,28 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 
 export const canApply = (role: Role) => role === 'edit' || role === 'owner';
 export const canPropose = (role: Role) => role !== 'read';
+
+/** When a routine wakes: whole hours, in its time zone (spec 014). Monday is day 0. */
+export type RoutineWhen =
+  | { kind: 'daily'; hour: number }
+  | { kind: 'weekly'; day: number; hour: number }
+  | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
+export type RoutineWhat = { kind: 'remind'; text: string } | { kind: 'brief' };
+
+export interface RoutineInput {
+  when: RoutineWhen;
+  what: RoutineWhat;
+  where: 'email' | 'chat';
+  timeZone: string;
+  paused?: boolean;
+}
+
+export interface Routine extends RoutineInput {
+  id: string;
+  accountId: string;
+  paused: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastState: 'sent' | 'nothing' | 'failed' | null;
+  lastDetail: string | null;
+}

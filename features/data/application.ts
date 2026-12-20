@@ -71,6 +71,10 @@ export async function exportArchive(
         files: await q<{ id: string; name: string; size: string }>(
           'select id, name, size from files where space_id = $1 and forgotten_at is null order by created_at',
         ),
+        routines: await q<{ when: unknown; what: unknown; where: string; paused: boolean }>(
+          `select schedule as "when", action as "what", channel as "where", paused
+           from routines where space_id = $1 order by created_at`,
+        ),
         changes: await q<{
           createdAt: Date;
           actor: string;
@@ -167,6 +171,10 @@ export async function exportArchive(
         ch.agent ? ` (${ch.agent})` : ''
       } · ${ch.via} · ${t.states[ch.state]} · ${what}${said}`;
     });
+    if (data.routines.length)
+      tree[`${root}/${t.routines}.md`] = strToU8(
+        `# ${t.routines}\n\n${data.routines.map((r) => `- ${JSON.stringify(r)}`).join('\n')}\n`,
+      );
     tree[`${root}/${t.history}.md`] = strToU8(`# ${t.history}\n\n${history.join('\n')}\n`);
   }
 

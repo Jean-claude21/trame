@@ -1,12 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Invitation, type Member } from '@/console/api.ts';
+import { read, type Invitation, type Member, type Routine } from '@/console/api.ts';
 import { SettingsView } from '@/console/SettingsView.tsx';
 
 export const Route = createFileRoute('/s/$space/settings')({
-  loader: ({ params }) =>
-    read<{ members: Member[]; invitations: Invitation[] }>(`/v1/spaces/${params.space}/members`),
+  loader: async ({ params }) => {
+    const [people, { routines }] = await Promise.all([
+      read<{ members: Member[]; invitations: Invitation[] }>(`/v1/spaces/${params.space}/members`),
+      read<{ routines: Routine[] }>(`/v1/spaces/${params.space}/routines`),
+    ]);
+    return { ...people, routines };
+  },
   component: () => {
     const data = Route.useLoaderData();
-    return <SettingsView members={data.members} invitations={data.invitations} />;
+    return (
+      <SettingsView
+        members={data.members}
+        invitations={data.invitations}
+        routines={data.routines}
+      />
+    );
   },
 });

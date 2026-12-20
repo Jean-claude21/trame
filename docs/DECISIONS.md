@@ -141,3 +141,16 @@ attente, Accepter ou Refuser) et déposer un fichier. Ils ne chargent rien de l'
 chaque action par l'hôte (un appel d'outil), suivent sa langue et son thème, et chaque outil garde sa
 réponse texte complète pour les IA sans écrans. Les valeurs arrivent typées et sont mises en forme
 dans l'écran.
+
+### D-014 · Routines (spec 014, 20/12/2026, pris en autonomie)
+
+Une routine est un objet de l'espace, écrit par un Changement (proposé, accepté, annulable), qui
+parle à l'auteur du Changement. Quand : chaque jour ou chaque semaine à une heure pile, ou chaque
+jour pour les échéances d'un champ date (N jours avant, quatre au plus). Quoi : un rappel dans les
+mots de la personne, ou le brief (7 prochains jours, changements à décider, notes à ranger). Où :
+e-mail ou chat ; Telegram avec la 015, les agents avec la 016.
+
+Heures pleines seulement : l'horloge bat une seconde après chaque heure pile et ne réveille la base
+que si une routine est due (REGLES §2). Le prochain réveil est calculé à l'écriture et gardé en
+mémoire, ce qui suppose un seul serveur. Une exécution n'est pas un Changement : elle n'écrit rien
+dans les données, elle envoie ; son dernier état (envoyé, rien, échec et raison) reste sur la routine.

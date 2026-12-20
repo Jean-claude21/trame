@@ -29,14 +29,14 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 
 ## P2 · Brancher : l'IA, Telegram, le temps
 
-| Spec          | Contenu                                                                              | État |
-| ------------- | ------------------------------------------------------------------------------------ | ---- |
-| 012 connector | MCP avec OAuth : la carte et sept gestes (`schedule` avec la 014)                    | ✅   |
-| 013 mcp-apps  | écrans dans le chat : déposer, montrer, valider ; repli texte                        | ✅   |
-| 014 routines  | rappels, échéances, vérifications ; réveil calculé à l'heure pile ; geste `schedule` | ⏳   |
-| 015 telegram  | texte, photo, document en note ; rappels envoyés                                     | ⏳   |
-| 016 agents    | clés limitées, droits, proposer ou exécuter, budget, pause                           | ⏳   |
-| 017 calendar  | Google Agenda dans l'agenda de Trame                                                 | ⏳   |
+| Spec          | Contenu                                                                      | État |
+| ------------- | ---------------------------------------------------------------------------- | ---- |
+| 012 connector | MCP avec OAuth : la carte et sept gestes (`schedule` ajouté par la 014)      | ✅   |
+| 013 mcp-apps  | écrans dans le chat : déposer, montrer, valider ; repli texte                | ✅   |
+| 014 routines  | rappels, échéances, brief ; réveil calculé à l'heure pile ; geste `schedule` | ✅   |
+| 015 telegram  | texte, photo, document en note ; rappels envoyés                             | ⏳   |
+| 016 agents    | clés limitées, droits, proposer ou exécuter, budget, pause                   | ⏳   |
+| 017 calendar  | Google Agenda dans l'agenda de Trame                                         | ⏳   |
 
 ## P3 · En ligne
 

@@ -1,6 +1,7 @@
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { Change, Entry, Field, FileItem, Structure, Type, Value } from './api.ts';
+import { routineSentence } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
 
@@ -189,6 +190,17 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
       parts.push(name ? m.summary_file_forget({ name }) : m.summary_file_forget_unnamed());
     } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
     else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
+    else if (op.op === 'routine.create')
+      parts.push(m.summary_routine_create({ what: routineSentence(op.routine, structure) }));
+    else if (op.op === 'routine.update')
+      parts.push(
+        Object.keys(op.values).join() === 'paused'
+          ? op.values.paused
+            ? m.summary_routine_pause()
+            : m.summary_routine_resume()
+          : m.summary_routine_update(),
+      );
+    else if (op.op === 'routine.delete') parts.push(m.summary_routine_delete());
     else if (op.op === 'view.delete')
       parts.push(
         m.summary_view_delete({

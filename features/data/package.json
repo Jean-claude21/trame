@@ -19,7 +19,8 @@
     "@trame/structure": "workspace:*",
     "fflate": "^0.8.4",
     "hono": "^4.13.12",
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "@trame/routines": "workspace:*"
   },
   "devDependencies": {
     "@trame/adapter-local-files": "workspace:*",

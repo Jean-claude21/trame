@@ -10,6 +10,7 @@ import { entriesRoutes } from '@trame/entries';
 import { filesRoutes, type Originals } from '@trame/files';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
+import { routinesRoutes, startRoutineClock } from '@trame/routines';
 import { googleDrive } from '@trame/adapter-google-drive';
 import { localFiles } from '@trame/adapter-local-files';
 import { extractText, getDocumentProxy } from 'unpdf';
@@ -84,6 +85,7 @@ const features = db
       entriesRoutes({ db }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
+      routinesRoutes({ db, deps: { mailer, publicUrl: config.TRAME_PUBLIC_URL } }),
       connectorRoutes({
         deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
         publicUrl: config.TRAME_PUBLIC_URL,
@@ -91,6 +93,14 @@ const features = db
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');
+
+// Routines: a clock on the hour that wakes the database only when one is due (REGLES §2).
+if (db)
+  await startRoutineClock(
+    db,
+    { mailer, publicUrl: config.TRAME_PUBLIC_URL },
+    { onError: (error) => log.error('routines failed', { error }) },
+  );
 
 const app = createApp({
   ...(db ? { pingDatabase: () => pingDatabase(db) } : {}),

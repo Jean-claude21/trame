@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Invitation, type Member, type Role } from './api.ts';
+import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import { AssistantsSection } from './AssistantsSection.tsx';
+import { RoutinesSection } from './RoutinesSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -22,7 +23,8 @@ const ROLE_HINT: Record<Role, () => string> = {
 export function SettingsView({
   members,
   invitations,
-}: Readonly<{ members: Member[]; invitations: Invitation[] }>) {
+  routines,
+}: Readonly<{ members: Member[]; invitations: Invitation[]; routines: Routine[] }>) {
   const { viewer, space, refresh, toast } = useConsole();
   const navigate = useNavigate();
   const owner = space.role === 'owner';
@@ -252,6 +254,7 @@ export function SettingsView({
 
         <AccountSettings />
         <AssistantsSection />
+        <RoutinesSection routines={routines} members={members} />
         <DriveSection />
 
         {shared ? (

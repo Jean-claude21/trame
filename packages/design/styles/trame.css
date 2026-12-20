@@ -391,6 +391,8 @@ h3.sh{font-size:13px;font-weight:600;margin:8px 0 0}
 
 @media (max-width:1180px){.today{grid-template-columns:1fr}.two{grid-template-columns:1fr}.sheet{width:380px}}
 @media (max-width:980px){.sheet.on{position:fixed;inset:0;width:auto;margin:0;border-radius:0;z-index:35}.amenu{width:180px}}
+/* A full-screen sheet sits inside .win's stacking context: the bottom bar would cover its buttons. */
+@media (max-width:980px){body:has(.sheet.on) .bnav{display:none}}
 @media (max-width:760px){
   body{font-size:14px}
   .side{display:none}
@@ -697,6 +699,8 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .keybox span{font-family:var(--mono);font-size:12px}
 .remf{flex-wrap:wrap}.remf .field{min-width:140px}
 .tg .iconbtn{flex:none}
+.tg small.err-line{color:var(--red)}
+@media (max-width:760px){.tg.rt{flex-wrap:wrap}.tg.rt .body{flex-basis:100%}}
 .sh-h .sp{flex:1}
 .mcp-f{padding:10px 12px}
 @media (max-width:760px){

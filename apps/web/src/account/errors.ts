@@ -13,6 +13,8 @@ const MESSAGES: Record<string, () => string> = {
   invitation_other_email: m.error_invitation_other_email,
   forbidden: m.error_forbidden,
   invalid_access: m.error_invalid_access,
+  invalid_routine: m.error_invalid_routine,
+  routine_not_found: m.error_routine_not_found,
   confirm_mismatch: m.error_confirm_mismatch,
   space_not_found: m.error_space_not_found,
   invalid_name: m.error_invalid_name,

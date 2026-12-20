@@ -218,6 +218,9 @@ export type Effect =
   | { kind: 'view.created'; id: string }
   | { kind: 'view.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'view.deleted'; id: string; before: unknown }
+  | { kind: 'routine.created'; id: string; after: unknown }
+  | { kind: 'routine.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'routine.deleted'; id: string; before: unknown }
   | { kind: 'file.added'; id: string }
   | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
   | { kind: 'file.forgotten'; id: string };

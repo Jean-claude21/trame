@@ -16,6 +16,7 @@ import {
 } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 import { FILES_MIGRATIONS, filesRoutes } from '@trame/files';
@@ -47,6 +48,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       STRUCTURE_MIGRATIONS,
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-data-'));
     const originals = { kind: 'local' as const, local: localFiles(dir) };
