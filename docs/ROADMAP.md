@@ -40,8 +40,15 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 
 ## P3 · En ligne
 
-| Spec        | Contenu                                                         | État |
-| ----------- | --------------------------------------------------------------- | ---- |
-| 018 public  | landing FR/EN, pages légales, pied de page, choix de langue     | ✅   |
-| 019 deploy  | image, staging puis production, vérification de la consommation | ⏳   |
-| 020 migrate | données de Jarvis par l'export Markdown (D9)                    | ✅   |
+| Spec         | Contenu                                                         | État |
+| ------------ | --------------------------------------------------------------- | ---- |
+| 018 public   | landing FR/EN, pages légales, pied de page, choix de langue     | ✅   |
+| 019 deploy   | image, staging puis production, vérification de la consommation | ⏳   |
+| 020 migrate  | données de Jarvis par l'export Markdown (D9), retiré par 027    | ✅   |
+| 021 socle    | tout est collection, généricité vérifiée (D-021, D-022)         | ✅   |
+| 022 fields   | champs complets, provenance par valeur                          | ✅   |
+| 023 views    | vues sur tout l'espace, agenda de 0 h à 24 h, épinglées         | ✅   |
+| 024 skills   | Compétences (dixième notion), SKILL.md, routines et agents      | ✅   |
+| 025 routine  | routines à la minute, visibles dans l'agenda                    | ✅   |
+| 026 confirm  | confirmer ou corriger une valeur lue ou déduite                 | ✅   |
+| 027 takeover | export sans perte ; reprise : déposer, l'IA lit tout et propose | ✅   |

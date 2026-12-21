@@ -14,7 +14,7 @@ import {
   type Change,
   type Entry,
 } from '@trame/entries';
-import { dropFile, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
+import { dropFile, listFiles, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
 import {
   dateFormat,
   INSTRUCTIONS,
@@ -307,6 +307,14 @@ async function mapOf(
       lines.push(typeLine(type, '', right));
     }
     if (!shown) lines.push('- Nothing you may read yet.');
+    // Files no entry uses yet: dropped to be filed, or a takeover waiting to be read.
+    if (!person.agent && atLeast(rightFor(person, null), 'read')) {
+      const unfiled = (await listFiles(deps.db, account, space.id)).filter((f) => !f.uses).length;
+      if (unfiled)
+        lines.push(
+          `${unfiled} file(s) no entry uses yet: list them with find {files:"unfiled"}, read each with show {file}.`,
+        );
+    }
     // Skills say how to do one thing; read one with the skill tool before doing that thing.
     if (structure.skills.length)
       lines.push(
@@ -369,6 +377,23 @@ async function run(
   const propose = person.access === 'propose' || name === 'shape';
   switch (name) {
     case 'find': {
+      // The files of a space, to read them one by one (a takeover reads them all, spec 027).
+      if (args.files === 'unfiled' || args.files === 'all') {
+        const space = await spaceOf(db, account, args.space, person);
+        if (!atLeast(rightFor(person, null), 'read')) return fail('File list not available.');
+        const files = (await listFiles(db, account, space.id)).filter(
+          (f) => args.files === 'all' || f.uses === 0,
+        );
+        return text([
+          `${files.length} file(s) ${args.files === 'unfiled' ? 'no entry uses yet ' : ''}in ${space.name}, newest first. Read each with show {file}:`,
+          ...files
+            .slice(0, 500)
+            .map(
+              (f) => `- ${f.name} · ${f.mime} · ${f.size} bytes · ${f.uses} use(s) · file ${f.id}`,
+            ),
+          files.length > 500 ? `… and ${files.length - 500} more.` : null,
+        ]);
+      }
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       if (!query && !args.type) {
         const only = args.space ? await spaceOf(db, account, args.space, person) : undefined;

@@ -1169,5 +1169,58 @@
   "toast_corrected": "Value corrected",
   "view_keep_unsure": "only entries with a value to check",
   "summary_entry_confirm": "check values of “{title}”",
-  "screen_how_confirmed": "checked"
+  "screen_how_confirmed": "checked",
+  "takeover_title": "Take over data",
+  "takeover_hint": "Drop files or a .zip (an export from another tool, spreadsheets, documents) into “{space}”. Trame keeps and reads them; your AI then reads them all and proposes how to file them.",
+  "takeover_do": "Drop files",
+  "takeover_sending": "Sending: {done} / {total}",
+  "takeover_said": "Data takeover",
+  "takeover_toast": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} file dropped",
+        "countPlural=other": "{count} files dropped"
+      }
+    }
+  ],
+  "takeover_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} file dropped.",
+        "countPlural=other": "{count} files dropped."
+      }
+    }
+  ],
+  "takeover_known": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} was already there.",
+        "countPlural=other": "{count} were already there."
+      }
+    }
+  ],
+  "takeover_see": "See the unfiled files",
+  "takeover_failed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} file could not be:",
+        "countPlural=other": "{count} files could not be:"
+      }
+    }
+  ],
+  "takeover_next": "Over to your AI: it reads each file, proposes a structure, and files nothing without your yes.",
+  "takeover_ask": "Read all my unfiled files in Trame (space “{space}”), then propose how to take them over.",
+  "takeover_copy": "Copy",
+  "takeover_copied": "Copied",
+  "takeover_unreadable": "This .zip does not open.",
+  "takeover_too_large": "This .zip is over 500 MB once opened: drop it in several parts.",
+  "takeover_empty": "Nothing to drop: the .zip is empty."
 }

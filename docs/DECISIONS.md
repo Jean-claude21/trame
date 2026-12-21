@@ -18,7 +18,7 @@ recommandation appliquée pendant la construction autonome du 20/12/2026, révis
 | D6  | Espaces partagés              | a) dès la v1 : membres, rôles, invitations, sécurité par espace                     | Décidé 20/12                  |
 | D7  | Recherche par sens            | Pas de fournisseur tant qu'aucune clé n'est choisie : recherche par mots (Postgres) | Pris en autonomie             |
 | D8  | Environnements                | Neon `trame` (main seule) et `trame-staging` ; branches `staging` et `main`         | Pris en autonomie (REGLES.md) |
-| D9  | Données de Jarvis             | Par l'export Markdown de Jarvis, importé depuis les réglages (D-020)                | Pris en autonomie             |
+| D9  | Données de Jarvis             | Déposées comme fichiers ; l'IA lit tout et propose la structure (D-028)             | Décidé 21/12                  |
 
 ## Pendant le code
 
@@ -186,6 +186,25 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-028 · Reprendre des données : l'IA lit tout, puis propose
+
+Décidé le 21/12/2026 par l'auteur : « il faut que l'IA puisse aller lire tout… proposer une
+structure de reprise… il n'y a pas de règles à mettre ». L'import à règles de la 020 (genres de
+Jarvis devenus types, champs devinés par le code) est retiré. Reprendre des données, de Jarvis ou
+de tout autre outil, se fait en deux temps. 1) Dans Réglages, « Reprendre des données » : la
+personne dépose des fichiers ou un `.zip` ; le `.zip` est ouvert dans le navigateur, chaque fichier
+devient un fichier de l'espace (Drive de la personne), son chemin gardé dans son nom, par le tuyau
+unique (Changements annulables). 2) Son IA lit tout par MCP : la carte dit combien de fichiers
+attendent, `find {files:"unfiled"}` les liste, `show {file}` lit chacun ; elle propose apps,
+collections et champs avec `shape`, que la personne valide, puis écrit les entrées avec la
+provenance « lu dans » le fichier, que la personne vérifie (D-027). Aucune règle de conversion dans
+Trame : le code ne connaît aucun format d'outil.
+
+L'export de Trame devient sans perte : en plus des fiches Markdown, un `trame.json` par espace garde
+apps, collections et champs, vues, compétences, routines, chaque valeur telle qu'elle est stockée et
+sa provenance ; les compétences sortent aussi en `SKILL.md`, et une case à cocher se lit « oui » ou
+« non ». Un export de Trame se reprend donc comme le reste : déposé, puis lu par l'IA.
+
 ## D-027 · Une valeur lue ou déduite attend qu'une personne la vérifie
 
 Pris en autonomie le 21/12/2026. Une valeur peut être dite, lue dans un fichier ou déduite. Les deux
@@ -291,6 +310,8 @@ compétence + qui + où. Toute IA branchée la charge par le connecteur ; elle s
 au format `SKILL.md`. Les textes longs et les fichiers `.md` se lisent rendus dans l'application.
 
 ## D-020 · Jarvis entre par les réglages, pas par un script
+
+Remplacée par D-028 : l'import à règles a été retiré.
 
 D9 prévoyait un script lancé par l'auteur contre la base. Il devient une ligne des réglages
 (« Importer depuis Jarvis ») : la personne y dépose le `.zip` que donne « Exporter » dans Jarvis,

@@ -1010,3 +1010,10 @@ a.it{color:inherit;text-decoration:none}
 .unsure-it small{color:var(--text-3);font-size:12px;overflow-wrap:anywhere}
 .unsure-it .acts{display:flex;gap:6px}
 .unsure .form{padding:10px 12px}
+/* Taking data over (spec 027): what was dropped, then the words to give the AI. */
+.takeover{align-items:flex-start}
+.takeover .err{color:var(--red)}
+.takeover-done{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.takeover-done a{color:var(--text)}
+.takeover-ask{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.takeover-ask q{flex:1;color:var(--text);quotes:none;font-size:13px}

@@ -194,6 +194,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
                 { key: 'rent', label: 'Loyer', kind: 'money', currency: 'EUR' },
                 { key: 'docs', label: 'Documents', kind: 'file', multiple: true },
                 { key: 'memo', label: 'Mémo', kind: 'text', long: true },
+                { key: 'paid', label: 'Caution versée', kind: 'checkbox' },
               ],
             },
           },
@@ -206,9 +207,15 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
               rent: { amount: '850', currency: 'EUR' },
               docs: [{ fileOp: 0, role: 'signé' }],
               memo: 'Préavis de trois mois.',
+              paid: true,
             },
+            provenance: { rent: { how: 'read', from: 'bail.txt' } },
           },
           { op: 'entry.create', type: null, values: { text: 'Appeler la propriétaire' } },
+          {
+            op: 'skill.create',
+            skill: { name: 'Relance', description: 'Le 1er du mois.', body: '1. Lire le bail' },
+          },
         ],
       }),
     );
@@ -229,6 +236,28 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect(sheet).toContain('- **Loyer** : 850.00 EUR');
     expect(sheet).toContain('[bail.txt](../../Fichiers/bail.txt) (signé)');
     expect(sheet).toContain('## Mémo\n\nPréavis de trois mois.');
+    // A checkbox reads as a word, never « true » (spec 027).
+    expect(sheet).toContain('- **Caution versée** : oui');
+    expect(strFromU8(zip['Moi/Compétences/Relance.SKILL.md']!)).toBe(
+      '---\nname: "Relance"\ndescription: "Le 1er du mois."\n---\n\n1. Lire le bail\n',
+    );
+    // trame.json keeps everything as stored: fields, raw values, provenance, file places.
+    const all = JSON.parse(strFromU8(zip['Moi/trame.json']!));
+    expect(all).toMatchObject({ format: 'trame-export', version: 1, space: { name: 'Moi' } });
+    const bail = all.collections.find((c: { name: string }) => c.name === 'Bail');
+    expect(bail.fields.map((f: { kind: string }) => f.kind)).toEqual([
+      'text',
+      'money',
+      'file',
+      'text',
+      'checkbox',
+    ]);
+    const kept = all.entries.find((e: { id: string }) => e.id === made.effects[3].id);
+    expect(kept.values.paid).toBe(true);
+    expect(kept.values.rent).toEqual({ amount: '850.00', currency: 'EUR' });
+    expect(kept.provenance.rent).toEqual({ how: 'read', from: 'bail.txt' });
+    expect(all.files[0]).toMatchObject({ name: 'bail.txt', place: 'Fichiers/bail.txt' });
+    expect(all.skills.map((k: { name: string }) => k.name)).toEqual(['Relance']);
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
     expect(
       names.some((n) => n.startsWith('Moi/Notes/') && n.endsWith('Appeler la propriétaire.md')),
