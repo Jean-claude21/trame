@@ -999,3 +999,14 @@ a.it{color:inherit;text-decoration:none}
 .skill-src{min-height:340px;resize:vertical;font:12.5px/1.55 var(--mono);padding:10px 12px}
 .skill-form .skill-read{border:1px solid var(--b1);border-radius:var(--r2);min-height:340px}
 .cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2);border-left:2px solid var(--acc-fill)}
+.unsure{margin-top:14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.unsure .sh-sec{display:flex;align-items:center;gap:6px;padding:8px 12px;margin:0;border-bottom:1px solid var(--b1)}
+.unsure .sh-sec .sp{flex:1}.unsure .sh-sec .ico{width:14px;height:14px}
+.unsure-it{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b1)}
+.unsure-it:last-child{border-bottom:0}
+.unsure-it .body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.unsure-it .lbl{font-size:11.5px;color:var(--text-3)}
+.unsure-it b{font-weight:550;font-size:13px;overflow-wrap:anywhere}
+.unsure-it small{color:var(--text-3);font-size:12px;overflow-wrap:anywhere}
+.unsure-it .acts{display:flex;gap:6px}
+.unsure .form{padding:10px 12px}

@@ -59,6 +59,7 @@ import {
   fileTargets,
   linkTargets,
   mergeProvenance,
+  confirmProvenance,
   mergeValues,
   searchWords,
   CHANGE_SOURCES,
@@ -275,6 +276,27 @@ async function applyOp(
         id: row.id,
         before: { values: row.values, provenance: row.provenance },
         after: { values, provenance },
+      };
+    }
+    case 'entry.confirm': {
+      const row = (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 and deleted_at is null for update`,
+          [op.entry, spaceId],
+        )
+      ).rows[0];
+      if (!row) throw new AppError('entry_not_found', 404);
+      const provenance = confirmProvenance(row.provenance, row.values, op.keys);
+      if (!provenance) throw new AppError('nothing_to_confirm', 400, { keys: op.keys });
+      await c.query(
+        'update entries set provenance = $2, version = version + 1, updated_at = now() where id = $1',
+        [row.id, provenance],
+      );
+      return {
+        kind: 'entry.updated',
+        id: row.id,
+        before: { values: row.values, provenance: row.provenance },
+        after: { values: row.values, provenance },
       };
     }
     case 'entry.delete': {

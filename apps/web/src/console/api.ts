@@ -48,6 +48,7 @@ export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' 
 export interface ViewFilter {
   types?: string[];
   open?: boolean;
+  unsure?: boolean;
   when?: 'past' | 'today' | 'week' | 'future';
 }
 export interface View {
@@ -83,7 +84,7 @@ export type Value =
   | { amount: string; currency: string }
   | { file: string; role: string }[];
 export interface Provenance {
-  how: 'said' | 'read' | 'deduced';
+  how: 'said' | 'read' | 'deduced' | 'confirmed';
   from?: string;
   quote?: string;
 }
@@ -107,6 +108,7 @@ export type Operation =
       values: Record<string, unknown>;
     }
   | { op: 'entry.delete'; entry: string }
+  | { op: 'entry.confirm'; entry: string; keys: string[] }
   | { op: 'app.create'; app: { name: string } }
   | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
   | {

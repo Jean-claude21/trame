@@ -183,6 +183,8 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           type: type?.name ?? m.summary_new_collection(),
         }),
       );
+    } else if (op.op === 'entry.confirm') {
+      parts.push(m.summary_entry_confirm({ title: effectTitle(op.entry) || '…' }));
     } else if (op.op === 'entry.delete') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_delete_named({ title }) : m.summary_delete());

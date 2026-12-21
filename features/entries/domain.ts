@@ -30,9 +30,15 @@ export type Value =
   | { file: string; role: string }[];
 export type Values = Record<string, Value>;
 
-/** Where a value comes from (schemas, section 3): said, read in a file, or deduced. */
+/**
+ * Where a value comes from (schemas, section 3): said, read in a file, or deduced; `confirmed` is a
+ * read or deduced value a person checked (spec 026), its source kept.
+ */
+export const PROVENANCE_HOW = ['said', 'read', 'deduced', 'confirmed'] as const;
+/** Values a person has not checked yet: read in a file or deduced by an assistant. */
+export const UNSURE_HOW = ['read', 'deduced'] as const;
 export const Provenance = z.object({
-  how: z.enum(['said', 'read', 'deduced']),
+  how: z.enum(PROVENANCE_HOW),
   from: z.string().max(80).optional(),
   quote: z.string().max(400).optional(),
 });
@@ -273,6 +279,27 @@ export type Effect =
   | { kind: 'file.added'; id: string }
   | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
   | { kind: 'file.forgotten'; id: string };
+
+/**
+ * The provenance once a person confirms `keys` (spec 026): read or deduced values become confirmed,
+ * their source and quote kept; other keys are left as they are. Null when nothing would change.
+ */
+export function confirmProvenance(
+  current: Record<string, Provenance>,
+  values: Record<string, unknown>,
+  keys: string[],
+): Record<string, Provenance> | null {
+  const next = { ...current };
+  let changed = false;
+  for (const key of keys) {
+    const how = current[key]?.how;
+    if (values[key] === undefined || !how || !(UNSURE_HOW as readonly string[]).includes(how))
+      continue;
+    next[key] = { ...current[key]!, how: 'confirmed' };
+    changed = true;
+  }
+  return changed ? next : null;
+}
 
 /** Provenance of a patch: given per key, `said` for the others; cleared values lose theirs. */
 export function mergeProvenance(

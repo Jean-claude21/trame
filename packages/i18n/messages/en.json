@@ -1140,5 +1140,34 @@
   "routine_s_with_skill": ", with “{name}”",
   "skills_export_short": "Export",
   "cal_routine": "Routine",
-  "cal_routines": "Routines"
+  "cal_routines": "Routines",
+  "prov_confirmed": "Checked by a person",
+  "unsure_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} value to check",
+        "countPlural=other": "{count} values to check"
+      }
+    }
+  ],
+  "unsure_all": "All correct",
+  "unsure_ok": "Correct",
+  "unsure_fix": "Correct it",
+  "unsure_fix_save": "Correct",
+  "toast_confirmed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Value checked",
+        "countPlural=other": "{count} values checked"
+      }
+    }
+  ],
+  "toast_corrected": "Value corrected",
+  "view_keep_unsure": "only entries with a value to check",
+  "summary_entry_confirm": "check values of “{title}”",
+  "screen_how_confirmed": "checked"
 }
