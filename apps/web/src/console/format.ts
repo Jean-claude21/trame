@@ -216,7 +216,12 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
       const name = op.name ?? files?.find((f) => f.id === op.file)?.name;
       parts.push(name ? m.summary_file_forget({ name }) : m.summary_file_forget_unnamed());
     } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
-    else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
+    else if (op.op === 'view.update')
+      parts.push(
+        m.summary_view_update({
+          name: op.values.name ?? structure.views.find((v) => v.id === op.view)?.name ?? '',
+        }),
+      );
     else if (op.op === 'routine.create')
       parts.push(m.summary_routine_create({ what: routineSentence(op.routine, structure) }));
     else if (op.op === 'routine.update')

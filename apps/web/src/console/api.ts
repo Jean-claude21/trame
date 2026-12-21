@@ -44,13 +44,21 @@ export interface Type {
   rules: { sum: boolean; stages: boolean };
 }
 export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
+/** What a view keeps, by field kind (spec 023). */
+export interface ViewFilter {
+  types?: string[];
+  open?: boolean;
+  when?: 'past' | 'today' | 'week' | 'future';
+}
 export interface View {
   id: string;
-  /** A view belongs to an app, or to one collection on its own (spec 021). */
+  /** A view belongs to an app, to one collection on its own, or to the whole space (neither). */
   appId: string | null;
   typeId: string | null;
   name: string;
   kind: ViewKind;
+  filter: ViewFilter;
+  pinned: boolean;
 }
 export interface Structure {
   apps: App[];
@@ -104,9 +112,20 @@ export type Operation =
     }
   | {
       op: 'view.create';
-      view: { appId: string | null; typeId: string | null; name: string; kind: ViewKind };
+      view: {
+        appId: string | null;
+        typeId: string | null;
+        name: string;
+        kind: ViewKind;
+        filter?: ViewFilter;
+        pinned?: boolean;
+      };
     }
-  | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
+  | {
+      op: 'view.update';
+      view: string;
+      values: Partial<{ name: string; kind: ViewKind; filter: ViewFilter; pinned: boolean }>;
+    }
   | { op: 'view.delete'; view: string }
   | { op: 'routine.create'; routine: RoutineInput }
   | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }

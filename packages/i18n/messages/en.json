@@ -528,7 +528,7 @@
   "view_gallery": "Gallery",
   "view_kanban": "Columns",
   "view_layout": "Layout",
-  "view_layout_hint": "Only the layouts the app's fields allow are offered.",
+  "view_layout_hint": "Only the layouts the collections’ fields allow are offered.",
   "view_name": "Name",
   "view_name_example": "E.g. To pay, This month",
   "view_new": "New view",
@@ -992,7 +992,7 @@
   "land_title_b": "Trame remembers.",
   "nav_agenda": "Calendar",
   "agenda_title": "Calendar",
-  "agenda_sub": "everything dated, across your apps",
+  "agenda_sub": "everything dated, across your collections",
   "agenda_previous": "Previous period",
   "agenda_next": "Next period",
   "agenda_today": "Today",
@@ -1000,10 +1000,7 @@
   "agenda_week": "Week",
   "agenda_month": "Month",
   "agenda_all_day": "All day",
-  "agenda_deadline": "deadline",
   "agenda_untitled": "(no title)",
-  "agenda_nothing_week": "Nothing dated in this period.",
-  "agenda_calendar_off": "Your Google Calendar events can show here.",
   "agenda_calendar_broken": "Your Google events are missing: Google Calendar needs reconnecting.",
   "agenda_calendar_unreachable": "Google Calendar is not answering right now: your events will be back next time.",
   "calendar_brand": "Google Calendar",
@@ -1076,5 +1073,36 @@
         "countPlural=other": "Changes the settings of “{label}”; {count} entries kept."
       }
     }
-  ]
+  ],
+  "cal_day": "Day",
+  "cal_list": "List",
+  "cal_add_in": "Add to…",
+  "cal_moved": "“{title}” moved.",
+  "cal_nothing": "Nothing dated in this period.",
+  "cal_sources": "Collections shown",
+  "cal_no_dates": "No collection has a date field yet: add one in its structure to see it here.",
+  "nav_views": "Views",
+  "space_all": "Whole space",
+  "view_keep_types": "Collections kept",
+  "view_keep_open": "Only entries with a box left unticked",
+  "view_keep_when": "Dates",
+  "view_when_any": "All, dated or not",
+  "view_when_today": "Today",
+  "view_when_week": "Next 7 days",
+  "view_when_future": "Upcoming",
+  "view_when_past": "Past",
+  "view_pinned": "Pin to home",
+  "home_pinned_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry",
+        "countPlural=other": "{count} entries"
+      }
+    }
+  ],
+  "home_pinned_empty": "Nothing here for now.",
+  "home_tick": "Tick “{field}” for “{title}”",
+  "home_ticked": "“{title}” ticked."
 }

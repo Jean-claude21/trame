@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
  * tables, rules; inside a line, code, bold, italics and links (http, https, mailto only).
  */
 export function Markdown({ text }: Readonly<{ text: string }>) {
-  return <div className="md">{blocks(text.replace(/\r\n?/g, '\n').split('\n'))}</div>;
+  return <div className="mdown">{blocks(text.replace(/\r\n?/g, '\n').split('\n'))}</div>;
 }
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
@@ -99,7 +99,7 @@ function blocks(lines: string[]): ReactNode[] {
       i += 2;
       while (i < lines.length && ROW.test(lines[i]!)) rows.push(cells(lines[i++]!));
       out.push(
-        <div className="md-table" key={key}>
+        <div className="mdown-table" key={key}>
           <table>
             <thead>
               <tr>

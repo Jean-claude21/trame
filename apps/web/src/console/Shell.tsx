@@ -238,6 +238,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.nav_agenda()}</span>
               </Link>
               <Link
+                className={`ni${on(`${base}/all`)}`}
+                to="/s/$space/all"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-layers" />
+                <span>{m.nav_views()}</span>
+              </Link>
+              <Link
                 className={`ni${on(`${base}/files`)}`}
                 to="/s/$space/files"
                 params={{ space: space.id }}

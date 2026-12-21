@@ -200,16 +200,6 @@ button.it:hover{background:var(--section)}
 .kadd:hover{background:var(--sec);color:var(--text)}
 
 /* week */
-.wk{display:grid;grid-template-columns:52px repeat(7,minmax(110px,1fr));min-width:860px}
-.wk .hd{position:sticky;top:0;background:var(--panel);z-index:1;height:46px;border-bottom:1px solid var(--b1);padding:7px 10px;font-size:12px;color:var(--text-3)}
-.wk .hd b{display:block;font-size:15px;color:var(--text);font-weight:600}
-.wk .hd.now b{color:var(--acc-ink)}
-.wk .hr{height:52px;border-bottom:1px solid var(--b1);font:500 11px var(--mono);color:var(--text-3);padding:4px 8px 0 0;text-align:right}
-.wk .cell{height:52px;border-bottom:1px solid var(--b1);border-left:1px solid var(--b1);position:relative}
-.wk .cell.now{background:color-mix(in oklab,var(--acc-fill) 5%,transparent)}
-.ev{position:absolute;left:4px;right:4px;top:4px;border-radius:var(--r2);padding:4px 7px;font-size:12px;line-height:15px;background:var(--card);border:1px solid var(--b2);overflow:hidden;z-index:2;text-align:left}
-.ev b{display:block;font-weight:600}.ev small{color:var(--text-3)}
-.ev.dl{border-color:color-mix(in oklab,var(--orange) 55%,transparent);background:color-mix(in oklab,var(--orange) 10%,var(--card))}
 .allday{display:grid;grid-template-columns:52px repeat(7,minmax(110px,1fr));min-width:860px;border-bottom:1px solid var(--b1)}
 .allday div{min-height:30px;border-left:1px solid var(--b1);padding:4px}
 .allday div:first-child{border:0;font:500 11px var(--sans);color:var(--text-3);padding:8px 8px 0 0;text-align:right}
@@ -483,7 +473,6 @@ h3.sh{font-size:13px;font-weight:600;margin:8px 0 0}
 .foot-line button:hover{color:var(--text)}
 .dl-chip{display:inline-flex;align-items:center;gap:4px;margin-left:4px;height:18px;padding:0 6px;border-radius:var(--r1);font-size:11px;color:var(--orange);background:color-mix(in oklab,var(--orange) 14%,transparent);vertical-align:1px}
 .dl-chip .ico{width:11px;height:11px}
-.wk .hd{height:50px}
 .apph{display:flex;align-items:center;gap:6px;padding:0 12px 0 20px;min-height:52px;border-bottom:1px solid var(--b1);flex:none}
 .apph h1{font-size:15px;font-weight:600;margin-right:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .apph .sp{flex:1}
@@ -678,7 +667,6 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .mgrid .md{font:500 11.5px var(--mono);color:var(--text-3);align-self:flex-start}
 .mgrid .mi{font-size:11.5px;text-align:left;padding:2px 5px;border-radius:var(--r1);background:var(--section);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .mgrid .mi.warnc{color:var(--orange);background:color-mix(in oklab,var(--orange) 12%,transparent)}
-.ev.click{cursor:pointer}.ev.click:hover{filter:brightness(1.1)}
 .filterbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--b1);color:var(--icon)}
 .filterbar .finp{max-width:360px;height:32px}
 .iconbtn.on{background:var(--sec);color:var(--text)}
@@ -913,42 +901,83 @@ a.it{color:inherit;text-decoration:none}
 .land h1 span{display:block}
 
 /* Agenda (spec 017): the mockup's week and month, entries and calendar events side by side. */
-.agenda-nav{display:flex;align-items:center;gap:6px;margin-right:8px}
-.agenda-nav .flip .ico{transform:scaleX(-1)}
-.agenda-when{font-size:13px;margin-left:6px;white-space:nowrap}
 .agenda-hint{display:flex;align-items:center;gap:8px;margin:12px 16px 0;font-size:12.5px;color:var(--text-3)}
 .agenda-hint .logo,.agenda-hint .ico{width:16px;height:16px}
-.agenda-wk .hr.agenda-allday{height:auto;min-height:40px;font-size:10.5px;padding-top:8px}
-.agenda-wk .cell{height:auto;min-height:44px;padding:3px;display:flex;flex-direction:column;gap:3px}
-.agenda-wk .ev{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.25;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agenda-wk .ev .ico{width:12px;height:12px;flex:none}
-.agenda-wk .ev.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange)}
-.agenda-wk .ev.gev,.mgrid .gev{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
 .mgrid .mc.out{background:var(--section)}.mgrid .mc.out .md{opacity:.6}
-.mgrid a.mi{text-decoration:none;color:var(--text)}
-.agenda-list{display:none;padding:0 16px 24px}
-.agenda-link{color:var(--text);font-weight:550;text-decoration:none}
-@media (max-width:760px){.agenda-wk{display:none}.agenda-list{display:block}.agenda-when{display:none}}
 .srow small.err{color:var(--red)}
 /* Markdown read as a page (spec 022): long texts and .md files */
-.longtxt:has(.md){white-space:normal}
-.md{font-size:13px;line-height:1.6;color:var(--text-2);overflow-wrap:anywhere}
-.md>*+*{margin-top:8px}
-.md h3,.md h4,.md h5,.md h6{color:var(--text);font-weight:600;line-height:1.3;margin-top:14px}
-.md h3{font-size:15px}.md h4{font-size:14px}.md h5,.md h6{font-size:13px}
-.md>:first-child{margin-top:0}
-.md ul,.md ol{padding-left:20px}
-.md li+li{margin-top:2px}
-.md li.tick{list-style:none;margin-left:-18px}
-.md li.tick input{vertical-align:-2px;accent-color:var(--acc-fill)}
-.md strong{color:var(--text);font-weight:600}
-.md a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
-.md code{font-family:var(--mono);font-size:12px;padding:1px 4px;border-radius:var(--r1);background:var(--section)}
-.md pre{padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);overflow:auto}
-.md pre code{padding:0;background:none}
-.md blockquote{padding-left:10px;border-left:2px solid var(--b2);color:var(--text-3)}
-.md hr{border:0;border-top:1px solid var(--b1)}
-.md-table{overflow:auto}
-.md table{border-collapse:collapse;font-size:12.5px}
-.md th,.md td{padding:5px 10px;border:1px solid var(--b1);text-align:left;vertical-align:top}
-.md th{color:var(--text);font-weight:600;background:var(--section)}
+.longtxt:has(.mdown){white-space:normal}
+.mdown{font-size:13px;line-height:1.6;color:var(--text-2);overflow-wrap:anywhere}
+.mdown>*+*{margin-top:8px}
+.mdown h3,.mdown h4,.mdown h5,.mdown h6{color:var(--text);font-weight:600;line-height:1.3;margin-top:14px}
+.mdown h3{font-size:15px}.mdown h4{font-size:14px}.mdown h5,.mdown h6{font-size:13px}
+.mdown>:first-child{margin-top:0}
+.mdown ul,.mdown ol{padding-left:20px}
+.mdown li+li{margin-top:2px}
+.mdown li.tick{list-style:none;margin-left:-18px}
+.mdown li.tick input{vertical-align:-2px;accent-color:var(--acc-fill)}
+.mdown strong{color:var(--text);font-weight:600}
+.mdown a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
+.mdown code{font-family:var(--mono);font-size:12px;padding:1px 4px;border-radius:var(--r1);background:var(--section)}
+.mdown pre{padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);overflow:auto}
+.mdown pre code{padding:0;background:none}
+.mdown blockquote{padding-left:10px;border-left:2px solid var(--b2);color:var(--text-3)}
+.mdown hr{border:0;border-top:1px solid var(--b1)}
+.mdown-table{overflow:auto}
+.mdown table{border-collapse:collapse;font-size:12.5px}
+.mdown th,.mdown td{padding:5px 10px;border:1px solid var(--b1);text-align:left;vertical-align:top}
+.mdown th{color:var(--text);font-weight:600;background:var(--section)}
+/* The calendar of any collections (spec 023): day, week, month, list; 00:00 to 24:00 */
+.cal{display:flex;flex-direction:column;min-height:0;position:relative}
+.cal-bar{display:flex;align-items:center;gap:6px;padding:10px 16px;flex-wrap:wrap}
+.cal-bar .flip .ico{transform:scaleX(-1)}
+.cal-when{font-size:13px;margin-left:6px;white-space:nowrap;text-transform:capitalize}
+.cal-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px 0}
+.cal-sources .chip{height:26px;padding:0 10px;cursor:pointer;opacity:.55}
+.cal-sources .chip.on{opacity:1;background:var(--acc-soft);color:var(--text)}
+.cal-sources .chip .ico,.cal-sources .lk .ico,.cal-sources .chip .logo,.cal-sources .lk .logo{width:14px;height:14px}
+.cal-sources .lk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.cal-grid{display:flex;flex-direction:column;border-top:1px solid var(--b1);min-width:0}
+.cal-heads,.cal-allday{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr))}
+.cal-hd{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;font-size:12px;color:var(--text-3);border-bottom:1px solid var(--b1);text-transform:capitalize;text-align:left}
+.cal-hd b{font-size:15px;color:var(--text);font-weight:600}
+.cal-hd.now b{color:var(--acc-ink)}
+.cal-hd:hover b{text-decoration:underline;text-underline-offset:3px}
+.cal-allday{border-bottom:1px solid var(--b1)}
+.cal-gut{font-size:10.5px;color:var(--text-3);padding:8px 8px 0 0;text-align:right}
+.cal-adcell{min-height:34px;padding:3px;border-left:1px solid var(--b1);display:flex;flex-direction:column;gap:3px;min-width:0;cursor:copy}
+.cal-scroll{overflow-y:auto;max-height:max(420px,calc(100vh - 290px));overscroll-behavior:contain}
+.cal-body{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr));position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--b1) 47px,var(--b1) 48px)}
+.cal-hours{position:relative}
+.cal-hours span{position:absolute;right:8px;transform:translateY(-50%);font:500 10.5px var(--mono);color:var(--text-3)}
+.cal-col{position:relative;border-left:1px solid var(--b1);cursor:copy;min-width:0}
+.cal-col.now{background:color-mix(in oklab,var(--acc-fill) 4%,transparent)}
+.cal-now{position:absolute;left:0;right:0;height:2px;background:var(--acc-fill);z-index:3;pointer-events:none}
+.cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc-fill)}
+.cal-ev,.cal-chip{display:flex;align-items:flex-start;gap:4px;font-size:11.5px;line-height:1.3;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-align:left;overflow:hidden;cursor:pointer;min-width:0}
+.cal-ev{position:absolute;z-index:2;border-left:2px solid var(--acc-fill)}
+.cal-chip{white-space:nowrap}
+.cal-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal-ev .cal-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;white-space:normal}
+.cal-t .num{color:var(--text-2);margin-right:4px}
+.cal-ev .ico,.cal-chip .ico,.cal-ev .logo,.cal-chip .logo,.mgrid .mi .ico,.mgrid .mi .logo{width:12px;height:12px;flex:none;margin-top:1px}
+.cal-ev.warnc,.cal-chip.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange);border-left-color:var(--orange)}
+.cal-ev.outer,.cal-chip.outer,.mgrid .mi.outer{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
+.cal-ev.moves,.cal-chip.moves,.mgrid .mi.moves{cursor:grab}
+.cal-ev:hover,.cal-chip:hover{filter:brightness(1.08)}
+.mgrid .mc{cursor:copy}
+.mgrid button.md{border:0;background:none;cursor:pointer}
+.mgrid .mi{display:flex;align-items:center;gap:4px}
+.cal-list{padding:0 16px 24px;max-width:760px}
+.cal-pick{position:absolute;top:52px;right:16px;z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;min-width:200px;background:var(--panel);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:0 12px 32px rgb(0 0 0/.28)}
+.cal-pick b{font-size:12px;color:var(--text-3);font-weight:550;padding:0 4px 4px}
+.cal-pick .btn{justify-content:flex-start}
+@media (max-width:760px){.cal-when{order:5;width:100%;margin:4px 0 0}.cal-scroll{max-height:calc(100vh - 330px)}}
+.checks .check{margin:0}
+.cal .mgrid .mi{display:block;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.cal .mgrid .mi .ico,.cal .mgrid .mi .logo{display:none}
+@media (max-width:760px){.cal .mgrid .mc{min-height:58px;padding:3px}.cal .mgrid .mi{font-size:10.5px;padding:1px 3px}}
+.blk .it>a.body{color:inherit;text-decoration:none;min-width:0}
+.blk .it>a.body:hover b{text-decoration:underline;text-underline-offset:3px}
+.blk .it>.fcheck{flex:none;margin-right:2px}
+.sec-h a.n{text-decoration:none}.sec-h a.n:hover{color:var(--text)}

@@ -606,6 +606,8 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       id: view,
       appId: finances,
       typeId: null,
+      filter: {},
+      pinned: false,
       name: 'Étapes',
       kind: 'kanban',
     });
@@ -657,6 +659,8 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       id: view,
       appId: finances,
       typeId: null,
+      filter: {},
+      pinned: false,
       name: 'Étapes',
       kind: 'kanban',
     });
