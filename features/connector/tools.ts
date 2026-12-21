@@ -15,7 +15,15 @@ import {
   type Entry,
 } from '@trame/entries';
 import { dropFile, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
-import { INSTRUCTIONS, STRUCTURE_OPS, TOOLS, WRITE_OPS, routineLine, valueLine } from './domain.ts';
+import {
+  dateFormat,
+  INSTRUCTIONS,
+  STRUCTURE_OPS,
+  TOOLS,
+  WRITE_OPS,
+  routineLine,
+  valueLine,
+} from './domain.ts';
 import { listRoutines, takeChatMessages } from '@trame/routines';
 import { atLeast, weakest, type Right } from '@trame/agents';
 
@@ -273,7 +281,7 @@ async function mapOf(
       } entries, id ${type.id}${right === person.access && !person.agent ? '' : `, you may: ${right}`}. Fields: ${type.fields
         .map(
           (f) =>
-            `${f.key} (${f.kind}${'currency' in f ? ` ${f.currency}` : ''}${
+            `${f.key} (${f.kind}${'currency' in f ? ` ${f.currency}` : ''}${dateFormat(f)}${
               (f.required ?? f.key === 'title') ? ', required' : ''
             }) “${f.label}”`,
         )

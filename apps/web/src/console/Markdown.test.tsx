@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { isMarkdown, Markdown } from './Markdown.tsx';
+
+const html = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
+
+describe('Markdown read as a page (spec 022)', () => {
+  it('renders headings, lists, check boxes, tables, code and quotes', () => {
+    const out = html(
+      [
+        '# Titre',
+        'Un **gras**, une *pente* et `code`.',
+        '',
+        '- un',
+        '- [x] fait',
+        '1. premier',
+        '',
+        '| A | B |',
+        '|---|---|',
+        '| 1 | 2 |',
+        '',
+        '> cité',
+        '```',
+        '<b>brut</b>',
+        '```',
+      ].join('\n'),
+    );
+    expect(out).toContain('<h3>Titre</h3>');
+    expect(out).toContain('<strong>gras</strong>');
+    expect(out).toContain('<em>pente</em>');
+    expect(out).toContain('<code>code</code>');
+    expect(out).toMatch(/<ul><li>un<\/li><li class="tick"><input type="checkbox"[^>]*checked=""/);
+    expect(out).toContain('<ol><li>premier</li></ol>');
+    expect(out).toContain('<th>A</th>');
+    expect(out).toContain('<td>2</td>');
+    expect(out).toContain('<blockquote><p>cité</p></blockquote>');
+    expect(out).toContain('<pre><code>&lt;b&gt;brut&lt;/b&gt;</code></pre>');
+  });
+  it('never runs what the text holds: no HTML, no script link', () => {
+    const out = html('<img src=x onerror=alert(1)> [clic](javascript:alert(1)) [ok](https://a.b)');
+    expect(out).not.toContain('<img');
+    expect(out).toContain('&lt;img');
+    expect(out).not.toContain('javascript:');
+    expect(out).toContain('href="https://a.b"');
+  });
+  it('knows a Markdown file by its name or its type', () => {
+    expect(isMarkdown('Lisez-moi.MD', 'application/octet-stream')).toBe(true);
+    expect(isMarkdown('notes', 'text/markdown')).toBe(true);
+    expect(isMarkdown('photo.jpg', 'image/jpeg')).toBe(false);
+  });
+});

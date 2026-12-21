@@ -282,11 +282,11 @@ async function compose(
     const when = routine.when;
     const rows = (
       await c.query<{ title: string; date: string; label: string }>(
-        `select ${titleOf} as title, e.values->>$3 as date,
+        `select ${titleOf} as title, left(e.values->>$3, 10) as date,
            (select f->>'label' from jsonb_array_elements(t.fields) f where f->>'key' = $3) as label
          from entries e join types t on t.id = e.type_id
          where e.space_id = $1 and e.type_id = $2 and e.deleted_at is null
-           and e.values->>$3 = any($4::text[])
+           and left(e.values->>$3, 10) = any($4::text[])
          order by e.values->>$3, 1`,
         [routine.spaceId, when.type, when.field, deadlineDates(when, today)],
       )
@@ -308,10 +308,10 @@ async function compose(
   // The brief: what comes in the next seven days, what waits for the person.
   const soon = (
     await c.query<{ title: string; date: string; label: string }>(
-      `select ${titleOf} as title, e.values->>(f->>'key') as date, f->>'label' as label
+      `select ${titleOf} as title, left(e.values->>(f->>'key'), 10) as date, f->>'label' as label
        from entries e join types t on t.id = e.type_id, jsonb_array_elements(t.fields) f
        where e.space_id = $1 and e.deleted_at is null and f->>'kind' = 'date'
-         and e.values->>(f->>'key') between $2 and $3
+         and left(e.values->>(f->>'key'), 10) between $2 and $3
        order by 2, 1 limit 20`,
       [routine.spaceId, isoDate(today), isoDate(addDays(today, 7))],
     )

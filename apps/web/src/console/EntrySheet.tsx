@@ -16,6 +16,7 @@ import {
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
+import { Markdown } from './Markdown.tsx';
 import {
   formatTime,
   formatValue,
@@ -150,12 +151,15 @@ function FieldInput({
         />
       );
     case 'date':
+      return <DateInput field={field} value={(value as string) ?? ''} onChange={onChange} />;
+    case 'checkbox':
       return (
         <input
-          className="finp"
-          type="date"
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
+          type="checkbox"
+          className="fcheck"
+          aria-label={field.label}
+          checked={value === true}
+          onChange={(e) => onChange(e.target.checked)}
         />
       );
     case 'money': {
@@ -223,6 +227,48 @@ function FieldInput({
     case 'file':
       return null;
   }
+}
+
+/**
+ * A date, with its hour when the field has one, and its end when it has one (spec 022): the value
+ * is `start` or `start/end`, as the server keeps it.
+ */
+function DateInput({
+  field,
+  value,
+  onChange,
+}: Readonly<{
+  field: Extract<Field, { kind: 'date' }>;
+  value: string;
+  onChange: (v: string) => void;
+}>) {
+  const [start = '', end = ''] = value.split('/');
+  const type = field.time ? 'datetime-local' : 'date';
+  const join = (a: string, b: string) => (a && field.end && b ? `${a}/${b}` : a);
+  return (
+    <span className="date-in">
+      <input
+        className="finp"
+        type={type}
+        aria-label={field.end ? m.date_start() : field.label}
+        value={start}
+        onChange={(e) => onChange(join(e.target.value, end))}
+      />
+      {field.end ? (
+        <>
+          <span className="muted">{m.date_to()}</span>
+          <input
+            className="finp"
+            type={type}
+            aria-label={m.date_end()}
+            min={start || undefined}
+            value={end}
+            onChange={(e) => onChange(join(start, e.target.value))}
+          />
+        </>
+      ) : null}
+    </span>
+  );
 }
 
 /** The form's raw value turned into what the pipe expects: empty means cleared (null). */
@@ -425,7 +471,9 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               .map((f) => (
                 <div key={f.key} className="long-block">
                   <div className="sh-sec">{f.label}</div>
-                  <p className="longtxt">{String(entry.values[f.key])}</p>
+                  <div className="longtxt">
+                    <Markdown text={String(entry.values[f.key])} />
+                  </div>
                 </div>
               ))}
             {read.length ? (

@@ -390,7 +390,6 @@
   "field_one": "Champ",
   "field_options_of": "Options du champ {label}",
   "field_remove_short": "Retirer",
-  "field_rename": "Renommer",
   "field_title_stays": "Le titre reste toujours.",
   "filter": "Filtrer",
   "filter_clear": "Effacer",
@@ -462,7 +461,6 @@
   "overview_to_look": "à regarder",
   "pend_new": "nouveau",
   "pend_removed": "retiré",
-  "pend_renamed": "renommé",
   "rule_stages": "Suivre les étapes",
   "rule_stages_does": "Montre les entrées en colonnes, une par option du premier choix.",
   "rule_stages_needs": "Il faut un champ Choix (un seul choix) pour suivre des étapes.",
@@ -1056,5 +1054,27 @@
   "error_capture_not_set": "Aucune collection ne reçoit les notes rapides : choisis-en une dans Réglages › Espace.",
   "error_entry_same_collection": "L’entrée est déjà dans cette collection.",
   "screen_op_entry_move": "déplacer l’entrée",
-  "nav_collections_short": "Collections"
+  "nav_collections_short": "Collections",
+  "kind_checkbox": "case à cocher",
+  "field_time": "avec l’heure",
+  "field_end": "avec une fin",
+  "field_long": "texte long (Markdown)",
+  "field_target": "Vers la collection…",
+  "date_start": "Début",
+  "date_to": "à",
+  "date_end": "Fin",
+  "value_yes": "oui",
+  "value_no": "non",
+  "field_change": "Modifier",
+  "pend_changed": "modifié",
+  "impact_edit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Change les réglages de « {label} » ; {count} entrée gardée.",
+        "countPlural=other": "Change les réglages de « {label} » ; {count} entrées gardées."
+      }
+    }
+  ]
 }

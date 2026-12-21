@@ -17,7 +17,8 @@ type FieldBase = { key: string; label: string; required?: boolean };
 export type Field = FieldBase &
   (
     | { kind: 'text'; long: boolean; unique: boolean }
-    | { kind: 'date'; deadline: boolean }
+    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
+    | { kind: 'checkbox' }
     | { kind: 'money'; currency: string }
     | { kind: 'number'; unit?: string }
     | { kind: 'choice'; options: string[]; multiple: boolean }
@@ -60,6 +61,7 @@ export interface Structure {
 export type Value =
   | string
   | number
+  | boolean
   | string[]
   | { amount: string; currency: string }
   | { file: string; role: string }[];
