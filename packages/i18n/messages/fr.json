@@ -1140,5 +1140,34 @@
   "routine_s_with_skill": ", avec « {name} »",
   "skills_export_short": "Exporter",
   "cal_routine": "Routine",
-  "cal_routines": "Routines"
+  "cal_routines": "Routines",
+  "prov_confirmed": "Vérifié par une personne",
+  "unsure_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} valeur à vérifier",
+        "countPlural=other": "{count} valeurs à vérifier"
+      }
+    }
+  ],
+  "unsure_all": "Tout est juste",
+  "unsure_ok": "C’est juste",
+  "unsure_fix": "Corriger",
+  "unsure_fix_save": "Corriger",
+  "toast_confirmed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Valeur vérifiée",
+        "countPlural=other": "{count} valeurs vérifiées"
+      }
+    }
+  ],
+  "toast_corrected": "Valeur corrigée",
+  "view_keep_unsure": "seulement les entrées avec une valeur à vérifier",
+  "summary_entry_confirm": "vérifier des valeurs de « {title} »",
+  "screen_how_confirmed": "vérifié"
 }

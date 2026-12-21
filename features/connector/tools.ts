@@ -103,7 +103,9 @@ async function writeRight(
 ): Promise<Right> {
   const on = (typeId: unknown) => rightOnType(person, structure, typeId);
   const entryIds = ops
-    .filter((o) => ['entry.update', 'entry.delete', 'entry.move'].includes(String(o.op)))
+    .filter((o) =>
+      ['entry.update', 'entry.delete', 'entry.move', 'entry.confirm'].includes(String(o.op)),
+    )
     .map((o) => String(o.entry))
     .filter((id) => /^[0-9a-f-]{36}$/.test(id));
   const typeOfEntry = await typesOfEntries(db, account, entryIds);
@@ -113,6 +115,7 @@ async function writeRight(
         return [on(o.type)];
       case 'entry.update':
       case 'entry.delete':
+      case 'entry.confirm':
         return [on(typeOfEntry.get(String(o.entry)))];
       case 'entry.move':
         // Moving takes the entry out of one collection and puts it in another: both count.
@@ -598,6 +601,9 @@ async function run(
             name === 'remember' ? 'structure goes through shape' : 'entries go through remember'
           }.`,
         );
+      // Confirming is a person checking what was read or deduced: an agent never confirms.
+      if (person.agent && ops.some((o) => o?.op === 'entry.confirm'))
+        return fail(`${person.client} is an agent: only a person confirms values.`);
       let wait = propose;
       if (name === 'remember') {
         const structure = await readStructure(db, account, space.id);

@@ -156,6 +156,14 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
               {m.view_keep_open()}
             </label>
           ) : null}
+          <label className="check" style={{ marginBottom: 10 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(filter.unsure)}
+              onChange={(e) => setFilter({ ...filter, unsure: e.target.checked || undefined })}
+            />
+            {m.view_keep_unsure()}
+          </label>
           {dates ? (
             <label className="field">
               <span>{m.view_keep_when()}</span>

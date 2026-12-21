@@ -36,6 +36,12 @@ export const Operation = z.discriminatedUnion('op', [
     provenance: ProvenanceMap.default({}),
   }),
   z.object({ op: z.literal('entry.delete'), entry: Id }),
+  /** A person checked values read or deduced (spec 026): they stay, now confirmed. */
+  z.object({
+    op: z.literal('entry.confirm'),
+    entry: Id,
+    keys: z.array(z.string().min(1).max(60)).min(1).max(200),
+  }),
   /**
    * Moves an entry to another collection with its new values, in place: same id, history kept,
    * undoable. `typeOp` names a collection created earlier in this Change.

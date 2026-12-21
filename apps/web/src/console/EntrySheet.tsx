@@ -397,13 +397,11 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   // Every field shows, empty ones as « — »; long texts and files have their own blocks.
   const shortFields = fields.filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file');
   const app = type?.appId ? structure.apps.find((a) => a.id === type.appId) : null;
-  const read = fields.filter(
-    (f) => entry.provenance[f.key]?.how === 'read' && entry.values[f.key] !== undefined,
-  );
-  const deduced = fields.filter(
-    (f) => entry.provenance[f.key]?.how === 'deduced' && entry.values[f.key] !== undefined,
-  );
-  const sources = [...new Set(read.map((f) => entry.provenance[f.key]?.from).filter(Boolean))];
+  // Values read in a file or deduced wait for a person to check them (spec 026).
+  const known = (f: Field, how: string[]) =>
+    entry.values[f.key] !== undefined && how.includes(entry.provenance[f.key]?.how ?? '');
+  const unsure = fields.filter((f) => known(f, ['read', 'deduced']));
+  const confirmed = fields.filter((f) => known(f, ['confirmed']));
 
   async function save(patch: Record<string, unknown>) {
     if (!Object.keys(patch).length) {
@@ -477,22 +475,19 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
                   </div>
                 </div>
               ))}
-            {read.length ? (
-              <p className="prov">
-                <Icon name="i-eye" />
-                <span>
-                  {sources.length
-                    ? m.prov_read_from({ source: sources.join(', ') })
-                    : m.prov_read()}{' '}
-                  : {read.map((f) => f.label).join(', ')}
-                </span>
-              </p>
+            {unsure.length ? (
+              <Unsure
+                entry={entry}
+                fields={unsure}
+                writes={!deleted && canPropose(space.role)}
+                onDone={() => setVersion((v) => v + 1)}
+              />
             ) : null}
-            {deduced.length ? (
+            {confirmed.length ? (
               <p className="prov">
-                <Icon name="i-eye" />
+                <Icon name="i-check" />
                 <span>
-                  {m.prov_deduced()} : {deduced.map((f) => f.label).join(', ')}
+                  {m.prov_confirmed()} : {confirmed.map((f) => f.label).join(', ')}
                 </span>
               </p>
             ) : null}
@@ -849,6 +844,96 @@ function MoveForm({
         onSubmit={move}
         onCancel={onCancel}
       />
+    </div>
+  );
+}
+
+/**
+ * Values read or deduced, each with where it comes from (spec 026): the person says it is right, in
+ * one Change that keeps the source, or corrects it, which makes it their own word.
+ */
+function Unsure({
+  entry,
+  fields,
+  writes,
+  onDone,
+}: Readonly<{ entry: Entry; fields: Field[]; writes: boolean; onDone: () => void }>) {
+  const { submit } = useConsole();
+  const [fixing, setFixing] = useState<string | null>(null);
+  async function confirm(keys: string[]) {
+    const change = await submit(
+      { ops: [{ op: 'entry.confirm', entry: entry.id, keys }] },
+      m.toast_confirmed({ count: keys.length }),
+    );
+    if (change) onDone();
+  }
+  async function fix(patch: Record<string, unknown>) {
+    if (!Object.keys(patch).length) return setFixing(null);
+    const change = await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values: patch }] },
+      m.toast_corrected(),
+    );
+    if (change) {
+      setFixing(null);
+      onDone();
+    }
+  }
+  return (
+    <div className="unsure">
+      <div className="sh-sec">
+        <Icon name="i-eye" />
+        {m.unsure_title({ count: fields.length })}
+        <span className="sp" />
+        {writes && fields.length > 1 ? (
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => void confirm(fields.map((f) => f.key))}
+          >
+            {m.unsure_all()}
+          </button>
+        ) : null}
+      </div>
+      {fields.map((f) => {
+        const how = entry.provenance[f.key]!;
+        return fixing === f.key ? (
+          <EntryForm
+            key={f.key}
+            fields={[f]}
+            initial={entry.values}
+            submitLabel={m.unsure_fix_save()}
+            onSubmit={fix}
+            onCancel={() => setFixing(null)}
+          />
+        ) : (
+          <div key={f.key} className="unsure-it">
+            <div className="body">
+              <span className="lbl">{f.label}</span>
+              <b className={isNumeric(f) ? 'num' : ''}>{formatValue(f, entry.values[f.key])}</b>
+              <small>
+                {how.how === 'read'
+                  ? how.from
+                    ? m.prov_read_from({ source: how.from })
+                    : m.prov_read()
+                  : m.prov_deduced()}
+                {how.quote ? ` · « ${how.quote} »` : ''}
+              </small>
+            </div>
+            {writes ? (
+              <div className="acts">
+                <button className="btn sm" type="button" onClick={() => void confirm([f.key])}>
+                  <Icon name="i-check" />
+                  {m.unsure_ok()}
+                </button>
+                <button className="btn sm ghost" type="button" onClick={() => setFixing(f.key)}>
+                  <Icon name="i-pen" />
+                  {m.unsure_fix()}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

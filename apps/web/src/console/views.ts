@@ -108,6 +108,15 @@ export function keptBy(entries: Entry[], types: Type[], filter: ViewFilter = {})
     if (filter.types?.length && !filter.types.includes(entry.typeId)) return false;
     const type = types.find((t) => t.id === entry.typeId);
     if (!type) return false;
+    if (
+      filter.unsure &&
+      !type.fields.some(
+        (f) =>
+          entry.values[f.key] !== undefined &&
+          ['read', 'deduced'].includes(entry.provenance?.[f.key]?.how ?? ''),
+      )
+    )
+      return false;
     if (filter.open) {
       const boxes = type.fields.filter((f) => f.kind === 'checkbox');
       if (!boxes.length || boxes.every((f) => entry.values[f.key] === true)) return false;

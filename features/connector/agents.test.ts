@@ -351,6 +351,15 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
       ops: [{ op: 'entry.create', type: types.Candidatures, values: { title: 'Offre Brest' } }],
     });
     expect(applied.text).toMatch(/^Applied/);
+    // Only a person confirms what was read or deduced (spec 026): an agent never does.
+    const offer = /entry\.created ([0-9a-f-]{36})/.exec(applied.text)![1]!;
+    expect(
+      (
+        await call(key, 'remember', {
+          ops: [{ op: 'entry.confirm', entry: offer, keys: ['title'] }],
+        })
+      ).text,
+    ).toContain('only a person confirms values');
   });
 
   it('never goes beyond the role of who gave the key', async () => {

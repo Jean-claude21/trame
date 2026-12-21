@@ -136,6 +136,8 @@ export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
 export const ViewFilter = z.object({
   types: z.array(z.uuid()).max(200).optional(),
   open: z.boolean().optional(),
+  /** Keeps entries with a value read or deduced that no person confirmed yet (spec 026). */
+  unsure: z.boolean().optional(),
   when: z.enum(VIEW_WHEN).optional(),
 });
 export type ViewFilter = z.infer<typeof ViewFilter>;

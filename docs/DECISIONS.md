@@ -186,6 +186,16 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-027 · Une valeur lue ou déduite attend qu'une personne la vérifie
+
+Pris en autonomie le 21/12/2026. Une valeur peut être dite, lue dans un fichier ou déduite. Les deux
+dernières viennent d'une IA ou d'un agent : la personne les voit « à vérifier » sur la fiche, avec
+leur source et la phrase lue. « C'est juste » les rend confirmées (opération `entry.confirm`, la
+source et la phrase gardées) ; « Corriger » écrit la bonne valeur, qui devient dite par la personne.
+Chaque geste est un Changement annulable. Un agent ne confirme jamais : seule une personne vérifie
+(dans la console, ou par ses mots dans le chat de son IA). Une vue peut ne garder que les entrées
+avec une valeur à vérifier (filtre `unsure`), et s'épingler à l'accueil.
+
 ## D-026 · Une routine se règle à la minute ; l'agenda montre ses passages
 
 Demandé par le propriétaire (« les routines doivent pouvoir être programmées à l'horaire qu'on
