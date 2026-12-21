@@ -13,7 +13,15 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatMoney, formatValue, isNumeric, titleOf } from './format.ts';
+import {
+  daysUntil,
+  formatDate,
+  formatMoney,
+  formatValue,
+  formatWhen,
+  isNumeric,
+  titleOf,
+} from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { datedEntries, filterEntries, stageField, viewKindsFor } from './views.ts';
 import { getLocale } from '@/paraglide/runtime.js';
@@ -316,7 +324,7 @@ function DeadlineView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
             return (
               <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
                 <span className={`t num ${warn ? 'warnc' : ''}`} style={{ width: 86 }}>
-                  {formatDate(x.date)}
+                  {formatWhen(x.date)}
                 </span>
                 <span className="body">
                   <b className={warn ? 'warnc' : ''}>{titleOf(x.entry)}</b>

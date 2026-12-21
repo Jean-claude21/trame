@@ -7,7 +7,7 @@ const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
 
 /** A calendar date (`2031-03-12`) as the person reads it, without a time zone shift. */
 export function formatDate(value: string): string {
-  const [y, mo, d] = value.split('-').map(Number);
+  const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
   return new Date(Date.UTC(y!, mo! - 1, d!)).toLocaleDateString(tag(), {
     day: '2-digit',
     month: '2-digit',
@@ -34,12 +34,27 @@ export function formatDay(iso: string): string {
   });
 }
 
+/**
+ * A date value as people read it (spec 022): « 21/12/2026 », « 21/12/2026 09:30 », a range on one
+ * day « 21/12/2026 09:30–10:30 », or across days « 21/12/2026 → 24/12/2026 ».
+ */
+export function formatWhen(value: string): string {
+  const one = (v: string) => `${formatDate(v)}${v.length > 10 ? ` ${v.slice(11, 16)}` : ''}`;
+  const [start = '', end] = value.split('/');
+  if (!end) return one(start);
+  if (end.slice(0, 10) === start.slice(0, 10) && end.length > 10)
+    return `${one(start)}–${end.slice(11, 16)}`;
+  return `${one(start)} → ${one(end)}`;
+}
+
 /** A value as text; links and files are shown by their own components. */
 export function formatValue(field: Field, value: Value | undefined): string {
   if (value === undefined) return '';
   switch (field.kind) {
     case 'date':
-      return formatDate(value as string);
+      return formatWhen(value as string);
+    case 'checkbox':
+      return value === true ? m.value_yes() : m.value_no();
     case 'money':
       return formatMoney(value as { amount: string; currency: string });
     case 'number':
@@ -236,7 +251,7 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
 
 /** Days from today to a calendar date (negative when past). */
 export function daysUntil(value: string, today = new Date()): number {
-  const [y, mo, d] = value.split('-').map(Number);
+  const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((Date.UTC(y!, mo! - 1, d!) - start) / 86_400_000);
 }

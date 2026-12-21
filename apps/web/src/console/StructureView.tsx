@@ -1,40 +1,31 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon, type IconName } from '@trame/design';
+import { Icon } from '@trame/design';
 import { canApply, canPropose, type Entry, type Field, type Kind, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { keyFrom, stageField, viewKindsFor } from './views.ts';
+import {
+  buildField,
+  changedField,
+  draftOf,
+  draftReady,
+  EMPTY_DRAFT,
+  FieldSettings,
+  KIND_ICON,
+  KIND_NAME,
+  NEW_KINDS,
+  type FieldDraft,
+} from './fieldDraft.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Rule = 'sum' | 'stages';
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
 type Pending =
   | { op: 'add'; field: Field }
-  | { op: 'rename'; key: string; label: string }
+  | { op: 'edit'; key: string; field: Field }
   | { op: 'remove'; key: string }
   | { op: 'rule'; rule: Rule; on: boolean };
-
-const KIND_ICON: Record<Kind, IconName> = {
-  text: 'i-note',
-  date: 'i-cal',
-  money: 'i-wallet',
-  number: 'i-note',
-  choice: 'i-group',
-  file: 'i-file',
-  link: 'i-link',
-};
-const KIND_NAME: Record<Kind, () => string> = {
-  text: m.kind_text,
-  date: m.kind_date,
-  money: m.kind_money,
-  number: m.kind_number,
-  choice: m.kind_choice,
-  file: m.kind_file,
-  link: m.kind_link,
-};
-/** Kinds a field can be created with here (links need a target). */
-const NEW_KINDS: Kind[] = ['text', 'date', 'money', 'number', 'choice', 'file'];
 
 const RULES: { rule: Rule; title: () => string; does: () => string; needs: () => string }[] = [
   { rule: 'sum', title: m.rule_sum, does: m.rule_sum_does, needs: m.rule_sum_needs },
@@ -44,8 +35,8 @@ const RULES: { rule: Rule; title: () => string; does: () => string; needs: () =>
 /** The type as it will be once the waiting changes apply. */
 function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type['rules'] } {
   let fields = type.fields.map((f) => {
-    const rename = [...pending].reverse().find((p) => p.op === 'rename' && p.key === f.key);
-    return rename && rename.op === 'rename' ? { ...f, label: rename.label } : f;
+    const edit = [...pending].reverse().find((p) => p.op === 'edit' && p.key === f.key);
+    return edit && edit.op === 'edit' ? edit.field : f;
   });
   fields = fields.filter((f) => !pending.some((p) => p.op === 'remove' && p.key === f.key));
   fields = [...fields, ...pending.flatMap((p) => (p.op === 'add' ? [p.field] : []))];
@@ -55,20 +46,20 @@ function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type[
 }
 
 function setting(field: Field): string {
-  if (field.kind === 'date' && field.deadline) return m.field_deadline();
+  if (field.kind === 'date')
+    return [
+      field.deadline ? m.field_deadline() : '',
+      field.time ? m.field_time() : '',
+      field.end ? m.field_end() : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  if (field.kind === 'text' && field.long) return m.field_long();
   if (field.kind === 'money') return field.currency;
   if (field.kind === 'choice')
     return field.options.slice(0, 3).join(', ') + (field.options.length > 3 ? '…' : '');
   return '';
 }
-
-interface Draft {
-  label: string;
-  kind: Kind;
-  options: string;
-  deadline: boolean;
-}
-const EMPTY: Draft = { label: '', kind: 'text', options: '', deadline: false };
 
 /**
  * An app's structure (mockup `V.structure`): its types, their fields and what Trame does with
@@ -81,8 +72,8 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
   const [chosen, setChosen] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, Pending[]>>({});
   const [menu, setMenu] = useState<string | null>(null);
-  const [rename, setRename] = useState('');
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [changing, setChanging] = useState<FieldDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<FieldDraft | null>(null);
   const [newType, setNewType] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const writes = canPropose(space.role);
@@ -185,27 +176,9 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
   }
 
   function addField() {
-    if (!type || !draft?.label.trim()) return;
+    if (!type || !draft || !draftReady(draft)) return;
     const taken = new Set(nextOf(type, pending[type.id] ?? []).fields.map((f) => f.key));
-    const key = keyFrom(draft.label, taken);
-    const label = draft.label.trim();
-    const options = draft.options
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean);
-    const field: Field =
-      draft.kind === 'choice'
-        ? { key, label, kind: 'choice', options, multiple: false }
-        : draft.kind === 'date'
-          ? { key, label, kind: 'date', deadline: draft.deadline }
-          : draft.kind === 'money'
-            ? { key, label, kind: 'money', currency: 'EUR' }
-            : draft.kind === 'number'
-              ? { key, label, kind: 'number' }
-              : draft.kind === 'file'
-                ? { key, label, kind: 'file', multiple: true }
-                : { key, label, kind: 'text', long: false, unique: false };
-    add(type.id, { op: 'add', field });
+    add(type.id, { op: 'add', field: buildField(draft, keyFrom(draft.label, taken)) });
     setDraft(null);
   }
 
@@ -219,8 +192,10 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
           count: n,
         });
       const field = t.fields.find((f) => f.key === p.key);
-      if (p.op === 'rename')
-        return m.impact_rename({ from: field?.label ?? p.key, to: p.label, count: n });
+      if (p.op === 'edit')
+        return field && field.label !== p.field.label
+          ? m.impact_rename({ from: field.label, to: p.field.label, count: n })
+          : m.impact_edit({ label: p.field.label, count: n });
       return m.impact_remove({ label: field?.label ?? p.key, count: filled(t.id, p.key) });
     }),
   );
@@ -230,7 +205,7 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
     ? [
         ...type.fields.map((f) => ({
           field: f,
-          renamed: (pending[type.id] ?? []).some((p) => p.op === 'rename' && p.key === f.key),
+          renamed: (pending[type.id] ?? []).some((p) => p.op === 'edit' && p.key === f.key),
           removed: (pending[type.id] ?? []).some((p) => p.op === 'remove' && p.key === f.key),
           added: false,
         })),
@@ -356,12 +331,14 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                                   ? m.pend_removed()
                                   : added
                                     ? m.pend_new()
-                                    : m.pend_renamed()}
+                                    : m.pend_changed()}
                               </span>
                             ) : null}
                           </b>
                           <span className="dim">{KIND_NAME[field.kind]()}</span>
-                          <span className="hm muted">{setting(field)}</span>
+                          <span className="hm muted">
+                            {setting(next?.fields.find((f) => f.key === field.key) ?? field)}
+                          </span>
                           {writes && !added && !removed ? (
                             <button
                               className="iconbtn"
@@ -370,7 +347,9 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                               aria-expanded={menu === field.key}
                               onClick={() => {
                                 setMenu(menu === field.key ? null : field.key);
-                                setRename(label);
+                                setChanging(
+                                  draftOf(next?.fields.find((f) => f.key === field.key) ?? field),
+                                );
                               }}
                             >
                               <Icon name="i-more" />
@@ -383,24 +362,37 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                           <div className="fmenu">
                             <input
                               className="finp"
-                              value={rename}
+                              value={changing.label}
                               aria-label={m.field_new_name()}
-                              onChange={(e) => setRename(e.target.value)}
+                              onChange={(e) => setChanging({ ...changing, label: e.target.value })}
+                            />
+                            <FieldSettings
+                              draft={changing}
+                              structure={structure}
+                              existing
+                              onChange={(patch) => setChanging({ ...changing, ...patch })}
                             />
                             <button
                               className="btn sm"
                               type="button"
-                              disabled={!rename.trim() || rename.trim() === label}
+                              disabled={(() => {
+                                const now = next?.fields.find((f) => f.key === field.key) ?? field;
+                                return (
+                                  !draftReady({ ...changing, kind: field.kind, target: 'kept' }) ||
+                                  JSON.stringify(changedField(now, changing)) ===
+                                    JSON.stringify(now)
+                                );
+                              })()}
                               onClick={() => {
                                 add(type.id, {
-                                  op: 'rename',
+                                  op: 'edit',
                                   key: field.key,
-                                  label: rename.trim(),
+                                  field: changedField(field, changing),
                                 });
                                 setMenu(null);
                               }}
                             >
-                              {m.field_rename()}
+                              {m.field_change()}
                             </button>
                             {field.key === 'title' ? (
                               <span className="muted" style={{ fontSize: 12 }}>
@@ -451,10 +443,7 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                           <button
                             className="btn sm"
                             type="button"
-                            disabled={
-                              !draft.label.trim() ||
-                              (draft.kind === 'choice' && !draft.options.trim())
-                            }
+                            disabled={!draftReady(draft)}
                             onClick={addField}
                           >
                             {m.add()}
@@ -468,30 +457,13 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                             <Icon name="i-x" />
                           </button>
                         </div>
-                        {draft.kind === 'choice' || draft.kind === 'date' ? (
-                          <div className="fmenu">
-                            {draft.kind === 'choice' ? (
-                              <input
-                                className="finp"
-                                value={draft.options}
-                                placeholder={m.field_options()}
-                                aria-label={m.field_options()}
-                                onChange={(e) => setDraft({ ...draft, options: e.target.value })}
-                              />
-                            ) : (
-                              <label className="check">
-                                <input
-                                  type="checkbox"
-                                  checked={draft.deadline}
-                                  onChange={(e) =>
-                                    setDraft({ ...draft, deadline: e.target.checked })
-                                  }
-                                />
-                                {m.field_deadline()}
-                              </label>
-                            )}
-                          </div>
-                        ) : null}
+                        <div className="fmenu">
+                          <FieldSettings
+                            draft={draft}
+                            structure={structure}
+                            onChange={(patch) => setDraft({ ...draft, ...patch })}
+                          />
+                        </div>
                       </>
                     ) : (
                       <div className="fr2">
@@ -500,7 +472,7 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                           className="btn sm ghost"
                           style={{ justifySelf: 'start' }}
                           type="button"
-                          onClick={() => setDraft(EMPTY)}
+                          onClick={() => setDraft(EMPTY_DRAFT)}
                         >
                           <Icon name="i-plus" />
                           {m.field_one()}

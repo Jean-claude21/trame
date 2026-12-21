@@ -175,6 +175,13 @@ interface FieldLike {
   unit?: string | undefined;
 }
 
+/** How a date field is written, for the assistant (spec 022): a day, an hour, an end. */
+export function dateFormat(field: { kind: string; time?: boolean; end?: boolean }): string {
+  if (field.kind !== 'date') return '';
+  const one = field.time ? 'YYYY-MM-DDTHH:MM' : 'YYYY-MM-DD';
+  return `, ${field.end ? `${one} or ${one}/${one}` : one}`;
+}
+
 /** One value as plain text for the assistant. */
 export function valueLine(field: FieldLike, value: unknown): string {
   if (value == null) return '';
@@ -183,6 +190,7 @@ export function valueLine(field: FieldLike, value: unknown): string {
       (value as { currency?: unknown }).currency ?? field.currency ?? '',
     )}`.trim();
   if (field.kind === 'number' && field.unit) return `${String(value)} ${field.unit}`;
+  if (field.kind === 'checkbox') return value === true ? 'yes' : 'no';
   if (field.kind === 'file' && Array.isArray(value))
     return value.map((v) => `file ${String((v as { file?: unknown }).file)}`).join(', ');
   if (Array.isArray(value)) return value.map(String).join(', ');

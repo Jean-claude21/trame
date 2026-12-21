@@ -2,26 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import type { Field, Kind } from './api.ts';
+import {
+  buildField,
+  draftReady,
+  EMPTY_DRAFT,
+  FieldSettings,
+  KIND_NAME,
+  NEW_KINDS,
+  type FieldDraft,
+} from './fieldDraft.tsx';
 import { useConsole } from './context.tsx';
 import { PageHead } from './Shell.tsx';
 import { keyFrom } from './views.ts';
 import * as m from '@/paraglide/messages.js';
-
-const KIND_NAME: Record<Exclude<Kind, 'link'>, () => string> = {
-  text: m.kind_text,
-  date: m.kind_date,
-  money: m.kind_money,
-  number: m.kind_number,
-  choice: m.kind_choice,
-  file: m.kind_file,
-};
-
-interface Draft {
-  label: string;
-  kind: keyof typeof KIND_NAME;
-  options: string;
-  deadline: boolean;
-}
 
 /**
  * A new app with its first collection, or a collection on its own (spec 021), in one Change
@@ -34,13 +27,11 @@ export function NewAppView() {
   const [alone, setAlone] = useState(false);
   const [app, setApp] = useState('');
   const [type, setType] = useState('');
-  const [fields, setFields] = useState<Draft[]>([
-    { label: '', kind: 'text', options: '', deadline: false },
-  ]);
+  const [fields, setFields] = useState<FieldDraft[]>([EMPTY_DRAFT]);
   const used = structure.apps.map((a) => a.hue);
   const hue = [250, 150, 30, 320, 200, 90, 0].find((h) => !used.includes(h)) ?? 250;
 
-  const set = (i: number, patch: Partial<Draft>) =>
+  const set = (i: number, patch: Partial<FieldDraft>) =>
     setFields((list) => list.map((f, j) => (j === i ? { ...f, ...patch } : f)));
 
   async function create(e: FormEvent) {
@@ -49,26 +40,7 @@ export function NewAppView() {
     const built: Field[] = [
       { key: 'title', label: m.field_title(), kind: 'text', long: false, unique: false },
     ];
-    for (const f of fields.filter((x) => x.label.trim())) {
-      const key = keyFrom(f.label, taken);
-      const label = f.label.trim();
-      if (f.kind === 'text') built.push({ key, label, kind: 'text', long: false, unique: false });
-      if (f.kind === 'date') built.push({ key, label, kind: 'date', deadline: f.deadline });
-      if (f.kind === 'money') built.push({ key, label, kind: 'money', currency: 'EUR' });
-      if (f.kind === 'number') built.push({ key, label, kind: 'number' });
-      if (f.kind === 'file') built.push({ key, label, kind: 'file', multiple: true });
-      if (f.kind === 'choice') {
-        const options = [
-          ...new Set(
-            f.options
-              .split(',')
-              .map((o) => o.trim())
-              .filter(Boolean),
-          ),
-        ];
-        built.push({ key, label, kind: 'choice', options, multiple: false });
-      }
-    }
+    for (const f of fields.filter(draftReady)) built.push(buildField(f, keyFrom(f.label, taken)));
     if (alone) {
       const change = await submit(
         { ops: [{ op: 'type.create', type: { name: type, fields: built } }] },
@@ -170,33 +142,20 @@ export function NewAppView() {
                   className="finp"
                   aria-label={m.field_kind()}
                   value={f.kind}
-                  onChange={(e) => set(i, { kind: e.target.value as Draft['kind'] })}
+                  onChange={(e) => set(i, { kind: e.target.value as Kind })}
                 >
-                  {Object.entries(KIND_NAME).map(([k, name]) => (
+                  {NEW_KINDS.map((k) => (
                     <option key={k} value={k}>
-                      {name()}
+                      {KIND_NAME[k]()}
                     </option>
                   ))}
                 </select>
                 <span className="hm">
-                  {f.kind === 'choice' ? (
-                    <input
-                      className="finp"
-                      aria-label={m.field_options()}
-                      placeholder={m.field_options()}
-                      value={f.options}
-                      onChange={(e) => set(i, { options: e.target.value })}
-                    />
-                  ) : f.kind === 'date' ? (
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={f.deadline}
-                        onChange={(e) => set(i, { deadline: e.target.checked })}
-                      />
-                      {m.field_deadline()}
-                    </label>
-                  ) : null}
+                  <FieldSettings
+                    draft={f}
+                    structure={structure}
+                    onChange={(patch) => set(i, patch)}
+                  />
                 </span>
                 <button
                   className="iconbtn"
@@ -215,12 +174,7 @@ export function NewAppView() {
                 className="btn sm ghost"
                 type="button"
                 style={{ justifySelf: 'start' }}
-                onClick={() =>
-                  setFields((list) => [
-                    ...list,
-                    { label: '', kind: 'text', options: '', deadline: false },
-                  ])
-                }
+                onClick={() => setFields((list) => [...list, EMPTY_DRAFT])}
               >
                 <Icon name="i-plus" />
                 {m.field_add()}

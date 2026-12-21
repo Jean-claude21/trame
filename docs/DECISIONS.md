@@ -186,6 +186,18 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-023 · Trois réglages de champ plutôt que de nouveaux genres
+
+Pris en autonomie le 21/12/2026. Une heure et une durée ne font pas un nouveau genre de champ : un
+champ date reçoit deux réglages, « avec l'heure » et « avec une fin ». Sa valeur reste du texte
+ISO, triable et lisible par toute IA : `AAAA-MM-JJ`, `AAAA-MM-JJTHH:MM`, ou `début/fin`. Un jour seul
+dans un champ avec l'heure commence à minuit ; une fin avant le début est refusée. Les sept premiers
+caractères comparent toujours les jours, donc routines, échéances et agenda lisent les trois formes
+sans cas à part. Le seul genre ajouté est « case à cocher » (oui ou non), qu'aucun autre ne
+remplaçait proprement. Le texte long se lit en Markdown partout (fiches, fichiers `.md`) ; le rendu
+fabrique des éléments, jamais du HTML, et ne suit que les liens http, https et mailto. Les réglages
+d'un champ existant se changent comme son nom, dans le même Changement annulable.
+
 ## D-022 · Tout est collection : plus de notes à part
 
 Décidé le 2026-12-21 (spec 021), en application de D-021. Les notes étaient des entrées sans type,

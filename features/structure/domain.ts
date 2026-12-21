@@ -1,7 +1,19 @@
 import { z } from 'zod';
 
-/** The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry). */
-export const KINDS = ['text', 'date', 'money', 'number', 'choice', 'file', 'link'] as const;
+/**
+ * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry, and
+ * `checkbox`: yes or no, spec 022).
+ */
+export const KINDS = [
+  'text',
+  'date',
+  'money',
+  'number',
+  'choice',
+  'checkbox',
+  'file',
+  'link',
+] as const;
 export type Kind = (typeof KINDS)[number];
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -16,7 +28,15 @@ export const Field = z.discriminatedUnion('kind', [
     long: z.boolean().default(false),
     unique: z.boolean().default(false),
   }),
-  z.object({ ...base, kind: z.literal('date'), deadline: z.boolean().default(false) }),
+  z.object({
+    ...base,
+    kind: z.literal('date'),
+    deadline: z.boolean().default(false),
+    /** The value carries an hour and minute (spec 022). */
+    time: z.boolean().default(false),
+    /** The value has an end: `start/end`, as an ISO 8601 interval (spec 022). */
+    end: z.boolean().default(false),
+  }),
   z.object({
     ...base,
     kind: z.literal('money'),
@@ -32,6 +52,7 @@ export const Field = z.discriminatedUnion('kind', [
     options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
     multiple: z.boolean().default(false),
   }),
+  z.object({ ...base, kind: z.literal('checkbox') }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
   z.object({
     ...base,
@@ -186,6 +207,7 @@ const COMPATIBLE: Record<Kind, readonly Kind[]> = {
   number: ['money'],
   money: ['number'],
   date: [],
+  checkbox: [],
   file: [],
   link: [],
 };

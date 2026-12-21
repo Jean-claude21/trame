@@ -390,7 +390,6 @@
   "field_one": "Field",
   "field_options_of": "Options for field {label}",
   "field_remove_short": "Remove",
-  "field_rename": "Rename",
   "field_title_stays": "The title always stays.",
   "filter": "Filter",
   "filter_clear": "Clear",
@@ -462,7 +461,6 @@
   "overview_to_look": "to look at",
   "pend_new": "new",
   "pend_removed": "removed",
-  "pend_renamed": "renamed",
   "rule_stages": "Track stages",
   "rule_stages_does": "Shows entries in columns, one per option of the first choice.",
   "rule_stages_needs": "Stages need a Choice field (single choice).",
@@ -1056,5 +1054,27 @@
   "error_capture_not_set": "No collection receives quick notes: choose one in Settings › Space.",
   "error_entry_same_collection": "The entry is already in this collection.",
   "screen_op_entry_move": "move the entry",
-  "nav_collections_short": "Collections"
+  "nav_collections_short": "Collections",
+  "kind_checkbox": "checkbox",
+  "field_time": "with the time",
+  "field_end": "with an end",
+  "field_long": "long text (Markdown)",
+  "field_target": "To the collection…",
+  "date_start": "Start",
+  "date_to": "to",
+  "date_end": "End",
+  "value_yes": "yes",
+  "value_no": "no",
+  "field_change": "Change",
+  "pend_changed": "changed",
+  "impact_edit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Changes the settings of “{label}”; {count} entry kept.",
+        "countPlural=other": "Changes the settings of “{label}”; {count} entries kept."
+      }
+    }
+  ]
 }

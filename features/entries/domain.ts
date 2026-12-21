@@ -8,7 +8,8 @@ type Base = { key: string; label: string; required?: boolean | undefined };
 export type Field = Base &
   (
     | { kind: 'text'; long: boolean; unique: boolean }
-    | { kind: 'date'; deadline: boolean }
+    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
+    | { kind: 'checkbox' }
     | { kind: 'money'; currency: string }
     | { kind: 'number'; unit?: string | undefined }
     | { kind: 'choice'; options: string[]; multiple: boolean }
@@ -23,6 +24,7 @@ export const isRequired = (field: Base) => field.required ?? field.key === 'titl
 export type Value =
   | string
   | number
+  | boolean
   | string[]
   | { amount: string; currency: string }
   | { file: string; role: string }[];
@@ -43,6 +45,7 @@ export type ValueProblem =
   | { code: 'required'; key: string };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MOMENT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isCalendarDate(value: unknown): value is string {
@@ -56,6 +59,37 @@ function isCalendarDate(value: unknown): value is string {
     d.getUTCDate() === Number(m[3])
   );
 }
+
+/** One end of a date value: a day, or a day with its hour and minute when the field has `time`. */
+function moment(raw: string, time: boolean): string | undefined {
+  if (!time) return isCalendarDate(raw) ? raw : undefined;
+  // A day alone is taken at midnight, so a date written without its hour still fits.
+  if (isCalendarDate(raw)) return `${raw}T00:00`;
+  const m = MOMENT.exec(raw);
+  return m && isCalendarDate(m[1]) ? raw : undefined;
+}
+
+/**
+ * A date value (spec 022): `2026-12-21`, `2026-12-21T09:30` with `time`, and `start/end` with
+ * `end` (an ISO 8601 interval; the end may be left out, never before the start). Strings sort in
+ * time order, and their first ten characters are always the day.
+ */
+export function checkDate(
+  field: { time?: boolean | undefined; end?: boolean | undefined },
+  raw: unknown,
+): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const [first, last, extra] = raw.trim().split('/');
+  if (extra !== undefined || (last !== undefined && !field.end)) return undefined;
+  const start = moment(first!, field.time ?? false);
+  if (!start) return undefined;
+  if (last === undefined || last === '') return start;
+  const end = moment(last, field.time ?? false);
+  return end && end >= start ? `${start}/${end}` : undefined;
+}
+
+/** The day a date value starts on (its first ten characters). */
+export const dayOf = (value: string) => value.slice(0, 10);
 
 /** An exact amount as a decimal string with at most two decimals: never a float that rounds. */
 export function exactAmount(value: unknown): string | null {
@@ -81,7 +115,9 @@ export function checkValue(field: Field, raw: unknown): Value | undefined {
       return text.length > 0 && text.length <= (field.long ? 20000 : 500) ? text : undefined;
     }
     case 'date':
-      return isCalendarDate(raw) ? raw : undefined;
+      return checkDate(field, raw);
+    case 'checkbox':
+      return typeof raw === 'boolean' ? raw : undefined;
     case 'money': {
       const source =
         typeof raw === 'object' && raw !== null && 'amount' in raw
