@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BRANDS, Icon } from '@trame/design';
 import { call, type Entry, type Routine } from './api.ts';
 import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
@@ -55,6 +55,16 @@ export function AgendaView({
   const [range, setRange] = useState<string[]>([]);
   const [read, setRead] = useState<CalendarRead>({ state: calendar, events: [] });
   const [hidden, setHidden] = useState<string[]>([]);
+  const picker = useRef<HTMLDetailsElement>(null);
+  // The sources list closes on a click elsewhere, like any menu.
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (picker.current?.open && !picker.current.contains(e.target as Node))
+        picker.current.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, []);
   const memory = `trame.agenda.hidden.${space.id}`;
   useEffect(() => {
     try {
@@ -88,6 +98,25 @@ export function AgendaView({
 
   const sources = structure.types.filter((t) => t.fields.some((f) => f.kind === 'date'));
   const types = sources.filter((t) => !hidden.includes(t.id));
+  // Sources as a list grouped by app (audit 028): it holds at 20 collections, chips did not.
+  const hasRoutines = routines.some((r) => !r.paused);
+  const extra = [...(hasRoutines ? [ROUTINES] : []), ...(calendar === 'connected' ? [OUTER] : [])];
+  const allIds = [...sources.map((t) => t.id), ...extra];
+  const allCount = allIds.length;
+  const shownCount = allIds.filter((id) => !hidden.includes(id)).length;
+  const groups = [
+    ...structure.apps.map((a) => ({
+      id: a.id,
+      name: a.name,
+      types: sources.filter((t) => t.appId === a.id),
+    })),
+    { id: 'alone', name: m.cal_sources_alone(), types: sources.filter((t) => !t.appId) },
+  ].filter((g) => g.types.length);
+  const setAll = (hide: boolean) => {
+    const next = hide ? allIds : [];
+    setHidden(next);
+    localStorage.setItem(memory, JSON.stringify(next));
+  };
   // Each routine at the times it runs on the days shown, said as its sentence.
   const marks = useMemo<RoutineMark[]>(
     () =>
@@ -106,40 +135,66 @@ export function AgendaView({
     <>
       <PageHead title={m.agenda_title()} sub={m.agenda_sub()} />
       <CalendarAlert state={read.state} />
-      <div className="cal-sources" role="group" aria-label={m.cal_sources()}>
-        {sources.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={hidden.includes(t.id) ? 'chip' : 'chip on'}
-            aria-pressed={!hidden.includes(t.id)}
-            onClick={() => toggle(t.id)}
-          >
-            {t.name}
-          </button>
-        ))}
-        {routines.some((r) => !r.paused) ? (
-          <button
-            type="button"
-            className={hidden.includes(ROUTINES) ? 'chip' : 'chip on'}
-            aria-pressed={!hidden.includes(ROUTINES)}
-            onClick={() => toggle(ROUTINES)}
-          >
-            <Icon name="i-repeat" />
-            {m.cal_routines()}
-          </button>
-        ) : null}
-        {calendar === 'connected' ? (
-          <button
-            type="button"
-            className={hidden.includes(OUTER) ? 'chip' : 'chip on'}
-            aria-pressed={!hidden.includes(OUTER)}
-            onClick={() => toggle(OUTER)}
-          >
-            <Icon name={BRANDS.calendar!.icon} />
-            {m.calendar_brand()}
-          </button>
-        ) : calendar === 'off' ? (
+      <div className="cal-sources">
+        <details className="src-pick" ref={picker}>
+          <summary className="btn sm">
+            <Icon name="i-layers" />
+            {m.cal_sources_count({ shown: shownCount, count: allCount })}
+          </summary>
+          <div className="src-list" role="group" aria-label={m.cal_sources()}>
+            <div className="src-acts">
+              <button className="lk" type="button" onClick={() => setAll(false)}>
+                {m.cal_sources_all()}
+              </button>
+              <button className="lk" type="button" onClick={() => setAll(true)}>
+                {m.cal_sources_none()}
+              </button>
+            </div>
+            {groups.map((g) => (
+              <div className="src-g" key={g.id}>
+                {g.name ? <span className="src-gh">{g.name}</span> : null}
+                {g.types.map((t) => (
+                  <label className="check" key={t.id}>
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(t.id)}
+                      onChange={() => toggle(t.id)}
+                    />
+                    {t.name}
+                  </label>
+                ))}
+              </div>
+            ))}
+            {hasRoutines || calendar === 'connected' ? (
+              <div className="src-g">
+                <span className="src-gh">{m.cal_sources_more()}</span>
+                {hasRoutines ? (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(ROUTINES)}
+                      onChange={() => toggle(ROUTINES)}
+                    />
+                    <Icon name="i-repeat" />
+                    {m.cal_routines()}
+                  </label>
+                ) : null}
+                {calendar === 'connected' ? (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(OUTER)}
+                      onChange={() => toggle(OUTER)}
+                    />
+                    <Icon name={BRANDS.calendar!.icon} />
+                    {m.calendar_brand()}
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </details>
+        {calendar === 'off' ? (
           <button className="lk" type="button" onClick={() => void connectCalendar()}>
             <Icon name={BRANDS.calendar!.icon} />
             {m.calendar_connect()}

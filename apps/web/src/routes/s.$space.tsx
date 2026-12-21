@@ -23,6 +23,8 @@ export interface SheetSearch {
   f?: string;
   /** A value a new entry starts with, as `field=value` (a calendar slot, spec 023). */
   at?: string;
+  /** One collection shown among several (audit 028). */
+  t?: string;
 }
 
 const text = (search: Record<string, unknown>, key: string) =>
@@ -39,6 +41,7 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 's'),
     ...text(search, 'f'),
     ...text(search, 'at'),
+    ...text(search, 't'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {

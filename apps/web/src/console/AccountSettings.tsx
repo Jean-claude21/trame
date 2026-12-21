@@ -14,7 +14,7 @@ const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
  * The account's rows (mockup `account`): name, language, theme, export, sign out, deletion after
  * the written word (spec 011).
  */
-export function AccountSettings() {
+export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>) {
   const { viewer, toast } = useConsole();
   const [shownName, setShownName] = useState(viewer.name);
   const [editing, setEditing] = useState(false);
@@ -36,6 +36,27 @@ export function AccountSettings() {
     await postJson('/auth/sign-out').catch(() => null);
     window.location.href = '/';
   }
+
+  if (part === 'data')
+    return (
+      <>
+        <div className="sec-h">
+          <h3>{m.settings_data()}</h3>
+        </div>
+        <div className="srows">
+          <div className="srow">
+            <div className="body">
+              <b>{m.account_export()}</b>
+              <small>{m.account_export_hint()}</small>
+            </div>
+            <a className="btn sm" href="/v1/me/export" download>
+              {m.account_export_do()}
+            </a>
+          </div>
+          <TakeOver />
+        </div>
+      </>
+    );
 
   return (
     <>
@@ -96,16 +117,6 @@ export function AccountSettings() {
             {m.account_theme_switch()}
           </button>
         </div>
-        <div className="srow">
-          <div className="body">
-            <b>{m.account_export()}</b>
-            <small>{m.account_export_hint()}</small>
-          </div>
-          <a className="btn sm" href="/v1/me/export" download>
-            {m.account_export_do()}
-          </a>
-        </div>
-        <TakeOver />
         <div className="srow">
           <div className="body">
             <b>{m.sign_out()}</b>

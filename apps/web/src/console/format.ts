@@ -49,12 +49,12 @@ export function formatWhen(value: string): string {
 
 /** A value as text; links and files are shown by their own components. */
 export function formatValue(field: Field, value: Value | undefined): string {
+  // A box never ticked reads « no », like one unticked: never a blank.
+  if (field.kind === 'checkbox') return value === true ? m.value_yes() : m.value_no();
   if (value === undefined) return '';
   switch (field.kind) {
     case 'date':
       return formatWhen(value as string);
-    case 'checkbox':
-      return value === true ? m.value_yes() : m.value_no();
     case 'money':
       return formatMoney(value as { amount: string; currency: string });
     case 'number':

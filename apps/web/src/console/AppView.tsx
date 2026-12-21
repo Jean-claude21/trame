@@ -178,7 +178,7 @@ function TypeTable({
                 >
                   {i === 0 ? (
                     titleOf(entry)
-                  ) : entry.values[f.key] === undefined ? (
+                  ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                     <span className="muted">—</span>
                   ) : (
                     <span className={isNumeric(f) ? 'num' : ''}>
@@ -524,12 +524,15 @@ export function AppView({
   selected,
   viewId,
   query,
+  only,
 }: Readonly<{
   holder: Holder;
   entries: Entry[];
   selected: string | undefined;
   viewId: string | undefined;
   query: string;
+  /** One collection chosen among several, from `?t=` (audit 028). */
+  only?: string;
 }>) {
   const { space, structure } = useConsole();
   const navigate = useNavigate();
@@ -541,7 +544,8 @@ export function AppView({
       ?.querySelector('.vt.on')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [viewId]);
-  const types = holder.types;
+  const chosen = holder.types.find((t) => t.id === only);
+  const types = chosen ? [chosen] : holder.types;
   const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
   const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
@@ -626,6 +630,21 @@ export function AppView({
           </Link>
         ) : null}
         <div className="sp" />
+        {holder.types.length > 1 ? (
+          <select
+            className="finp sm only-pick"
+            aria-label={m.only_label()}
+            value={chosen?.id ?? ''}
+            onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
+          >
+            <option value="">{m.only_all({ count: holder.types.length })}</option>
+            {holder.types.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <button
           className={`iconbtn${filterOpen || query ? ' on' : ''}`}
           type="button"
@@ -682,6 +701,9 @@ export function AppView({
             {m.filter_clear()}
           </button>
         </div>
+      ) : null}
+      {types.length === 1 && types[0]!.id === space.captureTypeId ? (
+        <p className="capture-hint">{m.capture_page_hint()}</p>
       ) : null}
       <div className="vbody">
         {types.length === 0 ? (

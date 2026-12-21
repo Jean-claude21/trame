@@ -13,6 +13,7 @@ import {
   whoOf,
 } from './format.ts';
 import { useWelcome, Welcome } from './Welcome.tsx';
+import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
 import { datedEntries, keptBy } from './views.ts';
@@ -39,7 +40,13 @@ export function Home({
   proposed,
   entries,
   today,
-}: Readonly<{ proposed: Change[]; entries: Entry[]; today: number }>) {
+  plugged,
+}: Readonly<{
+  proposed: Change[];
+  entries: Entry[];
+  today: number;
+  plugged: Parameters<typeof Plugged>[0];
+}>) {
   const { viewer, space, structure, files, refresh, toast } = useConsole();
   const pinned = structure.views.filter((v) => v.pinned);
   // What waits in the collection that receives quick notes, to be sorted (spec 021).
@@ -85,6 +92,7 @@ export function Home({
               : m.home_proposals_waiting({ count: waiting })
             : m.home_nothing_waiting()}
         </p>
+        <Plugged {...plugged} />
 
         <div className="sec-h">
           <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>

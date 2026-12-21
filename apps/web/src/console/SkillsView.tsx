@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canPropose, type Skill } from './api.ts';
+import { canPropose, type Agent, type Routine, type Skill } from './api.ts';
 import { useConsole } from './context.tsx';
 import { Markdown } from './Markdown.tsx';
 import { PageHead } from './Shell.tsx';
 import { readSkillFile, skillFile, type SkillText } from './skillFile.ts';
+import { routineSentence } from './routines.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Saves `text` as a file on the person's device. */
@@ -30,7 +31,11 @@ const fileName = (name: string) =>
  * Compétences (spec 024): how to do one thing, written once in Markdown. Routines and agents point
  * to them; every assistant reads them through the connector. A SKILL.md comes in and goes out as is.
  */
-export function SkillsView({ selected }: Readonly<{ selected?: string | undefined }>) {
+export function SkillsView({
+  selected,
+  routines,
+  agents,
+}: Readonly<{ selected?: string | undefined; routines: Routine[]; agents: Agent[] }>) {
   const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const skills = structure.skills;
@@ -250,6 +255,7 @@ export function SkillsView({ selected }: Readonly<{ selected?: string | undefine
                   <p className="muted">{m.skills_body_empty()}</p>
                 )}
               </div>
+              <UsedBy skill={shown.id} routines={routines} agents={agents} />
               <p className="skill-use muted">{m.skills_use()}</p>
             </article>
           ) : (
@@ -262,5 +268,48 @@ export function SkillsView({ selected }: Readonly<{ selected?: string | undefine
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Who follows the skill (audit 028): each routine that runs it, said as its sentence, with the
+ * agent it wakes if any; a skill nobody follows says it is read only on demand.
+ */
+function UsedBy({
+  skill,
+  routines,
+  agents,
+}: Readonly<{ skill: string; routines: Routine[]; agents: Agent[] }>) {
+  const { space, structure } = useConsole();
+  const using = routines.filter(
+    (r) => (r.what.kind === 'skill' || r.what.kind === 'agent') && r.what.skill === skill,
+  );
+  const agentName = (id: string) => agents.find((a) => a.id === id)?.name;
+  return (
+    <section className="used-by">
+      <div className="sec-h">
+        <h3>{m.skill_used_by()}</h3>
+        <span className="n">{using.length}</span>
+      </div>
+      {using.length ? (
+        <ul>
+          {using.map((r) => (
+            <li key={r.id}>
+              <Link
+                to="/s/$space/settings"
+                params={{ space: space.id }}
+                search={{ tab: 'routines' }}
+              >
+                <Icon name={r.what.kind === 'agent' ? 'i-bot' : 'i-repeat'} />
+                {routineSentence(r, structure, agentName)}
+              </Link>
+              {r.paused ? <small className="muted"> · {m.assistant_paused()}</small> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">{m.skill_used_by_none()}</p>
+      )}
+    </section>
   );
 }

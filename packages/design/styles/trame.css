@@ -778,6 +778,8 @@ a.ni,a.mrow,a.btn,a.vt,a.iconbtn,a.kadd,.bnav a,.side-sec a{color:inherit;text-d
 .form.row .field{flex:1}
 .row-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .type-block+.type-block{margin-top:22px}
+/* Audit 028: a block's title and « Ajouter » line up with its cells, never on the panel edge. */
+.type-block>.sec-h{padding:0 12px}
 .finp.sm{height:30px;width:auto;padding:0 8px}
 .it .end.acts{display:flex;align-items:center;gap:6px}
 .settings .sec-h:first-of-type{margin-top:0}
@@ -938,7 +940,7 @@ a.it{color:inherit;text-decoration:none}
 .cal-sources .chip .ico,.cal-sources .lk .ico,.cal-sources .chip .logo,.cal-sources .lk .logo{width:14px;height:14px}
 .cal-sources .lk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .cal-grid{display:flex;flex-direction:column;border-top:1px solid var(--b1);min-width:0}
-.cal-heads,.cal-allday{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr))}
+.cal-heads,.cal-allday{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr))}
 .cal-hd{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;font-size:12px;color:var(--text-3);border-bottom:1px solid var(--b1);text-transform:capitalize;text-align:left}
 .cal-hd b{font-size:15px;color:var(--text);font-weight:600}
 .cal-hd.now b{color:var(--acc-ink)}
@@ -947,9 +949,9 @@ a.it{color:inherit;text-decoration:none}
 .cal-gut{font-size:10.5px;color:var(--text-3);padding:8px 8px 0 0;text-align:right}
 .cal-adcell{min-height:34px;padding:3px;border-left:1px solid var(--b1);display:flex;flex-direction:column;gap:3px;min-width:0;cursor:copy}
 .cal-scroll{overflow-y:auto;max-height:max(420px,calc(100vh - 290px));overscroll-behavior:contain}
-.cal-body{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr));position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--b1) 47px,var(--b1) 48px)}
+.cal-body{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr));position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--b1) 47px,var(--b1) 48px)}
 .cal-hours{position:relative}
-.cal-hours span{position:absolute;right:8px;transform:translateY(-50%);font:500 10.5px var(--mono);color:var(--text-3)}
+.cal-hours span{position:absolute;right:10px;transform:translateY(-50%);font:500 10.5px var(--mono);color:var(--text-3)}
 .cal-col{position:relative;border-left:1px solid var(--b1);cursor:copy;min-width:0}
 .cal-col.now{background:color-mix(in oklab,var(--acc-fill) 4%,transparent)}
 .cal-now{position:absolute;left:0;right:0;height:2px;background:var(--acc-fill);z-index:3;pointer-events:none}
@@ -1017,3 +1019,42 @@ a.it{color:inherit;text-decoration:none}
 .takeover-done a{color:var(--text)}
 .takeover-ask{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
 .takeover-ask q{flex:1;color:var(--text);quotes:none;font-size:13px}
+/* Audit 028: settings in tabs; each tab a readable column, centred in the panel. */
+.settings-tabs{overflow-x:auto;scrollbar-width:none}
+.settings-tabs .vt{white-space:nowrap;text-decoration:none}
+.pb.settings{max-width:760px;width:100%;margin:0 auto}
+/* Audit 028: what works for the person right now, under the greeting. */
+.plugged{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 4px;font-size:12.5px}
+.plugged-k{color:var(--text-3)}
+.plugged-i{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);text-decoration:none}
+.plugged-i .ico{width:14px;height:14px}
+.plugged-i:hover{color:var(--text)}
+.plugged-i.warn{color:var(--orange)}
+/* Audit 028: which collections a view keeps, and which one a page shows. */
+.scope-seg{width:max-content;margin:4px 0 10px}
+.only-pick{max-width:220px}
+/* Audit 028: the agenda's sources in one list grouped by app, not a wall of chips. */
+.src-pick{position:relative}
+.src-pick>summary{list-style:none;cursor:pointer}
+.src-pick>summary::-webkit-details-marker{display:none}
+.src-list{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:280px;max-height:min(420px,60vh);overflow:auto;padding:10px 12px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop);display:flex;flex-direction:column;gap:12px}
+.src-acts{display:flex;gap:14px}
+.src-g{display:flex;flex-direction:column;gap:6px}
+.src-gh{font-size:11.5px;font-weight:600;color:var(--text-3)}
+.src-g .check .ico{width:14px;height:14px}
+.src-g .check{margin:0;min-height:26px}
+/* Audit 028: the person's own words before the entry was sorted. */
+.origin{margin-top:16px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);display:flex;flex-direction:column;gap:6px}
+.origin-h{display:flex;align-items:baseline;gap:8px}
+.origin-h b{font-size:12.5px}
+.origin-h small,.origin>small{font-size:11.5px;color:var(--text-3)}
+.origin p{font-size:13px;white-space:pre-wrap}
+.capture-hint{margin:0;padding:10px 16px;font-size:12.5px;color:var(--text-2);border-bottom:1px solid var(--b1)}
+/* Audit 028: which routines follow a skill. */
+.used-by{margin-top:18px}
+.used-by .sec-h{margin:0 0 6px}
+.used-by ul{list-style:none;display:flex;flex-direction:column;gap:6px;padding:0}
+.used-by a{display:inline-flex;align-items:center;gap:7px;color:var(--text);text-decoration:none;font-size:13px}
+.used-by a:hover{text-decoration:underline;text-underline-offset:3px}
+.used-by .ico{width:14px;height:14px;color:var(--text-3)}
+.used-by p{font-size:12.5px}

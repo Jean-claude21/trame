@@ -186,6 +186,18 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-029 · Audit 028 : chaque écran tient à 20 collections et dit ce qui est branché
+
+Décidé le 21/12/2026 par l'auteur (« Lance les corrections » après l'audit `specs/028-ux-audit`).
+Réglages en six onglets (Espace, IA et agents, Routines, Services, Données, Compte), l'onglet dans
+l'adresse (`?tab=`) ; IA et agents en deux blocs titrés. L'Accueil dit ce qui est branché (IA,
+routines actives, agents actifs), chaque élément ouvre son onglet. Une page de plusieurs collections
+en montre une seule au choix (`?t=`) ; une vue garde « toutes », « une seule » ou « plusieurs »
+collections. Les sources de l'agenda sont une liste groupée par app, et la grille s'ouvre au plus
+tard sur le premier événement des jours montrés. Une entrée déplacée montre sa note d'origine, lue
+dans le premier `entry.moved` de son historique (rien de nouveau en base). Une compétence dit
+quelles routines la suivent. Une case jamais cochée se lit « non ».
+
 ## D-028 · Reprendre des données : l'IA lit tout, puis propose
 
 Décidé le 21/12/2026 par l'auteur : « il faut que l'IA puisse aller lire tout… proposer une
