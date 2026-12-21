@@ -84,13 +84,17 @@ export function ConsoleProvider({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), TOAST_MS);
   }, []);
-  // Back from Google: say how the Drive connection went, once, and clean the address.
+  // Back from Google: say how the Drive or Calendar connection went, once, and clean the address.
   useEffect(() => {
     const url = new URL(location.href);
     const drive = url.searchParams.get('drive');
-    if (!drive) return;
-    show(drive === 'connected' ? m.drive_connected_toast() : m.drive_failed_toast());
+    const calendar = url.searchParams.get('calendar');
+    if (drive) show(drive === 'connected' ? m.drive_connected_toast() : m.drive_failed_toast());
+    else if (calendar)
+      show(calendar === 'connected' ? m.calendar_connected_toast() : m.calendar_failed_toast());
+    else return;
     url.searchParams.delete('drive');
+    url.searchParams.delete('calendar');
     history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, [show]);
   // Reading or reaching for « Annuler » keeps the message; leaving it starts the delay again.

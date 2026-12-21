@@ -228,6 +228,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.nav_home()}</span>
               </Link>
               <Link
+                className={`ni${on(`${base}/agenda`)}`}
+                to="/s/$space/agenda"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-cal" />
+                <span>{m.nav_agenda()}</span>
+              </Link>
+              <Link
                 className={`ni${on(`${base}/notes`)}`}
                 to="/s/$space/notes"
                 params={{ space: space.id }}
@@ -390,6 +398,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
         <Link className={on(base).trim()} to="/s/$space" params={{ space: space.id }}>
           <Icon name="i-sun" />
           <span>{m.nav_home()}</span>
+        </Link>
+        <Link
+          className={on(`${base}/agenda`).trim()}
+          to="/s/$space/agenda"
+          params={{ space: space.id }}
+        >
+          <Icon name="i-cal" />
+          <span>{m.nav_agenda()}</span>
         </Link>
         <Link
           className={on(`${base}/apps`).trim()}

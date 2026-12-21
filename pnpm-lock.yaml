@@ -44,6 +44,9 @@ importers:
       '@trame/adapter-dev-mailer':
         specifier: workspace:*
         version: link:../../packages/adapters/dev-mailer
+      '@trame/adapter-google-calendar':
+        specifier: workspace:*
+        version: link:../../packages/adapters/google-calendar
       '@trame/adapter-google-drive':
         specifier: workspace:*
         version: link:../../packages/adapters/google-drive
@@ -59,6 +62,9 @@ importers:
       '@trame/agents':
         specifier: workspace:*
         version: link:../../features/agents
+      '@trame/calendar':
+        specifier: workspace:*
+        version: link:../../features/calendar
       '@trame/connector':
         specifier: workspace:*
         version: link:../../features/connector
@@ -185,6 +191,28 @@ importers:
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/calendar:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -460,6 +488,8 @@ importers:
         version: link:../../packages/testing
 
   packages/adapters/dev-mailer: {}
+
+  packages/adapters/google-calendar: {}
 
   packages/adapters/google-drive: {}
 
