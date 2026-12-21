@@ -17,7 +17,7 @@ export const WEEKDAY = [
 /** The person's time zone, as their browser knows it. */
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
-/** A routine as the sentence the mockup shows: « Chaque jour à 07:00, m'envoyer le brief ». */
+/** A routine as the sentence the mockup shows: « Chaque jour à 07:00, suivre « Point de la semaine » ». */
 export function routineSentence(
   r: RoutineInput,
   structure: Structure,
@@ -47,14 +47,16 @@ export function routineSentence(
       hour,
     });
   }
+  const skillName = (id?: string) =>
+    structure.skills.find((s) => s.id === id)?.name ?? m.routine_s_skill_unknown();
   const what =
-    r.what.kind === 'brief'
-      ? m.routine_s_brief()
+    r.what.kind === 'skill'
+      ? m.routine_s_skill({ name: skillName(r.what.skill) })
       : r.what.kind === 'agent'
         ? m.routine_s_agent({
             name: agentName?.(r.what.agent) ?? m.routine_s_agent_unknown(),
             text: r.what.text,
-          })
+          }) + (r.what.skill ? m.routine_s_with_skill({ name: skillName(r.what.skill) }) : '')
         : m.routine_s_remind({ text: r.what.text });
   return `${when}, ${what}`;
 }

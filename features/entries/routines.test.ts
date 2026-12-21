@@ -41,6 +41,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
   const ids: Record<string, string> = {};
   let space = '';
   let projectType = '';
+  let skill = '';
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
@@ -181,7 +182,39 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(mine).toMatchObject({ accountId: ids.ada, where: 'email', paused: false });
     expect(new Date(mine!.nextRunAt).getUTCMinutes()).toBe(0);
 
-    // Pia proposes a brief for herself; once Ada accepts, it speaks to Pia.
+    // A skill of the space (spec 024): Pia's routine will point to it.
+    const skilled = await json(
+      await change({
+        ops: [
+          {
+            op: 'skill.create',
+            skill: {
+              name: 'Point de la semaine',
+              description: 'Ce qui arrive, ce qui attend.',
+              body: '1. Les dates des 7 prochains jours',
+            },
+          },
+        ],
+      }),
+    );
+    skill = skilled.effects[0].id;
+    // A skill is followed by an assistant: never sent as an e-mail.
+    const mailed = await change({
+      ops: [
+        {
+          op: 'routine.create',
+          routine: {
+            when: { kind: 'daily', hour: 8 },
+            what: { kind: 'skill', skill },
+            where: 'email',
+          },
+        },
+      ],
+    });
+    expect(mailed.status).toBe(400);
+    expect((await json(mailed)).error.code).toBe('skill_needs_assistant');
+
+    // Pia proposes a skill routine for herself; once Ada accepts, it speaks to Pia.
     const proposed = await json(
       await change(
         {
@@ -190,7 +223,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
               op: 'routine.create',
               routine: {
                 when: { kind: 'weekly', day: 6, hour: 20 },
-                what: { kind: 'brief' },
+                what: { kind: 'skill', skill },
                 where: 'chat',
                 timeZone: 'Europe/Paris',
               },
@@ -203,7 +236,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(proposed.state).toBe('proposed');
     expect(await routines()).toHaveLength(1);
     await call('POST', `/v1/spaces/${space}/changes/${proposed.id}/accept`, {}, 'ada');
-    const pias = (await routines()).find((r) => r.what.kind === 'brief')!;
+    const pias = (await routines()).find((r) => r.what.kind === 'skill')!;
     expect(pias.accountId).toBe(ids.pia);
 
     // Pause: no wake-up; undo the pause: it comes back.
@@ -293,7 +326,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
               op: 'routine.create',
               routine: {
                 when: { kind: 'deadline', type: projectType, field: 'title', days: [1], hour: 9 },
-                what: { kind: 'brief' },
+                what: { kind: 'remind', text: 'x' },
                 where: 'email',
               },
             },
@@ -325,14 +358,10 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(deadline.text).not.toContain('Peinture');
     expect(deadline.html).toContain(`${PUBLIC}/s/${space}`);
 
-    // Pia's brief went to her chat, in English: shown once.
+    // Pia's skill routine went to her chat, in English: her assistant reads the skill. Shown once.
     const chat = await takeChatMessages(db, ids.pia!);
     expect(chat).toHaveLength(1);
-    expect(chat[0]!.text).toContain('In the next 7 days:');
-    expect(chat[0]!.text).toContain('Peinture: Échéance 2026-12-22 (in 2 days)');
-    expect(chat[0]!.text).toContain('1 note to file.');
-    // Pia cannot decide: the brief does not count changes for her.
-    expect(chat[0]!.text).not.toContain('decision');
+    expect(chat[0]!.text).toContain(`Time for the skill “Point de la semaine” (skill ${skill})`);
     expect(await takeChatMessages(db, ids.pia!)).toHaveLength(0);
 
     // Each one wakes again later, on the hour.
@@ -378,11 +407,11 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(clock.next()!.getTime()).toBeLessThanOrEqual(earliest!.getTime());
     clock.stop();
 
-    // Pia leaves the space: her brief fails and says why.
+    // Pia leaves the space: her skill routine fails and says why.
     await withSystem(db, (c) =>
       c.query('delete from members where space_id = $1 and account_id = $2', [space, ids.pia]),
     );
-    const brief = (await routines()).find((r) => r.what.kind === 'brief')!;
+    const brief = (await routines()).find((r) => r.what.kind === 'skill')!;
     const ran = await json(
       await call('POST', `/v1/spaces/${space}/routines/${brief.id}/run`, {}, 'ada'),
     );

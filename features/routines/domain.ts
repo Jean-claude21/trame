@@ -23,17 +23,32 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
 ]);
 export type RoutineWhen = z.infer<typeof RoutineWhen>;
 
-/** What it does: a reminder in the person's words, or the brief (what comes, what waits). */
+/**
+ * What it does: a reminder in the person's words; a skill of the space, which the person's
+ * assistant reads and follows (spec 024); or an agent asked to act, with a skill if one says how.
+ */
 export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('remind'), text: z.string().trim().min(1).max(400) }),
-  z.object({ kind: z.literal('brief') }),
+  z.object({
+    kind: z.literal('skill'),
+    skill: z.uuid(),
+    text: z.string().trim().max(400).optional(),
+  }),
   /** Asks an agent of the space (spec 016): its wake address gets a number, never the words. */
   z.object({
     kind: z.literal('agent'),
     agent: z.uuid(),
     text: z.string().trim().min(1).max(400),
+    skill: z.uuid().optional(),
   }),
 ]);
+
+/**
+ * Trame runs no assistant of its own: a skill is followed by the person's assistant (their chat) or
+ * by an agent, never sent as an e-mail or a phone message.
+ */
+export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
+  what.kind === 'skill' && where !== 'chat';
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**

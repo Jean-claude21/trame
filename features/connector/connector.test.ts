@@ -234,6 +234,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       'upload',
       'shape',
       'schedule',
+      'skill',
       'decide',
     ]);
 
@@ -503,6 +504,28 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       timeZone: 'Europe/Paris',
     });
     expect(made.text).toMatch(/^Applied/);
+    // A skill (spec 024): written through shape (a structure change, so proposed), read with skill.
+    expect((await call(ada, 'skill', { space: 'Moi' })).text).toContain('No skill in this space');
+    const shaped = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'skill.create',
+          skill: { name: 'Bilan', description: 'Le vendredi.', body: '## Étapes\n1. Lire' },
+        },
+      ],
+    });
+    expect(shaped.text).toMatch(/^Proposed/);
+    const waiting = /change ([0-9a-f-]{36})/.exec(shaped.text)![1]!;
+    expect(
+      (await call(ada, 'decide', { space: 'Moi', change: waiting, answer: 'accept' })).text,
+    ).toBe(`Change ${waiting}: applied.`);
+    expect((await call(ada, 'find')).text).toContain('- Bilan: Le vendredi. (id ');
+    const read = await call(ada, 'skill', { space: 'Moi', skill: 'bilan' });
+    expect(read.text).toContain('## Étapes\n1. Lire');
+    expect((await call(ada, 'skill', { space: 'Moi', skill: 'autre' })).text).toContain(
+      'Skill not found',
+    );
     const listed = await call(ada, 'schedule', { space: 'Moi' });
     expect(listed.text).toContain(
       'every day at 08:00 (Europe/Paris): remind “Boire de l’eau”, by chat; next',

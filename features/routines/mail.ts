@@ -6,28 +6,22 @@ type Locale = 'fr' | 'en';
 export const TEXTS = {
   fr: {
     subjectRemind: 'Trame : rappel',
-    subjectBrief: 'Trame : ton brief',
+    subjectSkill: (name: string) => `Trame : ${name}`,
+    runSkill: (name: string, id: string) =>
+      `C’est l’heure de la compétence « ${name} » (skill ${id}) : lis-la avec l’outil skill, puis fais ce qu’elle dit et réponds à la personne.`,
     subjectDeadline: 'Trame : échéances',
     deadlineHead: 'Échéances qui approchent :',
-    briefSoon: 'Dans les 7 jours :',
-    briefNothingSoon: 'Rien d’ici 7 jours.',
-    briefWaiting: (n: number) =>
-      n === 1 ? '1 changement attend ta décision.' : `${n} changements attendent ta décision.`,
-    briefNotes: (n: number) => (n === 1 ? '1 note à ranger.' : `${n} notes à ranger.`),
     inDays: (n: number) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`),
     open: 'Ouvrir Trame',
     why: 'Tu reçois ce message parce que tu as créé cette routine. Tu peux la mettre en pause dans Réglages › Routines.',
   },
   en: {
     subjectRemind: 'Trame: reminder',
-    subjectBrief: 'Trame: your brief',
+    subjectSkill: (name: string) => `Trame: ${name}`,
+    runSkill: (name: string, id: string) =>
+      `Time for the skill “${name}” (skill ${id}): read it with the skill tool, then do what it says and answer the person.`,
     subjectDeadline: 'Trame: deadlines',
     deadlineHead: 'Deadlines coming up:',
-    briefSoon: 'In the next 7 days:',
-    briefNothingSoon: 'Nothing in the next 7 days.',
-    briefWaiting: (n: number) =>
-      n === 1 ? '1 change waits for your decision.' : `${n} changes wait for your decision.`,
-    briefNotes: (n: number) => (n === 1 ? '1 note to file.' : `${n} notes to file.`),
     inDays: (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`),
     open: 'Open Trame',
     why: 'You get this message because you created this routine. You can pause it in Settings › Routines.',

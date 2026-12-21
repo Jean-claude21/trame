@@ -186,6 +186,25 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-025 · La compétence est la dixième notion ; le « brief » codé disparaît
+
+Pris le 20/12/2026 avec le propriétaire, construit en autonomie le 21/12/2026. Une compétence dit,
+en Markdown, comment faire une chose (un bilan, une façon de ranger, une réponse type) ; sa
+description dit quand s'en servir. Elle appartient à un espace et s'écrit par le Changement unique
+(`skill.create`, `skill.update`, `skill.delete`, chacun annulable), comme le reste de la structure.
+
+Toute IA la lit par le connecteur : la carte de `find` liste les compétences, l'outil `skill` en
+donne le texte. Une routine peut « suivre une compétence » : Trame ne fait tourner aucune IA, donc
+la routine dépose dans le chat de la personne un message qui demande à son IA de lire la compétence
+et de la suivre ; envoyer une compétence par e-mail ou au téléphone est refusé
+(`skill_needs_assistant`). Un agent réveillé par une routine reçoit la compétence avec les mots.
+
+Le « brief » (prochains 7 jours, changements en attente, notes) était un usage écrit dans le code :
+il est retiré. Une routine fait désormais l'une de trois choses (rappeler, suivre une compétence,
+réveiller un agent), contrainte vérifiée par la base. Aucune routine « brief » n'existait en
+production ni en staging. Le format d'échange est le fichier SKILL.md (en-tête `name`,
+`description`, puis le Markdown) : importé tel quel, exporté tel quel.
+
 ## D-024 · Une vue peut couvrir tout l'espace ; « à faire » est une vue, pas un écran
 
 Pris en autonomie le 21/12/2026. Une vue montre une app, une collection seule, ou tout l'espace

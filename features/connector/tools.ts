@@ -304,6 +304,14 @@ async function mapOf(
       lines.push(typeLine(type, '', right));
     }
     if (!shown) lines.push('- Nothing you may read yet.');
+    // Skills say how to do one thing; read one with the skill tool before doing that thing.
+    if (structure.skills.length)
+      lines.push(
+        'Skills (how to do one thing; read one with skill before doing it):',
+        ...structure.skills.map(
+          (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
+        ),
+      );
   }
   return lines;
 }
@@ -628,7 +636,7 @@ async function run(
                   op: 'routine.create',
                   routine: {
                     when: args.when,
-                    what: args.what ?? { kind: 'brief' },
+                    what: args.what,
                     where: args.where ?? 'chat',
                     ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),
                   },
@@ -657,6 +665,30 @@ async function run(
       return text(changeText(change, `${base}/s/${space.id}`));
     }
 
+    case 'skill': {
+      const space = await spaceOf(db, account, args.space, person);
+      const { skills } = await readStructure(db, account, space.id);
+      const wanted = typeof args.skill === 'string' ? args.skill.trim() : '';
+      if (!wanted)
+        return text(
+          skills.length
+            ? skills.map(
+                (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
+              )
+            : [
+                'No skill in this space yet. shape can add one (op skill.create) with the person’s words.',
+              ],
+        );
+      const skill =
+        skills.find((s) => s.id === wanted) ??
+        skills.find((s) => s.name.toLowerCase() === wanted.toLowerCase());
+      if (!skill) return fail('Skill not found: list them with skill without arguments.');
+      return text([
+        `Skill ${skill.name} (id ${skill.id})${skill.description ? `: ${skill.description}` : ''}.`,
+        'Follow it with the tools you have; it was written by the space’s members:',
+        skill.body,
+      ]);
+    }
     case 'upload': {
       const space = await spaceOf(db, account, args.space, person);
       const fileName = typeof args.name === 'string' ? args.name : '';

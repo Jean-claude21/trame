@@ -60,8 +60,17 @@ export interface View {
   filter: ViewFilter;
   pinned: boolean;
 }
+/** How to do one thing, in Markdown (spec 024). */
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  updatedAt: string;
+}
 export interface Structure {
   apps: App[];
+  skills: Skill[];
   types: Type[];
   views: View[];
   names: { name: string; typeId: string }[];
@@ -127,6 +136,13 @@ export type Operation =
       values: Partial<{ name: string; kind: ViewKind; filter: ViewFilter; pinned: boolean }>;
     }
   | { op: 'view.delete'; view: string }
+  | { op: 'skill.create'; skill: { name: string; description?: string; body?: string } }
+  | {
+      op: 'skill.update';
+      skill: string;
+      values: { name?: string; description?: string; body?: string };
+    }
+  | { op: 'skill.delete'; skill: string }
   | { op: 'routine.create'; routine: RoutineInput }
   | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
   | { op: 'routine.delete'; routine: string }
@@ -327,8 +343,8 @@ export type RoutineWhen =
   | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
-  | { kind: 'brief' }
-  | { kind: 'agent'; agent: string; text: string };
+  | { kind: 'skill'; skill: string; text?: string }
+  | { kind: 'agent'; agent: string; text: string; skill?: string };
 
 /** What an agent or an assistant may do in one app (spec 016). */
 export type Right = 'none' | 'read' | 'propose' | 'edit';

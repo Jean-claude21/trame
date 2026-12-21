@@ -18,6 +18,12 @@ import {
   updateTypeIn,
   type Type,
   createViewIn,
+  createSkillIn,
+  deleteSkillIn,
+  restoreSkillIn,
+  skillIn,
+  updateSkillIn,
+  type Skill,
   deleteViewIn,
   restoreViewIn,
   updateViewIn,
@@ -341,6 +347,18 @@ async function applyOp(
         id: op.view,
         before: await deleteViewIn(c, account, spaceId, op.view),
       };
+    case 'skill.create':
+      return { kind: 'skill.created', id: (await createSkillIn(c, account, spaceId, op.skill)).id };
+    case 'skill.update': {
+      const { before, after } = await updateSkillIn(c, account, spaceId, op.skill, op.values);
+      return { kind: 'skill.updated', id: op.skill, before, after };
+    }
+    case 'skill.delete':
+      return {
+        kind: 'skill.deleted',
+        id: op.skill,
+        before: await deleteSkillIn(c, account, spaceId, op.skill),
+      };
     case 'routine.create': {
       const author = (
         await c.query<{ account_id: string | null }>(
@@ -597,6 +615,28 @@ async function undoEffect(
     case 'view.deleted': {
       if (await viewIn(c, spaceId, effect.id)) throw changed('view', effect.id);
       await restoreViewIn(c, account, spaceId, effect.before as View);
+      return;
+    }
+    case 'skill.created':
+      await deleteSkillIn(c, account, spaceId, effect.id).catch(() => {
+        throw changed('skill', effect.id);
+      });
+      return;
+    case 'skill.updated': {
+      const now = await skillIn(c, spaceId, effect.id);
+      const after = effect.after as Skill;
+      if (!now || now.updatedAt !== after.updatedAt) throw changed('skill', effect.id);
+      const before = effect.before as Skill;
+      await updateSkillIn(c, account, spaceId, effect.id, {
+        name: before.name,
+        description: before.description,
+        body: before.body,
+      });
+      return;
+    }
+    case 'skill.deleted': {
+      if (await skillIn(c, spaceId, effect.id)) throw changed('skill', effect.id);
+      await restoreSkillIn(c, account, spaceId, effect.before as Skill);
       return;
     }
     case 'routine.created': {
