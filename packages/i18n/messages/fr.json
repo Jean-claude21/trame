@@ -1093,5 +1093,6 @@
   "error_import_too_large": "Ce .zip dépasse 200 Mo.",
   "error_import_not_applied": "L’import demande le droit de modifier l’espace.",
   "import_files_drive": "Branche d’abord ton Drive (Réglages › Services) : sans lui, ces fichiers ne seront pas repris ; les fiches, si.",
-  "import_entry_one": "1 fiche"
+  "import_entry_one": "1 fiche",
+  "error_unreachable": "Trame ne répond pas pour l’instant. Réessaie dans un moment."
 }
