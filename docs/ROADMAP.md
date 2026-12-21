@@ -44,4 +44,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | ----------- | --------------------------------------------------------------- | ---- |
 | 018 public  | landing FR/EN, pages légales, pied de page, choix de langue     | ✅   |
 | 019 deploy  | image, staging puis production, vérification de la consommation | ⏳   |
-| 020 migrate | données de Jarvis par l'export Markdown (D9)                    | ⏳   |
+| 020 migrate | données de Jarvis par l'export Markdown (D9)                    | ✅   |
