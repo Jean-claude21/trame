@@ -1093,5 +1093,6 @@
   "error_import_too_large": "This .zip is over 200 MB.",
   "error_import_not_applied": "Importing needs the right to modify the space.",
   "import_files_drive": "Connect your Drive first (Settings › Services): without it these files are not brought over; the entries are.",
-  "import_entry_one": "1 entry"
+  "import_entry_one": "1 entry",
+  "error_unreachable": "Trame is not answering right now. Try again in a moment."
 }
