@@ -186,6 +186,24 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-026 · Une routine se règle à la minute ; l'agenda montre ses passages
+
+Demandé par le propriétaire (« les routines doivent pouvoir être programmées à l'horaire qu'on
+veut »), construit en autonomie le 21/12/2026. Une routine porte une heure et une minute ; une
+routine enregistrée avant n'a pas de minute et garde l'heure pile. L'horloge ne tourne plus à chaque
+heure : elle dort jusqu'au prochain réveil connu (une heure au plus, sans rien lire), et apprend en
+mémoire tout réveil plus proche écrit entre-temps. La base n'est donc touchée que lorsqu'une routine
+est due, comme avant.
+
+Écart assumé avec REGLES §2 (« toutes à l'heure pile ») : deux routines à 07:15 et 07:45 réveillent
+la base deux fois au lieu d'une. C'est le choix de la personne, pour ses propres routines ; les tâches
+techniques de Trame restent à l'heure pile. À surveiller avec `node bases.mjs status`.
+
+L'agenda montre chaque routine aux moments où elle passe dans les jours affichés : chaque jour, son
+jour de la semaine, ou, pour une échéance, les jours où une entrée tombe le nombre de jours surveillé.
+Une routine en pause n'apparaît pas ; une source « Routines » se masque comme les autres ; un clic
+ouvre Réglages › Routines. Un passage n'a pas de durée : seule son heure est écrite.
+
 ## D-025 · La compétence est la dixième notion ; le « brief » codé disparaît
 
 Pris le 20/12/2026 avec le propriétaire, construit en autonomie le 21/12/2026. Une compétence dit,

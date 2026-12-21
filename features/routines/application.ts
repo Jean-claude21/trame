@@ -519,9 +519,9 @@ export async function takeChatMessages(
 }
 
 /**
- * The clock: ticks one second after each whole hour and touches the database only when a routine
- * is due (REGLES §2). It reads the earliest wake-up once at start, then learns new ones as they
- * are written.
+ * The clock: sleeps until the earliest wake-up (one hour at most, without reading anything) and
+ * touches the database only when a routine is due (REGLES §2, D-026). It reads the earliest
+ * wake-up once at start, then learns new ones as they are written.
  */
 export async function startRoutineClock(
   db: Database,
@@ -542,13 +542,17 @@ export async function startRoutineClock(
       ).rows[0]?.at;
       earliest = at ? new Date(at) : null;
     } catch (error) {
-      // The server keeps running; the next whole hour tries again.
+      // The server keeps running; the next tick, within the hour, tries again.
       options.onError?.(error);
       earliest = new Date(0);
     }
   };
   const watch = (at: Date) => {
-    if (!earliest || at < earliest) earliest = at;
+    if (earliest && at >= earliest) return;
+    earliest = at;
+    // A wake-up sooner than the one the clock sleeps for: it wakes for this one instead.
+    clearTimeout(timer);
+    plan();
   };
   watchers.add(watch);
   const tick = async () => {
@@ -564,9 +568,9 @@ export async function startRoutineClock(
     plan();
   };
   const plan = () => {
-    const at = now().getTime();
     const hour = 3600000;
-    timer = setTimeout(() => void tick(), Math.floor(at / hour + 1) * hour - at + 1000);
+    const wait = earliest ? Math.max(0, earliest.getTime() - now().getTime()) + 1000 : hour;
+    timer = setTimeout(() => void tick(), Math.min(wait, hour));
   };
   await refresh();
   plan();

@@ -51,6 +51,15 @@ interface Item {
   entry?: Entry;
   field?: DateField;
   outer?: OuterEvent;
+  /** A routine's run (spec 025): shown where it happens, opened in Settings › Routines. */
+  mark?: boolean;
+}
+
+/** A routine's run on the calendar: when, and the sentence that says what it does. */
+export interface RoutineMark {
+  key: string;
+  at: string;
+  title: string;
 }
 
 const locale = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
@@ -77,8 +86,23 @@ function rangeOf(mode: CalendarMode, anchor: string): string[] {
 }
 
 /** Every date of every entry, then the outer events, as items of the calendar. */
-function itemsOf(entries: Entry[], types: Type[], events: OuterEvent[]): Item[] {
+function itemsOf(
+  entries: Entry[],
+  types: Type[],
+  events: OuterEvent[],
+  marks: RoutineMark[],
+): Item[] {
   const out: Item[] = [];
+  for (const r of marks)
+    out.push({
+      key: `routine:${r.key}`,
+      start: r.at,
+      // A run has no length: it takes the smallest block, within its day.
+      end: `${r.at.slice(0, 11)}${clock(Math.min(minutesOf(r.at) + 20, 24 * 60 - 1))}`,
+      title: r.title,
+      deadline: false,
+      mark: true,
+    });
   for (const entry of entries) {
     const type = types.find((t) => t.id === entry.typeId);
     for (const field of type?.fields ?? []) {
@@ -151,11 +175,13 @@ export function Calendar({
   types,
   entries,
   events = [],
+  marks = [],
   onRange,
 }: Readonly<{
   types: Type[];
   entries: Entry[];
   events?: OuterEvent[];
+  marks?: RoutineMark[];
   onRange?: (from: string, to: string) => void;
 }>) {
   const { space, submit } = useConsole();
@@ -192,7 +218,10 @@ export function Calendar({
     // Only when the grid appears or moves to other days.
   }, [mode, from]);
 
-  const items = useMemo(() => itemsOf(entries, types, events), [entries, types, events]);
+  const items = useMemo(
+    () => itemsOf(entries, types, events, marks),
+    [entries, types, events, marks],
+  );
   const allDay = (day: string) => items.filter((i) => covers(i, day) && !timed(i.start));
   const atHours = (day: string) =>
     items.filter((i) => timed(i.start) && i.start.slice(0, 10) === day);
@@ -243,9 +272,11 @@ export function Calendar({
             e: item.entry!.id,
           }),
         })
-      : item.outer?.link
-        ? window.open(item.outer.link, '_blank', 'noopener')
-        : undefined;
+      : item.mark
+        ? void navigate({ to: '/s/$space/settings', params: { space: space.id }, hash: 'routines' })
+        : item.outer?.link
+          ? window.open(item.outer.link, '_blank', 'noopener')
+          : undefined;
 
   /** Moves the dragged entry's date to the day (and the minute) it was dropped on. */
   async function drop(event: DragEvent, day: string, at: number | null) {
@@ -271,7 +302,7 @@ export function Calendar({
     const moves = Boolean(item.entry && writes);
     // A month cell is too narrow for hours: the title says enough, the hour is in its tooltip.
     const span = timed(item.start)
-      ? `${item.start.slice(11, 16)}${item.end && timed(item.end) ? `–${item.end.slice(11, 16)}` : ''} `
+      ? `${item.start.slice(11, 16)}${item.end && timed(item.end) && !item.mark ? `–${item.end.slice(11, 16)}` : ''} `
       : '';
     const time = className === 'mi' ? '' : span;
     return (
@@ -281,6 +312,7 @@ export function Calendar({
         className={[
           className,
           item.outer ? 'outer' : '',
+          item.mark ? 'mark' : '',
           item.deadline ? 'warnc' : '',
           moves ? 'moves' : '',
         ].join(' ')}
@@ -299,6 +331,8 @@ export function Calendar({
       >
         {item.outer ? (
           <Icon name={BRANDS.calendar!.icon} />
+        ) : item.mark ? (
+          <Icon name="i-repeat" />
         ) : item.deadline ? (
           <Icon name="i-bell" />
         ) : null}
@@ -441,8 +475,8 @@ export function Calendar({
                   <span className="body">
                     <b>{i.title}</b>
                     <small>
-                      {i.outer ? m.calendar_brand() : i.field?.label}
-                      {i.end && timed(i.end) && i.start.slice(0, 10) === d
+                      {i.outer ? m.calendar_brand() : i.mark ? m.cal_routine() : i.field?.label}
+                      {i.end && timed(i.end) && !i.mark && i.start.slice(0, 10) === d
                         ? ` · ${i.start.slice(11, 16)}–${i.end.slice(11, 16)}`
                         : ''}
                     </small>

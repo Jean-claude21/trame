@@ -170,11 +170,20 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect((await change({ ops: [{ op: 'routine.create', routine: daily }] }, 'leo')).status).toBe(
       403,
     );
-    // Half hours are refused: the clock ticks on the hour.
+    // An hour is a whole number; the minute says the rest (spec 025).
     const half = await change({
       ops: [{ op: 'routine.create', routine: { ...daily, when: { kind: 'daily', hour: 7.5 } } }],
     });
     expect(half.status).toBe(400);
+    const sixty = await change({
+      ops: [
+        {
+          op: 'routine.create',
+          routine: { ...daily, when: { kind: 'daily', hour: 7, minute: 60 } },
+        },
+      ],
+    });
+    expect(sixty.status).toBe(400);
 
     const created = await json(await change({ ops: [{ op: 'routine.create', routine: daily }] }));
     expect(created.state).toBe('applied');

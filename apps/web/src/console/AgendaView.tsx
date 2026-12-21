@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type Entry } from './api.ts';
-import { Calendar, type OuterEvent } from './Calendar.tsx';
+import { call, type Entry, type Routine } from './api.ts';
+import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
 import { useConsole } from './context.tsx';
+import { routineTimes, routineWhat } from './routines.ts';
 import { PageHead } from './Shell.tsx';
+import { addDays } from './time.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** What the agenda knows of the person's calendar (spec 017). */
@@ -38,6 +40,7 @@ function CalendarAlert({ state }: Readonly<{ state: CalendarRead['state'] }>) {
 }
 
 const OUTER = 'outer';
+const ROUTINES = 'routines';
 
 /**
  * The space's agenda (spec 023): the calendar of every collection with a date, and the person's
@@ -46,8 +49,10 @@ const OUTER = 'outer';
 export function AgendaView({
   entries,
   calendar,
-}: Readonly<{ entries: Entry[]; calendar: CalendarState }>) {
+  routines,
+}: Readonly<{ entries: Entry[]; calendar: CalendarState; routines: Routine[] }>) {
   const { space, structure } = useConsole();
+  const [range, setRange] = useState<string[]>([]);
   const [read, setRead] = useState<CalendarRead>({ state: calendar, events: [] });
   const [hidden, setHidden] = useState<string[]>([]);
   const memory = `trame.agenda.hidden.${space.id}`;
@@ -66,6 +71,9 @@ export function AgendaView({
 
   const onRange = useCallback(
     (from: string, to: string) => {
+      const days: string[] = [];
+      for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+      setRange(days);
       if (calendar !== 'connected') return;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       call<CalendarRead>(
@@ -80,6 +88,20 @@ export function AgendaView({
 
   const sources = structure.types.filter((t) => t.fields.some((f) => f.kind === 'date'));
   const types = sources.filter((t) => !hidden.includes(t.id));
+  // Each routine at the times it runs on the days shown, said as its sentence.
+  const marks = useMemo<RoutineMark[]>(
+    () =>
+      hidden.includes(ROUTINES)
+        ? []
+        : routines.flatMap((r) =>
+            routineTimes(r, range, entries).map((at) => ({
+              key: `${r.id}:${at}`,
+              at,
+              title: routineWhat(r, structure),
+            })),
+          ),
+    [routines, range, entries, structure, hidden],
+  );
   return (
     <>
       <PageHead title={m.agenda_title()} sub={m.agenda_sub()} />
@@ -96,6 +118,17 @@ export function AgendaView({
             {t.name}
           </button>
         ))}
+        {routines.some((r) => !r.paused) ? (
+          <button
+            type="button"
+            className={hidden.includes(ROUTINES) ? 'chip' : 'chip on'}
+            aria-pressed={!hidden.includes(ROUTINES)}
+            onClick={() => toggle(ROUTINES)}
+          >
+            <Icon name="i-repeat" />
+            {m.cal_routines()}
+          </button>
+        ) : null}
         {calendar === 'connected' ? (
           <button
             type="button"
@@ -119,6 +152,7 @@ export function AgendaView({
           types={types}
           entries={entries}
           events={hidden.includes(OUTER) ? [] : read.events}
+          marks={marks}
           onRange={onRange}
         />
       </div>

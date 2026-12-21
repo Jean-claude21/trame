@@ -1138,5 +1138,7 @@
   "routine_s_skill": "follow “{name}”",
   "routine_s_skill_unknown": "a deleted skill",
   "routine_s_with_skill": ", with “{name}”",
-  "skills_export_short": "Export"
+  "skills_export_short": "Export",
+  "cal_routine": "Routine",
+  "cal_routines": "Routines"
 }
