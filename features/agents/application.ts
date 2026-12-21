@@ -300,18 +300,40 @@ export async function readWake(
   db: Database,
   key: string,
   wakeId: string,
-): Promise<{ id: string; text: string; space: string; createdAt: string }> {
+): Promise<{
+  id: string;
+  text: string;
+  space: string;
+  createdAt: string;
+  skill: { id: string; name: string; description: string; body: string } | null;
+}> {
   const found = await agentOfKey(db, key);
   if (!found) throw new AppError('unauthorized', 401);
   return withSystem(db, async (c) => {
     const wake = (
-      await c.query<{ id: string; text: string; createdAt: string }>(
+      await c.query<{ id: string; text: string; createdAt: string; skillId: string | null }>(
         `update agent_wakes set read_at = coalesce(read_at, now())
-         where id = $1 and agent_id = $2 returning id, text, created_at as "createdAt"`,
+         where id = $1 and agent_id = $2
+         returning id, text, created_at as "createdAt", skill_id as "skillId"`,
         [wakeId, found.agent.id],
       )
     ).rows[0];
     if (!wake) throw new AppError('wake_not_found', 404);
-    return { ...wake, space: found.agent.spaceId };
+    // The skill that says how, read as it is now (a later edit of the skill applies).
+    const skill = wake.skillId
+      ? ((
+          await c.query<{ id: string; name: string; description: string; body: string }>(
+            'select id, name, description, body from skills where id = $1 and space_id = $2',
+            [wake.skillId, found.agent.spaceId],
+          )
+        ).rows[0] ?? null)
+      : null;
+    return {
+      id: wake.id,
+      text: wake.text,
+      createdAt: wake.createdAt,
+      space: found.agent.spaceId,
+      skill,
+    };
   });
 }

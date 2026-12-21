@@ -17,6 +17,8 @@ import {
   TITLE_KEY,
   ruleProblem,
   TypeInput,
+  SkillInput,
+  SkillPatch,
   ViewInput,
   viewKindsFor,
   type GuardResult,
@@ -55,8 +57,18 @@ export interface View {
   pinned: boolean;
 }
 
+/** A skill of the space (spec 024). */
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  updatedAt: string;
+}
+
 export interface Structure {
   apps: App[];
+  skills: Skill[];
   types: Type[];
   views: View[];
   /** Every name and other name taken in the space, for the AI's own check of meaning. */
@@ -120,8 +132,13 @@ export async function readStructure(
       `select ${VIEW_COLUMNS} from views where space_id = $1 order by position, created_at`,
       [spaceId],
     );
+    const skills = await c.query<Skill>(
+      `select ${SKILL_COLUMNS} from skills where space_id = $1 order by lower(name)`,
+      [spaceId],
+    );
     return {
       apps: apps.rows,
+      skills: skills.rows,
       types,
       views: views.rows,
       names: types.flatMap((t) => [t.name, ...t.aliases].map((name) => ({ name, typeId: t.id }))),
@@ -661,4 +678,97 @@ export async function restoreViewIn(
     ],
   );
   await journal(c, account, 'structure.view_restored', view.id, { space: spaceId, after: view });
+}
+
+const SKILL_COLUMNS =
+  'id, name, description, body, to_char(updated_at, \'YYYY-MM-DD"T"HH24:MI:SS"Z"\') as "updatedAt"';
+
+/** One skill of a space, or null. */
+export async function skillIn(c: Scoped, spaceId: string, id: string): Promise<Skill | null> {
+  return (
+    (
+      await c.query<Skill>(`select ${SKILL_COLUMNS} from skills where id = $1 and space_id = $2`, [
+        id,
+        spaceId,
+      ])
+    ).rows[0] ?? null
+  );
+}
+
+/** Saves a skill inside a caller's transaction (the single pipe). */
+export async function createSkillIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+): Promise<Skill> {
+  const skill = parseOrThrow(SkillInput, input, 'invalid_skill');
+  const row = (
+    await c.query<Skill>(
+      `insert into skills (space_id, name, description, body) values ($1, $2, $3, $4)
+       returning ${SKILL_COLUMNS}`,
+      [spaceId, skill.name, skill.description, skill.body],
+    )
+  ).rows[0]!;
+  await journal(c, account, 'structure.skill_created', row.id, { space: spaceId });
+  return row;
+}
+
+/** Changes what a skill's change names; returns before and after. */
+export async function updateSkillIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  id: string,
+  input: unknown,
+): Promise<{ before: Skill; after: Skill }> {
+  const before = await skillIn(c, spaceId, id);
+  if (!before) throw new AppError('skill_not_found', 404);
+  const patch = parseOrThrow(SkillPatch, input, 'invalid_skill');
+  const after = (
+    await c.query<Skill>(
+      `update skills set name = $2, description = $3, body = $4, updated_at = now() where id = $1
+       returning ${SKILL_COLUMNS}`,
+      [
+        id,
+        patch.name ?? before.name,
+        patch.description ?? before.description,
+        patch.body ?? before.body,
+      ],
+    )
+  ).rows[0]!;
+  await journal(c, account, 'structure.skill_updated', id, { space: spaceId });
+  return { before, after };
+}
+
+/** Removes a skill; a routine or agent that points to it is refused at its next use. */
+export async function deleteSkillIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  id: string,
+): Promise<Skill> {
+  const row = (
+    await c.query<Skill>(
+      `delete from skills where id = $1 and space_id = $2 returning ${SKILL_COLUMNS}`,
+      [id, spaceId],
+    )
+  ).rows[0];
+  if (!row) throw new AppError('skill_not_found', 404);
+  await journal(c, account, 'structure.skill_deleted', id, { space: spaceId });
+  return row;
+}
+
+/** Puts a removed skill back with its id (undoing its removal). */
+export async function restoreSkillIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  skill: Skill,
+): Promise<void> {
+  await c.query(
+    'insert into skills (id, space_id, name, description, body) values ($1, $2, $3, $4, $5)',
+    [skill.id, spaceId, skill.name, skill.description, skill.body],
+  );
+  await journal(c, account, 'structure.skill_restored', skill.id, { space: spaceId });
 }

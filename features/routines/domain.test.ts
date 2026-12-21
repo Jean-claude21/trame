@@ -49,14 +49,14 @@ describe('the routine clock (spec 014)', () => {
     expect(
       RoutineInput.safeParse({
         when: { kind: 'daily', hour: 7.5 },
-        what: { kind: 'brief' },
+        what: { kind: 'remind', text: 'x' },
         where: 'email',
       }).success,
     ).toBe(false);
     expect(
       RoutineInput.safeParse({
         when: { kind: 'daily', hour: 7 },
-        what: { kind: 'brief' },
+        what: { kind: 'remind', text: 'x' },
         where: 'email',
         timeZone: 'Mars/Olympus',
       }).success,
@@ -65,6 +65,8 @@ describe('the routine clock (spec 014)', () => {
 
   it('changes only what a patch names', () => {
     expect(RoutinePatch.parse({ paused: true })).toEqual({ paused: true });
-    expect(RoutinePatch.parse({ what: { kind: 'brief' } })).toEqual({ what: { kind: 'brief' } });
+    expect(RoutinePatch.parse({ what: { kind: 'remind', text: 'x' } })).toEqual({
+      what: { kind: 'remind', text: 'x' },
+    });
   });
 });

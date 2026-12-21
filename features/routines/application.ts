@@ -11,10 +11,9 @@ import { requireRole } from '@trame/spaces';
 import {
   RoutineInput,
   RoutinePatch,
-  addDays,
   deadlineDates,
-  isoDate,
   nextRun,
+  skillNeedsAssistant,
   wallClock,
   type Channel,
   type RoutineWhat,
@@ -76,7 +75,16 @@ async function journal(
 }
 
 /** An agent routine names a live agent of the same space. */
-async function checkWhat(c: Scoped, spaceId: string, what: RoutineWhat) {
+async function checkWhat(c: Scoped, spaceId: string, what: RoutineWhat, where: string) {
+  if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
+  const skill = what.kind === 'remind' ? undefined : what.skill;
+  if (skill) {
+    const found = await c.query('select 1 from skills where id = $1 and space_id = $2', [
+      skill,
+      spaceId,
+    ]);
+    if (!found.rowCount) throw new AppError('skill_not_found', 404);
+  }
   if (what.kind !== 'agent') return;
   const found = await c.query(
     'select 1 from agents where id = $1 and space_id = $2 and revoked_at is null',
@@ -129,7 +137,7 @@ export async function createRoutineIn(
     });
   const state = parsed.data;
   await checkWhen(c, spaceId, state.when);
-  await checkWhat(c, spaceId, state.what);
+  await checkWhat(c, spaceId, state.what, state.where);
   const next = nextOf(state, now);
   const row = (
     await c.query<Routine>(
@@ -177,7 +185,7 @@ export async function updateRoutineIn(
   const given = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined));
   const after = routineState({ ...before, ...given } as RoutineState);
   await checkWhen(c, spaceId, after.when);
-  if (parsed.data.what) await checkWhat(c, spaceId, after.what);
+  if (parsed.data.what || parsed.data.where) await checkWhat(c, spaceId, after.what, after.where);
   const next = nextOf(after, now);
   await c.query(
     `update routines set schedule = $3, action = $4, channel = $5, time_zone = $6, paused = $7,
@@ -305,39 +313,24 @@ async function compose(
   if (routine.what.kind === 'remind')
     return { subject: t.subjectRemind, lines: [routine.what.text] };
 
-  // The brief: what comes in the next seven days, what waits for the person.
-  const soon = (
-    await c.query<{ title: string; date: string; label: string }>(
-      `select ${titleOf} as title, left(e.values->>(f->>'key'), 10) as date, f->>'label' as label
-       from entries e join types t on t.id = e.type_id, jsonb_array_elements(t.fields) f
-       where e.space_id = $1 and e.deleted_at is null and f->>'kind' = 'date'
-         and left(e.values->>(f->>'key'), 10) between $2 and $3
-       order by 2, 1 limit 20`,
-      [routine.spaceId, isoDate(today), isoDate(addDays(today, 7))],
-    )
-  ).rows;
-  const counts = (
-    await c.query<{ waiting: number; notes: number }>(
-      `select (select count(*)::int from changes where space_id = $1 and state = 'proposed') as waiting,
-              (select count(*)::int from entries e join spaces s on s.id = e.space_id
-                 where e.space_id = $1 and e.type_id = s.capture_type_id and e.deleted_at is null) as notes`,
-      [routine.spaceId],
-    )
-  ).rows[0]!;
-  const canDecide = person.role === 'edit' || person.role === 'owner';
-  return {
-    subject: t.subjectBrief,
-    lines: [
-      ...(soon.length
-        ? [
-            t.briefSoon,
-            ...soon.map((r) => `• ${r.title}: ${r.label} ${r.date} (${t.inDays(daysTo(r.date))})`),
-          ]
-        : [t.briefNothingSoon]),
-      ...(canDecide && counts.waiting ? [t.briefWaiting(counts.waiting)] : []),
-      ...(counts.notes ? [t.briefNotes(counts.notes)] : []),
-    ],
-  };
+  // A skill: the person's assistant reads it (tool `skill`) and does what it says, now.
+  if (routine.what.kind === 'skill') {
+    const skill = (
+      await c.query<{ name: string }>('select name from skills where id = $1 and space_id = $2', [
+        routine.what.skill,
+        routine.spaceId,
+      ])
+    ).rows[0];
+    if (!skill) throw new AppError('skill_not_found', 404);
+    return {
+      subject: t.subjectSkill(skill.name),
+      lines: [
+        t.runSkill(skill.name, routine.what.skill),
+        ...(routine.what.text ? [routine.what.text] : []),
+      ],
+    };
+  }
+  return null;
 }
 
 export interface RoutineDeps {
@@ -378,7 +371,7 @@ async function wakeAgent(
   c: Scoped,
   deps: RoutineDeps,
   routine: Routine,
-  what: { agent: string; text: string },
+  what: { agent: string; text: string; skill?: string | undefined },
 ): Promise<RunResult> {
   const agent = (
     await c.query<{ id: string; paused: boolean; wake_url: string | null }>(
@@ -392,8 +385,8 @@ async function wakeAgent(
   if (!agent.wake_url) return { state: 'failed', detail: 'agent_no_wake_url' };
   const wake = (
     await c.query<{ id: string }>(
-      'insert into agent_wakes (agent_id, routine_id, text) values ($1, $2, $3) returning id',
-      [agent.id, routine.id, what.text],
+      'insert into agent_wakes (agent_id, routine_id, text, skill_id) values ($1, $2, $3, $4) returning id',
+      [agent.id, routine.id, what.text, what.skill ?? null],
     )
   ).rows[0]!.id;
   const woke = await (deps.wake ?? wakeByHttp)(agent.wake_url, {

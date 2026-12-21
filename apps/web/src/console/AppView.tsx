@@ -729,6 +729,10 @@ export function AppsList() {
           <Icon name="i-file" />
           {m.nav_files()}
         </Link>
+        <Link className="btn sm ghost" to="/s/$space/skills" params={{ space: space.id }}>
+          <Icon name="i-book" />
+          {m.nav_skills()}
+        </Link>
         {canApply(space.role) ? (
           <Link className="btn sm" to="/s/$space/new-app" params={{ space: space.id }}>
             <Icon name="i-plus" />

@@ -262,6 +262,9 @@ export type Effect =
   | { kind: 'view.created'; id: string }
   | { kind: 'view.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'view.deleted'; id: string; before: unknown }
+  | { kind: 'skill.created'; id: string }
+  | { kind: 'skill.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'skill.deleted'; id: string; before: unknown }
   | { kind: 'routine.created'; id: string; after: unknown }
   | { kind: 'routine.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'routine.deleted'; id: string; before: unknown }

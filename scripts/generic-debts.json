@@ -1,14 +1,1 @@
-{
-  "brief": {
-    "removedBy": "024 Compétences : le brief devient une compétence fournie comme donnée",
-    "files": [
-      "apps/web/src/console/RoutineSheet.tsx",
-      "apps/web/src/console/api.ts",
-      "apps/web/src/console/routines.ts",
-      "features/connector/domain.ts",
-      "features/connector/tools.ts",
-      "features/routines/domain.ts",
-      "features/routines/mail.ts"
-    ]
-  }
-}
+{}

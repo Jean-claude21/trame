@@ -243,6 +243,22 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           : m.summary_agent_update(),
       );
     else if (op.op === 'agent.revoke') parts.push(m.summary_agent_revoke());
+    else if (op.op === 'skill.create') parts.push(m.summary_skill_create({ name: op.skill.name }));
+    else if (op.op === 'skill.update')
+      parts.push(
+        m.summary_skill_update({
+          name:
+            op.values.name ??
+            structure.skills.find((s) => s.id === op.skill)?.name ??
+            m.summary_skill_gone(),
+        }),
+      );
+    else if (op.op === 'skill.delete')
+      parts.push(
+        m.summary_skill_delete({
+          name: structure.skills.find((s) => s.id === op.skill)?.name ?? m.summary_skill_gone(),
+        }),
+      );
     else if (op.op === 'view.delete')
       parts.push(
         m.summary_view_delete({

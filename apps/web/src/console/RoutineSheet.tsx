@@ -30,9 +30,11 @@ export function RoutineSheet() {
   const [hour, setHour] = useState(7);
   const [target, setTarget] = useState(dated[0] ? `${dated[0].type.id}:${dated[0].field.key}` : '');
   const [days, setDays] = useState('30, 0');
-  const [what, setWhat] = useState<'brief' | 'remind' | 'agent'>('remind');
+  const [what, setWhat] = useState<'remind' | 'skill' | 'agent'>('remind');
+  const [skillId, setSkillId] = useState(structure.skills[0]?.id ?? '');
   const [agents, setAgents] = useState<Agent[]>([]);
   const [agentId, setAgentId] = useState('');
+  const [agentSkill, setAgentSkill] = useState(false);
   useEffect(() => {
     call<{ agents: Agent[] }>('GET', `/v1/spaces/${space.id}/agents`)
       .then((r) => {
@@ -69,16 +71,22 @@ export function RoutineSheet() {
           ? { kind: 'weekly', day, hour }
           : { kind: 'deadline', type: typeId ?? '', field: field ?? '', days: dayList, hour },
     what:
-      when !== 'deadline' && what === 'brief'
-        ? { kind: 'brief' }
+      when !== 'deadline' && what === 'skill'
+        ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
         : when !== 'deadline' && what === 'agent'
-          ? { kind: 'agent', agent: agentId, text: text.trim() }
+          ? {
+              kind: 'agent',
+              agent: agentId,
+              text: text.trim(),
+              ...(skillId && agentSkill ? { skill: skillId } : {}),
+            }
           : { kind: 'remind', text: remindText },
-    where,
+    // A skill is followed by the person's assistant: it goes to their chat.
+    where: when !== 'deadline' && what === 'skill' ? 'chat' : where,
     timeZone: myTimeZone(),
   };
   const ready =
-    (routine.what.kind === 'brief' ||
+    ((routine.what.kind === 'skill' && skillId !== '') ||
       (routine.what.kind === 'agent'
         ? agentId !== '' && text.trim() !== ''
         : remindText.length > 0)) &&
@@ -177,13 +185,33 @@ export function RoutineSheet() {
               <select
                 className="finp"
                 value={what}
-                onChange={(e) => setWhat(e.target.value as 'brief' | 'remind' | 'agent')}
+                onChange={(e) => setWhat(e.target.value as 'remind' | 'skill' | 'agent')}
               >
                 <option value="remind">{m.routine_what_remind()}</option>
-                <option value="brief">{m.routine_what_brief()}</option>
+                <option value="skill">{m.routine_what_skill()}</option>
                 <option value="agent">{m.routine_what_agent()}</option>
               </select>
             </label>
+          ) : null}
+          {when !== 'deadline' && (what === 'skill' || (what === 'agent' && agentSkill)) ? (
+            structure.skills.length ? (
+              <label className="field">
+                <span>{m.routine_skill()}</span>
+                <select
+                  className="finp"
+                  value={skillId}
+                  onChange={(e) => setSkillId(e.target.value)}
+                >
+                  {structure.skills.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="note">{m.routine_skill_none()}</p>
+            )
           ) : null}
           {when !== 'deadline' && what === 'agent' ? (
             agents.length ? (
@@ -205,27 +233,38 @@ export function RoutineSheet() {
               <p className="note">{m.routine_agent_none()}</p>
             )
           ) : null}
-          {when === 'deadline' || what !== 'brief' ? (
-            <label className="field">
-              <span>
-                {what === 'agent' && when !== 'deadline'
-                  ? m.routine_agent_text()
-                  : m.routine_text()}
-              </span>
+          {when !== 'deadline' && what === 'agent' && structure.skills.length ? (
+            <label className="check">
               <input
-                className="finp"
-                maxLength={400}
-                value={text}
-                placeholder={when === 'deadline' ? remindText : ''}
-                onChange={(e) => setText(e.target.value)}
+                type="checkbox"
+                checked={agentSkill}
+                onChange={(e) => setAgentSkill(e.target.checked)}
               />
+              {m.routine_agent_with_skill()}
             </label>
-          ) : (
+          ) : null}
+          <label className="field">
+            <span>
+              {what === 'agent' && when !== 'deadline'
+                ? m.routine_agent_text()
+                : what === 'skill' && when !== 'deadline'
+                  ? m.routine_skill_text()
+                  : m.routine_text()}
+            </span>
+            <input
+              className="finp"
+              maxLength={400}
+              value={text}
+              placeholder={when === 'deadline' ? remindText : ''}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          {what === 'skill' && when !== 'deadline' ? (
             <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
-              {m.routine_brief_explained()}
+              {m.routine_skill_explained()}
             </p>
-          )}
-          {what === 'agent' && when !== 'deadline' ? null : (
+          ) : null}
+          {(what === 'agent' || what === 'skill') && when !== 'deadline' ? null : (
             <label className="field">
               <span>{m.routine_where()}</span>
               <select

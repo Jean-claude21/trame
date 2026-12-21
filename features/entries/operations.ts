@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput, ViewPatch } from '@trame/structure';
+import {
+  AppInput,
+  AppPatch,
+  SkillInput,
+  SkillPatch,
+  TypeInput,
+  TypePatch,
+  ViewInput,
+  ViewPatch,
+} from '@trame/structure';
 import { RoutineInput, RoutinePatch } from '@trame/routines';
 import { AgentInput, AgentPatch } from '@trame/agents';
 import { ProvenanceMap } from './domain.ts';
@@ -63,6 +72,10 @@ export const Operation = z.discriminatedUnion('op', [
     values: ViewPatch,
   }),
   z.object({ op: z.literal('view.delete'), view: Id }),
+  /** A skill (spec 024): how to do one thing, in Markdown. */
+  z.object({ op: z.literal('skill.create'), skill: SkillInput }),
+  z.object({ op: z.literal('skill.update'), skill: Id, values: SkillPatch }),
+  z.object({ op: z.literal('skill.delete'), skill: Id }),
   /** A routine (spec 014): it speaks to the author of the Change. */
   z.object({ op: z.literal('routine.create'), routine: RoutineInput }),
   z.object({ op: z.literal('routine.update'), routine: Id, values: RoutinePatch }),
