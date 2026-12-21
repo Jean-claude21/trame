@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, canPropose, fileUrl, isImage, type Entry, type FileDetail } from './api.ts';
 import { failure, useConsole } from './context.tsx';
@@ -7,6 +7,8 @@ import { SheetHead } from './EntrySheet.tsx';
 import { formatDate, formatSize, titleOf, typeById } from './format.ts';
 import { useDrop, whereOf } from './FilesView.tsx';
 import * as m from '@/paraglide/messages.js';
+import { holderOfType, HolderLink } from './holders.tsx';
+import { isMarkdown, Markdown } from './Markdown.tsx';
 
 /**
  * A file (mockup `fileSheet`): where its original is, its fingerprint, the records that use it,
@@ -150,25 +152,27 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
           <section className="blk">
             {detail.usedBy.map((u) => {
               const type = typeById(structure, u.typeId);
+              if (!type) return null;
               const app = structure.apps.find((a) => a.id === type?.appId);
               const field = type?.fields.find((f) => f.key === u.key);
               return (
-                <Link
+                <HolderLink
                   key={`${u.entry}-${u.key}`}
                   className="it click"
-                  to="/s/$space/app/$app"
-                  params={{ space: space.id, app: app?.id ?? '' }}
+                  space={space.id}
+                  holder={holderOfType(structure, type!)}
                   search={{ e: u.entry }}
-                  disabled={!app}
                 >
                   <span className="body">
-                    <b>{titleOf({ values: u.values as Entry['values'], typeId: u.typeId })}</b>
-                    <small>{[app?.name, field?.label, u.role].filter(Boolean).join(' · ')}</small>
+                    <b>{titleOf({ values: u.values as Entry['values'] })}</b>
+                    <small>
+                      {[app?.name, type?.name, field?.label, u.role].filter(Boolean).join(' · ')}
+                    </small>
                   </span>
                   <span className="end">
                     <Icon name="i-chev" />
                   </span>
-                </Link>
+                </HolderLink>
               );
             })}
           </section>
@@ -235,7 +239,13 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
 
         <div className="sh-sec">{m.files_text()}</div>
         {detail?.text ? (
-          <p className="longtxt">{detail.text}</p>
+          isMarkdown(file.name, file.mime) ? (
+            <div className="longtxt">
+              <Markdown text={detail.text} />
+            </div>
+          ) : (
+            <p className="longtxt">{detail.text}</p>
+          )
         ) : (
           <p className="muted fnote">{m.files_no_text()}</p>
         )}

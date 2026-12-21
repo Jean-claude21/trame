@@ -9,15 +9,24 @@ export interface Space {
   kind: 'personal' | 'shared';
   role: Role;
   members: number;
+  /** The collection that receives quick notes (spec 021), or none. */
+  captureTypeId: string | null;
 }
-export type Field =
-  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
-  | { key: string; label: string; kind: 'date'; deadline: boolean }
-  | { key: string; label: string; kind: 'money'; currency: string }
-  | { key: string; label: string; kind: 'number'; unit?: string }
-  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
-  | { key: string; label: string; kind: 'file'; multiple: boolean }
-  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+/** Every field may be required (spec 021); without the setting, only the title is. */
+type FieldBase = { key: string; label: string; required?: boolean };
+export type Field = FieldBase &
+  (
+    | { kind: 'text'; long: boolean; unique: boolean }
+    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
+    | { kind: 'checkbox' }
+    | { kind: 'money'; currency: string }
+    | { kind: 'number'; unit?: string }
+    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'file'; multiple: boolean }
+    | { kind: 'link'; target: string; multiple: boolean }
+  );
+/** Whether a value must be given: as the server's `isRequired`. */
+export const isRequired = (field: Field) => field.required ?? field.key === 'title';
 export type Kind = Field['kind'];
 export interface App {
   id: string;
@@ -35,14 +44,34 @@ export interface Type {
   rules: { sum: boolean; stages: boolean };
 }
 export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
+/** What a view keeps, by field kind (spec 023). */
+export interface ViewFilter {
+  types?: string[];
+  open?: boolean;
+  unsure?: boolean;
+  when?: 'past' | 'today' | 'week' | 'future';
+}
 export interface View {
   id: string;
-  appId: string;
+  /** A view belongs to an app, to one collection on its own, or to the whole space (neither). */
+  appId: string | null;
+  typeId: string | null;
   name: string;
   kind: ViewKind;
+  filter: ViewFilter;
+  pinned: boolean;
+}
+/** How to do one thing, in Markdown (spec 024). */
+export interface Skill {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  updatedAt: string;
 }
 export interface Structure {
   apps: App[];
+  skills: Skill[];
   types: Type[];
   views: View[];
   names: { name: string; typeId: string }[];
@@ -50,33 +79,36 @@ export interface Structure {
 export type Value =
   | string
   | number
+  | boolean
   | string[]
   | { amount: string; currency: string }
   | { file: string; role: string }[];
 export interface Provenance {
-  how: 'said' | 'read' | 'deduced';
+  how: 'said' | 'read' | 'deduced' | 'confirmed';
   from?: string;
   quote?: string;
 }
 export interface Entry {
   id: string;
-  typeId: string | null;
+  typeId: string;
   values: Record<string, Value>;
   provenance: Record<string, Provenance>;
   createdAt: string;
   updatedAt: string;
 }
 export type Operation =
-  | { op: 'entry.create'; type: string | null; values: Record<string, unknown> }
+  /** Without a collection, the entry lands in the space's collection for quick notes. */
+  | { op: 'entry.create'; type?: string | null; values: Record<string, unknown> }
   | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
   | {
-      op: 'note.file';
-      note: string;
+      op: 'entry.move';
+      entry: string;
       type?: string;
       typeOp?: number;
       values: Record<string, unknown>;
     }
   | { op: 'entry.delete'; entry: string }
+  | { op: 'entry.confirm'; entry: string; keys: string[] }
   | { op: 'app.create'; app: { name: string } }
   | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
   | {
@@ -87,11 +119,32 @@ export type Operation =
   | {
       op: 'type.update';
       type: string;
-      values: { name: string; fields: Field[]; rules?: Type['rules'] };
+      values: { name: string; appId?: string | null; fields: Field[]; rules?: Type['rules'] };
     }
-  | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
-  | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
+  | {
+      op: 'view.create';
+      view: {
+        appId: string | null;
+        typeId: string | null;
+        name: string;
+        kind: ViewKind;
+        filter?: ViewFilter;
+        pinned?: boolean;
+      };
+    }
+  | {
+      op: 'view.update';
+      view: string;
+      values: Partial<{ name: string; kind: ViewKind; filter: ViewFilter; pinned: boolean }>;
+    }
   | { op: 'view.delete'; view: string }
+  | { op: 'skill.create'; skill: { name: string; description?: string; body?: string } }
+  | {
+      op: 'skill.update';
+      skill: string;
+      values: { name?: string; description?: string; body?: string };
+    }
+  | { op: 'skill.delete'; skill: string }
   | { op: 'routine.create'; routine: RoutineInput }
   | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
   | { op: 'routine.delete'; routine: string }
@@ -285,15 +338,22 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 export const canApply = (role: Role) => role === 'edit' || role === 'owner';
 export const canPropose = (role: Role) => role !== 'read';
 
-/** When a routine wakes: whole hours, in its time zone (spec 014). Monday is day 0. */
+/** When a routine wakes: an hour and a minute in its time zone (spec 025). Monday is day 0. */
 export type RoutineWhen =
-  | { kind: 'daily'; hour: number }
-  | { kind: 'weekly'; day: number; hour: number }
-  | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
+  | { kind: 'daily'; hour: number; minute?: number }
+  | { kind: 'weekly'; day: number; hour: number; minute?: number }
+  | {
+      kind: 'deadline';
+      type: string;
+      field: string;
+      days: number[];
+      hour: number;
+      minute?: number;
+    };
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
-  | { kind: 'brief' }
-  | { kind: 'agent'; agent: string; text: string };
+  | { kind: 'skill'; skill: string; text?: string }
+  | { kind: 'agent'; agent: string; text: string; skill?: string };
 
 /** What an agent or an assistant may do in one app (spec 016). */
 export type Right = 'none' | 'read' | 'propose' | 'edit';

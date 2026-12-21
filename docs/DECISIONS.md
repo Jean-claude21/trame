@@ -18,7 +18,7 @@ recommandation appliquée pendant la construction autonome du 20/12/2026, révis
 | D6  | Espaces partagés              | a) dès la v1 : membres, rôles, invitations, sécurité par espace                     | Décidé 20/12                  |
 | D7  | Recherche par sens            | Pas de fournisseur tant qu'aucune clé n'est choisie : recherche par mots (Postgres) | Pris en autonomie             |
 | D8  | Environnements                | Neon `trame` (main seule) et `trame-staging` ; branches `staging` et `main`         | Pris en autonomie (REGLES.md) |
-| D9  | Données de Jarvis             | Par l'export Markdown de Jarvis, importé depuis les réglages (D-020)                | Pris en autonomie             |
+| D9  | Données de Jarvis             | Déposées comme fichiers ; l'IA lit tout et propose la structure (D-028)             | Décidé 21/12                  |
 
 ## Pendant le code
 
@@ -186,7 +186,144 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-029 · Audit 028 : chaque écran tient à 20 collections et dit ce qui est branché
+
+Décidé le 21/12/2026 par l'auteur (« Lance les corrections » après l'audit `specs/028-ux-audit`).
+Réglages en six onglets (Espace, IA et agents, Routines, Services, Données, Compte), l'onglet dans
+l'adresse (`?tab=`) ; IA et agents en deux blocs titrés. L'Accueil dit ce qui est branché (IA,
+routines actives, agents actifs), chaque élément ouvre son onglet. Une page de plusieurs collections
+en montre une seule au choix (`?t=`) ; une vue garde « toutes », « une seule » ou « plusieurs »
+collections. Les sources de l'agenda sont une liste groupée par app, et la grille s'ouvre au plus
+tard sur le premier événement des jours montrés. Une entrée déplacée montre sa note d'origine, lue
+dans le premier `entry.moved` de son historique (rien de nouveau en base). Une compétence dit
+quelles routines la suivent. Une case jamais cochée se lit « non ».
+
+## D-028 · Reprendre des données : l'IA lit tout, puis propose
+
+Décidé le 21/12/2026 par l'auteur : « il faut que l'IA puisse aller lire tout… proposer une
+structure de reprise… il n'y a pas de règles à mettre ». L'import à règles de la 020 (genres de
+Jarvis devenus types, champs devinés par le code) est retiré. Reprendre des données, de Jarvis ou
+de tout autre outil, se fait en deux temps. 1) Dans Réglages, « Reprendre des données » : la
+personne dépose des fichiers ou un `.zip` ; le `.zip` est ouvert dans le navigateur, chaque fichier
+devient un fichier de l'espace (Drive de la personne), son chemin gardé dans son nom, par le tuyau
+unique (Changements annulables). 2) Son IA lit tout par MCP : la carte dit combien de fichiers
+attendent, `find {files:"unfiled"}` les liste, `show {file}` lit chacun ; elle propose apps,
+collections et champs avec `shape`, que la personne valide, puis écrit les entrées avec la
+provenance « lu dans » le fichier, que la personne vérifie (D-027). Aucune règle de conversion dans
+Trame : le code ne connaît aucun format d'outil.
+
+L'export de Trame devient sans perte : en plus des fiches Markdown, un `trame.json` par espace garde
+apps, collections et champs, vues, compétences, routines, chaque valeur telle qu'elle est stockée et
+sa provenance ; les compétences sortent aussi en `SKILL.md`, et une case à cocher se lit « oui » ou
+« non ». Un export de Trame se reprend donc comme le reste : déposé, puis lu par l'IA.
+
+## D-027 · Une valeur lue ou déduite attend qu'une personne la vérifie
+
+Pris en autonomie le 21/12/2026. Une valeur peut être dite, lue dans un fichier ou déduite. Les deux
+dernières viennent d'une IA ou d'un agent : la personne les voit « à vérifier » sur la fiche, avec
+leur source et la phrase lue. « C'est juste » les rend confirmées (opération `entry.confirm`, la
+source et la phrase gardées) ; « Corriger » écrit la bonne valeur, qui devient dite par la personne.
+Chaque geste est un Changement annulable. Un agent ne confirme jamais : seule une personne vérifie
+(dans la console, ou par ses mots dans le chat de son IA). Une vue peut ne garder que les entrées
+avec une valeur à vérifier (filtre `unsure`), et s'épingler à l'accueil.
+
+## D-026 · Une routine se règle à la minute ; l'agenda montre ses passages
+
+Demandé par le propriétaire (« les routines doivent pouvoir être programmées à l'horaire qu'on
+veut »), construit en autonomie le 21/12/2026. Une routine porte une heure et une minute ; une
+routine enregistrée avant n'a pas de minute et garde l'heure pile. L'horloge ne tourne plus à chaque
+heure : elle dort jusqu'au prochain réveil connu (une heure au plus, sans rien lire), et apprend en
+mémoire tout réveil plus proche écrit entre-temps. La base n'est donc touchée que lorsqu'une routine
+est due, comme avant.
+
+Écart assumé avec REGLES §2 (« toutes à l'heure pile ») : deux routines à 07:15 et 07:45 réveillent
+la base deux fois au lieu d'une. C'est le choix de la personne, pour ses propres routines ; les tâches
+techniques de Trame restent à l'heure pile. À surveiller avec `node bases.mjs status`.
+
+L'agenda montre chaque routine aux moments où elle passe dans les jours affichés : chaque jour, son
+jour de la semaine, ou, pour une échéance, les jours où une entrée tombe le nombre de jours surveillé.
+Une routine en pause n'apparaît pas ; une source « Routines » se masque comme les autres ; un clic
+ouvre Réglages › Routines. Un passage n'a pas de durée : seule son heure est écrite.
+
+## D-025 · La compétence est la dixième notion ; le « brief » codé disparaît
+
+Pris le 20/12/2026 avec le propriétaire, construit en autonomie le 21/12/2026. Une compétence dit,
+en Markdown, comment faire une chose (un bilan, une façon de ranger, une réponse type) ; sa
+description dit quand s'en servir. Elle appartient à un espace et s'écrit par le Changement unique
+(`skill.create`, `skill.update`, `skill.delete`, chacun annulable), comme le reste de la structure.
+
+Toute IA la lit par le connecteur : la carte de `find` liste les compétences, l'outil `skill` en
+donne le texte. Une routine peut « suivre une compétence » : Trame ne fait tourner aucune IA, donc
+la routine dépose dans le chat de la personne un message qui demande à son IA de lire la compétence
+et de la suivre ; envoyer une compétence par e-mail ou au téléphone est refusé
+(`skill_needs_assistant`). Un agent réveillé par une routine reçoit la compétence avec les mots.
+
+Le « brief » (prochains 7 jours, changements en attente, notes) était un usage écrit dans le code :
+il est retiré. Une routine fait désormais l'une de trois choses (rappeler, suivre une compétence,
+réveiller un agent), contrainte vérifiée par la base. Aucune routine « brief » n'existait en
+production ni en staging. Le format d'échange est le fichier SKILL.md (en-tête `name`,
+`description`, puis le Markdown) : importé tel quel, exporté tel quel.
+
+## D-024 · Une vue peut couvrir tout l'espace ; « à faire » est une vue, pas un écran
+
+Pris en autonomie le 21/12/2026. Une vue montre une app, une collection seule, ou tout l'espace
+(ni app ni collection). Elle garde un filtre lu par genre de champ, donc valable d'une collection à
+l'autre : certaines collections, les entrées avec une case non cochée, les dates d'aujourd'hui, des
+7 prochains jours, à venir ou passées. Elle peut être épinglée à l'accueil, qui montre ses premières
+entrées et coche une case en un Changement. Une liste « à faire », « à payer » ou « cette semaine »
+n'est donc qu'une vue enregistrée par la personne : aucun écran ni mot d'usage dans le code.
+
+L'agenda et la forme « Calendrier » d'une vue sont un seul calendrier : jour, semaine, mois, liste,
+de 00:00 à 24:00. Chaque champ date place ses entrées avec son heure et sa fin ; un créneau libre
+ajoute une entrée à cette heure (on choisit la collection s'il y en a plusieurs) ; glisser une entrée
+change sa date en gardant sa durée, dans un Changement annulable. Le mode choisi et les collections
+masquées restent sur l'appareil. Les routines apparaîtront dans l'agenda avec la spec 025.
+
+## D-023 · Trois réglages de champ plutôt que de nouveaux genres
+
+Pris en autonomie le 21/12/2026. Une heure et une durée ne font pas un nouveau genre de champ : un
+champ date reçoit deux réglages, « avec l'heure » et « avec une fin ». Sa valeur reste du texte
+ISO, triable et lisible par toute IA : `AAAA-MM-JJ`, `AAAA-MM-JJTHH:MM`, ou `début/fin`. Un jour seul
+dans un champ avec l'heure commence à minuit ; une fin avant le début est refusée. Les sept premiers
+caractères comparent toujours les jours, donc routines, échéances et agenda lisent les trois formes
+sans cas à part. Le seul genre ajouté est « case à cocher » (oui ou non), qu'aucun autre ne
+remplaçait proprement. Le texte long se lit en Markdown partout (fiches, fichiers `.md`) ; le rendu
+fabrique des éléments, jamais du HTML, et ne suit que les liens http, https et mailto. Les réglages
+d'un champ existant se changent comme son nom, dans le même Changement annulable.
+
+## D-022 · Tout est collection : plus de notes à part
+
+Décidé le 2026-12-21 (spec 021), en application de D-021. Les notes étaient des entrées sans type,
+avec leur écran, leur opération `note.file` et une règle à part pour les agents. Désormais toute
+entrée appartient à une collection, et chaque espace reçoit à sa création une collection ordinaire
+« Notes » (titre facultatif, texte obligatoire), dans la langue de qui le crée. L'espace nomme sa
+collection d'arrivée (`capture_type_id`) : la palette, Telegram et l'assistant y écrivent une note
+rapide ; son propriétaire la change dans Réglages › Espace, ou n'en choisit aucune, et une note
+rapide est alors refusée avec la raison.
+
+Ranger, c'est déplacer : `entry.move` change la collection d'une entrée, même identifiant, avec les
+valeurs de la nouvelle collection, annulable. La migration a réécrit l'historique ancien
+(`note.file` devient `entry.move`, `note.filed` devient `entry.moved`), si bien que les anciens
+rangements restent annulables. Une collection vit seule ou dans une app, avec ses vues et ses
+droits (assistants, agents) comme une app. Chaque champ peut être obligatoire ; sans réglage, seul
+le titre l'est.
+
+## D-021 · Générique partout, et la Compétence comme dixième notion
+
+Décidé par l'auteur le 2026-12-21. Trame ne connaît aucun usage : bilan, tâche, brief ou dépense ne
+sont jamais des fonctions, mais des données (collections, champs, vues, routines, compétences).
+La règle était posée dès le départ ; des cas à part sont pourtant entrés dans le code (notes sans
+type, brief écrit en dur, Agenda écran à part, heures fixes). Elle devient le principe II bis de la
+constitution, avec un critère dans chaque spec, et le code est repris pour la tenir (spec 021).
+
+La Compétence (option A, plutôt qu'une collection traitée à part) dit comment faire une chose : ce
+qu'elle lit, les étapes, la forme du résultat en Markdown, où le ranger. Une routine = quand +
+compétence + qui + où. Toute IA branchée la charge par le connecteur ; elle s'importe et s'exporte
+au format `SKILL.md`. Les textes longs et les fichiers `.md` se lisent rendus dans l'application.
+
 ## D-020 · Jarvis entre par les réglages, pas par un script
+
+Remplacée par D-028 : l'import à règles a été retiré.
 
 D9 prévoyait un script lancé par l'auteur contre la base. Il devient une ligne des réglages
 (« Importer depuis Jarvis ») : la personne y dépose le `.zip` que donne « Exporter » dans Jarvis,

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Field } from '@trame/structure';
 import {
+  checkDate,
   checkValue,
+  dayOf,
   exactAmount,
   fold,
   mergeProvenance,
@@ -60,13 +62,23 @@ describe('entries domain', () => {
     expect(mergeValues(fields, {}, { zzz: 1 })).toEqual({
       problem: { code: 'unknown_field', key: 'zzz' },
     });
-    expect(mergeValues(fields, {}, { n: 2 })).toEqual({
+    expect(mergeValues(fields, {}, { n: 2 }, true)).toEqual({
       problem: { code: 'required', key: 'title' },
     });
-    expect(mergeValues(null, {}, { text: 'Appeler le plombier' })).toEqual({
+    // An update may leave out a required value it does not touch, never clear it (021 C3).
+    expect(mergeValues(fields, { n: 1 }, { n: 2 })).toEqual({ values: { n: 2 } });
+    expect(mergeValues(fields, { title: 'A' }, { title: null })).toEqual({
+      problem: { code: 'required', key: 'title' },
+    });
+    // A collection where the title is optional and the text required, like « Notes ».
+    const notes = [
+      f({ key: 'title', label: 'Titre', kind: 'text', required: false }),
+      f({ key: 'text', label: 'Texte', kind: 'text', long: true, required: true }),
+    ];
+    expect(mergeValues(notes, {}, { text: 'Appeler le plombier' }, true)).toEqual({
       values: { text: 'Appeler le plombier' },
     });
-    expect(mergeValues(null, {}, { title: 'Sans texte' })).toMatchObject({
+    expect(mergeValues(notes, {}, { title: 'Sans texte' }, true)).toMatchObject({
       problem: { code: 'required', key: 'text' },
     });
   });
@@ -106,5 +118,40 @@ describe('search words (spec 010)', () => {
     expect(searchWords('  Légumes  legumes oeuvre ')).toEqual(['legumes', 'oeuvre']);
     expect(searchWords('   ')).toEqual([]);
     expect(searchWords('a b c d e f g h i j')).toHaveLength(8);
+  });
+});
+
+describe('dates with an hour and an end, and yes or no (spec 022)', () => {
+  const day = {
+    key: 'd',
+    label: 'D',
+    kind: 'date' as const,
+    deadline: false,
+    time: false,
+    end: false,
+  };
+  const timed = { ...day, time: true };
+  const span = { ...day, time: true, end: true };
+  it('keeps a day, a day with its hour, and an interval in time order', () => {
+    expect(checkDate(day, '2026-12-21')).toBe('2026-12-21');
+    expect(checkDate(day, '2026-12-21T09:30')).toBeUndefined();
+    expect(checkDate(timed, '2026-12-21T09:30')).toBe('2026-12-21T09:30');
+    expect(checkDate(timed, '2026-12-21')).toBe('2026-12-21T00:00');
+    expect(checkDate(timed, '2026-12-21T24:00')).toBeUndefined();
+    expect(checkDate(timed, '2026-02-30T10:00')).toBeUndefined();
+    expect(checkDate(timed, '2026-12-21T09:30/2026-12-21T10:30')).toBeUndefined();
+    expect(checkDate(span, '2026-12-21T09:30/2026-12-21T10:30')).toBe(
+      '2026-12-21T09:30/2026-12-21T10:30',
+    );
+    expect(checkDate(span, '2026-12-21T09:30/')).toBe('2026-12-21T09:30');
+    expect(checkDate(span, '2026-12-21T10:30/2026-12-21T09:30')).toBeUndefined();
+    expect(checkDate({ ...day, end: true }, '2026-12-21/2026-12-24')).toBe('2026-12-21/2026-12-24');
+    expect(dayOf('2026-12-21T09:30/2026-12-22T10:00')).toBe('2026-12-21');
+  });
+  it('keeps yes and no as booleans, nothing else', () => {
+    const box = { key: 'done', label: 'Fait', kind: 'checkbox' as const };
+    expect(checkValue(box, true)).toBe(true);
+    expect(checkValue(box, false)).toBe(false);
+    expect(checkValue(box, 'yes')).toBeUndefined();
   });
 });

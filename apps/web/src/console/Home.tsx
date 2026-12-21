@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply, type Change, type Entry } from './api.ts';
+import { call, canApply, canPropose, type Change, type Entry, type View } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import {
   daysUntil,
@@ -13,7 +13,11 @@ import {
   whoOf,
 } from './format.ts';
 import { useWelcome, Welcome } from './Welcome.tsx';
+import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
+import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
+import { datedEntries, keptBy } from './views.ts';
+import { formatWhen } from './format.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -36,9 +40,18 @@ export function Home({
   proposed,
   entries,
   today,
-}: Readonly<{ proposed: Change[]; entries: Entry[]; today: number }>) {
+  plugged,
+}: Readonly<{
+  proposed: Change[];
+  entries: Entry[];
+  today: number;
+  plugged: Parameters<typeof Plugged>[0];
+}>) {
   const { viewer, space, structure, files, refresh, toast } = useConsole();
-  const notes = entries.filter((e) => e.typeId === null);
+  const pinned = structure.views.filter((v) => v.pinned);
+  // What waits in the collection that receives quick notes, to be sorted (spec 021).
+  const capture = typeById(structure, space.captureTypeId);
+  const notes = capture ? entries.filter((e) => e.typeId === capture.id) : [];
   const soon = comingUp(entries, structure);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
@@ -79,6 +92,7 @@ export function Home({
               : m.home_proposals_waiting({ count: waiting })
             : m.home_nothing_waiting()}
         </p>
+        <Plugged {...plugged} />
 
         <div className="sec-h">
           <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
@@ -127,7 +141,7 @@ export function Home({
                 <Icon name="i-inbox" />
               </span>
               <div className="body">
-                <b>{m.home_notes({ count: notes.length })}</b>
+                <b>{m.home_capture({ count: notes.length, name: capture!.name })}</b>
                 <small>
                   {notes
                     .slice(0, 2)
@@ -136,9 +150,13 @@ export function Home({
                 </small>
               </div>
               <div className="acts">
-                <Link className="btn sm" to="/s/$space/notes" params={{ space: space.id }}>
+                <HolderLink
+                  className="btn sm"
+                  space={space.id}
+                  holder={holderOfType(structure, capture!)}
+                >
                   {m.see()}
-                </Link>
+                </HolderLink>
               </div>
             </div>
           ) : null}
@@ -154,11 +172,11 @@ export function Home({
             soon.map((row) => {
               const type = typeById(structure, row.entry.typeId);
               return (
-                <Link
+                <HolderLink
                   key={`${row.entry.id}-${row.label}`}
                   className="it click"
-                  to={type?.appId ? '/s/$space/app/$app' : '/s/$space'}
-                  params={{ space: space.id, app: type?.appId ?? '' }}
+                  space={space.id}
+                  holder={holderOfType(structure, type!)}
                   search={{ e: row.entry.id }}
                 >
                   <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
@@ -175,13 +193,17 @@ export function Home({
                   <span className="end">
                     <Icon name="i-chev" />
                   </span>
-                </Link>
+                </HolderLink>
               );
             })
           ) : (
             <div className="empty">{m.home_nothing_soon()}</div>
           )}
         </section>
+
+        {pinned.map((view) => (
+          <Pinned key={view.id} view={view} entries={entries} />
+        ))}
 
         <p className="foot-line">
           {today ? m.home_changes_today({ count: today }) : m.home_no_changes()}{' '}
@@ -191,5 +213,76 @@ export function Home({
         </p>
       </div>
     </div>
+  );
+}
+
+/**
+ * A view pinned to the home page (spec 023): its first entries, soonest first when dated; a box
+ * left unticked is ticked from here in one Change.
+ */
+function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
+  const { space, structure, submit } = useConsole();
+  const holder = holderOfView(structure, view, m.space_all());
+  if (!holder) return null;
+  const kept = keptBy(entries, holder.types, view.filter);
+  const dated = datedEntries(kept, holder.types);
+  const order = [
+    ...dated.map((d) => d.entry),
+    ...kept.filter((e) => !dated.some((d) => d.entry.id === e.id)),
+  ];
+  const whenOf = (entry: Entry) => dated.find((d) => d.entry.id === entry.id)?.date;
+  const box = (entry: Entry) =>
+    typeById(structure, entry.typeId)?.fields.find(
+      (f) => f.kind === 'checkbox' && entry.values[f.key] !== true,
+    );
+  return (
+    <>
+      <div className="sec-h">
+        <h3>{view.name}</h3>
+        <HolderLink className="n" space={space.id} holder={holder} search={{ v: view.id }}>
+          {m.home_pinned_all({ count: kept.length })}
+        </HolderLink>
+      </div>
+      <section className="blk">
+        {order.slice(0, 6).map((entry) => {
+          const tick = canPropose(space.role) ? box(entry) : undefined;
+          const when = whenOf(entry);
+          return (
+            <div className="it" key={entry.id}>
+              {tick ? (
+                <input
+                  type="checkbox"
+                  className="fcheck"
+                  aria-label={m.home_tick({ field: tick.label, title: titleOf(entry) })}
+                  onChange={() =>
+                    void submit(
+                      {
+                        ops: [
+                          { op: 'entry.update', entry: entry.id, values: { [tick.key]: true } },
+                        ],
+                      },
+                      m.home_ticked({ title: titleOf(entry) }),
+                    )
+                  }
+                />
+              ) : null}
+              <HolderLink
+                className="body"
+                space={space.id}
+                holder={holderOfType(structure, typeById(structure, entry.typeId)!)}
+                search={{ e: entry.id }}
+              >
+                <b>{titleOf(entry)}</b>
+                <small>
+                  {typeById(structure, entry.typeId)?.name}
+                  {when ? ` · ${formatWhen(when)}` : ''}
+                </small>
+              </HolderLink>
+            </div>
+          );
+        })}
+        {kept.length ? null : <div className="empty">{m.home_pinned_empty()}</div>}
+      </section>
+    </>
   );
 }

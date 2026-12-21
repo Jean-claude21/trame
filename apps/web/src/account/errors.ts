@@ -46,7 +46,8 @@ const MESSAGES: Record<string, () => string> = {
   change_not_proposed: m.error_change_not_proposed,
   change_not_applied: m.error_change_not_applied,
   invalid_change: m.error_invalid_change,
-  note_already_filed: m.error_note_already_filed,
+  capture_not_set: m.error_capture_not_set,
+  entry_same_collection: m.error_entry_same_collection,
   drive_not_connected: m.error_drive_not_connected,
   drive_unavailable: m.error_drive_unavailable,
   drive_state_invalid: m.error_drive_state_invalid,
@@ -61,11 +62,6 @@ const MESSAGES: Record<string, () => string> = {
   value_file_invalid: m.error_value_file_invalid,
   invalid_upload: m.error_invalid_upload,
   unreachable: m.error_unreachable,
-  import_empty: m.error_import_empty,
-  import_unreadable: m.error_import_unreadable,
-  import_not_jarvis: m.error_import_not_jarvis,
-  import_too_large: m.error_import_too_large,
-  import_not_applied: m.error_import_not_applied,
 };
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */

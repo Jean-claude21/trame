@@ -16,7 +16,7 @@ function files(directory) {
     const path = join(directory, name);
     if (statSync(path).isDirectory())
       return name === 'paraglide' || name === 'node_modules' ? [] : files(path);
-    return path.endsWith('.tsx') ? [path] : [];
+    return path.endsWith('.tsx') && !path.endsWith('.test.tsx') ? [path] : [];
   });
 }
 

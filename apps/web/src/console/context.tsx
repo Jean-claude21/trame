@@ -38,6 +38,8 @@ export interface Console {
   files: FileItem[];
   /** Reloads every loader of the screen after a write. */
   refresh: () => Promise<void>;
+  /** Counts the reloads: a sheet that reads on its own follows a write or an undo. */
+  revision: number;
   toast: (text: string, undo?: string) => void;
   /**
    * Sends a batch through the single pipe and says what happened: applied (with « Annuler »), or
@@ -77,7 +79,11 @@ export function ConsoleProvider({
   const router = useRouter();
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const refresh = useCallback(() => router.invalidate(), [router]);
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(async () => {
+    await router.invalidate();
+    setRevision((r) => r + 1);
+  }, [router]);
 
   const show = useCallback((text: string, undo?: string) => {
     setToast({ text, ...(undo ? { undo } : {}) });
@@ -136,7 +142,7 @@ export function ConsoleProvider({
 
   return (
     <ConsoleContext.Provider
-      value={{ viewer, spaces, space, structure, files, refresh, toast: show, submit }}
+      value={{ viewer, spaces, space, structure, files, refresh, revision, toast: show, submit }}
     >
       {children}
       <div

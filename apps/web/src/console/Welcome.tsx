@@ -3,25 +3,27 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
-import { titleOf } from './format.ts';
+import { titleOf, typeById } from './format.ts';
+import { holderOfType, HolderLink } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
  * The first visit (mockup `V.welcome`): three steps until the personal space holds something.
- * Each step is checked from the real state: an assistant connected, the phone linked, a note.
+ * Each step is checked from the real state: an assistant connected, the phone linked, a quick note.
  */
 export function useWelcome(entries: Entry[]): boolean {
   const { space, structure } = useConsole();
-  // Notes alone keep it (step 3 done); the first app or filed entry opens the usual home.
+  // Quick notes alone keep it (step 3 done); the first other collection opens the usual home.
   return (
     space.kind === 'personal' &&
-    structure.apps.length === 0 &&
-    entries.every((e) => e.typeId === null)
+    structure.types.every((t) => t.id === space.captureTypeId) &&
+    entries.every((e) => e.typeId === space.captureTypeId)
   );
 }
 
 export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
-  const { viewer, space } = useConsole();
+  const { viewer, space, structure } = useConsole();
+  const capture = typeById(structure, space.captureTypeId);
   const [ai, setAi] = useState(false);
   const [phone, setPhone] = useState(false);
   // Read again when the person comes back (from their AI or from Telegram): no polling.
@@ -94,7 +96,7 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
             </button>,
           )}
         </section>
-        {notes.length ? (
+        {notes.length && capture ? (
           <>
             <div className="sec-h">
               <h3>{m.welcome_waiting()}</h3>
@@ -106,7 +108,7 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
                   <Icon name="i-inbox" />
                 </span>
                 <div className="body">
-                  <b>{m.home_notes({ count: notes.length })}</b>
+                  <b>{m.home_capture({ count: notes.length, name: capture.name })}</b>
                   <small>
                     {notes
                       .slice(0, 2)
@@ -115,9 +117,13 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
                   </small>
                 </div>
                 <div className="acts">
-                  <Link className="btn sm" to="/s/$space/notes" params={{ space: space.id }}>
+                  <HolderLink
+                    className="btn sm"
+                    space={space.id}
+                    holder={holderOfType(structure, capture)}
+                  >
                     {m.see()}
-                  </Link>
+                  </HolderLink>
                 </div>
               </div>
             </section>

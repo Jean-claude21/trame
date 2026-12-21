@@ -2,7 +2,15 @@ import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
-import { entryMarkdown, safeName, TEXTS, uniqueNames, type Field, type Locale } from './domain.ts';
+import {
+  entryMarkdown,
+  safeName,
+  skillMarkdown,
+  TEXTS,
+  uniqueNames,
+  type Field,
+  type Locale,
+} from './domain.ts';
 
 /** Originals put in one export, at most: beyond, the files are listed but not copied. */
 const ORIGINALS_BUDGET = 250 * 1024 * 1024;
@@ -17,7 +25,7 @@ interface SpaceRow {
 
 /**
  * Everything the person can read, as one `.zip` of Markdown (spec 011): a folder per space, a
- * sheet per entry by app and type, the notes, the history and the originals Trame can read.
+ * sheet per entry by app and collection, the history and the originals Trame can read.
  */
 export async function exportArchive(
   db: Database,
@@ -52,27 +60,52 @@ export async function exportArchive(
     const data = await withAccount(db, account.id, async (c) => {
       const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
-        apps: await q<{ id: string; name: string }>(
-          'select id, name from apps where space_id = $1',
+        apps: await q<{ id: string; name: string; description: string; hue: number | null }>(
+          'select id, name, description, hue from apps where space_id = $1 order by position, created_at',
         ),
-        types: await q<{ id: string; appId: string | null; name: string; fields: Field[] }>(
-          'select id, app_id as "appId", name, fields from types where space_id = $1',
+        types: await q<{
+          id: string;
+          appId: string | null;
+          name: string;
+          aliases: string[];
+          description: string;
+          fields: Field[];
+          rules: unknown;
+        }>(
+          `select id, app_id as "appId", name, aliases, description, fields, rules
+           from types where space_id = $1 order by created_at`,
+        ),
+        views: await q<{ id: string }>(
+          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned
+           from views where space_id = $1 order by position, created_at`,
+        ),
+        skills: await q<{ id: string; name: string; description: string; body: string }>(
+          'select id, name, description, body from skills where space_id = $1 order by lower(name)',
         ),
         entries: await q<{
           id: string;
-          typeId: string | null;
+          typeId: string;
           values: Record<string, unknown>;
+          provenance: Record<string, unknown>;
           createdAt: Date;
           updatedAt: Date;
         }>(
-          `select id, type_id as "typeId", values, created_at as "createdAt", updated_at as "updatedAt"
+          `select id, type_id as "typeId", values, provenance, created_at as "createdAt",
+             updated_at as "updatedAt"
            from entries where space_id = $1 and deleted_at is null order by created_at`,
         ),
-        files: await q<{ id: string; name: string; size: string }>(
-          'select id, name, size from files where space_id = $1 and forgotten_at is null order by created_at',
+        files: await q<{ id: string; name: string; mime: string; size: string }>(
+          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at',
         ),
-        routines: await q<{ when: unknown; what: unknown; where: string; paused: boolean }>(
-          `select schedule as "when", action as "what", channel as "where", paused
+        routines: await q<{
+          when: unknown;
+          what: unknown;
+          where: string;
+          timeZone: string;
+          paused: boolean;
+        }>(
+          `select schedule as "when", action as "what", channel as "where", time_zone as "timeZone",
+             paused
            from routines where space_id = $1 order by created_at`,
         ),
         changes: await q<{
@@ -118,24 +151,31 @@ export async function exportArchive(
     const titles = new Map(
       data.entries.map((e) => [
         e.id,
-        typeof e.values.title === 'string' ? e.values.title : String(e.values.text ?? ''),
+        typeof e.values.title === 'string'
+          ? e.values.title
+          : (Object.values(e.values).find((v): v is string => typeof v === 'string') ?? '').slice(
+              0,
+              80,
+            ),
       ]),
     );
     const appName = new Map(data.apps.map((a) => [a.id, a.name]));
     const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
     const names = new Map<string, (n: string) => string>();
     for (const entry of data.entries) {
-      const type = entry.typeId ? typeById.get(entry.typeId) : undefined;
+      const type = typeById.get(entry.typeId);
       const app = type?.appId ? (appName.get(type.appId) ?? null) : null;
-      const dir = type
-        ? `${safeName(app ?? t.noApp, t.noApp)}/${safeName(type.name, t.untitled)}`
-        : t.notes;
+      // A collection on its own is a folder at the top; one in an app, a folder in the app's.
+      const collection = safeName(type?.name ?? '', t.untitled);
+      const dir = app ? `${safeName(app, t.untitled)}/${collection}` : collection;
       const depth = dir.split('/').length;
       const back = '../'.repeat(depth);
       if (!names.has(dir)) names.set(dir, uniqueNames());
-      const label = type
-        ? (titles.get(entry.id) ?? '')
-        : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
+      // Without a title, the date tells sheets apart.
+      const label =
+        typeof entry.values.title === 'string'
+          ? entry.values.title
+          : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
       const file = names.get(dir)!(`${safeName(label, t.untitled)}.md`);
       tree[`${root}/${dir}/${file}`] = strToU8(
         entryMarkdown(
@@ -147,6 +187,7 @@ export async function exportArchive(
           type ?? null,
           app,
           {
+            bool: (v) => (v ? t.yes : t.no),
             entryTitle: (id) => titles.get(id),
             filePath: (id) => {
               const place = filePlace.get(id);
@@ -176,6 +217,37 @@ export async function exportArchive(
         `# ${t.routines}\n\n${data.routines.map((r) => `- ${JSON.stringify(r)}`).join('\n')}\n`,
       );
     tree[`${root}/${t.history}.md`] = strToU8(`# ${t.history}\n\n${history.join('\n')}\n`);
+
+    // Each skill as the SKILL.md any assistant reads (spec 024).
+    const skillName = uniqueNames();
+    for (const skill of data.skills)
+      tree[`${root}/${t.skills}/${skillName(`${safeName(skill.name, t.untitled)}.SKILL.md`)}`] =
+        strToU8(skillMarkdown(skill));
+
+    // Everything as kept, with nothing lost to a reading (spec 027): ids, fields, raw values.
+    tree[`${root}/trame.json`] = strToU8(
+      JSON.stringify(
+        {
+          format: 'trame-export',
+          version: 1,
+          exportedAt: now.toISOString(),
+          space: { id: space.id, name: space.name },
+          apps: data.apps,
+          collections: data.types,
+          views: data.views,
+          skills: data.skills,
+          routines: data.routines,
+          entries: data.entries,
+          files: data.files.map((f) => ({
+            ...f,
+            size: Number(f.size),
+            place: filePlace.get(f.id) ?? null,
+          })),
+        },
+        null,
+        2,
+      ),
+    );
   }
 
   tree['README.md'] = strToU8(t.readme(day, folders));

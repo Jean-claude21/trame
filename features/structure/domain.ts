@@ -1,12 +1,25 @@
 import { z } from 'zod';
 
-/** The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry). */
-export const KINDS = ['text', 'date', 'money', 'number', 'choice', 'file', 'link'] as const;
+/**
+ * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry, and
+ * `checkbox`: yes or no, spec 022).
+ */
+export const KINDS = [
+  'text',
+  'date',
+  'money',
+  'number',
+  'choice',
+  'checkbox',
+  'file',
+  'link',
+] as const;
 export type Kind = (typeof KINDS)[number];
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const Label = z.string().trim().min(1).max(60);
-const base = { key: Key, label: Label };
+/** `required` left out: only the title is required. */
+const base = { key: Key, label: Label, required: z.boolean().optional() };
 
 export const Field = z.discriminatedUnion('kind', [
   z.object({
@@ -15,7 +28,15 @@ export const Field = z.discriminatedUnion('kind', [
     long: z.boolean().default(false),
     unique: z.boolean().default(false),
   }),
-  z.object({ ...base, kind: z.literal('date'), deadline: z.boolean().default(false) }),
+  z.object({
+    ...base,
+    kind: z.literal('date'),
+    deadline: z.boolean().default(false),
+    /** The value carries an hour and minute (spec 022). */
+    time: z.boolean().default(false),
+    /** The value has an end: `start/end`, as an ISO 8601 interval (spec 022). */
+    end: z.boolean().default(false),
+  }),
   z.object({
     ...base,
     kind: z.literal('money'),
@@ -31,6 +52,7 @@ export const Field = z.discriminatedUnion('kind', [
     options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
     multiple: z.boolean().default(false),
   }),
+  z.object({ ...base, kind: z.literal('checkbox') }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
   z.object({
     ...base,
@@ -44,6 +66,10 @@ export type FieldInput = z.input<typeof Field>;
 
 /** Every type has this field; it can be renamed, never removed or changed to another kind. */
 export const TITLE_KEY = 'title';
+
+/** Whether an entry needs this value: as the field says, else only the title. */
+export const isRequired = (field: { key: string; required?: boolean | undefined }) =>
+  field.required ?? field.key === TITLE_KEY;
 
 /**
  * What Trame does with a type's entries (the mockup's « Ce que Trame fait avec ce type »). Only the
@@ -100,12 +126,57 @@ export const VIEW_KINDS = [
 ] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
+/** When a view's dated entries fall, against today. */
+export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
+
+/**
+ * What a view keeps, read by field kind so it holds across collections: some collections only;
+ * entries with a box left unticked; entries dated in a window (any date field counts).
+ */
+export const ViewFilter = z.object({
+  types: z.array(z.uuid()).max(200).optional(),
+  open: z.boolean().optional(),
+  /** Keeps entries with a value read or deduced that no person confirmed yet (spec 026). */
+  unsure: z.boolean().optional(),
+  when: z.enum(VIEW_WHEN).optional(),
+});
+export type ViewFilter = z.infer<typeof ViewFilter>;
+
+/**
+ * A view shows an app's collections, one collection on its own (`typeId`), or the whole space
+ * (neither). It may keep a filter and be pinned to the home page.
+ */
 export const ViewInput = z.object({
   appId: z.uuid().nullable().default(null),
+  typeId: z.uuid().nullable().default(null),
   name: Label,
   kind: z.enum(VIEW_KINDS),
+  filter: ViewFilter.default({}),
+  pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
+
+/** A skill (spec 024): how to do one thing, in Markdown; its description says when to use it. */
+export const SkillInput = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(400).default(''),
+  body: z.string().max(100_000).default(''),
+});
+export type SkillInput = z.input<typeof SkillInput>;
+/** A skill's change: what it leaves out stays as it is. */
+export const SkillPatch = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  description: z.string().trim().max(400).optional(),
+  body: z.string().max(100_000).optional(),
+});
+
+/** A view's change: what it leaves out stays as it is (no default fills it in). */
+export const ViewPatch = z.object({
+  name: Label.optional(),
+  kind: z.enum(VIEW_KINDS).optional(),
+  filter: ViewFilter.optional(),
+  pinned: z.boolean().optional(),
+});
 
 /**
  * The layouts an app's types make possible: a table and an overview always; columns when a type
@@ -179,6 +250,7 @@ const COMPATIBLE: Record<Kind, readonly Kind[]> = {
   number: ['money'],
   money: ['number'],
   date: [],
+  checkbox: [],
   file: [],
   link: [],
 };

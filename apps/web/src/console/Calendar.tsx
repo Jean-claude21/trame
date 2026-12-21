@@ -1,0 +1,562 @@
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { BRANDS, Icon } from '@trame/design';
+import { getLocale } from '@/paraglide/runtime.js';
+import { canPropose, type Entry, type Field, type Type } from './api.ts';
+import { useConsole } from './context.tsx';
+import { titleOf } from './format.ts';
+import {
+  addDays,
+  atNoon,
+  clock,
+  ends,
+  iso,
+  minutesOf,
+  monday,
+  moveValue,
+  timed,
+  valueAt,
+} from './time.ts';
+import * as m from '@/paraglide/messages.js';
+
+/** An event read from the person's own calendar: shown, never written (spec 017). */
+export interface OuterEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  link: string | null;
+}
+
+export type CalendarMode = 'day' | 'week' | 'month' | 'list';
+const MODES: CalendarMode[] = ['day', 'week', 'month', 'list'];
+const MODE_NAME: Record<CalendarMode, () => string> = {
+  day: m.cal_day,
+  week: m.agenda_week,
+  month: m.agenda_month,
+  list: m.cal_list,
+};
+/** One hour of the grid, in pixels; the grid runs from 00:00 to 24:00. */
+const HOUR = 48;
+const SNAP = 15;
+
+type DateField = Extract<Field, { kind: 'date' }>;
+interface Item {
+  key: string;
+  start: string;
+  end: string | null;
+  title: string;
+  deadline: boolean;
+  entry?: Entry;
+  field?: DateField;
+  outer?: OuterEvent;
+  /** A routine's run (spec 025): shown where it happens, opened in Settings › Routines. */
+  mark?: boolean;
+}
+
+/** A routine's run on the calendar: when, and the sentence that says what it does. */
+export interface RoutineMark {
+  key: string;
+  at: string;
+  title: string;
+}
+
+const locale = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
+const label = (day: string, options: Intl.DateTimeFormatOptions) =>
+  atNoon(day).toLocaleDateString(locale(), options);
+
+/** The days a mode shows around `anchor`. */
+function rangeOf(mode: CalendarMode, anchor: string): string[] {
+  if (mode === 'day') return [anchor];
+  if (mode === 'week') {
+    const first = monday(anchor);
+    return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  }
+  const a = atNoon(anchor);
+  const start = iso(new Date(a.getFullYear(), a.getMonth(), 1, 12));
+  const last = iso(new Date(a.getFullYear(), a.getMonth() + 1, 0, 12));
+  const days: string[] = [];
+  if (mode === 'list') {
+    for (let d = start; d <= last; d = addDays(d, 1)) days.push(d);
+    return days;
+  }
+  for (let d = monday(start); d <= last || days.length % 7; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
+/** Every date of every entry, then the outer events, as items of the calendar. */
+function itemsOf(
+  entries: Entry[],
+  types: Type[],
+  events: OuterEvent[],
+  marks: RoutineMark[],
+): Item[] {
+  const out: Item[] = [];
+  for (const r of marks)
+    out.push({
+      key: `routine:${r.key}`,
+      start: r.at,
+      // A run has no length: it takes the smallest block, within its day.
+      end: `${r.at.slice(0, 11)}${clock(Math.min(minutesOf(r.at) + 20, 24 * 60 - 1))}`,
+      title: r.title,
+      deadline: false,
+      mark: true,
+    });
+  for (const entry of entries) {
+    const type = types.find((t) => t.id === entry.typeId);
+    for (const field of type?.fields ?? []) {
+      const value = entry.values[field.key];
+      if (field.kind !== 'date' || typeof value !== 'string' || !value) continue;
+      const { start, end } = ends(value);
+      out.push({
+        key: `${entry.id}:${field.key}`,
+        start,
+        end,
+        title: titleOf(entry),
+        deadline: field.deadline,
+        entry,
+        field,
+      });
+    }
+  }
+  for (const e of events)
+    out.push({
+      key: `outer:${e.id}`,
+      start: e.allDay ? e.start.slice(0, 10) : e.start.slice(0, 16),
+      // A whole day from the outer calendar ends the day before its end date (Google's rule).
+      end: e.allDay ? addDays(e.end.slice(0, 10), -1) : e.end.slice(0, 16),
+      title: e.title || m.agenda_untitled(),
+      deadline: false,
+      outer: e,
+    });
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** Whether an item covers a day: its start day, or every day up to its end. */
+const covers = (item: Item, day: string) =>
+  item.start.slice(0, 10) === day ||
+  (item.end !== null && item.start.slice(0, 10) < day && item.end.slice(0, 10) >= day);
+
+/** Items with an hour that start on a day, in lanes so that none hides another. */
+function lanesOf(
+  items: Item[],
+): { item: Item; top: number; height: number; lane: number; of: number }[] {
+  const placed = items.map((item) => {
+    const from = minutesOf(item.start);
+    const sameDay =
+      item.end && timed(item.end) && item.end.slice(0, 10) === item.start.slice(0, 10);
+    const to = sameDay ? Math.max(minutesOf(item.end!), from + 20) : Math.min(from + 60, 24 * 60);
+    return { item, from, to, lane: 0 };
+  });
+  const lanes: number[] = [];
+  for (const p of placed) {
+    let lane = lanes.findIndex((end) => end <= p.from);
+    if (lane < 0) lane = lanes.length;
+    lanes[lane] = p.to;
+    p.lane = lane;
+  }
+  const of = Math.max(1, lanes.length);
+  return placed.map((p) => ({
+    item: p.item,
+    top: (p.from / 60) * HOUR,
+    height: Math.max(((p.to - p.from) / 60) * HOUR, 22),
+    lane: p.lane,
+    of,
+  }));
+}
+
+/**
+ * The calendar of any set of collections (spec 023): by day, week or month, or as a list, over the
+ * whole day from 00:00 to 24:00. Every date field places its entries, with its hour and its end;
+ * a free slot adds an entry there, and an entry dragged elsewhere moves its date in one Change.
+ */
+export function Calendar({
+  types,
+  entries,
+  events = [],
+  marks = [],
+  onRange,
+}: Readonly<{
+  types: Type[];
+  entries: Entry[];
+  events?: OuterEvent[];
+  marks?: RoutineMark[];
+  onRange?: (from: string, to: string) => void;
+}>) {
+  const { space, submit } = useConsole();
+  const navigate = useNavigate();
+  const today = iso(new Date());
+  const [mode, setMode] = useState<CalendarMode>('week');
+  const [anchor, setAnchor] = useState(today);
+  const [pick, setPick] = useState<{ day: string; at: number | null } | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  const scroller = useRef<HTMLDivElement>(null);
+  // Where the dragged block was held, in minutes below its top: its top lands where it is dropped.
+  const grab = useRef(0);
+  const days = rangeOf(mode, anchor);
+  const from = days[0]!;
+  const to = days[days.length - 1]!;
+  const writes = canPropose(space.role);
+  // Collections an entry can be added to from a slot: those with a date field.
+  const dated = types.filter((t) => t.fields.some((f) => f.kind === 'date'));
+
+  // A phone opens on one day; the mode chosen last is kept on this device.
+  useEffect(() => {
+    const kept = localStorage.getItem('trame.calendar.mode') as CalendarMode | null;
+    if (kept && MODES.includes(kept)) setMode(kept);
+    else if (matchMedia('(max-width:760px)').matches) setMode('day');
+    const tick = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  useEffect(() => onRange?.(from, to), [from, to, onRange]);
+  const items = useMemo(
+    () => itemsOf(entries, types, events, marks),
+    [entries, types, events, marks],
+  );
+  // The grid opens an hour before now (or at 7 h on other days), but never below the first event
+  // of the days shown: the morning is not hidden in the evening (audit 028).
+  const firstHour = useMemo(() => {
+    const hours = items
+      .filter((i) => timed(i.start) && days.includes(i.start.slice(0, 10)))
+      .map((i) => Number(i.start.slice(11, 13)));
+    return hours.length ? Math.min(...hours) : 24;
+  }, [items, days]);
+  useEffect(() => {
+    if (!scroller.current) return;
+    const usual = days.includes(today) ? Math.max(0, new Date().getHours() - 1) : 7;
+    scroller.current.scrollTop = Math.min(usual, firstHour) * HOUR;
+    // Only when the grid appears, moves to other days, or its first event changes.
+  }, [mode, from, firstHour]);
+  const allDay = (day: string) => items.filter((i) => covers(i, day) && !timed(i.start));
+  const atHours = (day: string) =>
+    items.filter((i) => timed(i.start) && i.start.slice(0, 10) === day);
+
+  const choose = (next: CalendarMode) => {
+    setMode(next);
+    localStorage.setItem('trame.calendar.mode', next);
+  };
+  const step = (n: number) => {
+    if (mode === 'day') return setAnchor(addDays(anchor, n));
+    if (mode === 'week') return setAnchor(addDays(anchor, 7 * n));
+    const a = atNoon(anchor);
+    setAnchor(iso(new Date(a.getFullYear(), a.getMonth() + n, 1, 12)));
+  };
+  const title =
+    mode === 'day'
+      ? label(anchor, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : mode === 'week'
+        ? `${label(from, { day: 'numeric', month: 'short' })} – ${label(to, { day: 'numeric', month: 'short', year: 'numeric' })}`
+        : label(anchor, { month: 'long', year: 'numeric' });
+
+  /** Adds an entry on a day (and at an hour): straight in the only dated collection, else asks. */
+  function add(day: string, at: number | null) {
+    if (!writes || !dated.length) return;
+    if (dated.length > 1) return setPick({ day, at });
+    open(dated[0]!, day, at);
+  }
+  function open(type: Type, day: string, at: number | null) {
+    setPick(null);
+    const field = type.fields.find((f): f is DateField => f.kind === 'date')!;
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        e: undefined,
+        add: type.id,
+        at: `${field.key}=${valueAt(field, day, at)}`,
+      }),
+    });
+  }
+  const show = (item: Item) =>
+    item.entry
+      ? void navigate({
+          to: '.',
+          search: (prev: Record<string, unknown>) => ({
+            ...prev,
+            add: undefined,
+            e: item.entry!.id,
+          }),
+        })
+      : item.mark
+        ? void navigate({
+            to: '/s/$space/settings',
+            params: { space: space.id },
+            search: { tab: 'routines' },
+          })
+        : item.outer?.link
+          ? window.open(item.outer.link, '_blank', 'noopener')
+          : undefined;
+
+  /** Moves the dragged entry's date to the day (and the minute) it was dropped on. */
+  async function drop(event: DragEvent, day: string, at: number | null) {
+    event.preventDefault();
+    const key = event.dataTransfer.getData('text/x-trame-item');
+    const item = items.find((i) => i.key === key);
+    if (!item?.entry || !item.field) return;
+    const value = String(item.entry.values[item.field.key]);
+    const next = moveValue(value, day, at ?? undefined);
+    if (next === value) return;
+    await submit(
+      { ops: [{ op: 'entry.update', entry: item.entry.id, values: { [item.field.key]: next } }] },
+      m.cal_moved({ title: item.title }),
+    );
+  }
+  /** The minute under the pointer: to the quarter for a drop, to the half hour for a new entry. */
+  const minuteAt = (event: { clientY: number; currentTarget: Element }, snap = SNAP) => {
+    const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
+    return Math.min(24 * 60 - snap, Math.max(0, Math.floor((y / HOUR) * (60 / snap)) * snap));
+  };
+
+  const chip = (item: Item, className: string, style?: React.CSSProperties) => {
+    const moves = Boolean(item.entry && writes);
+    // A month cell is too narrow for hours: the title says enough, the hour is in its tooltip.
+    const span = timed(item.start)
+      ? `${item.start.slice(11, 16)}${item.end && timed(item.end) && !item.mark ? `–${item.end.slice(11, 16)}` : ''} `
+      : '';
+    const time = className === 'mi' ? '' : span;
+    return (
+      <button
+        key={item.key}
+        type="button"
+        className={[
+          className,
+          item.outer ? 'outer' : '',
+          item.mark ? 'mark' : '',
+          item.deadline ? 'warnc' : '',
+          moves ? 'moves' : '',
+        ].join(' ')}
+        style={style}
+        title={`${span}${item.title}${item.field ? ` · ${item.field.label}` : ''}`}
+        draggable={moves}
+        onDragStart={(e) => {
+          e.dataTransfer.setData('text/x-trame-item', item.key);
+          const top = e.currentTarget.getBoundingClientRect().top;
+          grab.current = className === 'cal-ev' ? ((e.clientY - top) / HOUR) * 60 : 0;
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          show(item);
+        }}
+      >
+        {item.outer ? (
+          <Icon name={BRANDS.calendar!.icon} />
+        ) : item.mark ? (
+          <Icon name="i-repeat" />
+        ) : item.deadline ? (
+          <Icon name="i-bell" />
+        ) : null}
+        <span className="cal-t">
+          {time ? <span className="num">{time}</span> : null}
+          {item.title}
+        </span>
+      </button>
+    );
+  };
+
+  const target = (day: string, at: number | null | ((e: DragEvent) => number)) => ({
+    onDragOver: (e: DragEvent) => writes && e.preventDefault(),
+    onDrop: (e: DragEvent) => void drop(e, day, typeof at === 'function' ? at(e) : at),
+  });
+
+  const nowLine = (day: string) =>
+    day === today ? (
+      <div
+        className="cal-now"
+        style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR }}
+      />
+    ) : null;
+
+  const grid = (
+    <div className="cal-grid" style={{ ['--cols' as string]: days.length }}>
+      <div className="cal-heads">
+        <div />
+        {days.map((d) => (
+          <button
+            key={d}
+            type="button"
+            className={d === today ? 'cal-hd now' : 'cal-hd'}
+            onClick={() => {
+              setAnchor(d);
+              choose('day');
+            }}
+          >
+            <b>{label(d, { day: 'numeric' })}</b>
+            {label(d, { weekday: 'short' })}
+          </button>
+        ))}
+      </div>
+      <div className="cal-allday">
+        <div className="cal-gut">{m.agenda_all_day()}</div>
+        {days.map((d) => (
+          <div key={d} className="cal-adcell" onClick={() => add(d, null)} {...target(d, null)}>
+            {allDay(d).map((i) => chip(i, 'cal-chip'))}
+          </div>
+        ))}
+      </div>
+      <div className="cal-scroll" ref={scroller}>
+        <div className="cal-body" style={{ height: 24 * HOUR }}>
+          <div className="cal-hours">
+            {Array.from({ length: 24 }, (_, h) => (
+              <span key={h} style={{ top: h * HOUR }}>
+                {h ? clock(h * 60) : ''}
+              </span>
+            ))}
+          </div>
+          {days.map((d) => (
+            <div
+              key={d}
+              className={d === today ? 'cal-col now' : 'cal-col'}
+              onClick={(e) => add(d, minuteAt(e, 30))}
+              {...target(d, (e) =>
+                Math.max(0, Math.round((minuteAt(e, 1) - grab.current) / SNAP) * SNAP),
+              )}
+            >
+              {lanesOf(atHours(d)).map(({ item, top, height, lane, of }) =>
+                chip(item, 'cal-ev', {
+                  top,
+                  height,
+                  left: `calc(${(lane / of) * 100}% + 2px)`,
+                  width: `calc(${100 / of}% - 4px)`,
+                }),
+              )}
+              {nowLine(d)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const month = (
+    <div className="mgrid">
+      {days.slice(0, 7).map((d) => (
+        <div key={d} className="mh">
+          {label(d, { weekday: 'short' })}
+        </div>
+      ))}
+      {days.map((d) => (
+        <div
+          key={d}
+          className={[
+            'mc',
+            d === today ? 'now' : '',
+            atNoon(d).getMonth() !== atNoon(anchor).getMonth() ? 'out' : '',
+          ].join(' ')}
+          onClick={() => add(d, null)}
+          {...target(d, null)}
+        >
+          <button
+            type="button"
+            className="md"
+            onClick={(e) => {
+              e.stopPropagation();
+              setAnchor(d);
+              choose('day');
+            }}
+          >
+            {label(d, { day: 'numeric' })}
+          </button>
+          {items.filter((i) => covers(i, d)).map((i) => chip(i, 'mi'))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const shown = days.filter((d) => items.some((i) => covers(i, d)));
+  const list = (
+    <div className="cal-list">
+      {shown.map((d) => (
+        <div key={d}>
+          <div className="sec-h">
+            <h3>{label(d, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+            {d === today ? <span className="n">{m.agenda_today()}</span> : null}
+          </div>
+          <section className="blk">
+            {items
+              .filter((i) => covers(i, d))
+              .map((i) => (
+                <div key={i.key} className="it click" onClick={() => show(i)}>
+                  <span className={i.deadline ? 't num warnc' : 't num'}>
+                    {timed(i.start) && i.start.slice(0, 10) === d
+                      ? i.start.slice(11, 16)
+                      : m.agenda_all_day()}
+                  </span>
+                  <span className="body">
+                    <b>{i.title}</b>
+                    <small>
+                      {i.outer ? m.calendar_brand() : i.mark ? m.cal_routine() : i.field?.label}
+                      {i.end && timed(i.end) && !i.mark && i.start.slice(0, 10) === d
+                        ? ` · ${i.start.slice(11, 16)}–${i.end.slice(11, 16)}`
+                        : ''}
+                    </small>
+                  </span>
+                </div>
+              ))}
+          </section>
+        </div>
+      ))}
+      {shown.length ? null : <div className="empty">{m.cal_nothing()}</div>}
+    </div>
+  );
+
+  return (
+    <div className="cal">
+      <div className="cal-bar">
+        <button
+          className="iconbtn"
+          type="button"
+          aria-label={m.agenda_previous()}
+          onClick={() => step(-1)}
+        >
+          <Icon name="i-back" />
+        </button>
+        <button className="btn sm" type="button" onClick={() => setAnchor(today)}>
+          {m.agenda_today()}
+        </button>
+        <button
+          className="iconbtn flip"
+          type="button"
+          aria-label={m.agenda_next()}
+          onClick={() => step(1)}
+        >
+          <Icon name="i-back" />
+        </button>
+        <b className="cal-when">{title}</b>
+        <div className="sp" />
+        <div className="seg" role="group" aria-label={m.agenda_mode()}>
+          {MODES.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={mode === k ? 'on' : undefined}
+              aria-pressed={mode === k}
+              onClick={() => choose(k)}
+            >
+              {MODE_NAME[k]()}
+            </button>
+          ))}
+        </div>
+      </div>
+      {mode === 'month' ? month : mode === 'list' ? list : grid}
+      {pick ? (
+        <div className="cal-pick" role="dialog" aria-label={m.cal_add_in()}>
+          <b>{m.cal_add_in()}</b>
+          {dated.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="btn sm ghost"
+              onClick={() => open(t, pick.day, pick.at)}
+            >
+              {t.name}
+            </button>
+          ))}
+          <button className="btn sm ghost" type="button" onClick={() => setPick(null)}>
+            {m.close()}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

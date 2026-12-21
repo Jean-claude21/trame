@@ -14,6 +14,3 @@ docs/carte-ux.md
 
 # Verbatim copy of the mockup's stylesheet (D-001): kept diffable against docs/maquette.
 packages/design/styles/trame.css
-
-# Files written by Jarvis's own export (spec 020): kept byte for byte.
-features/import/fixtures/

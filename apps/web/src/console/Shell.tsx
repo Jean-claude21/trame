@@ -5,6 +5,7 @@ import { call, type Space } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { LangSwitch } from '@/shell/Entry.tsx';
 import { Palette } from './Palette.tsx';
+import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -185,6 +186,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     window.location.href = '/';
   }
   const on = (to: string) => (path === to || path === `${to}/` ? ' on' : '');
+  const holders = allHolders(structure);
 
   return (
     <>
@@ -236,12 +238,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.nav_agenda()}</span>
               </Link>
               <Link
-                className={`ni${on(`${base}/notes`)}`}
-                to="/s/$space/notes"
+                className={`ni${on(`${base}/all`)}`}
+                to="/s/$space/all"
                 params={{ space: space.id }}
               >
-                <Icon name="i-inbox" />
-                <span>{m.nav_notes()}</span>
+                <Icon name="i-layers" />
+                <span>{m.nav_views()}</span>
               </Link>
               <Link
                 className={`ni${on(`${base}/files`)}`}
@@ -250,6 +252,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               >
                 <Icon name="i-file" />
                 <span>{m.nav_files()}</span>
+              </Link>
+              <Link
+                className={`ni${on(`${base}/skills`)}`}
+                to="/s/$space/skills"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-book" />
+                <span>{m.nav_skills()}</span>
               </Link>
             </nav>
             <div className="side-sec">
@@ -266,17 +276,22 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               ) : null}
             </div>
             <nav className="nav">
-              {structure.apps.length ? (
-                structure.apps.map((app) => (
-                  <Link
-                    key={app.id}
-                    className={`ni${on(`${base}/app/${app.id}`)}`}
-                    to="/s/$space/app/$app"
-                    params={{ space: space.id, app: app.id }}
+              {holders.length ? (
+                holders.map((holder) => (
+                  <HolderLink
+                    key={holder.id}
+                    className={`ni${on(`${base}/${holder.app ? 'app' : 'c'}/${holder.id}`)}`}
+                    space={space.id}
+                    holder={holder}
                   >
-                    <Dot hue={app.hue} />
-                    {app.name}
-                  </Link>
+                    <HolderMark holder={holder} />
+                    <span>{holder.name}</span>
+                    {holder.id === space.captureTypeId ? (
+                      <span className="cnt" title={m.capture_here()}>
+                        {m.capture_short()}
+                      </span>
+                    ) : null}
+                  </HolderLink>
                 ))
               ) : (
                 <p className="side-hint">{m.nav_no_apps()}</p>
@@ -413,7 +428,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           params={{ space: space.id }}
         >
           <Icon name="i-apps" />
-          <span>{m.nav_apps()}</span>
+          <span>{m.nav_collections_short()}</span>
         </Link>
         <Link
           className={on(`${base}/history`).trim()}

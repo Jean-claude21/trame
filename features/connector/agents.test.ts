@@ -232,6 +232,21 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
         })
       ).status,
     ).toBe(404);
+    // A collection on its own is given a right like an app (spec 021, C7).
+    const capture = await withSystem(db, (c) =>
+      c.query<{ id: string }>('select capture_type_id as id from spaces where id = $1', [
+        spaces.atelier,
+      ]),
+    );
+    const lone = await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', {
+      ...body,
+      name: 'Tri',
+      rights: { [capture.rows[0]!.id]: 'read' },
+    });
+    const loneAgent = await ok(lone);
+    await ok(
+      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${loneAgent.id}/revoke`, 'ada', {}),
+    );
     // The pipe refuses agent operations sent from anywhere else.
     expect(
       (
@@ -284,14 +299,14 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     agent = again.id;
   });
 
-  it('sees one space, only its apps, never notes (C2)', async () => {
+  it('sees one space, only its apps and collections (C2; spec 021 C7)', async () => {
     const map = await call(key, 'find');
     expect(map.text).toContain('## Atelier');
     expect(map.text).not.toContain('## Maison');
     expect(map.text).toContain('App Candidatures');
     expect(map.text).toContain('you may: propose');
     expect(map.text).not.toContain('Comptes');
-    expect(map.text).not.toContain('Notes waiting');
+    expect(map.text).not.toContain('Quick notes land');
     expect((await call(key, 'find', { query: 'Loyer' })).text).toContain('Nothing found');
     expect((await call(key, 'find', { query: 'Offre' })).text).toContain('Offre Lyon');
     expect((await call(key, 'find', { query: 'note' })).text).not.toContain('note privée');
@@ -336,6 +351,15 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
       ops: [{ op: 'entry.create', type: types.Candidatures, values: { title: 'Offre Brest' } }],
     });
     expect(applied.text).toMatch(/^Applied/);
+    // Only a person confirms what was read or deduced (spec 026): an agent never does.
+    const offer = /entry\.created ([0-9a-f-]{36})/.exec(applied.text)![1]!;
+    expect(
+      (
+        await call(key, 'remember', {
+          ops: [{ op: 'entry.confirm', entry: offer, keys: ['title'] }],
+        })
+      ).text,
+    ).toContain('only a person confirms values');
   });
 
   it('never goes beyond the role of who gave the key', async () => {

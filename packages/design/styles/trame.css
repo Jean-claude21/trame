@@ -200,16 +200,6 @@ button.it:hover{background:var(--section)}
 .kadd:hover{background:var(--sec);color:var(--text)}
 
 /* week */
-.wk{display:grid;grid-template-columns:52px repeat(7,minmax(110px,1fr));min-width:860px}
-.wk .hd{position:sticky;top:0;background:var(--panel);z-index:1;height:46px;border-bottom:1px solid var(--b1);padding:7px 10px;font-size:12px;color:var(--text-3)}
-.wk .hd b{display:block;font-size:15px;color:var(--text);font-weight:600}
-.wk .hd.now b{color:var(--acc-ink)}
-.wk .hr{height:52px;border-bottom:1px solid var(--b1);font:500 11px var(--mono);color:var(--text-3);padding:4px 8px 0 0;text-align:right}
-.wk .cell{height:52px;border-bottom:1px solid var(--b1);border-left:1px solid var(--b1);position:relative}
-.wk .cell.now{background:color-mix(in oklab,var(--acc-fill) 5%,transparent)}
-.ev{position:absolute;left:4px;right:4px;top:4px;border-radius:var(--r2);padding:4px 7px;font-size:12px;line-height:15px;background:var(--card);border:1px solid var(--b2);overflow:hidden;z-index:2;text-align:left}
-.ev b{display:block;font-weight:600}.ev small{color:var(--text-3)}
-.ev.dl{border-color:color-mix(in oklab,var(--orange) 55%,transparent);background:color-mix(in oklab,var(--orange) 10%,var(--card))}
 .allday{display:grid;grid-template-columns:52px repeat(7,minmax(110px,1fr));min-width:860px;border-bottom:1px solid var(--b1)}
 .allday div{min-height:30px;border-left:1px solid var(--b1);padding:4px}
 .allday div:first-child{border:0;font:500 11px var(--sans);color:var(--text-3);padding:8px 8px 0 0;text-align:right}
@@ -483,7 +473,6 @@ h3.sh{font-size:13px;font-weight:600;margin:8px 0 0}
 .foot-line button:hover{color:var(--text)}
 .dl-chip{display:inline-flex;align-items:center;gap:4px;margin-left:4px;height:18px;padding:0 6px;border-radius:var(--r1);font-size:11px;color:var(--orange);background:color-mix(in oklab,var(--orange) 14%,transparent);vertical-align:1px}
 .dl-chip .ico{width:11px;height:11px}
-.wk .hd{height:50px}
 .apph{display:flex;align-items:center;gap:6px;padding:0 12px 0 20px;min-height:52px;border-bottom:1px solid var(--b1);flex:none}
 .apph h1{font-size:15px;font-weight:600;margin-right:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .apph .sp{flex:1}
@@ -678,7 +667,6 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .mgrid .md{font:500 11.5px var(--mono);color:var(--text-3);align-self:flex-start}
 .mgrid .mi{font-size:11.5px;text-align:left;padding:2px 5px;border-radius:var(--r1);background:var(--section);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .mgrid .mi.warnc{color:var(--orange);background:color-mix(in oklab,var(--orange) 12%,transparent)}
-.ev.click{cursor:pointer}.ev.click:hover{filter:brightness(1.1)}
 .filterbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--b1);color:var(--icon)}
 .filterbar .finp{max-width:360px;height:32px}
 .iconbtn.on{background:var(--sec);color:var(--text)}
@@ -780,12 +768,18 @@ a.ni,a.mrow,a.btn,a.vt,a.iconbtn,a.kadd,.bnav a,.side-sec a{color:inherit;text-d
 .money-in{display:flex;align-items:center;gap:8px}
 .money-in .finp{flex:1}
 .choices{display:flex;flex-wrap:wrap;gap:6px 14px}
+.date-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-in .finp{flex:1;min-width:150px}
+.fcheck{width:18px;height:18px;accent-color:var(--acc-fill)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px}
 .blk.pad{padding:14px 16px}
 .blk.pad>p+p,.blk.pad>p+.row-line{margin-top:10px}
 .form.row{flex-direction:row;align-items:flex-end;gap:10px}
 .form.row .field{flex:1}
 .row-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .type-block+.type-block{margin-top:22px}
+/* Audit 028: a block's title and « Ajouter » line up with its cells, never on the panel edge. */
+.type-block>.sec-h{padding:0 12px}
 .finp.sm{height:30px;width:auto;padding:0 8px}
 .it .end.acts{display:flex;align-items:center;gap:6px}
 .settings .sec-h:first-of-type{margin-top:0}
@@ -909,30 +903,158 @@ a.it{color:inherit;text-decoration:none}
 .land h1 span{display:block}
 
 /* Agenda (spec 017): the mockup's week and month, entries and calendar events side by side. */
-.agenda-nav{display:flex;align-items:center;gap:6px;margin-right:8px}
-.agenda-nav .flip .ico{transform:scaleX(-1)}
-.agenda-when{font-size:13px;margin-left:6px;white-space:nowrap}
 .agenda-hint{display:flex;align-items:center;gap:8px;margin:12px 16px 0;font-size:12.5px;color:var(--text-3)}
 .agenda-hint .logo,.agenda-hint .ico{width:16px;height:16px}
-.agenda-wk .hr.agenda-allday{height:auto;min-height:40px;font-size:10.5px;padding-top:8px}
-.agenda-wk .cell{height:auto;min-height:44px;padding:3px;display:flex;flex-direction:column;gap:3px}
-.agenda-wk .ev{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.25;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agenda-wk .ev .ico{width:12px;height:12px;flex:none}
-.agenda-wk .ev.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange)}
-.agenda-wk .ev.gev,.mgrid .gev{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
 .mgrid .mc.out{background:var(--section)}.mgrid .mc.out .md{opacity:.6}
-.mgrid a.mi{text-decoration:none;color:var(--text)}
-.agenda-list{display:none;padding:0 16px 24px}
-.agenda-link{color:var(--text);font-weight:550;text-decoration:none}
-@media (max-width:760px){.agenda-wk{display:none}.agenda-list{display:block}.agenda-when{display:none}}
-/* Import from Jarvis (spec 020): the plan shown before anything is written. */
-.modal.import-modal{top:10vh;width:min(560px,calc(100vw - 32px));max-height:80vh;overflow:auto}
-.import-modal .import-types{list-style:none;margin:10px 0 12px;padding:0;border:1px solid var(--b1);border-radius:var(--r2)}
-.import-modal .import-types li{padding:9px 12px;border-top:1px solid var(--b1)}
-.import-modal .import-types li:first-child{border-top:0}
-.import-modal .import-type{display:flex;justify-content:space-between;gap:12px;font-size:13px}
-.import-modal .import-types small{display:block;margin-top:3px;color:var(--text-3);font-size:12px;line-height:1.5}
-.import-modal .import-counts,.import-modal .import-skipped{margin:0 0 10px;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.7}
-.import-modal p+p{margin-top:6px}
-.import-modal .warnc{color:var(--orange);margin:6px 0}
 .srow small.err{color:var(--red)}
+/* Markdown read as a page (spec 022): long texts and .md files */
+.longtxt:has(.mdown){white-space:normal}
+.mdown{font-size:13px;line-height:1.6;color:var(--text-2);overflow-wrap:anywhere}
+.mdown>*+*{margin-top:8px}
+.mdown h3,.mdown h4,.mdown h5,.mdown h6{color:var(--text);font-weight:600;line-height:1.3;margin-top:14px}
+.mdown h3{font-size:15px}.mdown h4{font-size:14px}.mdown h5,.mdown h6{font-size:13px}
+.mdown>:first-child{margin-top:0}
+.mdown ul,.mdown ol{padding-left:20px}
+.mdown li+li{margin-top:2px}
+.mdown li.tick{list-style:none;margin-left:-18px}
+.mdown li.tick input{vertical-align:-2px;accent-color:var(--acc-fill)}
+.mdown strong{color:var(--text);font-weight:600}
+.mdown a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
+.mdown code{font-family:var(--mono);font-size:12px;padding:1px 4px;border-radius:var(--r1);background:var(--section)}
+.mdown pre{padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);overflow:auto}
+.mdown pre code{padding:0;background:none}
+.mdown blockquote{padding-left:10px;border-left:2px solid var(--b2);color:var(--text-3)}
+.mdown hr{border:0;border-top:1px solid var(--b1)}
+.mdown-table{overflow:auto}
+.mdown table{border-collapse:collapse;font-size:12.5px}
+.mdown th,.mdown td{padding:5px 10px;border:1px solid var(--b1);text-align:left;vertical-align:top}
+.mdown th{color:var(--text);font-weight:600;background:var(--section)}
+/* The calendar of any collections (spec 023): day, week, month, list; 00:00 to 24:00 */
+.cal{display:flex;flex-direction:column;min-height:0;position:relative}
+.cal-bar{display:flex;align-items:center;gap:6px;padding:10px 16px;flex-wrap:wrap}
+.cal-bar .flip .ico{transform:scaleX(-1)}
+.cal-when{font-size:13px;margin-left:6px;white-space:nowrap;text-transform:capitalize}
+.cal-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px 0}
+.cal-sources .chip{height:26px;padding:0 10px;cursor:pointer;opacity:.55}
+.cal-sources .chip.on{opacity:1;background:var(--acc-soft);color:var(--text)}
+.cal-sources .chip .ico,.cal-sources .lk .ico,.cal-sources .chip .logo,.cal-sources .lk .logo{width:14px;height:14px}
+.cal-sources .lk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.cal-grid{display:flex;flex-direction:column;border-top:1px solid var(--b1);min-width:0}
+.cal-heads,.cal-allday{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr))}
+.cal-hd{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;font-size:12px;color:var(--text-3);border-bottom:1px solid var(--b1);text-transform:capitalize;text-align:left}
+.cal-hd b{font-size:15px;color:var(--text);font-weight:600}
+.cal-hd.now b{color:var(--acc-ink)}
+.cal-hd:hover b{text-decoration:underline;text-underline-offset:3px}
+.cal-allday{border-bottom:1px solid var(--b1)}
+.cal-gut{font-size:10.5px;color:var(--text-3);padding:8px 8px 0 0;text-align:right}
+.cal-adcell{min-height:34px;padding:3px;border-left:1px solid var(--b1);display:flex;flex-direction:column;gap:3px;min-width:0;cursor:copy}
+.cal-scroll{overflow-y:auto;max-height:max(420px,calc(100vh - 290px));overscroll-behavior:contain}
+.cal-body{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr));position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--b1) 47px,var(--b1) 48px)}
+.cal-hours{position:relative}
+.cal-hours span{position:absolute;right:10px;transform:translateY(-50%);font:500 10.5px var(--mono);color:var(--text-3)}
+.cal-col{position:relative;border-left:1px solid var(--b1);cursor:copy;min-width:0}
+.cal-col.now{background:color-mix(in oklab,var(--acc-fill) 4%,transparent)}
+.cal-now{position:absolute;left:0;right:0;height:2px;background:var(--acc-fill);z-index:3;pointer-events:none}
+.cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc-fill)}
+.cal-ev,.cal-chip{display:flex;align-items:flex-start;gap:4px;font-size:11.5px;line-height:1.3;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-align:left;overflow:hidden;cursor:pointer;min-width:0}
+.cal-ev{position:absolute;z-index:2;border-left:2px solid var(--acc-fill)}
+.cal-chip{white-space:nowrap}
+.cal-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal-ev .cal-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;white-space:normal}
+.cal-t .num{color:var(--text-2);margin-right:4px}
+.cal-ev .ico,.cal-chip .ico,.cal-ev .logo,.cal-chip .logo,.mgrid .mi .ico,.mgrid .mi .logo{width:12px;height:12px;flex:none;margin-top:1px}
+.cal-ev.warnc,.cal-chip.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange);border-left-color:var(--orange)}
+.cal-ev.outer,.cal-chip.outer,.mgrid .mi.outer{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
+.cal-ev.moves,.cal-chip.moves,.mgrid .mi.moves{cursor:grab}
+.cal-ev:hover,.cal-chip:hover{filter:brightness(1.08)}
+.mgrid .mc{cursor:copy}
+.mgrid button.md{border:0;background:none;cursor:pointer}
+.mgrid .mi{display:flex;align-items:center;gap:4px}
+.cal-list{padding:0 16px 24px;max-width:760px}
+.cal-pick{position:absolute;top:52px;right:16px;z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;min-width:200px;background:var(--panel);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:0 12px 32px rgb(0 0 0/.28)}
+.cal-pick b{font-size:12px;color:var(--text-3);font-weight:550;padding:0 4px 4px}
+.cal-pick .btn{justify-content:flex-start}
+@media (max-width:760px){.cal-when{order:5;width:100%;margin:4px 0 0}.cal-scroll{max-height:calc(100vh - 330px)}}
+.checks .check{margin:0}
+.cal .mgrid .mi{display:block;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.cal .mgrid .mi .ico,.cal .mgrid .mi .logo{display:none}
+@media (max-width:760px){.cal .mgrid .mc{min-height:58px;padding:3px}.cal .mgrid .mi{font-size:10.5px;padding:1px 3px}}
+.blk .it>a.body{color:inherit;text-decoration:none;min-width:0}
+.blk .it>a.body:hover b{text-decoration:underline;text-underline-offset:3px}
+.blk .it>.fcheck{flex:none;margin-right:2px}
+.sec-h a.n{text-decoration:none}.sec-h a.n:hover{color:var(--text)}
+
+/* Skills (spec 024): a list, and the skill read as Markdown or written as its source. */
+/* The list keeps 260px beside the skill; when the skill would get under 60%, it goes below. */
+.skills{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.skills-list{flex:1 1 260px}
+.skills-main{flex:999 1 0;min-width:60%}
+.skills-list .it{text-align:left;color:var(--text-2)}
+.skills-list .it .icon{margin-top:2px;flex:none;color:var(--text-3)}
+.skills-list .it.on{background:var(--section)}.skills-list .it.on b{color:var(--text)}
+.skills-list .it small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skill-when{padding:12px 16px 0;color:var(--text-2);font-size:13px}
+.skill-read{padding:14px 16px 16px}
+.skill-use{padding:10px 16px 14px;border-top:1px solid var(--b1);font-size:12px}
+.skill-form{padding:16px}
+.skill-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.skill-src{min-height:340px;resize:vertical;font:12.5px/1.55 var(--mono);padding:10px 12px}
+.skill-form .skill-read{border:1px solid var(--b1);border-radius:var(--r2);min-height:340px}
+.cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2);border-left:2px solid var(--acc-fill)}
+.unsure{margin-top:14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.unsure .sh-sec{display:flex;align-items:center;gap:6px;padding:8px 12px;margin:0;border-bottom:1px solid var(--b1)}
+.unsure .sh-sec .sp{flex:1}.unsure .sh-sec .ico{width:14px;height:14px}
+.unsure-it{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b1)}
+.unsure-it:last-child{border-bottom:0}
+.unsure-it .body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.unsure-it .lbl{font-size:11.5px;color:var(--text-3)}
+.unsure-it b{font-weight:550;font-size:13px;overflow-wrap:anywhere}
+.unsure-it small{color:var(--text-3);font-size:12px;overflow-wrap:anywhere}
+.unsure-it .acts{display:flex;gap:6px}
+.unsure .form{padding:10px 12px}
+/* Taking data over (spec 027): what was dropped, then the words to give the AI. */
+.takeover{align-items:flex-start}
+.takeover .err{color:var(--red)}
+.takeover-done{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.takeover-done a{color:var(--text)}
+.takeover-ask{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.takeover-ask q{flex:1;color:var(--text);quotes:none;font-size:13px}
+/* Audit 028: settings in tabs; each tab a readable column, centred in the panel. */
+.settings-tabs{overflow-x:auto;scrollbar-width:none}
+.settings-tabs .vt{white-space:nowrap;text-decoration:none}
+.pb.settings{max-width:760px;width:100%;margin:0 auto}
+/* Audit 028: what works for the person right now, under the greeting. */
+.plugged{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 4px;font-size:12.5px}
+.plugged-k{color:var(--text-3)}
+.plugged-i{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);text-decoration:none}
+.plugged-i .ico{width:14px;height:14px}
+.plugged-i:hover{color:var(--text)}
+.plugged-i.warn{color:var(--orange)}
+/* Audit 028: which collections a view keeps, and which one a page shows. */
+.scope-seg{width:max-content;margin:4px 0 10px}
+.only-pick{max-width:220px}
+/* Audit 028: the agenda's sources in one list grouped by app, not a wall of chips. */
+.src-pick{position:relative}
+.src-pick>summary{list-style:none;cursor:pointer}
+.src-pick>summary::-webkit-details-marker{display:none}
+.src-list{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:280px;max-height:min(420px,60vh);overflow:auto;padding:10px 12px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop);display:flex;flex-direction:column;gap:12px}
+.src-acts{display:flex;gap:14px}
+.src-g{display:flex;flex-direction:column;gap:6px}
+.src-gh{font-size:11.5px;font-weight:600;color:var(--text-3)}
+.src-g .check .ico{width:14px;height:14px}
+.src-g .check{margin:0;min-height:26px}
+/* Audit 028: the person's own words before the entry was sorted. */
+.origin{margin-top:16px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);display:flex;flex-direction:column;gap:6px}
+.origin-h{display:flex;align-items:baseline;gap:8px}
+.origin-h b{font-size:12.5px}
+.origin-h small,.origin>small{font-size:11.5px;color:var(--text-3)}
+.origin p{font-size:13px;white-space:pre-wrap}
+.capture-hint{margin:0;padding:10px 16px;font-size:12.5px;color:var(--text-2);border-bottom:1px solid var(--b1)}
+/* Audit 028: which routines follow a skill. */
+.used-by{margin-top:18px}
+.used-by .sec-h{margin:0 0 6px}
+.used-by ul{list-style:none;display:flex;flex-direction:column;gap:6px;padding:0}
+.used-by a{display:inline-flex;align-items:center;gap:7px;color:var(--text);text-decoration:none;font-size:13px}
+.used-by a:hover{text-decoration:underline;text-underline-offset:3px}
+.used-by .ico{width:14px;height:14px;color:var(--text-3)}
+.used-by p{font-size:12.5px}

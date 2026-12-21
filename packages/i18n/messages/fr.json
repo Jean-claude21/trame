@@ -91,10 +91,10 @@
   "app_create": "Créer l’app",
   "app_name": "Nom de l’app",
   "app_name_example": "Finances, Papiers, Santé…",
-  "app_new": "Nouvelle app",
+  "app_new": "Nouvelle app ou collection",
   "app_new_sub": "un domaine de ta vie, et ce qu’on y garde",
   "app_no_entries": "Aucune entrée.",
-  "app_no_types": "Cette app n’a pas encore de type.",
+  "app_no_types": "Cette app n’a pas encore de collection.",
   "back": "Retour",
   "brand_home": "Trame, accueil",
   "cancel": "Annuler",
@@ -126,7 +126,6 @@
   "entry_delete": "Supprimer l’entrée",
   "entry_delete_propose": "Proposer de supprimer l’entrée",
   "entry_deleted": "supprimée",
-  "entry_note": "Note",
   "entry_title": "Entrée",
   "entry_untitled": "Sans titre",
   "field_add": "Ajouter un champ",
@@ -136,7 +135,6 @@
   "field_options": "Options, séparées par des virgules",
   "field_remove": "Retirer le champ",
   "field_setting": "Réglage",
-  "field_text": "Texte",
   "field_title": "Titre",
   "fields_hint": "Le titre est toujours là. Ajoute ce que chaque entrée doit garder ; tu pourras changer la structure plus tard.",
   "fields_title": "Champs",
@@ -160,16 +158,6 @@
   "home_decide": "À toi de décider",
   "home_evening": "Bonsoir",
   "home_morning": "Bonjour",
-  "home_notes": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} note en attente de rangement",
-        "countPlural=other": "{count} notes en attente de rangement"
-      }
-    }
-  ],
   "home_nothing_soon": "Aucune échéance dans les 14 jours.",
   "home_nothing_waiting": "Rien n’attend ton accord.",
   "home_see_history": "Voir l’historique",
@@ -220,17 +208,13 @@
   "member_remove": "Retirer {email}",
   "member_role_for": "Rôle de {email}",
   "member_since": "membre depuis le {date}",
-  "nav_apps": "Apps",
+  "nav_apps": "Apps et collections",
   "nav_history": "Historique",
   "nav_home": "Accueil",
   "nav_label": "Navigation",
-  "nav_no_apps": "Aucune app pour l’instant.",
-  "nav_notes": "Notes",
+  "nav_no_apps": "Aucune app ni collection pour l’instant.",
   "nav_settings": "Réglages",
   "nav_spaces": "Espaces",
-  "note_new": "Nouvelle note",
-  "notes_empty": "Aucune note en attente.",
-  "notes_sub": "gardé sans type, à ranger plus tard",
   "prov_deduced": "Déduit",
   "prov_read": "Lu dans un fichier",
   "prov_read_from": "Lu dans {source}",
@@ -285,8 +269,8 @@
   "summary_delete": "supprime une entrée",
   "summary_delete_named": "supprime « {title} »",
   "summary_more": "{text} et {count} de plus",
-  "summary_type_create": "crée le type « {name} »",
-  "summary_type_update": "change le type « {name} »",
+  "summary_type_create": "crée la collection « {name} »",
+  "summary_type_update": "change la collection « {name} »",
   "summary_update": "modifie une entrée",
   "summary_update_named": "modifie « {title} »",
   "theme_toggle": "Thème clair ou sombre",
@@ -307,8 +291,8 @@
   "toast_undone": "Annulé.",
   "today": "aujourd’hui",
   "total": "Total",
-  "type_name": "Ce qu’est une entrée (le type)",
-  "type_name_example": "Dépense, Papier, Rendez-vous…",
+  "type_name": "Nom de la collection",
+  "type_name_example": "Dépenses, Papiers, Rendez-vous…",
   "undo": "Annuler",
   "value_files": [
     {
@@ -346,19 +330,19 @@
   "error_last_owner": "Il faut garder au moins un propriétaire.",
   "error_member_not_found": "Ce membre n’est plus dans l’espace.",
   "error_invitation_not_found": "Cette invitation n’existe plus.",
-  "error_type_taken": "Ce nom est déjà pris par un type de l’espace.",
-  "error_type_close": "Un type très proche existe déjà : utilise-le, ou garde les deux avec une raison.",
-  "error_invalid_type": "Le type n’est pas complet : vérifie le nom et les champs.",
+  "error_type_taken": "Ce nom est déjà pris par une collection de l’espace.",
+  "error_type_close": "Une collection très proche existe déjà : utilise-la, ou garde les deux avec une raison.",
+  "error_invalid_type": "La collection n’est pas complète : vérifie le nom et les champs.",
   "error_invalid_app": "L’app n’est pas complète : vérifie son nom.",
-  "error_field_title_missing": "Chaque type garde son champ titre.",
+  "error_field_title_missing": "Chaque collection garde son champ titre.",
   "error_field_duplicate_key": "Deux champs ont le même nom.",
   "error_field_duplicate_option": "Un choix a deux fois la même option.",
   "error_kind_change_refused": "Cette nature ne peut pas devenir l’autre : ajoute un nouveau champ.",
   "error_value_bad_value": "Une valeur ne va pas avec son champ (date, montant, option…).",
   "error_value_required": "Le titre est obligatoire (le texte, pour une note).",
-  "error_value_unknown_field": "Ce champ n’existe pas dans le type.",
+  "error_value_unknown_field": "Ce champ n’existe pas dans la collection.",
   "error_value_not_unique": "Cette valeur existe déjà : ce champ est unique.",
-  "error_value_link_invalid": "Le lien vise une entrée qui n’existe plus ou d’un autre type.",
+  "error_value_link_invalid": "Le lien vise une entrée qui n’existe plus ou d’une autre collection.",
   "error_entry_not_found": "Cette entrée n’existe plus.",
   "error_changed_since": "Ça a changé depuis : annule d’abord les changements plus récents.",
   "error_change_not_proposed": "Cette proposition a déjà été décidée.",
@@ -406,7 +390,6 @@
   "field_one": "Champ",
   "field_options_of": "Options du champ {label}",
   "field_remove_short": "Retirer",
-  "field_rename": "Renommer",
   "field_title_stays": "Le titre reste toujours.",
   "filter": "Filtrer",
   "filter_clear": "Effacer",
@@ -478,7 +461,6 @@
   "overview_to_look": "à regarder",
   "pend_new": "nouveau",
   "pend_removed": "retiré",
-  "pend_renamed": "renommé",
   "rule_stages": "Suivre les étapes",
   "rule_stages_does": "Montre les entrées en colonnes, une par option du premier choix.",
   "rule_stages_needs": "Il faut un champ Choix (un seul choix) pour suivre des étapes.",
@@ -486,7 +468,7 @@
   "rule_sum_does": "Additionne les montants en bas du tableau et dans la vue d’ensemble.",
   "rule_sum_needs": "Il faut un champ Montant pour faire des totaux.",
   "rules_more": "Rappels, lecture des fichiers et agenda viennent avec leurs fonctions.",
-  "rules_title": "Ce que Trame fait avec ce type",
+  "rules_title": "Ce que Trame fait avec cette collection",
   "stage_none": "Sans étape",
   "structure": "Structure",
   "structure_apply": [
@@ -520,24 +502,24 @@
       }
     }
   ],
-  "toast_type_created": "Type « {name} » créé",
+  "toast_type_created": "Collection « {name} » créée",
   "toast_view_created": "Vue « {name} » créée",
   "toast_view_deleted": "Vue retirée",
   "toast_view_saved": "Vue enregistrée",
-  "type_create": "Créer le type",
+  "type_create": "Créer la collection",
   "type_entries_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} entrée de ce type",
-        "countPlural=other": "{count} entrées de ce type"
+        "countPlural=one": "{count} entrée dans cette collection",
+        "countPlural=other": "{count} entrées dans cette collection"
       }
     }
   ],
-  "type_new_placeholder": "Ce qu’une entrée est : Facture, Rendez-vous…",
-  "type_one": "Type",
-  "types": "Types",
+  "type_new_placeholder": "Nom de la collection : Factures, Rendez-vous…",
+  "type_one": "Collection",
+  "types": "Collections",
   "view_calendar": "Calendrier",
   "view_create": "Créer la vue",
   "view_deadline": "Par échéance",
@@ -546,7 +528,7 @@
   "view_gallery": "Galerie",
   "view_kanban": "Colonnes",
   "view_layout": "Forme",
-  "view_layout_hint": "Seules les formes que les champs de l’app permettent sont proposées.",
+  "view_layout_hint": "Seules les formes que les champs des collections permettent sont proposées.",
   "view_name": "Nom",
   "view_name_example": "Ex. À payer, Ce mois-ci",
   "view_new": "Nouvelle vue",
@@ -558,7 +540,7 @@
   "summary_view_update": "change la vue « {name} »",
   "summary_view_delete": "retire la vue « {name} »",
   "summary_view_gone": "retirée",
-  "summary_type_update_detail": "change le type « {name} » : {detail}",
+  "summary_type_update_detail": "change la collection « {name} » : {detail}",
   "change_field_added": "ajoute « {label} »",
   "change_field_renamed": "renomme « {from} » en « {to} »",
   "change_field_removed": "retire « {label} »",
@@ -655,27 +637,6 @@
   "summary_file_forget": "retire « {name} » de Trame",
   "size_bytes": "{count} o",
   "summary_file_forget_unnamed": "retire un fichier de Trame",
-  "note_file_myself": "Ranger moi-même",
-  "note_file": "Ranger",
-  "note_file_in": "Ranger dans",
-  "note_discard": "Jeter",
-  "note_label": "Note",
-  "note_file_no_type": "Aucun type où la ranger : crée d’abord une app.",
-  "notes_waiting": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} note en attente, gardée telle quelle.",
-        "countPlural=other": "{count} notes en attente, gardées telles quelles."
-      }
-    }
-  ],
-  "toast_note_filed": "Rangée dans {where}.",
-  "toast_note_discarded": "Note jetée.",
-  "summary_note_file": "range la note « {title} » dans {type}",
-  "summary_note_new_type": "un nouveau type",
-  "error_note_already_filed": "Cette note est déjà rangée.",
   "palette_label": "Noter ou chercher",
   "palette_cap": "Noter ou chercher…",
   "palette_key": "Ctrl K",
@@ -684,13 +645,12 @@
   "palette_found": "Trouvé",
   "palette_jot_group": "Noter",
   "palette_jot": "Noter « {text} »",
-  "palette_jot_hint": "gardée telle quelle, à ranger",
+  "palette_jot_hint": "gardée telle quelle dans {name}",
   "palette_nothing_jot": "Rien trouvé : le noter ?",
   "palette_nothing": "Rien trouvé.",
   "palette_go": "Aller à",
   "palette_app": "app",
   "palette_file": "fichier",
-  "palette_note_waiting": "note en attente",
   "palette_snippet": "« {text} »",
   "palette_in": "dans « {space} »",
   "palette_open": "ouvrir",
@@ -792,11 +752,10 @@
   "screen_op_entry_create": "ajouter",
   "screen_op_entry_update": "modifier",
   "screen_op_entry_delete": "supprimer",
-  "screen_op_note_file": "ranger la note",
   "screen_op_app_create": "créer l’app",
   "screen_op_app_update": "modifier l’app",
-  "screen_op_type_create": "créer le type",
-  "screen_op_type_update": "modifier le type",
+  "screen_op_type_create": "créer la collection",
+  "screen_op_type_update": "modifier la collection",
   "screen_op_view_create": "créer la vue",
   "screen_op_view_update": "modifier la vue",
   "screen_op_view_delete": "supprimer la vue",
@@ -830,20 +789,17 @@
   "routine_days": "Combien de jours avant",
   "routine_days_hint": "un ou plusieurs nombres, par exemple 30, 0 (0 : le jour même)",
   "routine_what": "Quoi",
-  "routine_what_brief": "M’envoyer le brief",
   "routine_what_remind": "Me rappeler…",
-  "routine_brief_explained": "Le brief : ce qui arrive dans les 7 jours, les changements à décider, les notes à ranger.",
   "routine_text": "Me rappeler de",
   "routine_where": "Où",
   "routine_where_email": "Par e-mail",
   "routine_where_chat": "Dans mon chat (mon IA me le dit)",
   "routine_next": "Prochaine fois : {when}",
   "routine_create": "Créer la routine",
-  "routine_no_date": "Aucun type de cet espace n’a de champ date : ajoute-en un pour suivre des échéances.",
+  "routine_no_date": "Aucune collection de cet espace n’a de champ date : ajoute-en un pour suivre des échéances.",
   "routine_s_daily": "Chaque jour à {hour}",
   "routine_s_weekly": "Chaque {day} à {hour}",
   "routine_s_deadline": "{days} de « {field} » ({type}), à {hour}",
-  "routine_s_brief": "m’envoyer le brief",
   "routine_s_remind": "me rappeler « {text} »",
   "routine_by_email": "par e-mail",
   "routine_by_chat": "dans ton chat",
@@ -859,7 +815,7 @@
   "routine_delete": "Supprimer",
   "routine_pause_label": "Routine active : {what}",
   "routines_empty": "Aucune routine.",
-  "routines_rule": "Trame calcule l’heure de la prochaine routine et dort jusque-là. Les heures sont pleines, dans ton fuseau ({zone}).",
+  "routines_rule": "Trame calcule l’heure de la prochaine routine et dort jusque-là. Les heures sont à la minute, dans ton fuseau ({zone}).",
   "toast_routine_created": "Routine créée",
   "toast_routine_paused": "Routine en pause",
   "toast_routine_resumed": "Routine reprise",
@@ -888,9 +844,9 @@
   "agent_name": "Nom de l’agent",
   "agent_name_placeholder": "par exemple « Script banque »",
   "agent_scope": "Cet accès ne voit que l’espace « {space} ».",
-  "agent_rights_title": "Ce qu’il peut faire, app par app",
+  "agent_rights_title": "Ce qu’il peut faire, app ou collection",
   "agent_rights_explained": "Lire : il voit. Proposer : chaque changement attend ton accord. Modifier : il range et corrige, tout reste annulable.",
-  "assistant_rights_explained": "Sans réglage, une app suit le droit général de cette IA. Elle ne dépasse jamais ton rôle dans l’espace.",
+  "assistant_rights_explained": "Sans réglage, une app ou une collection suit le droit général de cette IA. Elle ne dépasse jamais ton rôle dans l’espace.",
   "agent_right_none": "Rien",
   "agent_limit": "Appels par jour, au plus",
   "agent_wake": "Adresse de réveil (facultatif)",
@@ -938,10 +894,10 @@
   "routine_failed_agent_not_found": "l’agent a été retiré",
   "error_invalid_agent": "Vérifie le nom, la limite et l’adresse de réveil (https).",
   "error_agent_not_found": "Cet agent n’existe plus.",
-  "assistant_rights_open": "Par app",
+  "assistant_rights_open": "Par app ou collection",
   "state_proposed": "en attente de ton accord",
   "state_applied": "appliqué",
-  "agent_apps_set": "réglé pour {count} app(s)",
+  "agent_apps_set": "réglé pour {count} app(s) ou collection(s)",
   "agent_wake_placeholder": "https://",
   "agent_key_hidden": "trm_••••••••{tail}",
   "view_stages": "Étapes",
@@ -987,7 +943,7 @@
   "land_day_label": "Une journée avec Trame, heure par heure (exemple)",
   "land_example": "Exemple",
   "land_sleeps": "Trame dort",
-  "land_day_brief": "Le brief du matin arrive par e-mail : une chose à décider, un papier qui expire.",
+  "land_day_routine": "Ta routine du matin arrive dans ton chat : ton IA suit ta compétence « Point du matin ».",
   "land_day_phone": "Une photo de la facture du plombier, envoyée depuis le téléphone, attend comme note.",
   "land_day_note": "Une note écrite en passant attend d’être rangée.",
   "land_day_ai": "« Range mes papiers » : Claude ajoute trois documents dans Papiers.",
@@ -1004,7 +960,7 @@
   "land_split_ai": "Ton IA comprend",
   "land_split_ai_text": "Claude ou ChatGPT lit ce que tu dis, trouve, résume, et range à ta demande. Trame ne code aucune intelligence à sa place et ne devine rien.",
   "land_split_trame": "Trame garde, calcule et réveille",
-  "land_split_trame_text": "Des apps à ta façon (types, champs, vues), des totaux justes, des routines à l’heure pile, et un historique où chaque écriture est signée et s’annule.",
+  "land_split_trame_text": "Des apps à ta façon (types, champs, vues), des totaux justes, des routines à la minute près, et un historique où chaque écriture est signée et s’annule.",
   "land_doors_title": "Tout entre par la même porte",
   "land_door_ai": "Ton IA, par MCP",
   "land_door_ai_text": "Une adresse à coller dans Claude ou ChatGPT, une autorisation, et ton IA lit et écrit dans tes espaces avec le droit que tu choisis.",
@@ -1033,7 +989,7 @@
   "land_title_b": "Trame se souvient.",
   "nav_agenda": "Agenda",
   "agenda_title": "Agenda",
-  "agenda_sub": "tout ce qui est daté, dans toutes tes apps",
+  "agenda_sub": "tout ce qui est daté, dans toutes tes collections",
   "agenda_previous": "Période précédente",
   "agenda_next": "Période suivante",
   "agenda_today": "Aujourd’hui",
@@ -1041,10 +997,7 @@
   "agenda_week": "Semaine",
   "agenda_month": "Mois",
   "agenda_all_day": "Journée",
-  "agenda_deadline": "échéance",
   "agenda_untitled": "(sans titre)",
-  "agenda_nothing_week": "Rien de daté sur cette période.",
-  "agenda_calendar_off": "Tes événements Google Agenda peuvent apparaître ici.",
   "agenda_calendar_broken": "Tes événements Google manquent : Google Agenda est à reconnecter.",
   "agenda_calendar_unreachable": "Google Agenda ne répond pas pour l’instant : tes événements reviendront au prochain affichage.",
   "calendar_brand": "Google Agenda",
@@ -1060,39 +1013,281 @@
   "calendar_unavailable": "Google Agenda n’est pas encore disponible sur cette installation.",
   "calendar_connected_toast": "Google Agenda branché. Tes événements apparaissent dans l’agenda.",
   "calendar_failed_toast": "Google Agenda n’a pas été branché. Réessaie depuis les réglages.",
-  "import_title": "Importer depuis Jarvis",
-  "import_hint": "Le .zip « Exporter » d’un espace Jarvis, repris dans « {space} ». Tu vois tout avant que rien ne soit écrit.",
-  "import_choose": "Choisir le .zip",
-  "import_reading": "Lecture…",
-  "import_preview_title": "Ce qui va être créé dans « {space} »",
-  "import_preview_app": "Une app « {app} » avec ces types :",
-  "import_entries": "{count} fiches",
-  "import_notes": "Notes : {count}",
-  "import_links": "Liens repris : {count}",
-  "import_text_links": "Liens gardés dans le texte (vers ou depuis une note) : {count}",
-  "import_files": "Fichiers joints : {count}, rangés avec tes autres fichiers",
-  "import_rename_hint": "Un nom de type déjà pris dans l’espace reçoit « (Jarvis) ». Rien de ce qui existe n’est modifié.",
-  "import_batches_hint": "L’import s’écrit par lots dans l’historique ; chaque lot s’annule. Si quelque chose échoue, tout ce que l’import a écrit est annulé.",
-  "import_run": "Importer",
-  "import_running": "Import en cours…",
-  "import_done_title": "Import terminé",
-  "import_done": "Fiches importées : {count}. Lots écrits dans l’historique : {changes}.",
-  "import_skipped": "Fichiers non repris :",
-  "import_skip_note": "joint à une note",
-  "import_open_app": "Ouvrir l’app",
-  "import_close": "Fermer",
-  "field_kind_text": "texte",
-  "field_kind_date": "date",
-  "field_kind_number": "nombre",
-  "field_kind_choice": "choix",
-  "field_kind_file": "fichier",
-  "field_kind_link": "lien",
-  "error_import_empty": "Le fichier est vide.",
-  "error_import_unreadable": "Ce fichier n’est pas un .zip lisible.",
-  "error_import_not_jarvis": "Ce .zip ne contient aucune fiche Jarvis. Choisis le .zip donné par « Exporter » dans Jarvis.",
-  "error_import_too_large": "Ce .zip dépasse 200 Mo.",
-  "error_import_not_applied": "L’import demande le droit de modifier l’espace.",
-  "import_files_drive": "Branche d’abord ton Drive (Réglages › Services) : sans lui, ces fichiers ne seront pas repris ; les fiches, si.",
-  "import_entry_one": "1 fiche",
-  "error_unreachable": "Trame ne répond pas pour l’instant. Réessaie dans un moment."
+  "error_unreachable": "Trame ne répond pas pour l’instant. Réessaie dans un moment.",
+  "collection_alone": "Collection seule",
+  "collection_in_app": "Dans l’app",
+  "toast_collection_placed": "« {name} » déplacée.",
+  "field_required": "obligatoire",
+  "entry_move": "Déplacer vers…",
+  "entry_move_to": "Vers la collection",
+  "entry_move_submit": "Déplacer",
+  "entry_move_nowhere": "Aucune autre collection : crée-en une d’abord.",
+  "toast_entry_moved": "Déplacée dans {where}.",
+  "summary_entry_move": "déplace « {title} » dans {type}",
+  "summary_new_collection": "une nouvelle collection",
+  "home_capture": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée à ranger dans {name}",
+        "countPlural=other": "{count} entrées à ranger dans {name}"
+      }
+    }
+  ],
+  "capture_here": "Les notes rapides arrivent ici",
+  "capture_short": "arrivée",
+  "capture_label": "Les notes rapides arrivent dans",
+  "capture_none": "Nulle part : les notes rapides sont refusées",
+  "capture_hint": "Une note écrite en passant (palette, Telegram, ton IA) arrive dans cette collection, pour être rangée ensuite.",
+  "capture_is": "Les notes rapides arrivent dans {name}.",
+  "new_what": "Ce que tu crées",
+  "new_app_with_collection": "Une app",
+  "new_app_hint": "Une app regroupe les collections d’un même domaine, ici avec la première.",
+  "new_alone_hint": "Une collection seule, sans app : ses champs, ses vues, ses entrées.",
+  "error_capture_not_set": "Aucune collection ne reçoit les notes rapides : choisis-en une dans Réglages › Espace.",
+  "error_entry_same_collection": "L’entrée est déjà dans cette collection.",
+  "screen_op_entry_move": "déplacer l’entrée",
+  "nav_collections_short": "Collections",
+  "kind_checkbox": "case à cocher",
+  "field_time": "avec l’heure",
+  "field_end": "avec une fin",
+  "field_long": "texte long (Markdown)",
+  "field_target": "Vers la collection…",
+  "date_start": "Début",
+  "date_to": "à",
+  "date_end": "Fin",
+  "value_yes": "oui",
+  "value_no": "non",
+  "field_change": "Modifier",
+  "pend_changed": "modifié",
+  "impact_edit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Change les réglages de « {label} » ; {count} entrée gardée.",
+        "countPlural=other": "Change les réglages de « {label} » ; {count} entrées gardées."
+      }
+    }
+  ],
+  "cal_day": "Jour",
+  "cal_list": "Liste",
+  "cal_add_in": "Ajouter dans…",
+  "cal_moved": "« {title} » déplacé.",
+  "cal_nothing": "Rien de daté sur cette période.",
+  "cal_sources": "Collections montrées",
+  "cal_no_dates": "Aucune collection n'a de champ date : ajoutez-en un dans sa structure pour la voir ici.",
+  "nav_views": "Vues",
+  "space_all": "Tout l'espace",
+  "view_keep_types": "Collections gardées",
+  "view_keep_open": "Seulement les entrées avec une case non cochée",
+  "view_keep_when": "Dates",
+  "view_when_any": "Toutes, datées ou non",
+  "view_when_today": "Aujourd'hui",
+  "view_when_week": "Les 7 prochains jours",
+  "view_when_future": "À venir",
+  "view_when_past": "Passées",
+  "view_pinned": "Épingler à l'accueil",
+  "home_pinned_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée",
+        "countPlural=other": "{count} entrées"
+      }
+    }
+  ],
+  "home_pinned_empty": "Rien ici pour l'instant.",
+  "home_tick": "Cocher « {field} » pour « {title} »",
+  "home_ticked": "« {title} » coché.",
+  "nav_skills": "Compétences",
+  "skills_title": "Compétences",
+  "skills_sub": "Comment faire une chose, écrit une fois. Tes IA, tes routines et tes agents la suivent.",
+  "skills_import": "Importer un SKILL.md",
+  "skills_new": "Nouvelle compétence",
+  "skills_empty": "Aucune compétence pour l’instant.",
+  "skills_name": "Nom",
+  "skills_when": "Quand s’en servir",
+  "skills_when_hint": "Ex. : quand je demande où j’en suis cette semaine",
+  "skills_body": "Comment faire (Markdown)",
+  "skills_write": "Écrire",
+  "skills_preview": "Aperçu",
+  "skills_body_hint": "## Étapes\n1. Lire les entrées datées des 7 prochains jours\n2. …",
+  "skills_export": "Télécharger au format SKILL.md",
+  "skills_edit": "Modifier",
+  "skills_delete": "Supprimer la compétence",
+  "skills_body_empty": "Rien d’écrit pour l’instant.",
+  "skills_use": "Ton IA la lit par le connecteur quand tu demandes cette chose ; une routine ou un agent peut la suivre à l’heure dite.",
+  "skills_none_title": "Écris comment tu veux qu’une chose soit faite",
+  "skills_none_text": "Une compétence dit, en Markdown, comment faire une chose : un bilan, une façon de ranger, une réponse type. Écris-la ici ou importe un SKILL.md.",
+  "toast_skill_created": "Compétence « {name} » créée",
+  "toast_skill_saved": "Compétence enregistrée",
+  "toast_skill_deleted": "Compétence supprimée",
+  "summary_skill_create": "crée la compétence « {name} »",
+  "summary_skill_update": "modifie la compétence « {name} »",
+  "summary_skill_delete": "supprime la compétence « {name} »",
+  "summary_skill_gone": "supprimée",
+  "routine_what_skill": "Suivre une compétence",
+  "routine_skill": "Compétence",
+  "routine_skill_none": "Aucune compétence dans cet espace : écris-en une dans Compétences.",
+  "routine_skill_text": "Précision (facultatif)",
+  "routine_skill_explained": "Ton IA la reçoit dans ton chat et la suit : elle lit la compétence par le connecteur.",
+  "routine_agent_with_skill": "Lui donner une compétence à suivre",
+  "routine_s_skill": "suivre « {name} »",
+  "routine_s_skill_unknown": "une compétence supprimée",
+  "routine_s_with_skill": ", avec « {name} »",
+  "skills_export_short": "Exporter",
+  "cal_routine": "Routine",
+  "cal_routines": "Routines",
+  "prov_confirmed": "Vérifié par une personne",
+  "unsure_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} valeur à vérifier",
+        "countPlural=other": "{count} valeurs à vérifier"
+      }
+    }
+  ],
+  "unsure_all": "Tout est juste",
+  "unsure_ok": "C’est juste",
+  "unsure_fix": "Corriger",
+  "unsure_fix_save": "Corriger",
+  "toast_confirmed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Valeur vérifiée",
+        "countPlural=other": "{count} valeurs vérifiées"
+      }
+    }
+  ],
+  "toast_corrected": "Valeur corrigée",
+  "view_keep_unsure": "Seulement les entrées avec une valeur à vérifier",
+  "summary_entry_confirm": "vérifie des valeurs de « {title} »",
+  "screen_how_confirmed": "vérifié",
+  "takeover_title": "Reprendre des données",
+  "takeover_hint": "Dépose des fichiers ou un .zip (un export d’un autre outil, des tableaux, des documents) dans « {space} ». Trame les garde et les lit ; ton IA les lit ensuite tous et te propose comment les ranger.",
+  "takeover_do": "Déposer des fichiers",
+  "takeover_sending": "Envoi : {done} / {total}",
+  "takeover_said": "Reprise de données",
+  "takeover_toast": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} fichier déposé",
+        "countPlural=other": "{count} fichiers déposés"
+      }
+    }
+  ],
+  "takeover_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} fichier déposé.",
+        "countPlural=other": "{count} fichiers déposés."
+      }
+    }
+  ],
+  "takeover_known": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} était déjà là.",
+        "countPlural=other": "{count} étaient déjà là."
+      }
+    }
+  ],
+  "takeover_see": "Voir les fichiers non rangés",
+  "takeover_failed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} fichier n’a pas pu l’être :",
+        "countPlural=other": "{count} fichiers n’ont pas pu l’être :"
+      }
+    }
+  ],
+  "takeover_next": "À ton IA maintenant : elle lit chaque fichier, te propose une structure, et ne range rien sans ton accord.",
+  "takeover_ask": "Lis tous mes fichiers non rangés dans Trame (espace « {space} »), puis propose-moi comment les reprendre.",
+  "takeover_copy": "Copier",
+  "takeover_copied": "Copié",
+  "takeover_unreadable": "Ce .zip ne s’ouvre pas.",
+  "takeover_too_large": "Ce .zip dépasse 500 Mo une fois ouvert : dépose-le en plusieurs fois.",
+  "takeover_empty": "Rien à déposer : le .zip est vide.",
+  "settings_tab_space": "Espace",
+  "settings_tab_ai": "IA et agents",
+  "settings_tab_routines": "Routines",
+  "settings_tab_services": "Services",
+  "settings_tab_data": "Données",
+  "settings_tab_account": "Compte",
+  "settings_data": "Données",
+  "agents_title": "Agents",
+  "agents_lead": "Un agent est une clé donnée à un programme (un script, un service) : il écrit seulement dans les apps que tu choisis, dans une limite par jour, et chaque écriture est signée de son nom.",
+  "agents_none": "Aucun agent pour l’instant.",
+  "plugged_title": "Branché",
+  "plugged_no_ai": "Aucune IA branchée : brancher",
+  "plugged_routines": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} routine active",
+        "countPlural=other": "{count} routines actives"
+      }
+    }
+  ],
+  "plugged_agents": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} agent actif",
+        "countPlural=other": "{count} agents actifs"
+      }
+    }
+  ],
+  "only_label": "Collection montrée",
+  "only_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Toutes les collections ({count})",
+        "countPlural=other": "Toutes les collections ({count})"
+      }
+    }
+  ],
+  "view_scope_all": "Toutes",
+  "view_scope_one": "Une seule",
+  "view_scope_some": "Plusieurs",
+  "view_scope_pick": "Collection",
+  "cal_sources_count": [
+    {
+      "declarations": ["input shown", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sources : {shown} sur {count}",
+        "countPlural=other": "Sources : {shown} sur {count}"
+      }
+    }
+  ],
+  "cal_sources_all": "Tout montrer",
+  "cal_sources_none": "Tout cacher",
+  "cal_sources_more": "Autres",
+  "cal_sources_alone": "Collections seules",
+  "origin_title": "Note d’origine",
+  "origin_in": "dans {name}",
+  "origin_sorted": "Rangée par {who}, {when}",
+  "capture_page_hint": "Tout ce qui est ici attend d’être rangé. Demande à ton IA « range mes notes » : chaque note part dans la bonne collection et garde sa note d’origine dans sa fiche.",
+  "skill_used_by": "Utilisée par",
+  "skill_used_by_none": "Aucune routine ne la suit : ton IA la lit quand tu le demandes."
 }

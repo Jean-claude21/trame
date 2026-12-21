@@ -15,17 +15,18 @@ Validée par l'auteur le 20 décembre 2026 (schémas : `docs/schemas.html`, maqu
 Les portes sont minces : elles appellent les mêmes fonctions du noyau. Ce qu'on fait par le chat se
 fait aussi à l'écran, et inversement.
 
-## 2. Le modèle : neuf notions
+## 2. Le modèle : dix notions
 
 | Notion     | Ce que c'est                                                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Espace     | perso ou partagé ; membres avec un rôle (lire, proposer, modifier) ; invitations                                                  |
-| App        | un domaine de vie (Papiers, Finances…) : un paquet de types, de vues et de routines                                               |
-| Type       | la forme d'une entrée : ses champs, chacun d'une nature (texte, nombre, montant, date, choix, lien, fichier…)                     |
-| Entrée     | une chose gardée ; sans type, c'est une note qui attend son rangement ; chaque valeur a sa provenance (dit, lu, déduit)           |
+| App        | un domaine de vie : un paquet de collections, de vues et de routines (facultatif : une collection peut rester seule)              |
+| Collection | (le type, dans le code) la forme d'une entrée : ses champs, chacun d'une nature, obligatoire ou non ; seule ou dans une app       |
+| Entrée     | une chose gardée, toujours dans une collection ; elle peut changer de collection ; chaque valeur a sa provenance                  |
 | Fichier    | un objet à part, référencé par les entrées (avec un rôle) ; original dans le Drive de la personne ; empreinte, texte lu, versions |
-| Vue        | une manière de montrer un type : tableau, kanban, galerie, calendrier, frise ; filtres, tris, groupes                             |
-| Routine    | la seule chose qui déclenche : rappel, vérification, bilan ; réveil calculé                                                       |
+| Vue        | une manière de montrer une app ou une collection seule : tableau, kanban, galerie, calendrier, frise                              |
+| Routine    | la seule chose qui déclenche, à l'heure choisie ; réveil calculé                                                                  |
+| Compétence | un texte Markdown qui dit comment faire une chose ; routines et agents la nomment (D-021, spec 024)                               |
 | Agent      | un acteur extérieur avec une clé et des droits : il propose ou exécute, jamais au-delà                                            |
 | Changement | toute écriture : proposée ou appliquée, signée, annulable ; c'est le journal et « À valider »                                     |
 

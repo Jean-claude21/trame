@@ -6,7 +6,6 @@ import {
   canPropose,
   fileUrl,
   isImage,
-  type App,
   type Entry,
   type Field,
   type Type,
@@ -14,9 +13,18 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatMoney, formatValue, isNumeric, titleOf } from './format.ts';
-import { Dot } from './Shell.tsx';
-import { datedEntries, filterEntries, stageField, viewKindsFor } from './views.ts';
+import {
+  daysUntil,
+  formatDate,
+  formatMoney,
+  formatValue,
+  formatWhen,
+  isNumeric,
+  titleOf,
+} from './format.ts';
+import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
+import { datedEntries, filterEntries, keptBy, stageField, viewKindsFor } from './views.ts';
+import { Calendar } from './Calendar.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
@@ -37,12 +45,14 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   overview: m.view_overview,
 };
 
-/** The app's own table, first tab when no saved view is a table (mockup's first tab). */
-const tableView = (app: App): View => ({
+/** The holder's own table, first tab when no saved view is a table (mockup's first tab). */
+const tableView = (holder: Holder): View => ({
   id: '',
-  appId: app.id,
+  ...viewScope(holder),
   name: m.view_table(),
   kind: 'table',
+  filter: {},
+  pinned: false,
 });
 
 type Money = { amount: string; currency: string };
@@ -168,7 +178,7 @@ function TypeTable({
                 >
                   {i === 0 ? (
                     titleOf(entry)
-                  ) : entry.values[f.key] === undefined ? (
+                  ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                     <span className="muted">—</span>
                   ) : (
                     <span className={isNumeric(f) ? 'num' : ''}>
@@ -317,7 +327,7 @@ function DeadlineView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
             return (
               <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
                 <span className={`t num ${warn ? 'warnc' : ''}`} style={{ width: 86 }}>
-                  {formatDate(x.date)}
+                  {formatWhen(x.date)}
                 </span>
                 <span className="body">
                   <b className={warn ? 'warnc' : ''}>{titleOf(x.entry)}</b>
@@ -336,54 +346,6 @@ function DeadlineView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
         )}
       </section>
       <p className="kfoot">{m.dated_count({ count: dated.length })}</p>
-    </div>
-  );
-}
-
-/** Dated entries grouped by month (mockup `VK.calendar`). */
-function CalendarView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const open = useOpen();
-  const dated = datedEntries(entries, types);
-  const months = new Map<string, typeof dated>();
-  for (const x of dated) {
-    const key = x.date.slice(0, 7);
-    months.set(key, [...(months.get(key) ?? []), x]);
-  }
-  const monthName = (key: string) => {
-    const name = new Intl.DateTimeFormat(getLocale(), {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${key}-01T00:00:00Z`));
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  };
-  return (
-    <div className="pb" style={{ maxWidth: 760 }}>
-      {dated.length ? (
-        [...months].map(([key, list]) => (
-          <div key={key}>
-            <div className="sec-h" style={{ marginTop: 14 }}>
-              <h3>{monthName(key)}</h3>
-              <span className="n">{list.length}</span>
-            </div>
-            <section className="blk">
-              {list.map((x) => (
-                <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
-                  <span className="t num">{Number(x.date.slice(8, 10))}</span>
-                  <span className="body">
-                    <b>{titleOf(x.entry)}</b>
-                    <small>
-                      {x.type.name} · {relative(x.date)}
-                    </small>
-                  </span>
-                </div>
-              ))}
-            </section>
-          </div>
-        ))
-      ) : (
-        <div className="empty">{m.view_no_dates()}</div>
-      )}
     </div>
   );
 }
@@ -552,21 +514,25 @@ function OverviewView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
 }
 
 /**
- * An app (mockup `V.app`): its saved views in tabs, a word filter, « Structure » and « Ajouter ».
- * A view whose layout the fields no longer allow shows as a table.
+ * An app or a collection on its own (mockup `V.app`, spec 021): its saved views in tabs, a word
+ * filter, « Structure » and « Ajouter ». A view whose layout the fields no longer allow shows as a
+ * table.
  */
 export function AppView({
-  app,
+  holder,
   entries,
   selected,
   viewId,
   query,
+  only,
 }: Readonly<{
-  app: App;
+  holder: Holder;
   entries: Entry[];
   selected: string | undefined;
   viewId: string | undefined;
   query: string;
+  /** One collection chosen among several, from `?t=` (audit 028). */
+  only?: string;
 }>) {
   const { space, structure } = useConsole();
   const navigate = useNavigate();
@@ -578,14 +544,16 @@ export function AppView({
       ?.querySelector('.vt.on')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [viewId]);
-  const types = structure.types.filter((t) => t.appId === app.id);
-  const saved = structure.views.filter((v) => v.appId === app.id);
+  const chosen = holder.types.find((t) => t.id === only);
+  const types = chosen ? [chosen] : holder.types;
+  const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
-  const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(app), ...saved];
+  const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
-  const shown = filterEntries(entries, structure, query);
-  const first = types[0];
+  const shown = filterEntries(keptBy(entries, types, view.filter), structure, query);
+  // The whole space adds nowhere in particular: each collection has its own « Ajouter ».
+  const first = holder.whole ? undefined : types[0];
   const search = (patch: Record<string, unknown>) =>
     void navigate({
       to: '.',
@@ -600,7 +568,7 @@ export function AppView({
       case 'deadline':
         return <DeadlineView {...props} />;
       case 'calendar':
-        return <CalendarView {...props} />;
+        return <Calendar types={types} entries={shown} />;
       case 'gallery':
         return <GalleryView {...props} />;
       case 'overview':
@@ -613,8 +581,8 @@ export function AppView({
     <>
       <div className="apph">
         <h1>
-          <Dot hue={app.hue} />
-          {app.name}
+          <HolderMark holder={holder} />
+          {holder.name}
         </h1>
         <div className="vts" ref={tabsRef} role="tablist" aria-label={m.views_label()}>
           {tabs.map((v) => (
@@ -662,6 +630,21 @@ export function AppView({
           </Link>
         ) : null}
         <div className="sp" />
+        {holder.types.length > 1 ? (
+          <select
+            className="finp sm only-pick"
+            aria-label={m.only_label()}
+            value={chosen?.id ?? ''}
+            onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
+          >
+            <option value="">{m.only_all({ count: holder.types.length })}</option>
+            {holder.types.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <button
           className={`iconbtn${filterOpen || query ? ' on' : ''}`}
           type="button"
@@ -672,15 +655,18 @@ export function AppView({
         >
           <Icon name="i-filter" />
         </button>
-        <Link
-          className="btn sm ghost"
-          to="/s/$space/app/$app/structure"
-          params={{ space: space.id, app: app.id }}
-          aria-label={m.structure()}
-        >
-          <Icon name="i-layers" />
-          <span className="hm-l">{m.structure()}</span>
-        </Link>
+        {holder.whole ? null : (
+          <HolderLink
+            className="btn sm ghost"
+            space={space.id}
+            holder={holder}
+            structure
+            aria-label={m.structure()}
+          >
+            <Icon name="i-layers" />
+            <span className="hm-l">{m.structure()}</span>
+          </HolderLink>
+        )}
         {first && canPropose(space.role) ? (
           <Link
             className="btn sm pri"
@@ -716,6 +702,9 @@ export function AppView({
           </button>
         </div>
       ) : null}
+      {types.length === 1 && types[0]!.id === space.captureTypeId ? (
+        <p className="capture-hint">{m.capture_page_hint()}</p>
+      ) : null}
       <div className="vbody">
         {types.length === 0 ? (
           <div className="empty big">
@@ -748,14 +737,23 @@ export function AppView({
 /** The phone's list of apps (mockup `V.apps`). */
 export function AppsList() {
   const { space, structure } = useConsole();
+  const holders = allHolders(structure);
   return (
     <>
       <div className="ph">
         <h1>{m.nav_apps()}</h1>
         <div className="sp" />
+        <Link className="btn sm ghost" to="/s/$space/all" params={{ space: space.id }}>
+          <Icon name="i-layers" />
+          {m.nav_views()}
+        </Link>
         <Link className="btn sm ghost" to="/s/$space/files" params={{ space: space.id }}>
           <Icon name="i-file" />
           {m.nav_files()}
+        </Link>
+        <Link className="btn sm ghost" to="/s/$space/skills" params={{ space: space.id }}>
+          <Icon name="i-book" />
+          {m.nav_skills()}
         </Link>
         {canApply(space.role) ? (
           <Link className="btn sm" to="/s/$space/new-app" params={{ space: space.id }}>
@@ -765,31 +763,23 @@ export function AppsList() {
         ) : null}
       </div>
       <div className="pb">
-        {structure.apps.length ? (
+        {holders.length ? (
           <section className="blk" style={{ maxWidth: 560 }}>
-            {structure.apps.map((app) => (
-              <Link
-                key={app.id}
-                className="it click"
-                to="/s/$space/app/$app"
-                params={{ space: space.id, app: app.id }}
-              >
+            {holders.map((holder) => (
+              <HolderLink key={holder.id} className="it click" space={space.id} holder={holder}>
                 <span className="body">
                   <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Dot hue={app.hue} />
-                    {app.name}
+                    <HolderMark holder={holder} />
+                    {holder.name}
                   </b>
                   <small>
-                    {structure.types
-                      .filter((t) => t.appId === app.id)
-                      .map((t) => t.name)
-                      .join(', ')}
+                    {holder.app ? holder.types.map((t) => t.name).join(', ') : m.collection_alone()}
                   </small>
                 </span>
                 <span className="end">
                   <Icon name="i-chev" />
                 </span>
-              </Link>
+              </HolderLink>
             ))}
           </section>
         ) : (

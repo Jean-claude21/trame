@@ -22,14 +22,17 @@ import { Route as LegalPageRouteImport } from './routes/legal.$page'
 import { Route as SSpaceRouteImport } from './routes/s.$space'
 import { Route as SSpaceIndexRouteImport } from './routes/s.$space.index'
 import { Route as SSpaceAgendaRouteImport } from './routes/s.$space.agenda'
+import { Route as SSpaceAllRouteImport } from './routes/s.$space.all'
 import { Route as SSpaceAppsRouteImport } from './routes/s.$space.apps'
 import { Route as SSpaceFilesRouteImport } from './routes/s.$space.files'
 import { Route as SSpaceHistoryRouteImport } from './routes/s.$space.history'
 import { Route as SSpaceNewAppRouteImport } from './routes/s.$space.new-app'
-import { Route as SSpaceNotesRouteImport } from './routes/s.$space.notes'
 import { Route as SSpaceSettingsRouteImport } from './routes/s.$space.settings'
+import { Route as SSpaceSkillsRouteImport } from './routes/s.$space.skills'
 import { Route as SSpaceAppAppRouteImport } from './routes/s.$space.app.$app'
+import { Route as SSpaceCTypeRouteImport } from './routes/s.$space.c.$type'
 import { Route as SSpaceAppAppStructureRouteImport } from './routes/s.$space.app.$app_.structure'
+import { Route as SSpaceCTypeStructureRouteImport } from './routes/s.$space.c.$type_.structure'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -96,6 +99,11 @@ const SSpaceAgendaRoute = SSpaceAgendaRouteImport.update({
   path: '/agenda',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceAllRoute = SSpaceAllRouteImport.update({
+  id: '/all',
+  path: '/all',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceAppsRoute = SSpaceAppsRouteImport.update({
   id: '/apps',
   path: '/apps',
@@ -116,14 +124,14 @@ const SSpaceNewAppRoute = SSpaceNewAppRouteImport.update({
   path: '/new-app',
   getParentRoute: () => SSpaceRoute,
 } as any)
-const SSpaceNotesRoute = SSpaceNotesRouteImport.update({
-  id: '/notes',
-  path: '/notes',
-  getParentRoute: () => SSpaceRoute,
-} as any)
 const SSpaceSettingsRoute = SSpaceSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => SSpaceRoute,
+} as any)
+const SSpaceSkillsRoute = SSpaceSkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
   getParentRoute: () => SSpaceRoute,
 } as any)
 const SSpaceAppAppRoute = SSpaceAppAppRouteImport.update({
@@ -131,9 +139,19 @@ const SSpaceAppAppRoute = SSpaceAppAppRouteImport.update({
   path: '/app/$app',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceCTypeRoute = SSpaceCTypeRouteImport.update({
+  id: '/c/$type',
+  path: '/c/$type',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceAppAppStructureRoute = SSpaceAppAppStructureRouteImport.update({
   id: '/app/$app_/structure',
   path: '/app/$app/structure',
+  getParentRoute: () => SSpaceRoute,
+} as any)
+const SSpaceCTypeStructureRoute = SSpaceCTypeStructureRouteImport.update({
+  id: '/c/$type_/structure',
+  path: '/c/$type/structure',
   getParentRoute: () => SSpaceRoute,
 } as any)
 
@@ -150,15 +168,18 @@ export interface FileRoutesByFullPath {
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
   '/s/$space/agenda': typeof SSpaceAgendaRoute
+  '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
-  '/s/$space/notes': typeof SSpaceNotesRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
+  '/s/$space/skills': typeof SSpaceSkillsRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
+  '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -172,15 +193,18 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
+  '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
-  '/s/$space/notes': typeof SSpaceNotesRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
+  '/s/$space/skills': typeof SSpaceSkillsRoute
   '/s/$space': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
+  '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -196,15 +220,18 @@ export interface FileRoutesById {
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
   '/s/$space/agenda': typeof SSpaceAgendaRoute
+  '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
-  '/s/$space/notes': typeof SSpaceNotesRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
+  '/s/$space/skills': typeof SSpaceSkillsRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
+  '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/app/$app_/structure': typeof SSpaceAppAppStructureRoute
+  '/s/$space/c/$type_/structure': typeof SSpaceCTypeStructureRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,15 +248,18 @@ export interface FileRouteTypes {
     | '/legal/$page'
     | '/s/$space'
     | '/s/$space/agenda'
+    | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
     | '/s/$space/new-app'
-    | '/s/$space/notes'
     | '/s/$space/settings'
+    | '/s/$space/skills'
     | '/s/$space/'
     | '/s/$space/app/$app'
+    | '/s/$space/c/$type'
     | '/s/$space/app/$app/structure'
+    | '/s/$space/c/$type/structure'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,15 +273,18 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/legal/$page'
     | '/s/$space/agenda'
+    | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
     | '/s/$space/new-app'
-    | '/s/$space/notes'
     | '/s/$space/settings'
+    | '/s/$space/skills'
     | '/s/$space'
     | '/s/$space/app/$app'
+    | '/s/$space/c/$type'
     | '/s/$space/app/$app/structure'
+    | '/s/$space/c/$type/structure'
   id:
     | '__root__'
     | '/'
@@ -266,15 +299,18 @@ export interface FileRouteTypes {
     | '/legal/$page'
     | '/s/$space'
     | '/s/$space/agenda'
+    | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
     | '/s/$space/new-app'
-    | '/s/$space/notes'
     | '/s/$space/settings'
+    | '/s/$space/skills'
     | '/s/$space/'
     | '/s/$space/app/$app'
+    | '/s/$space/c/$type'
     | '/s/$space/app/$app_/structure'
+    | '/s/$space/c/$type_/structure'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -384,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceAgendaRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/all': {
+      id: '/s/$space/all'
+      path: '/all'
+      fullPath: '/s/$space/all'
+      preLoaderRoute: typeof SSpaceAllRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/apps': {
       id: '/s/$space/apps'
       path: '/apps'
@@ -412,18 +455,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceNewAppRouteImport
       parentRoute: typeof SSpaceRoute
     }
-    '/s/$space/notes': {
-      id: '/s/$space/notes'
-      path: '/notes'
-      fullPath: '/s/$space/notes'
-      preLoaderRoute: typeof SSpaceNotesRouteImport
-      parentRoute: typeof SSpaceRoute
-    }
     '/s/$space/settings': {
       id: '/s/$space/settings'
       path: '/settings'
       fullPath: '/s/$space/settings'
       preLoaderRoute: typeof SSpaceSettingsRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
+    '/s/$space/skills': {
+      id: '/s/$space/skills'
+      path: '/skills'
+      fullPath: '/s/$space/skills'
+      preLoaderRoute: typeof SSpaceSkillsRouteImport
       parentRoute: typeof SSpaceRoute
     }
     '/s/$space/app/$app': {
@@ -433,6 +476,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceAppAppRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/c/$type': {
+      id: '/s/$space/c/$type'
+      path: '/c/$type'
+      fullPath: '/s/$space/c/$type'
+      preLoaderRoute: typeof SSpaceCTypeRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/app/$app_/structure': {
       id: '/s/$space/app/$app_/structure'
       path: '/app/$app/structure'
@@ -440,33 +490,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceAppAppStructureRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/c/$type_/structure': {
+      id: '/s/$space/c/$type_/structure'
+      path: '/c/$type/structure'
+      fullPath: '/s/$space/c/$type/structure'
+      preLoaderRoute: typeof SSpaceCTypeStructureRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
   }
 }
 
 interface SSpaceRouteChildren {
   SSpaceAgendaRoute: typeof SSpaceAgendaRoute
+  SSpaceAllRoute: typeof SSpaceAllRoute
   SSpaceAppsRoute: typeof SSpaceAppsRoute
   SSpaceFilesRoute: typeof SSpaceFilesRoute
   SSpaceHistoryRoute: typeof SSpaceHistoryRoute
   SSpaceNewAppRoute: typeof SSpaceNewAppRoute
-  SSpaceNotesRoute: typeof SSpaceNotesRoute
   SSpaceSettingsRoute: typeof SSpaceSettingsRoute
+  SSpaceSkillsRoute: typeof SSpaceSkillsRoute
   SSpaceIndexRoute: typeof SSpaceIndexRoute
   SSpaceAppAppRoute: typeof SSpaceAppAppRoute
+  SSpaceCTypeRoute: typeof SSpaceCTypeRoute
   SSpaceAppAppStructureRoute: typeof SSpaceAppAppStructureRoute
+  SSpaceCTypeStructureRoute: typeof SSpaceCTypeStructureRoute
 }
 
 const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceAgendaRoute: SSpaceAgendaRoute,
+  SSpaceAllRoute: SSpaceAllRoute,
   SSpaceAppsRoute: SSpaceAppsRoute,
   SSpaceFilesRoute: SSpaceFilesRoute,
   SSpaceHistoryRoute: SSpaceHistoryRoute,
   SSpaceNewAppRoute: SSpaceNewAppRoute,
-  SSpaceNotesRoute: SSpaceNotesRoute,
   SSpaceSettingsRoute: SSpaceSettingsRoute,
+  SSpaceSkillsRoute: SSpaceSkillsRoute,
   SSpaceIndexRoute: SSpaceIndexRoute,
   SSpaceAppAppRoute: SSpaceAppAppRoute,
+  SSpaceCTypeRoute: SSpaceCTypeRoute,
   SSpaceAppAppStructureRoute: SSpaceAppAppStructureRoute,
+  SSpaceCTypeStructureRoute: SSpaceCTypeStructureRoute,
 }
 
 const SSpaceRouteWithChildren =

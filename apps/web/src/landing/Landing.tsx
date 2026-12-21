@@ -24,7 +24,7 @@ function day(caps: Capabilities): Moment[] {
     {
       hour: '07:00',
       icon: 'i-repeat',
-      text: m.land_day_brief(),
+      text: m.land_day_routine(),
       state: m.land_state_sent(),
       tone: 'plain',
     },

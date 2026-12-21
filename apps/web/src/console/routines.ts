@@ -1,9 +1,11 @@
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { RoutineInput, Structure } from './api.ts';
+import type { Entry, Routine, RoutineInput, Structure } from './api.ts';
+import { addDays } from './time.ts';
 
-export const HOURS = Array.from({ length: 24 }, (_, h) => h);
-export const hourText = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+/** « 07:45 »; a routine saved before spec 025 has no minute and wakes on the hour. */
+export const timeText = (hour: number, minute = 0) =>
+  `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 export const WEEKDAY = [
   m.weekday_0,
   m.weekday_1,
@@ -17,13 +19,13 @@ export const WEEKDAY = [
 /** The person's time zone, as their browser knows it. */
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
-/** A routine as the sentence the mockup shows: « Chaque jour à 07:00, m'envoyer le brief ». */
+/** A routine as the sentence the mockup shows: « Chaque jour à 07:00, suivre « Point de la semaine » ». */
 export function routineSentence(
   r: RoutineInput,
   structure: Structure,
   agentName?: (id: string) => string | undefined,
 ): string {
-  const hour = hourText(r.when.hour);
+  const hour = timeText(r.when.hour, r.when.minute);
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
   else if (r.when.kind === 'weekly')
@@ -47,16 +49,25 @@ export function routineSentence(
       hour,
     });
   }
-  const what =
-    r.what.kind === 'brief'
-      ? m.routine_s_brief()
-      : r.what.kind === 'agent'
-        ? m.routine_s_agent({
-            name: agentName?.(r.what.agent) ?? m.routine_s_agent_unknown(),
-            text: r.what.text,
-          })
-        : m.routine_s_remind({ text: r.what.text });
-  return `${when}, ${what}`;
+  return `${when}, ${routineWhat(r, structure, agentName)}`;
+}
+
+/** What a routine does, as the end of its sentence: « suivre « Point de la semaine » ». */
+export function routineWhat(
+  r: RoutineInput,
+  structure: Structure,
+  agentName?: (id: string) => string | undefined,
+): string {
+  const skillName = (id?: string) =>
+    structure.skills.find((s) => s.id === id)?.name ?? m.routine_s_skill_unknown();
+  return r.what.kind === 'skill'
+    ? m.routine_s_skill({ name: skillName(r.what.skill) })
+    : r.what.kind === 'agent'
+      ? m.routine_s_agent({
+          name: agentName?.(r.what.agent) ?? m.routine_s_agent_unknown(),
+          text: r.what.text,
+        }) + (r.what.skill ? m.routine_s_with_skill({ name: skillName(r.what.skill) }) : '')
+      : m.routine_s_remind({ text: r.what.text });
 }
 
 /** A moment as « dim. 21 déc., 07:00 ». */
@@ -75,10 +86,36 @@ export function previewNext(when: RoutineInput['when'], from = new Date()): Date
   for (let ahead = 0; ahead <= 8; ahead += 1) {
     const at = new Date(from);
     at.setDate(from.getDate() + ahead);
-    at.setHours(when.hour, 0, 0, 0);
+    at.setHours(when.hour, when.minute ?? 0, 0, 0);
     const day = (at.getDay() + 6) % 7;
     if (when.kind === 'weekly' && day !== when.day) continue;
     if (at > from) return at;
   }
   return from;
+}
+
+/**
+ * When a routine runs on the days shown (spec 025), as « YYYY-MM-DDTHH:MM » on the person's clock.
+ * A deadline routine runs where an entry's date falls the number of days ahead it watches.
+ */
+export function routineTimes(routine: Routine, days: string[], entries: Entry[]): string[] {
+  if (routine.paused) return [];
+  const w = routine.when;
+  const at = timeText(w.hour, w.minute);
+  if (w.kind === 'daily') return days.map((d) => `${d}T${at}`);
+  if (w.kind === 'weekly')
+    return days
+      .filter((d) => (new Date(`${d}T12:00:00`).getDay() + 6) % 7 === w.day)
+      .map((d) => `${d}T${at}`);
+  const shown = new Set(days);
+  const hits = new Set<string>();
+  for (const entry of entries) {
+    const value = entry.typeId === w.type ? entry.values[w.field] : undefined;
+    if (typeof value !== 'string' || value.length < 10) continue;
+    for (const n of w.days) {
+      const day = addDays(value.slice(0, 10), -n);
+      if (shown.has(day)) hits.add(`${day}T${at}`);
+    }
+  }
+  return [...hits].sort();
 }

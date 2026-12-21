@@ -4,14 +4,16 @@ import { z } from 'zod';
 export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 const Hour = z.int().min(0).max(23);
+/** Minutes came with spec 025; a routine saved before has none and wakes on the hour. */
+const Minute = z.int().min(0).max(59).default(0);
 
 /**
- * When a routine wakes. Times are whole hours: Trame's clock ticks on the hour at most (REGLES §2),
- * so the database sleeps between two runs.
+ * When a routine wakes, at the hour and minute the person chose (spec 025, D-026). The clock is
+ * computed: it sleeps until the earliest wake-up, so the database is touched only when one is due.
  */
 export const RoutineWhen = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('daily'), hour: Hour }),
-  z.object({ kind: z.literal('weekly'), day: z.int().min(0).max(6), hour: Hour }),
+  z.object({ kind: z.literal('daily'), hour: Hour, minute: Minute }),
+  z.object({ kind: z.literal('weekly'), day: z.int().min(0).max(6), hour: Hour, minute: Minute }),
   /** Each day at `hour`, the entries of `type` whose date `field` falls `days` days ahead. */
   z.object({
     kind: z.literal('deadline'),
@@ -19,21 +21,39 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
     field: z.string().min(1).max(60),
     days: z.array(z.int().min(0).max(400)).min(1).max(4),
     hour: Hour,
+    minute: Minute,
   }),
 ]);
 export type RoutineWhen = z.infer<typeof RoutineWhen>;
+/** A schedule as written, the minute left out meaning on the hour. */
+export type RoutineWhenInput = z.input<typeof RoutineWhen>;
 
-/** What it does: a reminder in the person's words, or the brief (what comes, what waits). */
+/**
+ * What it does: a reminder in the person's words; a skill of the space, which the person's
+ * assistant reads and follows (spec 024); or an agent asked to act, with a skill if one says how.
+ */
 export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('remind'), text: z.string().trim().min(1).max(400) }),
-  z.object({ kind: z.literal('brief') }),
+  z.object({
+    kind: z.literal('skill'),
+    skill: z.uuid(),
+    text: z.string().trim().max(400).optional(),
+  }),
   /** Asks an agent of the space (spec 016): its wake address gets a number, never the words. */
   z.object({
     kind: z.literal('agent'),
     agent: z.uuid(),
     text: z.string().trim().min(1).max(400),
+    skill: z.uuid().optional(),
   }),
 ]);
+
+/**
+ * Trame runs no assistant of its own: a skill is followed by the person's assistant (their chat) or
+ * by an agent, never sent as an e-mail or a phone message.
+ */
+export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
+  what.kind === 'skill' && where !== 'chat';
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
@@ -107,13 +127,14 @@ export function wallClock(instant: Date, timeZone: string) {
   };
 }
 
-/** The instant a wall clock (date and whole hour) shows in `timeZone`. */
+/** The instant a wall clock (date, hour and minute) shows in `timeZone`. */
 export function instantOf(
   date: { year: number; month: number; day: number },
   hour: number,
   timeZone: string,
+  minute = 0,
 ): Date {
-  const wanted = Date.UTC(date.year, date.month - 1, date.day, hour);
+  const wanted = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
   let guess = wanted;
   // Two passes settle the offset, also on the day it changes.
   for (let pass = 0; pass < 2; pass += 1) {
@@ -139,12 +160,12 @@ export const isoDate = (date: { year: number; month: number; day: number }) =>
   `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 
 /** The first time the routine wakes strictly after `after`. */
-export function nextRun(when: RoutineWhen, timeZone: string, after: Date): Date {
+export function nextRun(when: RoutineWhenInput, timeZone: string, after: Date): Date {
   const today = wallClock(after, timeZone);
   for (let ahead = 0; ahead <= 8; ahead += 1) {
     const date = addDays(today, ahead);
     if (when.kind === 'weekly' && weekdayOf(date) !== when.day) continue;
-    const at = instantOf(date, when.hour, timeZone);
+    const at = instantOf(date, when.hour, timeZone, when.minute ?? 0);
     if (at.getTime() > after.getTime()) return at;
   }
   throw new Error('no next run within eight days');
@@ -152,7 +173,7 @@ export function nextRun(when: RoutineWhen, timeZone: string, after: Date): Date 
 
 /** The dates a deadline routine looks for when it runs on `today` (its local date). */
 export function deadlineDates(
-  when: Extract<RoutineWhen, { kind: 'deadline' }>,
+  when: { days: number[] },
   today: { year: number; month: number; day: number },
 ): string[] {
   return [...new Set(when.days)].sort((a, b) => a - b).map((d) => isoDate(addDays(today, d)));

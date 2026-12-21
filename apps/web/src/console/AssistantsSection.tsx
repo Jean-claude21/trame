@@ -4,6 +4,7 @@ import { assistantLogo, BRANDS, Icon } from '@trame/design';
 import { call, canApply, type Agent } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
+import { allHolders } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Access = 'edit' | 'propose' | 'read';
@@ -42,7 +43,7 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
     void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, add }) });
   const appCount = (rights: Record<string, string>) =>
     Object.entries(rights).filter(
-      ([app, r]) => r !== 'none' && structure.apps.some((a) => a.id === app),
+      ([holder, r]) => r !== 'none' && allHolders(structure).some((h) => h.id === holder),
     ).length;
   async function pauseAgent(a: Agent) {
     try {
@@ -153,6 +154,43 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
             </div>
           </div>
         ))}
+        <div className="crow">
+          <span className="lg">
+            <Icon name={BRANDS.claude!.icon} />
+          </span>
+          <div className="body">
+            <div className="ttl">
+              <b>{list.length ? m.assistant_add_another() : m.assistant_add()}</b>
+              <Icon name={BRANDS.chatgpt!.icon} />
+            </div>
+            <div className="steps">
+              <div>{m.assistant_step_copy()}</div>
+              <div>{m.assistant_step_paste()}</div>
+              <div>{m.assistant_step_accept()}</div>
+            </div>
+            <div className="copy">
+              <span>{url}</span>
+              <button
+                className="iconbtn"
+                type="button"
+                aria-label={m.assistant_copy()}
+                onClick={() => void copy()}
+              >
+                <Icon name="i-copy" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p className="muted fnote">{m.assistants_rule()}</p>
+
+      <div className="sec-h">
+        <h3>{m.agents_title()}</h3>
+        <span className="n">{agents.length}</span>
+      </div>
+      <p className="muted fnote">{m.agents_lead()}</p>
+      <section className="blk">
+        {agents.length ? null : <p className="empty">{m.agents_none()}</p>}
         {agents.map((a) => (
           <div className="crow" key={a.id}>
             <span className="lg">
@@ -190,33 +228,6 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
             </div>
           </div>
         ))}
-        <div className="crow">
-          <span className="lg">
-            <Icon name={BRANDS.claude!.icon} />
-          </span>
-          <div className="body">
-            <div className="ttl">
-              <b>{list.length ? m.assistant_add_another() : m.assistant_add()}</b>
-              <Icon name={BRANDS.chatgpt!.icon} />
-            </div>
-            <div className="steps">
-              <div>{m.assistant_step_copy()}</div>
-              <div>{m.assistant_step_paste()}</div>
-              <div>{m.assistant_step_accept()}</div>
-            </div>
-            <div className="copy">
-              <span>{url}</span>
-              <button
-                className="iconbtn"
-                type="button"
-                aria-label={m.assistant_copy()}
-                onClick={() => void copy()}
-              >
-                <Icon name="i-copy" />
-              </button>
-            </div>
-          </div>
-        </div>
       </section>
       {editor ? (
         <button className="btn sm add-agent" type="button" onClick={() => open('agent')}>
@@ -224,7 +235,6 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
           {m.agents_give()}
         </button>
       ) : null}
-      <p className="muted fnote">{m.assistants_rule()}</p>
     </>
   );
 }

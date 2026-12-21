@@ -37,6 +37,7 @@ export interface Replies {
   tooBig: string;
   noSpace: string;
   failed: string;
+  noCapture: string;
 }
 export const REPLIES: Record<'fr' | 'en', Replies> = {
   fr: {
@@ -53,6 +54,8 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
     tooBig: 'Ce fichier dépasse 20 Mo : la messagerie ne le laisse pas passer.',
     noSpace: 'Choisis dans Trame l’espace où arrivent tes messages (Réglages › Services).',
     failed: 'Pas gardé : réessaie dans un instant.',
+    noCapture:
+      'Pas gardé : aucune collection ne reçoit les notes rapides dans cet espace. Choisis-la dans Réglages › Espace.',
   },
   en: {
     kept: (space: string) => `Kept in “${space}”. Your AI will file it.`,
@@ -66,6 +69,8 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
     tooBig: 'This file is over 20 MB: the messenger does not let it through.',
     noSpace: 'Choose in Trame the space where your messages arrive (Settings › Services).',
     failed: 'Not kept: try again in a moment.',
+    noCapture:
+      'Not kept: no collection receives quick notes in this space. Choose one in Settings › Space.',
   },
 };
 export const repliesFor = (locale: string): Replies => (locale === 'fr' ? REPLIES.fr : REPLIES.en);

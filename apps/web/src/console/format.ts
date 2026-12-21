@@ -7,7 +7,7 @@ const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
 
 /** A calendar date (`2031-03-12`) as the person reads it, without a time zone shift. */
 export function formatDate(value: string): string {
-  const [y, mo, d] = value.split('-').map(Number);
+  const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
   return new Date(Date.UTC(y!, mo! - 1, d!)).toLocaleDateString(tag(), {
     day: '2-digit',
     month: '2-digit',
@@ -34,12 +34,27 @@ export function formatDay(iso: string): string {
   });
 }
 
+/**
+ * A date value as people read it (spec 022): « 21/12/2026 », « 21/12/2026 09:30 », a range on one
+ * day « 21/12/2026 09:30–10:30 », or across days « 21/12/2026 → 24/12/2026 ».
+ */
+export function formatWhen(value: string): string {
+  const one = (v: string) => `${formatDate(v)}${v.length > 10 ? ` ${v.slice(11, 16)}` : ''}`;
+  const [start = '', end] = value.split('/');
+  if (!end) return one(start);
+  if (end.slice(0, 10) === start.slice(0, 10) && end.length > 10)
+    return `${one(start)}–${end.slice(11, 16)}`;
+  return `${one(start)} → ${one(end)}`;
+}
+
 /** A value as text; links and files are shown by their own components. */
 export function formatValue(field: Field, value: Value | undefined): string {
+  // A box never ticked reads « no », like one unticked: never a blank.
+  if (field.kind === 'checkbox') return value === true ? m.value_yes() : m.value_no();
   if (value === undefined) return '';
   switch (field.kind) {
     case 'date':
-      return formatDate(value as string);
+      return formatWhen(value as string);
     case 'money':
       return formatMoney(value as { amount: string; currency: string });
     case 'number':
@@ -59,12 +74,25 @@ export const isNumeric = (field: Field) =>
   field.kind === 'money' || field.kind === 'number' || field.kind === 'date';
 
 /** The title of an entry: its title value, or for a note its first words. */
-export function titleOf(entry: Pick<Entry, 'values' | 'typeId'>): string {
+/** An entry's name: its title, else its first text, cut short (any collection, spec 021). */
+export function titleOf(entry: Pick<Entry, 'values'> & { typeId?: string | null }): string {
   const title = entry.values.title;
   if (typeof title === 'string' && title) return title;
-  const text = entry.values.text;
-  if (typeof text === 'string') return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  const text = Object.values(entry.values).find(
+    (v): v is string => typeof v === 'string' && v !== '',
+  );
+  if (text) return text.length > 60 ? `${text.slice(0, 60)}…` : text;
   return m.entry_untitled();
+}
+
+/**
+ * A quick note's values in a collection (as the server's `remember`): the text in its first long
+ * text field, else in its title.
+ */
+export function quickValues(type: Type, text: string): Record<string, string> {
+  const long = type.fields.find((f) => f.kind === 'text' && f.long);
+  const key = long?.key ?? type.fields.find((f) => f.kind === 'text')?.key ?? 'title';
+  return { [key]: key === long?.key ? text : text.slice(0, 200) };
 }
 
 export const typeById = (structure: Structure, id: string | null): Type | null =>
@@ -128,7 +156,7 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
     const type = typeById(structure, typeId || null);
     // One new entry is named, so whoever decides sees what it is.
     const named = count === 1 && (Boolean(values.title) || Boolean(values.text));
-    const title = named ? titleOf({ values: values as Entry['values'], typeId: null }) : '';
+    const title = named ? titleOf({ values: values as Entry['values'] }) : '';
     if (type)
       parts.push(
         title
@@ -141,21 +169,22 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
     const effect = change.effects.find((e) => e.id === id) as
       { before?: { values?: Entry['values'] } } | undefined;
     const values = effect?.before?.values;
-    return values ? titleOf({ values, typeId: null }) : null;
+    return values ? titleOf({ values }) : null;
   };
   for (const op of change.ops) {
     if (op.op === 'entry.update') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_update_named({ title }) : m.summary_update());
-    } else if (op.op === 'note.file') {
+    } else if (op.op === 'entry.move') {
       const type = op.type ? typeById(structure, op.type) : null;
-      const title = typeof op.values.title === 'string' ? op.values.title : '';
       parts.push(
-        m.summary_note_file({
-          title,
-          type: type?.name ?? m.summary_note_new_type(),
+        m.summary_entry_move({
+          title: titleOf({ values: op.values as Entry['values'] }),
+          type: type?.name ?? m.summary_new_collection(),
         }),
       );
+    } else if (op.op === 'entry.confirm') {
+      parts.push(m.summary_entry_confirm({ title: effectTitle(op.entry) || '…' }));
     } else if (op.op === 'entry.delete') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_delete_named({ title }) : m.summary_delete());
@@ -189,7 +218,12 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
       const name = op.name ?? files?.find((f) => f.id === op.file)?.name;
       parts.push(name ? m.summary_file_forget({ name }) : m.summary_file_forget_unnamed());
     } else if (op.op === 'view.create') parts.push(m.summary_view_create({ name: op.view.name }));
-    else if (op.op === 'view.update') parts.push(m.summary_view_update({ name: op.values.name }));
+    else if (op.op === 'view.update')
+      parts.push(
+        m.summary_view_update({
+          name: op.values.name ?? structure.views.find((v) => v.id === op.view)?.name ?? '',
+        }),
+      );
     else if (op.op === 'routine.create')
       parts.push(m.summary_routine_create({ what: routineSentence(op.routine, structure) }));
     else if (op.op === 'routine.update')
@@ -211,6 +245,22 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           : m.summary_agent_update(),
       );
     else if (op.op === 'agent.revoke') parts.push(m.summary_agent_revoke());
+    else if (op.op === 'skill.create') parts.push(m.summary_skill_create({ name: op.skill.name }));
+    else if (op.op === 'skill.update')
+      parts.push(
+        m.summary_skill_update({
+          name:
+            op.values.name ??
+            structure.skills.find((s) => s.id === op.skill)?.name ??
+            m.summary_skill_gone(),
+        }),
+      );
+    else if (op.op === 'skill.delete')
+      parts.push(
+        m.summary_skill_delete({
+          name: structure.skills.find((s) => s.id === op.skill)?.name ?? m.summary_skill_gone(),
+        }),
+      );
     else if (op.op === 'view.delete')
       parts.push(
         m.summary_view_delete({
@@ -224,7 +274,7 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
 
 /** Days from today to a calendar date (negative when past). */
 export function daysUntil(value: string, today = new Date()): number {
-  const [y, mo, d] = value.split('-').map(Number);
+  const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((Date.UTC(y!, mo! - 1, d!) - start) / 86_400_000);
 }

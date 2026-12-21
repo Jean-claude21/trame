@@ -1,48 +1,31 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { Icon, type IconName } from '@trame/design';
-import {
-  canApply,
-  canPropose,
-  type App,
-  type Entry,
-  type Field,
-  type Kind,
-  type Type,
-} from './api.ts';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { canApply, canPropose, type Entry, type Field, type Kind, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
-import { Dot } from './Shell.tsx';
+import { HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { keyFrom, stageField, viewKindsFor } from './views.ts';
+import {
+  buildField,
+  changedField,
+  draftOf,
+  draftReady,
+  EMPTY_DRAFT,
+  FieldSettings,
+  KIND_ICON,
+  KIND_NAME,
+  NEW_KINDS,
+  type FieldDraft,
+} from './fieldDraft.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Rule = 'sum' | 'stages';
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
 type Pending =
   | { op: 'add'; field: Field }
-  | { op: 'rename'; key: string; label: string }
+  | { op: 'edit'; key: string; field: Field }
   | { op: 'remove'; key: string }
   | { op: 'rule'; rule: Rule; on: boolean };
-
-const KIND_ICON: Record<Kind, IconName> = {
-  text: 'i-note',
-  date: 'i-cal',
-  money: 'i-wallet',
-  number: 'i-note',
-  choice: 'i-group',
-  file: 'i-file',
-  link: 'i-link',
-};
-const KIND_NAME: Record<Kind, () => string> = {
-  text: m.kind_text,
-  date: m.kind_date,
-  money: m.kind_money,
-  number: m.kind_number,
-  choice: m.kind_choice,
-  file: m.kind_file,
-  link: m.kind_link,
-};
-/** Kinds a field can be created with here (links need a target). */
-const NEW_KINDS: Kind[] = ['text', 'date', 'money', 'number', 'choice', 'file'];
 
 const RULES: { rule: Rule; title: () => string; does: () => string; needs: () => string }[] = [
   { rule: 'sum', title: m.rule_sum, does: m.rule_sum_does, needs: m.rule_sum_needs },
@@ -52,8 +35,8 @@ const RULES: { rule: Rule; title: () => string; does: () => string; needs: () =>
 /** The type as it will be once the waiting changes apply. */
 function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type['rules'] } {
   let fields = type.fields.map((f) => {
-    const rename = [...pending].reverse().find((p) => p.op === 'rename' && p.key === f.key);
-    return rename && rename.op === 'rename' ? { ...f, label: rename.label } : f;
+    const edit = [...pending].reverse().find((p) => p.op === 'edit' && p.key === f.key);
+    return edit && edit.op === 'edit' ? edit.field : f;
   });
   fields = fields.filter((f) => !pending.some((p) => p.op === 'remove' && p.key === f.key));
   fields = [...fields, ...pending.flatMap((p) => (p.op === 'add' ? [p.field] : []))];
@@ -63,33 +46,34 @@ function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type[
 }
 
 function setting(field: Field): string {
-  if (field.kind === 'date' && field.deadline) return m.field_deadline();
+  if (field.kind === 'date')
+    return [
+      field.deadline ? m.field_deadline() : '',
+      field.time ? m.field_time() : '',
+      field.end ? m.field_end() : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  if (field.kind === 'text' && field.long) return m.field_long();
   if (field.kind === 'money') return field.currency;
   if (field.kind === 'choice')
     return field.options.slice(0, 3).join(', ') + (field.options.length > 3 ? '…' : '');
   return '';
 }
 
-interface Draft {
-  label: string;
-  kind: Kind;
-  options: string;
-  deadline: boolean;
-}
-const EMPTY: Draft = { label: '', kind: 'text', options: '', deadline: false };
-
 /**
  * An app's structure (mockup `V.structure`): its types, their fields and what Trame does with
  * them. Changes wait here with what they touch, then apply together as one Change (undoable).
  */
-export function StructureView({ app, entries }: Readonly<{ app: App; entries: Entry[] }>) {
+export function StructureView({ holder, entries }: Readonly<{ holder: Holder; entries: Entry[] }>) {
   const { space, structure, submit } = useConsole();
-  const types = structure.types.filter((t) => t.appId === app.id);
+  const types = holder.types;
+  const navigate = useNavigate();
   const [chosen, setChosen] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, Pending[]>>({});
   const [menu, setMenu] = useState<string | null>(null);
-  const [rename, setRename] = useState('');
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [changing, setChanging] = useState<FieldDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<FieldDraft | null>(null);
   const [newType, setNewType] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const writes = canPropose(space.role);
@@ -112,7 +96,7 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
             op: 'type.create',
             type: {
               name,
-              appId: app.id,
+              appId: holder.app?.id ?? null,
               fields: [
                 { key: 'title', label: m.field_title(), kind: 'text', long: false, unique: false },
               ],
@@ -127,6 +111,33 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
       const id = change.effects.find((e) => e.kind === 'type.created')?.id;
       if (id) setChosen(id);
     }
+  }
+
+  /** Puts a collection in an app, or takes it out to stand alone: one Change, undoable. */
+  async function place(type: Type, appId: string | null) {
+    const change = await submit(
+      {
+        ops: [
+          {
+            op: 'type.update',
+            type: type.id,
+            values: { name: type.name, appId, fields: type.fields },
+          },
+        ],
+      },
+      m.toast_collection_placed({ name: type.name }),
+    );
+    if (change?.state !== 'applied') return;
+    if (appId)
+      await navigate({
+        to: '/s/$space/app/$app/structure',
+        params: { space: space.id, app: appId },
+      });
+    else
+      await navigate({
+        to: '/s/$space/c/$type/structure',
+        params: { space: space.id, type: type.id },
+      });
   }
 
   async function apply() {
@@ -145,13 +156,16 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
     const kanban =
       viewKindsFor(after).includes('kanban') &&
       !viewKindsFor(types).includes('kanban') &&
-      !structure.views.some((v) => v.appId === app.id && v.kind === 'kanban');
+      !viewsOf(structure, holder).some((v) => v.kind === 'kanban');
     const change = await submit(
       {
         ops: kanban
           ? [
               ...ops,
-              { op: 'view.create', view: { appId: app.id, name: m.view_stages(), kind: 'kanban' } },
+              {
+                op: 'view.create',
+                view: { ...viewScope(holder), name: m.view_stages(), kind: 'kanban' },
+              },
             ]
           : ops,
       },
@@ -162,27 +176,9 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
   }
 
   function addField() {
-    if (!type || !draft?.label.trim()) return;
+    if (!type || !draft || !draftReady(draft)) return;
     const taken = new Set(nextOf(type, pending[type.id] ?? []).fields.map((f) => f.key));
-    const key = keyFrom(draft.label, taken);
-    const label = draft.label.trim();
-    const options = draft.options
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean);
-    const field: Field =
-      draft.kind === 'choice'
-        ? { key, label, kind: 'choice', options, multiple: false }
-        : draft.kind === 'date'
-          ? { key, label, kind: 'date', deadline: draft.deadline }
-          : draft.kind === 'money'
-            ? { key, label, kind: 'money', currency: 'EUR' }
-            : draft.kind === 'number'
-              ? { key, label, kind: 'number' }
-              : draft.kind === 'file'
-                ? { key, label, kind: 'file', multiple: true }
-                : { key, label, kind: 'text', long: false, unique: false };
-    add(type.id, { op: 'add', field });
+    add(type.id, { op: 'add', field: buildField(draft, keyFrom(draft.label, taken)) });
     setDraft(null);
   }
 
@@ -196,8 +192,10 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
           count: n,
         });
       const field = t.fields.find((f) => f.key === p.key);
-      if (p.op === 'rename')
-        return m.impact_rename({ from: field?.label ?? p.key, to: p.label, count: n });
+      if (p.op === 'edit')
+        return field && field.label !== p.field.label
+          ? m.impact_rename({ from: field.label, to: p.field.label, count: n })
+          : m.impact_edit({ label: p.field.label, count: n });
       return m.impact_remove({ label: field?.label ?? p.key, count: filled(t.id, p.key) });
     }),
   );
@@ -207,7 +205,7 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
     ? [
         ...type.fields.map((f) => ({
           field: f,
-          renamed: (pending[type.id] ?? []).some((p) => p.op === 'rename' && p.key === f.key),
+          renamed: (pending[type.id] ?? []).some((p) => p.op === 'edit' && p.key === f.key),
           removed: (pending[type.id] ?? []).some((p) => p.op === 'remove' && p.key === f.key),
           added: false,
         })),
@@ -221,21 +219,17 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
     <>
       <div className="apph">
         <h1>
-          <Dot hue={app.hue} />
-          {app.name}{' '}
+          <HolderMark holder={holder} />
+          {holder.name}{' '}
           <span className="muted" style={{ fontWeight: 500 }}>
             · {m.structure()}
           </span>
         </h1>
         <div className="sp" />
-        <Link
-          className="btn sm ghost"
-          to="/s/$space/app/$app"
-          params={{ space: space.id, app: app.id }}
-        >
+        <HolderLink className="btn sm ghost" space={space.id} holder={holder}>
           <Icon name="i-x" />
           <span className="hm-l">{m.close()}</span>
-        </Link>
+        </HolderLink>
       </div>
       <div className="pb">
         <div className="typesbar">
@@ -258,7 +252,24 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
               </button>
             ))}
           </div>
-          {canApply(space.role) ? (
+          {canApply(space.role) && type ? (
+            <label className="field-inline">
+              <span className="muted">{m.collection_in_app()}</span>
+              <select
+                className="finp"
+                value={type.appId ?? ''}
+                onChange={(e) => void place(type, e.target.value || null)}
+              >
+                <option value="">{m.collection_alone()}</option>
+                {structure.apps.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {canApply(space.role) && holder.app ? (
             <button className="btn sm ghost" type="button" onClick={() => setNewType('')}>
               <Icon name="i-plus" />
               {m.type_one()}
@@ -320,12 +331,14 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                                   ? m.pend_removed()
                                   : added
                                     ? m.pend_new()
-                                    : m.pend_renamed()}
+                                    : m.pend_changed()}
                               </span>
                             ) : null}
                           </b>
                           <span className="dim">{KIND_NAME[field.kind]()}</span>
-                          <span className="hm muted">{setting(field)}</span>
+                          <span className="hm muted">
+                            {setting(next?.fields.find((f) => f.key === field.key) ?? field)}
+                          </span>
                           {writes && !added && !removed ? (
                             <button
                               className="iconbtn"
@@ -334,7 +347,9 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                               aria-expanded={menu === field.key}
                               onClick={() => {
                                 setMenu(menu === field.key ? null : field.key);
-                                setRename(label);
+                                setChanging(
+                                  draftOf(next?.fields.find((f) => f.key === field.key) ?? field),
+                                );
                               }}
                             >
                               <Icon name="i-more" />
@@ -347,24 +362,37 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                           <div className="fmenu">
                             <input
                               className="finp"
-                              value={rename}
+                              value={changing.label}
                               aria-label={m.field_new_name()}
-                              onChange={(e) => setRename(e.target.value)}
+                              onChange={(e) => setChanging({ ...changing, label: e.target.value })}
+                            />
+                            <FieldSettings
+                              draft={changing}
+                              structure={structure}
+                              existing
+                              onChange={(patch) => setChanging({ ...changing, ...patch })}
                             />
                             <button
                               className="btn sm"
                               type="button"
-                              disabled={!rename.trim() || rename.trim() === label}
+                              disabled={(() => {
+                                const now = next?.fields.find((f) => f.key === field.key) ?? field;
+                                return (
+                                  !draftReady({ ...changing, kind: field.kind, target: 'kept' }) ||
+                                  JSON.stringify(changedField(now, changing)) ===
+                                    JSON.stringify(now)
+                                );
+                              })()}
                               onClick={() => {
                                 add(type.id, {
-                                  op: 'rename',
+                                  op: 'edit',
                                   key: field.key,
-                                  label: rename.trim(),
+                                  field: changedField(field, changing),
                                 });
                                 setMenu(null);
                               }}
                             >
-                              {m.field_rename()}
+                              {m.field_change()}
                             </button>
                             {field.key === 'title' ? (
                               <span className="muted" style={{ fontSize: 12 }}>
@@ -415,10 +443,7 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                           <button
                             className="btn sm"
                             type="button"
-                            disabled={
-                              !draft.label.trim() ||
-                              (draft.kind === 'choice' && !draft.options.trim())
-                            }
+                            disabled={!draftReady(draft)}
                             onClick={addField}
                           >
                             {m.add()}
@@ -432,30 +457,13 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                             <Icon name="i-x" />
                           </button>
                         </div>
-                        {draft.kind === 'choice' || draft.kind === 'date' ? (
-                          <div className="fmenu">
-                            {draft.kind === 'choice' ? (
-                              <input
-                                className="finp"
-                                value={draft.options}
-                                placeholder={m.field_options()}
-                                aria-label={m.field_options()}
-                                onChange={(e) => setDraft({ ...draft, options: e.target.value })}
-                              />
-                            ) : (
-                              <label className="check">
-                                <input
-                                  type="checkbox"
-                                  checked={draft.deadline}
-                                  onChange={(e) =>
-                                    setDraft({ ...draft, deadline: e.target.checked })
-                                  }
-                                />
-                                {m.field_deadline()}
-                              </label>
-                            )}
-                          </div>
-                        ) : null}
+                        <div className="fmenu">
+                          <FieldSettings
+                            draft={draft}
+                            structure={structure}
+                            onChange={(patch) => setDraft({ ...draft, ...patch })}
+                          />
+                        </div>
                       </>
                     ) : (
                       <div className="fr2">
@@ -464,7 +472,7 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
                           className="btn sm ghost"
                           style={{ justifySelf: 'start' }}
                           type="button"
-                          onClick={() => setDraft(EMPTY)}
+                          onClick={() => setDraft(EMPTY_DRAFT)}
                         >
                           <Icon name="i-plus" />
                           {m.field_one()}

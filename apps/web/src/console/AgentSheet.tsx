@@ -5,7 +5,7 @@ import { call, canApply, type Agent, type Right } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { formatMoment } from './routines.ts';
-import { Dot } from './Shell.tsx';
+import { allHolders, HolderMark } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const RIGHTS: Right[] = ['none', 'read', 'propose', 'edit'];
@@ -32,6 +32,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  */
 export function AgentSheet({ id }: Readonly<{ id: string }>) {
   const { space, structure, toast } = useConsole();
+  const holders = allHolders(structure);
   const close = useClose();
   const router = useRouter();
   const isNew = id === 'agent';
@@ -80,7 +81,7 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
     });
   const values = {
     rights: Object.fromEntries(
-      Object.entries(rights).filter(([app]) => structure.apps.some((a) => a.id === app)),
+      Object.entries(rights).filter(([holder]) => holders.some((h) => h.id === holder)),
     ),
     dailyLimit: Number(limit),
     wakeUrl: wake.trim() || null,
@@ -226,20 +227,20 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
         )}
         <div className="sh-sec">{m.agent_rights_title()}</div>
         <div className="rights">
-          {structure.apps.map((app) => (
-            <div className="rrow" key={app.id}>
+          {holders.map((holder) => (
+            <div className="rrow" key={holder.id}>
               <span>
-                <Dot hue={app.hue} /> {app.name}
+                <HolderMark holder={holder} /> {holder.name}
               </span>
-              <div className="seg rseg" role="group" aria-label={app.name}>
+              <div className="seg rseg" role="group" aria-label={holder.name}>
                 {RIGHTS.map((r) => (
                   <button
                     key={r}
                     type="button"
-                    className={rightOf(app.id) === r ? 'on' : ''}
-                    aria-pressed={rightOf(app.id) === r}
+                    className={rightOf(holder.id) === r ? 'on' : ''}
+                    aria-pressed={rightOf(holder.id) === r}
                     disabled={!canSet}
-                    onClick={() => setRight(app.id, r)}
+                    onClick={() => setRight(holder.id, r)}
                   >
                     {RIGHT_NAME[r]()}
                   </button>
