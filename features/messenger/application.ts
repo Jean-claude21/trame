@@ -3,6 +3,7 @@ import { AppError, withAccount, withSystem, type Database } from '@trame/platfor
 import { accountById, type Account } from '@trame/accounts';
 import { ensurePersonalSpace, listSpaces, roleIn } from '@trame/spaces';
 import { submitChange } from '@trame/entries';
+import { readStructure } from '@trame/structure';
 import { dropFile, type Originals } from '@trame/files';
 import {
   CODE_ALPHABET,
@@ -195,7 +196,9 @@ export async function receive(
     await messenger.say(incoming.chatId, say.noSpace);
     return 'no_space';
   }
-  const spaceName = (await listSpaces(db, account)).find((s) => s.id === spaceId)?.name ?? '';
+  const here = (await listSpaces(db, account)).find((s) => s.id === spaceId);
+  const spaceName = here?.name ?? '';
+  const captureOf = here?.captureTypeId ?? null;
 
   try {
     const ops: Record<string, unknown>[] = [];
@@ -219,8 +222,19 @@ export async function receive(
         if ('upload' in dropped) ops.push({ op: 'file.add', upload: dropped.upload });
       }
     }
-    if (incoming.text)
-      ops.push({ op: 'entry.create', type: null, values: { text: incoming.text } });
+    if (incoming.text) {
+      // Text lands in the space's collection for quick notes, in its long text (or its title).
+      const structure = await readStructure(db, account, spaceId);
+      const capture = structure.types.find((t) => t.id === captureOf);
+      if (!capture) {
+        await messenger.say(incoming.chatId, say.noCapture);
+        return 'failed';
+      }
+      const field =
+        capture.fields.find((f) => f.kind === 'text' && f.long) ??
+        capture.fields.find((f) => f.key === 'title')!;
+      ops.push({ op: 'entry.create', type: capture.id, values: { [field.key]: incoming.text } });
+    }
     if (ops.length)
       await submitChange(db, account, spaceId, {
         ops: ops as never,

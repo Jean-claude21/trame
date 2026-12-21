@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import { call, type Entry } from './api.ts';
@@ -7,6 +6,7 @@ import { useConsole } from './context.tsx';
 import { titleOf, typeById } from './format.ts';
 import { PageHead } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
+import { holderOfType, HolderLink } from './holders.tsx';
 
 /** What the agenda knows of the person's calendar (spec 017). */
 export type CalendarState = 'unavailable' | 'off' | 'connected' | 'broken';
@@ -150,18 +150,19 @@ export function AgendaView({
 
   const entryLink = (d: Dated, className: string) => {
     const type = typeById(structure, d.entry.typeId);
+    if (!type) return null;
     return (
-      <Link
+      <HolderLink
         key={`${d.entry.id}-${d.label}`}
         className={d.deadline ? `${className} warnc` : className}
-        to={type?.appId ? '/s/$space/app/$app' : '/s/$space'}
-        params={{ space: space.id, app: type?.appId ?? '' }}
+        space={space.id}
+        holder={holderOfType(structure, type)}
         search={{ e: d.entry.id }}
         title={`${titleOf(d.entry)} · ${d.label}`}
       >
         {d.deadline ? <Icon name="i-bell" /> : null}
         {titleOf(d.entry)}
-      </Link>
+      </HolderLink>
     );
   };
   const eventChip = (e: CalendarEvent, className: string) => {

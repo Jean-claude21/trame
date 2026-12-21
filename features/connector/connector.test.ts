@@ -282,9 +282,9 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const map = await call(ada, 'find');
     expect(map.text).toContain('## Moi (personal, your role: owner');
     expect(map.text).toContain('## Maison (shared');
-    expect(map.text).toContain('Type Facture (also: Facturette), 0 entries');
+    expect(map.text).toContain('Collection Facture (also: Facturette), 0 entries');
     expect(map.text).toContain('amount (money EUR) “Montant”');
-    const typeId = /Type Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
+    const typeId = /Collection Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
 
     const wrote = await call(ada, 'remember', {
       said: 'facture EDF 82,40 et plombier 120',
@@ -307,8 +307,8 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const found = await call(ada, 'find', { query: 'evier' });
     expect(found.text).toContain('Plombier évier · Maison · Facture');
     const listed = await call(ada, 'find', { type: 'facturette' });
-    expect(listed.text).toContain('2 Facture in Moi');
-    expect(listed.text).toContain('Montant: 82.40 EUR');
+    expect(listed.text).toContain('2 entries of Facture in Moi');
+    expect(listed.text).toContain('Montant (amount): 82.40 EUR');
 
     const counted = await call(ada, 'count', { type: 'Facture', field: 'amount' });
     expect(counted.text).toContain('2 Facture in Moi.');
@@ -436,7 +436,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
 
     // Show: a list, then one record with its provenance and file.
     const listed = await call(ada, 'find', { type: 'Facture' });
-    expect(listed.text).toContain('Facture in Moi');
+    expect(listed.text).toContain('of Facture in Moi');
     expect(listed.screen).toMatchObject({
       screen: 'show',
       kind: 'list',
@@ -544,7 +544,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const { access_token: ada } = await connect('ada', 'edit', 'Gemini');
     const map = await call(ada, 'find', { space: 'Moi' });
     const appId = /App Maison \(id ([0-9a-f-]{36})\)/.exec(map.text)![1]!;
-    const typeId = /Type Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
+    const typeId = /Collection Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
     const listed = (await (
       await app.request('/v1/assistants', { headers: console_('ada') })
     ).json()) as Json;
@@ -572,7 +572,61 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       ).text,
     ).toMatch(/^Proposed/);
     await set({ [appId]: 'none' });
-    expect((await call(ada, 'find', { space: 'Moi' })).text).not.toContain('Type Facture');
+    expect((await call(ada, 'find', { space: 'Moi' })).text).not.toContain('Collection Facture');
     expect((await call(ada, 'count', { space: 'Moi', type: 'Facture' })).error).toBe(true);
+    // A collection on its own gets its own right, like an app (spec 021, C7).
+    const notesId = /Quick notes land in the collection Notes \(id ([0-9a-f-]{36})\)/.exec(
+      map.text,
+    )![1]!;
+    await set({ [appId]: 'none', [notesId]: 'read' });
+    expect((await call(ada, 'remember', { space: 'Moi', note: 'encore' })).text).toContain(
+      'Gemini may only read there',
+    );
+    await set({ [notesId]: 'none' });
+    expect((await call(ada, 'find', { space: 'Moi' })).text).not.toContain('- Collection Notes');
+    await set({});
+  });
+
+  it('lets an assistant read quick notes in full and sort them by moving them (spec 021, C8)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const kept = await call(ada, 'remember', {
+      space: 'Moi',
+      note: 'Facture gaz de décembre, 64,10 EUR, à payer avant le 10 janvier',
+    });
+    expect(kept.text).toMatch(/^Applied/);
+    // The map says where quick notes land and how to sort them.
+    const map = await call(ada, 'find', { space: 'Moi' });
+    expect(map.text).toMatch(
+      /Quick notes land in the collection Notes \(id [0-9a-f-]{36}\): \d+ there now/,
+    );
+    expect(map.text).toContain('entry.move');
+    const facture = /Collection Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
+    // Reading the collection gives each entry's id and its whole text.
+    const notes = await call(ada, 'find', { space: 'Moi', type: 'Notes' });
+    expect(notes.text).toContain(
+      'Texte (text): Facture gaz de décembre, 64,10 EUR, à payer avant le 10 janvier',
+    );
+    const id = /- entry ([0-9a-f-]{36}) · [^\n]*\n {2}Texte \(text\): Facture gaz/.exec(
+      notes.text,
+    )![1]!;
+    // Sorting it: one move with the values the assistant read, same id, undoable.
+    const moved = await call(ada, 'remember', {
+      space: 'Moi',
+      said: 'range mes notes',
+      ops: [
+        {
+          op: 'entry.move',
+          entry: id,
+          type: facture,
+          values: { title: 'Gaz décembre', amount: { amount: '64.10', currency: 'EUR' } },
+          provenance: { amount: { how: 'read', from: 'note' } },
+        },
+      ],
+    });
+    expect(moved.text).toMatch(/^Applied/);
+    const shown = await call(ada, 'show', { space: 'Moi', entry: id });
+    expect(shown.text).toContain('Gaz décembre · Maison · Facture');
+    expect(shown.text).toContain('Montant (amount): 64.10 EUR [read: note]');
+    expect((await call(ada, 'find', { space: 'Moi', type: 'Notes' })).text).not.toContain(id);
   });
 });

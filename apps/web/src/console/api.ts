@@ -9,15 +9,23 @@ export interface Space {
   kind: 'personal' | 'shared';
   role: Role;
   members: number;
+  /** The collection that receives quick notes (spec 021), or none. */
+  captureTypeId: string | null;
 }
-export type Field =
-  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
-  | { key: string; label: string; kind: 'date'; deadline: boolean }
-  | { key: string; label: string; kind: 'money'; currency: string }
-  | { key: string; label: string; kind: 'number'; unit?: string }
-  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
-  | { key: string; label: string; kind: 'file'; multiple: boolean }
-  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+/** Every field may be required (spec 021); without the setting, only the title is. */
+type FieldBase = { key: string; label: string; required?: boolean };
+export type Field = FieldBase &
+  (
+    | { kind: 'text'; long: boolean; unique: boolean }
+    | { kind: 'date'; deadline: boolean }
+    | { kind: 'money'; currency: string }
+    | { kind: 'number'; unit?: string }
+    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'file'; multiple: boolean }
+    | { kind: 'link'; target: string; multiple: boolean }
+  );
+/** Whether a value must be given: as the server's `isRequired`. */
+export const isRequired = (field: Field) => field.required ?? field.key === 'title';
 export type Kind = Field['kind'];
 export interface App {
   id: string;
@@ -37,7 +45,9 @@ export interface Type {
 export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
 export interface View {
   id: string;
-  appId: string;
+  /** A view belongs to an app, or to one collection on its own (spec 021). */
+  appId: string | null;
+  typeId: string | null;
   name: string;
   kind: ViewKind;
 }
@@ -60,18 +70,19 @@ export interface Provenance {
 }
 export interface Entry {
   id: string;
-  typeId: string | null;
+  typeId: string;
   values: Record<string, Value>;
   provenance: Record<string, Provenance>;
   createdAt: string;
   updatedAt: string;
 }
 export type Operation =
-  | { op: 'entry.create'; type: string | null; values: Record<string, unknown> }
+  /** Without a collection, the entry lands in the space's collection for quick notes. */
+  | { op: 'entry.create'; type?: string | null; values: Record<string, unknown> }
   | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
   | {
-      op: 'note.file';
-      note: string;
+      op: 'entry.move';
+      entry: string;
       type?: string;
       typeOp?: number;
       values: Record<string, unknown>;
@@ -87,9 +98,12 @@ export type Operation =
   | {
       op: 'type.update';
       type: string;
-      values: { name: string; fields: Field[]; rules?: Type['rules'] };
+      values: { name: string; appId?: string | null; fields: Field[]; rules?: Type['rules'] };
     }
-  | { op: 'view.create'; view: { appId: string; name: string; kind: ViewKind } }
+  | {
+      op: 'view.create';
+      view: { appId: string | null; typeId: string | null; name: string; kind: ViewKind };
+    }
   | { op: 'view.update'; view: string; values: { name: string; kind: ViewKind } }
   | { op: 'view.delete'; view: string }
   | { op: 'routine.create'; routine: RoutineInput }

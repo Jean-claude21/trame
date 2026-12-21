@@ -17,7 +17,7 @@ interface SpaceRow {
 
 /**
  * Everything the person can read, as one `.zip` of Markdown (spec 011): a folder per space, a
- * sheet per entry by app and type, the notes, the history and the originals Trame can read.
+ * sheet per entry by app and collection, the history and the originals Trame can read.
  */
 export async function exportArchive(
   db: Database,
@@ -60,7 +60,7 @@ export async function exportArchive(
         ),
         entries: await q<{
           id: string;
-          typeId: string | null;
+          typeId: string;
           values: Record<string, unknown>;
           createdAt: Date;
           updatedAt: Date;
@@ -118,24 +118,31 @@ export async function exportArchive(
     const titles = new Map(
       data.entries.map((e) => [
         e.id,
-        typeof e.values.title === 'string' ? e.values.title : String(e.values.text ?? ''),
+        typeof e.values.title === 'string'
+          ? e.values.title
+          : (Object.values(e.values).find((v): v is string => typeof v === 'string') ?? '').slice(
+              0,
+              80,
+            ),
       ]),
     );
     const appName = new Map(data.apps.map((a) => [a.id, a.name]));
     const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
     const names = new Map<string, (n: string) => string>();
     for (const entry of data.entries) {
-      const type = entry.typeId ? typeById.get(entry.typeId) : undefined;
+      const type = typeById.get(entry.typeId);
       const app = type?.appId ? (appName.get(type.appId) ?? null) : null;
-      const dir = type
-        ? `${safeName(app ?? t.noApp, t.noApp)}/${safeName(type.name, t.untitled)}`
-        : t.notes;
+      // A collection on its own is a folder at the top; one in an app, a folder in the app's.
+      const collection = safeName(type?.name ?? '', t.untitled);
+      const dir = app ? `${safeName(app, t.untitled)}/${collection}` : collection;
       const depth = dir.split('/').length;
       const back = '../'.repeat(depth);
       if (!names.has(dir)) names.set(dir, uniqueNames());
-      const label = type
-        ? (titles.get(entry.id) ?? '')
-        : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
+      // Without a title, the date tells sheets apart.
+      const label =
+        typeof entry.values.title === 'string'
+          ? entry.values.title
+          : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
       const file = names.get(dir)!(`${safeName(label, t.untitled)}.md`);
       tree[`${root}/${dir}/${file}`] = strToU8(
         entryMarkdown(

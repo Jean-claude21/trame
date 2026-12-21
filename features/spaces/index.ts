@@ -16,6 +16,8 @@ export {
   listSpaces,
   removeMember,
   renameSpace,
+  setCapture,
+  captureTypeOf,
   requireRole,
   roleIn,
   setRole,

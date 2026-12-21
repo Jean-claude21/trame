@@ -4,6 +4,7 @@ import { assistantLogo, BRANDS, Icon } from '@trame/design';
 import { call, canApply, type Agent } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
+import { allHolders } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Access = 'edit' | 'propose' | 'read';
@@ -42,7 +43,7 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
     void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, add }) });
   const appCount = (rights: Record<string, string>) =>
     Object.entries(rights).filter(
-      ([app, r]) => r !== 'none' && structure.apps.some((a) => a.id === app),
+      ([holder, r]) => r !== 'none' && allHolders(structure).some((h) => h.id === holder),
     ).length;
   async function pauseAgent(a: Agent) {
     try {

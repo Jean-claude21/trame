@@ -6,6 +6,7 @@ import { useConsole } from './context.tsx';
 import { KIND_NAME } from './AppView.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { viewKindsFor } from './views.ts';
+import { holderById, viewScope } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
@@ -16,14 +17,15 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
-  const params = useParams({ strict: false }) as { app?: string };
+  const params = useParams({ strict: false }) as { app?: string; type?: string };
   const view = viewId ? structure.views.find((v) => v.id === viewId) : undefined;
-  const appId = view?.appId ?? params.app;
-  const kinds = viewKindsFor(structure.types.filter((t) => t.appId === appId));
+  // The view's app or collection, else the screen's (spec 021).
+  const holder = holderById(structure, view?.appId ?? view?.typeId ?? params.app ?? params.type);
+  const kinds = viewKindsFor(holder?.types ?? []);
   const [name, setName] = useState(view?.name ?? '');
   const [kind, setKind] = useState<ViewKind>(view?.kind ?? kinds[0] ?? 'table');
   const [busy, setBusy] = useState(false);
-  if (!appId || (viewId && !view)) return <aside className="sheet" />;
+  if (!holder || (viewId && !view)) return <aside className="sheet" />;
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -34,7 +36,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
           m.toast_view_saved(),
         )
       : await submit(
-          { ops: [{ op: 'view.create', view: { appId: appId!, name, kind } }] },
+          { ops: [{ op: 'view.create', view: { ...viewScope(holder!), name, kind } }] },
           m.toast_view_created({ name }),
         );
     setBusy(false);

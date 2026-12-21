@@ -84,8 +84,15 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     req('POST', WEBHOOK_PATH, undefined, body, {
       [SECRET_HEADER]: secret,
     });
-  const notes = async (space: string) =>
-    (await ok(await req('GET', `/v1/spaces/${space}/entries?type=note`, 'ada'))).entries as Json[];
+  /** The entries of the space's collection for quick captures (spec 021). */
+  const notes = async (space: string) => {
+    const capture = await withSystem(db, (c) =>
+      c.query<{ id: string }>('select capture_type_id as id from spaces where id = $1', [space]),
+    );
+    return (
+      await ok(await req('GET', `/v1/spaces/${space}/entries?type=${capture.rows[0]!.id}`, 'ada'))
+    ).entries as Json[];
+  };
   const lastSaid = () => said[said.length - 1]?.text ?? '';
 
   beforeAll(async () => {

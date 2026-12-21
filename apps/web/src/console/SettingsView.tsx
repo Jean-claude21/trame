@@ -33,7 +33,8 @@ export function SettingsView({
   routines: Routine[];
   agents: Agent[];
 }>) {
-  const { viewer, space, refresh, toast } = useConsole();
+  const { viewer, space, structure, refresh, toast } = useConsole();
+  const capture = structure.types.find((t) => t.id === space.captureTypeId);
   const navigate = useNavigate();
   const owner = space.role === 'owner';
   const shared = space.kind === 'shared';
@@ -121,6 +122,33 @@ export function SettingsView({
           <p className="muted">
             {m.settings_your_role({ role: ROLE_NAME[space.role]() })} {ROLE_HINT[space.role]()}
           </p>
+          {owner ? (
+            <label className="field" style={{ marginTop: 14 }}>
+              <span>{m.capture_label()}</span>
+              <select
+                className="finp"
+                value={space.captureTypeId ?? ''}
+                onChange={(e) =>
+                  void act(
+                    () => call('PUT', `${base}/capture`, { type: e.target.value || null }),
+                    m.toast_saved(),
+                  )
+                }
+              >
+                <option value="">{m.capture_none()}</option>
+                {structure.types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <small className="muted">{m.capture_hint()}</small>
+            </label>
+          ) : (
+            <p className="muted">
+              {capture ? m.capture_is({ name: capture.name }) : m.capture_none()}
+            </p>
+          )}
         </section>
 
         {shared ? (

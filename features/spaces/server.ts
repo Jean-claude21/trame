@@ -14,6 +14,7 @@ import {
   listSpaces,
   removeMember,
   renameSpace,
+  setCapture,
   setRole,
 } from './application.ts';
 import type { Mailer } from './ports.ts';
@@ -45,6 +46,11 @@ export function spacesRoutes(options: SpacesRoutesOptions): Hono<AccountEnv> {
 
   app.patch('/v1/spaces/:id', member, async (c) => {
     await renameSpace(db, c.get('account'), c.req.param('id'), (await body(c)).name);
+    return c.body(null, 204);
+  });
+
+  app.put('/v1/spaces/:id/capture', member, async (c) => {
+    await setCapture(db, c.get('account'), c.req.param('id'), (await body(c)).type ?? null);
     return c.body(null, 204);
   });
 

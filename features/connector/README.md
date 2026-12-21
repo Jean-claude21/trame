@@ -13,8 +13,10 @@ and the OAuth that lets the assistant act for the person. Structure taken from P
   consent and the list of connected assistants.
 
 The assistant only sees the spaces of the person who connected it, with their role there, and
-its rights app by app (spec 016: an app without one follows its general access).
+its rights by app or by collection on its own (spec 016, 021: one without a setting follows its
+general access). The map says where quick notes land; `find` on a collection gives every value of
+each entry, and sorting a quick note is an `entry.move`.
 
-An agent's key (`trm_…`, spec 016) opens the same door: one space, the apps it was given, never
-notes, structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
+An agent's key (`trm_…`, spec 016) opens the same door: one space, the apps and collections it was
+given, never structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
 or the daily limit refuses the call with the reason. Decisions: D-012, D-016.

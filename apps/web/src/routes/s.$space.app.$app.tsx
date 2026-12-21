@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import { read, type Entry } from '@/console/api.ts';
 import { AppView } from '@/console/AppView.tsx';
 import { useConsole } from '@/console/context.tsx';
+import { holderOfApp } from '@/console/holders.tsx';
 
 export const Route = createFileRoute('/s/$space/app/$app')({
   loader: async ({ params }) =>
@@ -15,11 +16,13 @@ function App() {
   const search = Route.useSearch();
   const app = structure.apps.find((a) => a.id === id);
   if (!app) throw notFound();
-  const types = new Set(structure.types.filter((t) => t.appId === id).map((t) => t.id));
-  const entries = Route.useLoaderData().filter((e) => e.typeId && types.has(e.typeId));
+  const holder = holderOfApp(structure, app);
+  const types = new Set(holder.types.map((t) => t.id));
+  const entries = Route.useLoaderData().filter((e) => types.has(e.typeId));
   return (
     <AppView
-      app={app}
+      key={holder.id}
+      holder={holder}
       entries={entries}
       selected={search.e}
       viewId={search.v}

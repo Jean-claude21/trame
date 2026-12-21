@@ -60,13 +60,23 @@ describe('entries domain', () => {
     expect(mergeValues(fields, {}, { zzz: 1 })).toEqual({
       problem: { code: 'unknown_field', key: 'zzz' },
     });
-    expect(mergeValues(fields, {}, { n: 2 })).toEqual({
+    expect(mergeValues(fields, {}, { n: 2 }, true)).toEqual({
       problem: { code: 'required', key: 'title' },
     });
-    expect(mergeValues(null, {}, { text: 'Appeler le plombier' })).toEqual({
+    // An update may leave out a required value it does not touch, never clear it (021 C3).
+    expect(mergeValues(fields, { n: 1 }, { n: 2 })).toEqual({ values: { n: 2 } });
+    expect(mergeValues(fields, { title: 'A' }, { title: null })).toEqual({
+      problem: { code: 'required', key: 'title' },
+    });
+    // A collection where the title is optional and the text required, like « Notes ».
+    const notes = [
+      f({ key: 'title', label: 'Titre', kind: 'text', required: false }),
+      f({ key: 'text', label: 'Texte', kind: 'text', long: true, required: true }),
+    ];
+    expect(mergeValues(notes, {}, { text: 'Appeler le plombier' }, true)).toEqual({
       values: { text: 'Appeler le plombier' },
     });
-    expect(mergeValues(null, {}, { title: 'Sans texte' })).toMatchObject({
+    expect(mergeValues(notes, {}, { title: 'Sans texte' }, true)).toMatchObject({
       problem: { code: 'required', key: 'text' },
     });
   });

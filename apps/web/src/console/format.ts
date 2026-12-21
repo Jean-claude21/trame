@@ -59,12 +59,25 @@ export const isNumeric = (field: Field) =>
   field.kind === 'money' || field.kind === 'number' || field.kind === 'date';
 
 /** The title of an entry: its title value, or for a note its first words. */
-export function titleOf(entry: Pick<Entry, 'values' | 'typeId'>): string {
+/** An entry's name: its title, else its first text, cut short (any collection, spec 021). */
+export function titleOf(entry: Pick<Entry, 'values'> & { typeId?: string | null }): string {
   const title = entry.values.title;
   if (typeof title === 'string' && title) return title;
-  const text = entry.values.text;
-  if (typeof text === 'string') return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  const text = Object.values(entry.values).find(
+    (v): v is string => typeof v === 'string' && v !== '',
+  );
+  if (text) return text.length > 60 ? `${text.slice(0, 60)}…` : text;
   return m.entry_untitled();
+}
+
+/**
+ * A quick note's values in a collection (as the server's `remember`): the text in its first long
+ * text field, else in its title.
+ */
+export function quickValues(type: Type, text: string): Record<string, string> {
+  const long = type.fields.find((f) => f.kind === 'text' && f.long);
+  const key = long?.key ?? type.fields.find((f) => f.kind === 'text')?.key ?? 'title';
+  return { [key]: key === long?.key ? text : text.slice(0, 200) };
 }
 
 export const typeById = (structure: Structure, id: string | null): Type | null =>
@@ -128,7 +141,7 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
     const type = typeById(structure, typeId || null);
     // One new entry is named, so whoever decides sees what it is.
     const named = count === 1 && (Boolean(values.title) || Boolean(values.text));
-    const title = named ? titleOf({ values: values as Entry['values'], typeId: null }) : '';
+    const title = named ? titleOf({ values: values as Entry['values'] }) : '';
     if (type)
       parts.push(
         title
@@ -141,19 +154,18 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
     const effect = change.effects.find((e) => e.id === id) as
       { before?: { values?: Entry['values'] } } | undefined;
     const values = effect?.before?.values;
-    return values ? titleOf({ values, typeId: null }) : null;
+    return values ? titleOf({ values }) : null;
   };
   for (const op of change.ops) {
     if (op.op === 'entry.update') {
       const title = effectTitle(op.entry);
       parts.push(title ? m.summary_update_named({ title }) : m.summary_update());
-    } else if (op.op === 'note.file') {
+    } else if (op.op === 'entry.move') {
       const type = op.type ? typeById(structure, op.type) : null;
-      const title = typeof op.values.title === 'string' ? op.values.title : '';
       parts.push(
-        m.summary_note_file({
-          title,
-          type: type?.name ?? m.summary_note_new_type(),
+        m.summary_entry_move({
+          title: titleOf({ values: op.values as Entry['values'] }),
+          type: type?.name ?? m.summary_new_collection(),
         }),
       );
     } else if (op.op === 'entry.delete') {

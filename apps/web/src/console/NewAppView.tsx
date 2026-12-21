@@ -24,12 +24,14 @@ interface Draft {
 }
 
 /**
- * A new app with its first type, in one Change (mockup structure editor, short form): the app's
- * name, what one entry is, and its fields. The guard of types answers if the name is taken.
+ * A new app with its first collection, or a collection on its own (spec 021), in one Change
+ * (mockup structure editor, short form): the names, and the fields. The guard of types answers if
+ * the name is taken.
  */
 export function NewAppView() {
   const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
+  const [alone, setAlone] = useState(false);
   const [app, setApp] = useState('');
   const [type, setType] = useState('');
   const [fields, setFields] = useState<Draft[]>([
@@ -67,6 +69,16 @@ export function NewAppView() {
         built.push({ key, label, kind: 'choice', options, multiple: false });
       }
     }
+    if (alone) {
+      const change = await submit(
+        { ops: [{ op: 'type.create', type: { name: type, fields: built } }] },
+        m.toast_type_created({ name: type }),
+      );
+      const id = change?.effects.find((x) => x.kind === 'type.created')?.id;
+      if (change?.state === 'applied' && id)
+        await navigate({ to: '/s/$space/c/$type', params: { space: space.id, type: id } });
+      return;
+    }
     const change = await submit(
       {
         ops: [
@@ -87,17 +99,42 @@ export function NewAppView() {
       <PageHead title={m.app_new()} sub={m.app_new_sub()} />
       <div className="pb" style={{ maxWidth: 720 }}>
         <form className="form" onSubmit={create}>
-          <label className="field">
-            <span>{m.app_name()}</span>
-            <input
-              className="finp"
-              value={app}
-              onChange={(e) => setApp(e.target.value)}
-              maxLength={60}
-              required
-              placeholder={m.app_name_example()}
-            />
-          </label>
+          <div className="seg" role="radiogroup" aria-label={m.new_what()}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!alone}
+              className={alone ? '' : 'on'}
+              onClick={() => setAlone(false)}
+            >
+              {m.new_app_with_collection()}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={alone}
+              className={alone ? 'on' : ''}
+              onClick={() => setAlone(true)}
+            >
+              {m.collection_alone()}
+            </button>
+          </div>
+          <p className="hint" style={{ marginTop: 8 }}>
+            {alone ? m.new_alone_hint() : m.new_app_hint()}
+          </p>
+          {alone ? null : (
+            <label className="field">
+              <span>{m.app_name()}</span>
+              <input
+                className="finp"
+                value={app}
+                onChange={(e) => setApp(e.target.value)}
+                maxLength={60}
+                required
+                placeholder={m.app_name_example()}
+              />
+            </label>
+          )}
           <label className="field">
             <span>{m.type_name()}</span>
             <input
@@ -105,6 +142,7 @@ export function NewAppView() {
               value={type}
               onChange={(e) => setType(e.target.value)}
               maxLength={60}
+              required={alone}
               placeholder={m.type_name_example()}
             />
           </label>
@@ -191,7 +229,7 @@ export function NewAppView() {
           </div>
           <div className="acts">
             <button className="btn pri" type="submit">
-              {m.app_create()}
+              {alone ? m.type_create() : m.app_create()}
             </button>
           </div>
         </form>

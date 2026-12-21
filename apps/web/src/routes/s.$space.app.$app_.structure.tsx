@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { read, type Entry } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
+import { holderOfApp } from '@/console/holders.tsx';
 import { StructureView } from '@/console/StructureView.tsx';
 
 /** An app's structure editor: its types, fields and rules (spec 007). */
@@ -15,5 +16,11 @@ function Structure() {
   const { app: id } = Route.useParams();
   const app = structure.apps.find((a) => a.id === id);
   if (!app) throw notFound();
-  return <StructureView key={app.id} app={app} entries={Route.useLoaderData()} />;
+  return (
+    <StructureView
+      key={app.id}
+      holder={holderOfApp(structure, app)}
+      entries={Route.useLoaderData()}
+    />
+  );
 }

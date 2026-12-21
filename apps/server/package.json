@@ -23,7 +23,6 @@
     "@trame/connector": "workspace:*",
     "@trame/contracts": "workspace:*",
     "@trame/data": "workspace:*",
-    "@trame/import": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
     "@trame/messenger": "workspace:*",

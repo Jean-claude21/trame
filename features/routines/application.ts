@@ -319,7 +319,8 @@ async function compose(
   const counts = (
     await c.query<{ waiting: number; notes: number }>(
       `select (select count(*)::int from changes where space_id = $1 and state = 'proposed') as waiting,
-              (select count(*)::int from entries where space_id = $1 and type_id is null and deleted_at is null) as notes`,
+              (select count(*)::int from entries e join spaces s on s.id = e.space_id
+                 where e.space_id = $1 and e.type_id = s.capture_type_id and e.deleted_at is null) as notes`,
       [routine.spaceId],
     )
   ).rows[0]!;

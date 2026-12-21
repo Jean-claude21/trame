@@ -43,9 +43,11 @@ export interface Type {
   rules: TypeRules;
 }
 
+/** A view of an app's collections, or of one collection on its own (`typeId`). */
 export interface View {
   id: string;
-  appId: string;
+  appId: string | null;
+  typeId: string | null;
   name: string;
   kind: ViewKind;
 }
@@ -511,7 +513,7 @@ export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promis
 
 export { TITLE_KEY };
 
-const VIEW_COLUMNS = 'id, app_id as "appId", name, kind';
+const VIEW_COLUMNS = 'id, app_id as "appId", type_id as "typeId", name, kind';
 
 /** A view of the space, or null. */
 export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promise<View | null> {
@@ -522,12 +524,28 @@ export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promis
   return row.rows[0] ?? null;
 }
 
-/** Checks that the layout fits the app's types; returns the app's id. */
-async function checkViewKind(c: Scoped, spaceId: string, appId: string, kind: ViewKind) {
-  const app = await c.query('select 1 from apps where id = $1 and space_id = $2', [appId, spaceId]);
-  if (!app.rowCount) throw new AppError('app_not_found', 404);
-  const types = (await typesOf(c, spaceId)).filter((t) => t.appId === appId);
-  if (!viewKindsFor(types).includes(kind))
+type Scope = { appId: string | null; typeId: string | null };
+
+/** The collections a view shows: its app's, or its one collection. */
+async function scopeTypes(c: Scoped, spaceId: string, scope: Scope): Promise<Type[]> {
+  if (Boolean(scope.appId) === Boolean(scope.typeId))
+    throw new AppError('invalid_view', 400, { path: 'scope' });
+  if (scope.appId) {
+    const app = await c.query('select 1 from apps where id = $1 and space_id = $2', [
+      scope.appId,
+      spaceId,
+    ]);
+    if (!app.rowCount) throw new AppError('app_not_found', 404);
+    return (await typesOf(c, spaceId)).filter((t) => t.appId === scope.appId);
+  }
+  const type = (await typesOf(c, spaceId)).find((t) => t.id === scope.typeId);
+  if (!type) throw new AppError('type_not_found', 404);
+  return [type];
+}
+
+/** Checks that the layout fits the collections the view shows. */
+async function checkViewKind(c: Scoped, spaceId: string, scope: Scope, kind: ViewKind) {
+  if (!viewKindsFor(await scopeTypes(c, spaceId, scope)).includes(kind))
     throw new AppError('view_kind_unavailable', 400, { kind });
 }
 
@@ -539,13 +557,14 @@ export async function createViewIn(
   input: unknown,
 ): Promise<View> {
   const view = parseOrThrow(ViewInput, input, 'invalid_view');
-  if (!view.appId) throw new AppError('invalid_view', 400, { path: 'appId' });
-  await checkViewKind(c, spaceId, view.appId, view.kind);
+  await checkViewKind(c, spaceId, view, view.kind);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, name, kind, position)
-       values ($1, $2, $3, $4, (select count(*) from views where app_id = $2)) returning ${VIEW_COLUMNS}`,
-      [spaceId, view.appId, view.name, view.kind],
+      `insert into views (space_id, app_id, type_id, name, kind, position)
+       values ($1, $2, $3, $4, $5,
+         (select count(*) from views where app_id is not distinct from $2 and type_id is not distinct from $3))
+       returning ${VIEW_COLUMNS}`,
+      [spaceId, view.appId, view.typeId, view.name, view.kind],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_created', row.id, { space: spaceId, after: row });
@@ -564,10 +583,10 @@ export async function updateViewIn(
   if (!before) throw new AppError('view_not_found', 404);
   const next = parseOrThrow(
     ViewInput,
-    { ...(input as object), appId: before.appId },
+    { ...(input as object), appId: before.appId, typeId: before.typeId },
     'invalid_view',
   );
-  if (next.kind !== before.kind) await checkViewKind(c, spaceId, before.appId, next.kind);
+  if (next.kind !== before.kind) await checkViewKind(c, spaceId, before, next.kind);
   const after = (
     await c.query<View>(
       `update views set name = $2, kind = $3 where id = $1 returning ${VIEW_COLUMNS}`,
@@ -596,21 +615,25 @@ export async function deleteViewIn(
   return row;
 }
 
-/** Puts a removed view back with its id (undoing its removal); its app must still exist. */
+/** Puts a removed view back with its id (undoing its removal); what it shows must still exist. */
 export async function restoreViewIn(
   c: Scoped,
   account: Account,
   spaceId: string,
   view: View,
 ): Promise<void> {
-  const app = await c.query('select 1 from apps where id = $1 and space_id = $2', [
-    view.appId,
-    spaceId,
-  ]);
-  if (!app.rowCount) throw new AppError('changed_since', 409, { what: 'app', id: view.appId });
+  const scope = { appId: view.appId ?? null, typeId: view.typeId ?? null };
+  try {
+    await scopeTypes(c, spaceId, scope);
+  } catch {
+    throw new AppError('changed_since', 409, {
+      what: scope.appId ? 'app' : 'type',
+      id: scope.appId ?? scope.typeId,
+    });
+  }
   await c.query(
-    'insert into views (id, space_id, app_id, name, kind) values ($1, $2, $3, $4, $5)',
-    [view.id, spaceId, view.appId, view.name, view.kind],
+    'insert into views (id, space_id, app_id, type_id, name, kind) values ($1, $2, $3, $4, $5, $6)',
+    [view.id, spaceId, scope.appId, scope.typeId, view.name, view.kind],
   );
   await journal(c, account, 'structure.view_restored', view.id, { space: spaceId, after: view });
 }
