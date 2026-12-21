@@ -815,7 +815,7 @@
   "routine_delete": "Remove",
   "routine_pause_label": "Routine on: {what}",
   "routines_empty": "No routines.",
-  "routines_rule": "Trame computes when the next routine is due and sleeps until then. Times are whole hours, in your time zone ({zone}).",
+  "routines_rule": "Trame computes when the next routine is due and sleeps until then. Times are to the minute, in your time zone ({zone}).",
   "toast_routine_created": "Routine created",
   "toast_routine_paused": "Routine paused",
   "toast_routine_resumed": "Routine resumed",
@@ -936,7 +936,7 @@
   "welcome_done": "done",
   "welcome_then": "Then this page will show what needs your OK and what’s ahead.",
   "welcome_waiting": "Waiting to be filed",
-  "land_lede": "Papers, money, health, appointments: tell your AI, and Trame keeps it in apps you shape, reminds you on the hour and records every change, undoable.",
+  "land_lede": "Papers, money, health, appointments: tell your AI, and Trame keeps it in apps you shape, reminds you at the minute you set and records every change, undoable.",
   "land_cta": "Create my account",
   "land_fine": "No payment asked at sign-up. In English and French.",
   "land_day_title": "One day",
@@ -960,7 +960,7 @@
   "land_split_ai": "Your AI understands",
   "land_split_ai_text": "Claude or ChatGPT reads what you say, finds, sums up and files when you ask. Trame codes no intelligence of its own and guesses nothing.",
   "land_split_trame": "Trame keeps, computes and wakes",
-  "land_split_trame_text": "Apps your way (types, fields, views), exact totals, routines on the hour, and a history where every write is signed and can be undone.",
+  "land_split_trame_text": "Apps your way (types, fields, views), exact totals, routines to the minute, and a history where every write is signed and can be undone.",
   "land_doors_title": "Everything comes in through one door",
   "land_door_ai": "Your AI, through MCP",
   "land_door_ai_text": "One address to paste in Claude or ChatGPT, one approval, and your AI reads and writes in your spaces with the right you choose.",
@@ -1125,9 +1125,9 @@
   "toast_skill_created": "Skill “{name}” created",
   "toast_skill_saved": "Skill saved",
   "toast_skill_deleted": "Skill deleted",
-  "summary_skill_create": "create the skill “{name}”",
-  "summary_skill_update": "change the skill “{name}”",
-  "summary_skill_delete": "delete the skill “{name}”",
+  "summary_skill_create": "creates the skill “{name}”",
+  "summary_skill_update": "edits the skill “{name}”",
+  "summary_skill_delete": "deletes the skill “{name}”",
   "summary_skill_gone": "deleted",
   "routine_what_skill": "Follow a skill",
   "routine_skill": "Skill",
@@ -1168,7 +1168,7 @@
   ],
   "toast_corrected": "Value corrected",
   "view_keep_unsure": "only entries with a value to check",
-  "summary_entry_confirm": "check values of “{title}”",
+  "summary_entry_confirm": "checks values of “{title}”",
   "screen_how_confirmed": "checked",
   "takeover_title": "Take over data",
   "takeover_hint": "Drop files or a .zip (an export from another tool, spreadsheets, documents) into “{space}”. Trame keeps and reads them; your AI then reads them all and proposes how to file them.",
@@ -1222,5 +1222,72 @@
   "takeover_copied": "Copied",
   "takeover_unreadable": "This .zip does not open.",
   "takeover_too_large": "This .zip is over 500 MB once opened: drop it in several parts.",
-  "takeover_empty": "Nothing to drop: the .zip is empty."
+  "takeover_empty": "Nothing to drop: the .zip is empty.",
+  "settings_tab_space": "Space",
+  "settings_tab_ai": "AIs and agents",
+  "settings_tab_routines": "Routines",
+  "settings_tab_services": "Services",
+  "settings_tab_data": "Data",
+  "settings_tab_account": "Account",
+  "settings_data": "Data",
+  "agents_title": "Agents",
+  "agents_lead": "An agent is a key given to a program (a script, a service): it writes only in the apps you choose, within a daily limit, and each write is signed with its name.",
+  "agents_none": "No agent yet.",
+  "plugged_title": "Plugged in",
+  "plugged_no_ai": "No AI plugged in: plug one",
+  "plugged_routines": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} routine on",
+        "countPlural=other": "{count} routines on"
+      }
+    }
+  ],
+  "plugged_agents": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} agent on",
+        "countPlural=other": "{count} agents on"
+      }
+    }
+  ],
+  "only_label": "Collection shown",
+  "only_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "All collections ({count})",
+        "countPlural=other": "All collections ({count})"
+      }
+    }
+  ],
+  "view_scope_all": "All",
+  "view_scope_one": "One",
+  "view_scope_some": "Several",
+  "view_scope_pick": "Collection",
+  "cal_sources_count": [
+    {
+      "declarations": ["input shown", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sources: {shown} of {count}",
+        "countPlural=other": "Sources: {shown} of {count}"
+      }
+    }
+  ],
+  "cal_sources_all": "Show all",
+  "cal_sources_none": "Hide all",
+  "cal_sources_more": "Other",
+  "cal_sources_alone": "Standalone collections",
+  "origin_title": "Original note",
+  "origin_in": "in {name}",
+  "origin_sorted": "Sorted by {who}, {when}",
+  "capture_page_hint": "Everything here waits to be sorted. Ask your AI “sort my notes”: each note goes to the right collection and keeps its original note in its sheet.",
+  "skill_used_by": "Used by",
+  "skill_used_by_none": "No routine follows it: your AI reads it when you ask."
 }

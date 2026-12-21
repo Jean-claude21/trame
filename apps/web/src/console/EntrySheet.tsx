@@ -12,6 +12,7 @@ import {
   type Entry,
   type Field,
   type Type,
+  type Effect,
   type Value,
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
@@ -454,7 +455,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               <div className="props">
                 {shortFields.map((f) => (
                   <Prop key={f.key} label={f.label}>
-                    {entry.values[f.key] === undefined ? (
+                    {entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                       <span className="muted">—</span>
                     ) : (
                       <span className={isNumeric(f) ? 'num' : ''}>
@@ -524,6 +525,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
             </div>
           )
         ) : null}
+        <Origin history={history} />
         <details className="hist-d">
           <summary>{m.changes_count({ count: history.length })}</summary>
           <div className="hist" style={{ marginTop: 10 }}>
@@ -935,5 +937,44 @@ function Unsure({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * What the entry was before it was sorted (audit 028): the first move of its history keeps the
+ * collection it came from and its values then, so the person sees their own words beside what
+ * was understood, who sorted it and when. Nothing shows for an entry never moved.
+ */
+function Origin({ history }: Readonly<{ history: Change[] }>) {
+  const { structure, viewer } = useConsole();
+  const moves = history.filter(
+    (h) => h.state === 'applied' && h.effects.some((e) => e.kind === 'entry.moved'),
+  );
+  const first = moves.at(-1);
+  const effect = first?.effects.find((e) => e.kind === 'entry.moved') as
+    (Effect & { from?: string; before?: { values?: Record<string, unknown> } }) | undefined;
+  if (!first || !effect) return null;
+  const from = typeById(structure, effect.from ?? null);
+  const values = effect.before?.values ?? {};
+  const lines = fieldsOf(from)
+    .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined) }))
+    .filter((l) => l.text);
+  return (
+    <section className="origin" aria-label={m.origin_title()}>
+      <div className="origin-h">
+        <b>{m.origin_title()}</b>
+        <small>{from ? m.origin_in({ name: from.name }) : null}</small>
+      </div>
+      {lines.map(({ f, text }) => (
+        <p key={f.key}>
+          {lines.length > 1 ? <span className="muted">{f.label} : </span> : null}
+          {text}
+        </p>
+      ))}
+      <small className="muted">
+        {m.origin_sorted({ who: whoOf(first, viewer.email), when: formatTime(first.createdAt) })}
+        {first.said ? ` · « ${first.said} »` : ''}
+      </small>
+    </section>
   );
 }

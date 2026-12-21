@@ -815,7 +815,7 @@
   "routine_delete": "Supprimer",
   "routine_pause_label": "Routine active : {what}",
   "routines_empty": "Aucune routine.",
-  "routines_rule": "Trame calcule l’heure de la prochaine routine et dort jusque-là. Les heures sont pleines, dans ton fuseau ({zone}).",
+  "routines_rule": "Trame calcule l’heure de la prochaine routine et dort jusque-là. Les heures sont à la minute, dans ton fuseau ({zone}).",
   "toast_routine_created": "Routine créée",
   "toast_routine_paused": "Routine en pause",
   "toast_routine_resumed": "Routine reprise",
@@ -960,7 +960,7 @@
   "land_split_ai": "Ton IA comprend",
   "land_split_ai_text": "Claude ou ChatGPT lit ce que tu dis, trouve, résume, et range à ta demande. Trame ne code aucune intelligence à sa place et ne devine rien.",
   "land_split_trame": "Trame garde, calcule et réveille",
-  "land_split_trame_text": "Des apps à ta façon (types, champs, vues), des totaux justes, des routines à l’heure pile, et un historique où chaque écriture est signée et s’annule.",
+  "land_split_trame_text": "Des apps à ta façon (types, champs, vues), des totaux justes, des routines à la minute près, et un historique où chaque écriture est signée et s’annule.",
   "land_doors_title": "Tout entre par la même porte",
   "land_door_ai": "Ton IA, par MCP",
   "land_door_ai_text": "Une adresse à coller dans Claude ou ChatGPT, une autorisation, et ton IA lit et écrit dans tes espaces avec le droit que tu choisis.",
@@ -1125,9 +1125,9 @@
   "toast_skill_created": "Compétence « {name} » créée",
   "toast_skill_saved": "Compétence enregistrée",
   "toast_skill_deleted": "Compétence supprimée",
-  "summary_skill_create": "créer la compétence « {name} »",
-  "summary_skill_update": "modifier la compétence « {name} »",
-  "summary_skill_delete": "supprimer la compétence « {name} »",
+  "summary_skill_create": "crée la compétence « {name} »",
+  "summary_skill_update": "modifie la compétence « {name} »",
+  "summary_skill_delete": "supprime la compétence « {name} »",
   "summary_skill_gone": "supprimée",
   "routine_what_skill": "Suivre une compétence",
   "routine_skill": "Compétence",
@@ -1167,8 +1167,8 @@
     }
   ],
   "toast_corrected": "Valeur corrigée",
-  "view_keep_unsure": "seulement les entrées avec une valeur à vérifier",
-  "summary_entry_confirm": "vérifier des valeurs de « {title} »",
+  "view_keep_unsure": "Seulement les entrées avec une valeur à vérifier",
+  "summary_entry_confirm": "vérifie des valeurs de « {title} »",
   "screen_how_confirmed": "vérifié",
   "takeover_title": "Reprendre des données",
   "takeover_hint": "Dépose des fichiers ou un .zip (un export d’un autre outil, des tableaux, des documents) dans « {space} ». Trame les garde et les lit ; ton IA les lit ensuite tous et te propose comment les ranger.",
@@ -1222,5 +1222,72 @@
   "takeover_copied": "Copié",
   "takeover_unreadable": "Ce .zip ne s’ouvre pas.",
   "takeover_too_large": "Ce .zip dépasse 500 Mo une fois ouvert : dépose-le en plusieurs fois.",
-  "takeover_empty": "Rien à déposer : le .zip est vide."
+  "takeover_empty": "Rien à déposer : le .zip est vide.",
+  "settings_tab_space": "Espace",
+  "settings_tab_ai": "IA et agents",
+  "settings_tab_routines": "Routines",
+  "settings_tab_services": "Services",
+  "settings_tab_data": "Données",
+  "settings_tab_account": "Compte",
+  "settings_data": "Données",
+  "agents_title": "Agents",
+  "agents_lead": "Un agent est une clé donnée à un programme (un script, un service) : il écrit seulement dans les apps que tu choisis, dans une limite par jour, et chaque écriture est signée de son nom.",
+  "agents_none": "Aucun agent pour l’instant.",
+  "plugged_title": "Branché",
+  "plugged_no_ai": "Aucune IA branchée : brancher",
+  "plugged_routines": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} routine active",
+        "countPlural=other": "{count} routines actives"
+      }
+    }
+  ],
+  "plugged_agents": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} agent actif",
+        "countPlural=other": "{count} agents actifs"
+      }
+    }
+  ],
+  "only_label": "Collection montrée",
+  "only_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Toutes les collections ({count})",
+        "countPlural=other": "Toutes les collections ({count})"
+      }
+    }
+  ],
+  "view_scope_all": "Toutes",
+  "view_scope_one": "Une seule",
+  "view_scope_some": "Plusieurs",
+  "view_scope_pick": "Collection",
+  "cal_sources_count": [
+    {
+      "declarations": ["input shown", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sources : {shown} sur {count}",
+        "countPlural=other": "Sources : {shown} sur {count}"
+      }
+    }
+  ],
+  "cal_sources_all": "Tout montrer",
+  "cal_sources_none": "Tout cacher",
+  "cal_sources_more": "Autres",
+  "cal_sources_alone": "Collections seules",
+  "origin_title": "Note d’origine",
+  "origin_in": "dans {name}",
+  "origin_sorted": "Rangée par {who}, {when}",
+  "capture_page_hint": "Tout ce qui est ici attend d’être rangé. Demande à ton IA « range mes notes » : chaque note part dans la bonne collection et garde sa note d’origine dans sa fiche.",
+  "skill_used_by": "Utilisée par",
+  "skill_used_by_none": "Aucune routine ne la suit : ton IA la lit quand tu le demandes."
 }

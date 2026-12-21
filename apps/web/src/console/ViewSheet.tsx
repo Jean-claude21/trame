@@ -22,6 +22,12 @@ const WHEN_NAME: Record<NonNullable<ViewFilter['when']>, () => string> = {
  * remove (mockup `view:` sheet). Only the layouts the fields allow are offered; a view keeps what
  * its filter says and may be pinned to the home page (spec 023). Every gesture is a Change.
  */
+const SCOPE_NAME = {
+  all: m.view_scope_all,
+  one: m.view_scope_one,
+  some: m.view_scope_some,
+} as const;
+
 export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
@@ -39,6 +45,11 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   const [kind, setKind] = useState<ViewKind>(view?.kind ?? kinds[0] ?? 'table');
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
   const [pinned, setPinned] = useState(view?.pinned ?? false);
+  // How many collections the view keeps (audit 028): one is a choice, not 12 boxes to untick.
+  const kept = view?.filter.types?.length ?? 0;
+  const [scope, setScope] = useState<'all' | 'one' | 'some'>(
+    kept === 0 ? 'all' : kept === 1 ? 'one' : 'some',
+  );
   const boxes = (holder?.types ?? []).some((t) => t.fields.some((f) => f.kind === 'checkbox'));
   const dates = (holder?.types ?? []).some((t) => t.fields.some((f) => f.kind === 'date'));
   const [busy, setBusy] = useState(false);
@@ -122,28 +133,60 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
           {holder.types.length > 1 ? (
             <fieldset className="choice">
               <legend>{m.view_keep_types()}</legend>
-              <span className="checks">
-                {holder.types.map((t) => (
-                  <label className="check" key={t.id}>
-                    <input
-                      type="checkbox"
-                      checked={!filter.types?.length || filter.types.includes(t.id)}
-                      onChange={(e) => {
-                        const all = holder.types.map((x) => x.id);
-                        const now = filter.types?.length ? filter.types : all;
-                        const next = e.target.checked
-                          ? [...now, t.id]
-                          : now.filter((id) => id !== t.id);
-                        setFilter({
-                          ...filter,
-                          types: next.length === all.length ? undefined : next,
-                        });
-                      }}
-                    />
-                    {t.name}
-                  </label>
+              <div className="seg scope-seg" role="group" aria-label={m.view_keep_types()}>
+                {(['all', 'one', 'some'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={scope === k ? 'on' : ''}
+                    aria-pressed={scope === k}
+                    onClick={() => {
+                      setScope(k);
+                      const first = filter.types?.[0] ?? holder.types[0]!.id;
+                      setFilter({
+                        ...filter,
+                        types: k === 'all' ? undefined : k === 'one' ? [first] : filter.types,
+                      });
+                    }}
+                  >
+                    {SCOPE_NAME[k]()}
+                  </button>
                 ))}
-              </span>
+              </div>
+              {scope === 'one' ? (
+                <select
+                  className="finp"
+                  aria-label={m.view_scope_pick()}
+                  value={filter.types?.[0] ?? ''}
+                  onChange={(e) => setFilter({ ...filter, types: [e.target.value] })}
+                >
+                  {holder.types.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {scope === 'some' ? (
+                <span className="checks">
+                  {holder.types.map((t) => (
+                    <label className="check" key={t.id}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(filter.types?.includes(t.id))}
+                        onChange={(e) => {
+                          const now = filter.types ?? [];
+                          const next = e.target.checked
+                            ? [...now, t.id]
+                            : now.filter((id) => id !== t.id);
+                          setFilter({ ...filter, types: next.length ? next : undefined });
+                        }}
+                      />
+                      {t.name}
+                    </label>
+                  ))}
+                </span>
+              ) : null}
             </fieldset>
           ) : null}
           {boxes ? (

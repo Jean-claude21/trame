@@ -27,6 +27,7 @@ function App() {
       selected={search.e}
       viewId={search.v}
       query={search.q ?? ''}
+      only={search.t}
     />
   );
 }

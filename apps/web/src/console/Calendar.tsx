@@ -210,18 +210,24 @@ export function Calendar({
     return () => clearInterval(tick);
   }, []);
   useEffect(() => onRange?.(from, to), [from, to, onRange]);
-  // The grid opens at the start of the working day, or an hour before now.
-  useEffect(() => {
-    if (!scroller.current) return;
-    const hour = days.includes(today) ? Math.max(0, new Date().getHours() - 1) : 7;
-    scroller.current.scrollTop = hour * HOUR;
-    // Only when the grid appears or moves to other days.
-  }, [mode, from]);
-
   const items = useMemo(
     () => itemsOf(entries, types, events, marks),
     [entries, types, events, marks],
   );
+  // The grid opens an hour before now (or at 7 h on other days), but never below the first event
+  // of the days shown: the morning is not hidden in the evening (audit 028).
+  const firstHour = useMemo(() => {
+    const hours = items
+      .filter((i) => timed(i.start) && days.includes(i.start.slice(0, 10)))
+      .map((i) => Number(i.start.slice(11, 13)));
+    return hours.length ? Math.min(...hours) : 24;
+  }, [items, days]);
+  useEffect(() => {
+    if (!scroller.current) return;
+    const usual = days.includes(today) ? Math.max(0, new Date().getHours() - 1) : 7;
+    scroller.current.scrollTop = Math.min(usual, firstHour) * HOUR;
+    // Only when the grid appears, moves to other days, or its first event changes.
+  }, [mode, from, firstHour]);
   const allDay = (day: string) => items.filter((i) => covers(i, day) && !timed(i.start));
   const atHours = (day: string) =>
     items.filter((i) => timed(i.start) && i.start.slice(0, 10) === day);
@@ -273,7 +279,11 @@ export function Calendar({
           }),
         })
       : item.mark
-        ? void navigate({ to: '/s/$space/settings', params: { space: space.id }, hash: 'routines' })
+        ? void navigate({
+            to: '/s/$space/settings',
+            params: { space: space.id },
+            search: { tab: 'routines' },
+          })
         : item.outer?.link
           ? window.open(item.outer.link, '_blank', 'noopener')
           : undefined;
