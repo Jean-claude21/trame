@@ -8,6 +8,7 @@ import {
   canApply,
   canPropose,
   isRequired,
+  isComputed,
   type Change,
   type Entry,
   type Field,
@@ -18,6 +19,7 @@ import {
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { Markdown } from './Markdown.tsx';
+import { ValueView } from './ValueView.tsx';
 import {
   formatTime,
   formatValue,
@@ -303,7 +305,7 @@ function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
 }
 
 function EntryForm({
-  fields,
+  fields: every,
   initial,
   seed,
   submitLabel,
@@ -318,6 +320,8 @@ function EntryForm({
   onSubmit: (patch: Record<string, unknown>) => Promise<void>;
   onCancel: () => void;
 }>) {
+  // Computed values are Trame's, never typed (spec 029).
+  const fields = every.filter((f) => !isComputed(f));
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
   const [busy, setBusy] = useState(false);
   async function send(e: FormEvent) {
@@ -356,13 +360,24 @@ function EntryForm({
   );
 }
 
+/** The entries whose link points to this one (spec 029), per collection and link field. */
+interface LinkedHere {
+  typeId: string;
+  field: string;
+  entries: { id: string; title: string }[];
+}
+interface SheetData {
+  entry: Entry;
+  deleted: boolean;
+  history: Change[];
+  linkedHere?: LinkedHere[];
+}
+
 /** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
 export function EntrySheet({ id }: Readonly<{ id: string }>) {
   const { viewer, space, structure, files, submit, revision } = useConsole();
   const close = useClose();
-  const [data, setData] = useState<{ entry: Entry; deleted: boolean; history: Change[] } | null>(
-    null,
-  );
+  const [data, setData] = useState<SheetData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -370,10 +385,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
 
   useEffect(() => {
     setEditing(false);
-    call<{ entry: Entry; deleted: boolean; history: Change[] }>(
-      'GET',
-      `/v1/spaces/${space.id}/entries/${id}`,
-    )
+    call<SheetData>('GET', `/v1/spaces/${space.id}/entries/${id}`)
       .then((d) => {
         setData(d);
         setError(null);
@@ -392,7 +404,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
     );
   }
   if (!data) return <aside className="sheet on" aria-busy="true" />;
-  const { entry, history, deleted } = data;
+  const { entry, history, deleted, linkedHere = [] } = data;
   const type = typeById(structure, entry.typeId);
   const fields = fieldsOf(type);
   // Every field shows, empty ones as « — »; long texts and files have their own blocks.
@@ -458,10 +470,9 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
                     {entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                       <span className="muted">—</span>
                     ) : (
-                      <span className={isNumeric(f) ? 'num' : ''}>
-                        {formatValue(f, entry.values[f.key])}
-                      </span>
+                      <ValueView field={f} value={entry.values[f.key]} />
                     )}
+                    {isComputed(f) ? <small className="how-c">{m.how_computed()}</small> : null}
                   </Prop>
                 ))}
               </div>
@@ -525,6 +536,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
             </div>
           )
         ) : null}
+        <LinkedHereList groups={linkedHere} />
         <Origin history={history} />
         <details className="hist-d">
           <summary>{m.changes_count({ count: history.length })}</summary>
@@ -975,6 +987,53 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
         {m.origin_sorted({ who: whoOf(first, viewer.email), when: formatTime(first.createdAt) })}
         {first.said ? ` · « ${first.said} »` : ''}
       </small>
+    </section>
+  );
+}
+
+/**
+ * What points to this entry (spec 029): the other side of each link, read without being stored, so a
+ * group shows its lines, a person their tasks. Each entry opens in this sheet.
+ */
+function LinkedHereList({ groups }: Readonly<{ groups: LinkedHere[] }>) {
+  const { structure } = useConsole();
+  const navigate = useNavigate();
+  const shown = groups.filter((g) => typeById(structure, g.typeId));
+  if (!shown.length) return null;
+  return (
+    <section className="linked-here" aria-label={m.linked_here_title()}>
+      <h4 className="sec-h">{m.linked_here_title()}</h4>
+      {shown.map((g) => {
+        const type = typeById(structure, g.typeId)!;
+        const field = type.fields.find((f) => f.key === g.field);
+        return (
+          <div className="lh-group" key={`${g.typeId}:${g.field}`}>
+            <span className="lh-from muted">
+              {m.linked_here_from({ type: type.name, field: field?.label ?? g.field })}
+              <b className="num">{g.entries.length}</b>
+            </span>
+            <ul>
+              {g.entries.map((e) => (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    className="lh-entry"
+                    onClick={() =>
+                      void navigate({
+                        to: '.',
+                        search: (prev: Record<string, unknown>) => ({ ...prev, e: e.id }),
+                      })
+                    }
+                  >
+                    {e.title || m.entry_untitled()}
+                    <Icon name="i-chev" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }

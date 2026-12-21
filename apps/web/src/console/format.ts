@@ -1,6 +1,6 @@
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Change, Entry, Field, FileItem, Structure, Type, Value } from './api.ts';
+import type { Change, Entry, Field, FileItem, Shown, Structure, Type, Value } from './api.ts';
 import { routineSentence } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
@@ -47,6 +47,64 @@ export function formatWhen(value: string): string {
   return `${one(start)} → ${one(end)}`;
 }
 
+type Amount = { amount: string; currency: string };
+const isAmount = (v: unknown): v is Amount =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && 'amount' in v;
+const DAY_VALUE = /^\d{4}-\d{2}-\d{2}/;
+
+/** An amount with its settings (spec 029): decimals, and a sign when the field says so. */
+export function formatAmount(value: Amount, shown: Shown = {}): string {
+  return new Intl.NumberFormat(tag(), {
+    style: 'currency',
+    currency: value.currency,
+    ...(shown.decimals !== undefined
+      ? {
+          minimumFractionDigits: Math.min(shown.decimals, 2),
+          maximumFractionDigits: Math.min(shown.decimals, 2),
+        }
+      : {}),
+    ...(shown.signed ? { signDisplay: 'exceptZero' as const } : {}),
+  }).format(Number(value.amount));
+}
+
+/** A number with its settings: decimals, a percentage (25 → 25 %), a unit. */
+export function formatNumber(value: number, shown: Shown = {}): string {
+  const digits =
+    shown.decimals !== undefined
+      ? { minimumFractionDigits: shown.decimals, maximumFractionDigits: shown.decimals }
+      : {};
+  if (shown.style === 'percent')
+    return new Intl.NumberFormat(tag(), { style: 'percent', ...digits }).format(value / 100);
+  return `${new Intl.NumberFormat(tag(), digits).format(value)}${shown.unit ? ` ${shown.unit}` : ''}`;
+}
+
+/** A date with its display (spec 029): short (as before), long, or relative to today. */
+export function formatDateShown(value: string, display: Shown['display']): string {
+  if (display === 'relative') {
+    const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((Date.UTC(y!, mo! - 1, d!) - today) / 86_400_000);
+    return new Intl.RelativeTimeFormat(tag(), { numeric: 'auto' }).format(days, 'day');
+  }
+  if (display === 'long') {
+    const [start = ''] = value.split('/');
+    const [y, mo, d] = start.slice(0, 10).split('-').map(Number);
+    const day = new Date(Date.UTC(y!, mo! - 1, d!)).toLocaleDateString(tag(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    return start.length > 10 ? `${day} ${start.slice(11, 16)}` : day;
+  }
+  return formatWhen(value);
+}
+
+/** The display settings of a field, whatever its kind. */
+export const shownOf = (field: Field): Shown => field as Shown;
+
 /** A value as text; links and files are shown by their own components. */
 export function formatValue(field: Field, value: Value | undefined): string {
   // A box never ticked reads « no », like one unticked: never a blank.
@@ -54,24 +112,37 @@ export function formatValue(field: Field, value: Value | undefined): string {
   if (value === undefined) return '';
   switch (field.kind) {
     case 'date':
-      return formatWhen(value as string);
+      return formatDateShown(value as string, field.display);
     case 'money':
-      return formatMoney(value as { amount: string; currency: string });
+      return formatAmount(value as Amount, field);
     case 'number':
-      return `${new Intl.NumberFormat(tag()).format(value as number)}${field.unit ? ` ${field.unit}` : ''}`;
+      return formatNumber(value as number, field);
     case 'choice':
       return Array.isArray(value) ? (value as string[]).join(', ') : String(value);
     case 'file':
       return m.value_files({ count: (value as unknown[]).length });
     case 'link':
       return m.value_links({ count: Array.isArray(value) ? value.length : 1 });
+    case 'rollup':
+    case 'formula':
+      // A computed value shows as the kind of its result (spec 029).
+      if (isAmount(value)) return formatAmount(value, field);
+      if (typeof value === 'number') return formatNumber(value, field);
+      if (typeof value === 'boolean') return value ? m.value_yes() : m.value_no();
+      if (typeof value === 'string' && DAY_VALUE.test(value))
+        return formatDateShown(value, field.display);
+      return String(value);
     default:
       return String(value);
   }
 }
 
 export const isNumeric = (field: Field) =>
-  field.kind === 'money' || field.kind === 'number' || field.kind === 'date';
+  field.kind === 'money' ||
+  field.kind === 'number' ||
+  field.kind === 'date' ||
+  field.kind === 'rollup' ||
+  field.kind === 'formula';
 
 /** The title of an entry: its title value, or for a note its first words. */
 /** An entry's name: its title, else its first text, cut short (any collection, spec 021). */

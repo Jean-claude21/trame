@@ -186,7 +186,26 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
-## D-029 · Audit 028 : chaque écran tient à 20 collections et dit ce qui est branché
+## D-030 · Champs calculés et formats : calculés à la lecture, jamais gardés
+
+Décidé le 21/12/2026 par l'auteur (« Oui, merci. Les formats d'affichage m'intéressent également »,
+lot A proposé : liens inverses, agrégats, formules). Deux natures de champ en plus : **agrégat**
+(nombre, somme, moyenne, minimum, maximum des entrées liées, dans un sens ou dans l'autre) et
+**formule** (petit langage : + − × ÷, comparaisons, et/ou/non, today, days, round, min, max, abs, if,
+empty, mots en français ou en anglais). Leur valeur est calculée par le serveur à chaque lecture, à
+un seul endroit, pour la console, le connecteur et les agents : rien n'est gardé, donc rien ne
+périme et aucune migration. Les montants se calculent en centimes. Un calcul impossible (champ vide,
+monnaies mêlées, division par zéro) donne une valeur vide, jamais une erreur. Écrire dans un champ
+calculé est refusé (`value_computed`). Une formule fausse, une boucle, un agrégat sans lien sont
+refusés à l'enregistrement de la structure. Le moteur vit dans `@trame/contracts` pour que la console
+vérifie une formule en direct exactement comme le serveur. « Liées ici » montre l'autre côté de
+chaque lien, sans rien écrire. Les **formats d'affichage** (adresse e-mail, téléphone, web cliquables ;
+décimales, pourcentage, barre, unité ; montant signé et coloré ; date courte, longue ou relative ;
+couleur des options) ne changent jamais la valeur gardée. Le tableau garde ses cinq premières
+colonnes saisies et ajoute les champs calculés après, pour qu'un total ne soit jamais caché ; le choix
+des colonnes vient avec le lot B.
+
+: chaque écran tient à 20 collections et dit ce qui est branché
 
 Décidé le 21/12/2026 par l'auteur (« Lance les corrections » après l'audit `specs/028-ux-audit`).
 Réglages en six onglets (Espace, IA et agents, Routines, Services, Données, Compte), l'onglet dans

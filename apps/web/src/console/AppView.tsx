@@ -6,6 +6,7 @@ import {
   canPropose,
   fileUrl,
   isImage,
+  isComputed,
   type Entry,
   type Field,
   type Type,
@@ -13,18 +14,11 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import {
-  daysUntil,
-  formatDate,
-  formatMoney,
-  formatValue,
-  formatWhen,
-  isNumeric,
-  titleOf,
-} from './format.ts';
+import { daysUntil, formatDate, formatMoney, formatValue, formatWhen, titleOf } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { datedEntries, filterEntries, keptBy, stageField, viewKindsFor } from './views.ts';
 import { Calendar } from './Calendar.tsx';
+import { ValueView } from './ValueView.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
@@ -97,8 +91,10 @@ function sortEntries(entries: Entry[], field: Field, desc: boolean): Entry[] {
   const key = (e: Entry): string | number | null => {
     const v = e.values[field.key];
     if (v === undefined) return null;
-    if (field.kind === 'money') return Number((v as { amount: string }).amount);
-    if (field.kind === 'number') return Number(v);
+    // An amount or a number, written or computed, sorts by its value.
+    if (typeof v === 'object' && v !== null && 'amount' in v) return Number(v.amount);
+    if (typeof v === 'number') return v;
+    if (isComputed(field) && typeof v === 'string') return v;
     return formatValue(field, v).toLocaleLowerCase();
   };
   const dated = field.kind === 'date';
@@ -115,8 +111,13 @@ function sortEntries(entries: Entry[], field: Field, desc: boolean): Entry[] {
 }
 
 /** Columns of a table: the title, then short fields, up to five (mockup `colsFor`). */
-const columns = (type: Type): Field[] =>
-  type.fields.filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file').slice(0, 5);
+/** The first five fields people write, then the computed ones (spec 029), so a total is never hidden. */
+const columns = (type: Type): Field[] => [
+  ...type.fields
+    .filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file' && !isComputed(f))
+    .slice(0, 5),
+  ...type.fields.filter(isComputed).slice(0, 3),
+];
 
 function TypeTable({
   type,
@@ -174,16 +175,14 @@ function TypeTable({
               {cols.map((f, i) => (
                 <td
                   key={f.key}
-                  className={`${i === 0 ? 't' : ''} ${f.kind === 'money' ? 'r' : ''}`}
+                  className={`${i === 0 ? 't' : ''} ${f.kind === 'money' || isComputed(f) ? 'r' : ''}`}
                 >
                   {i === 0 ? (
                     titleOf(entry)
                   ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                     <span className="muted">—</span>
                   ) : (
-                    <span className={isNumeric(f) ? 'num' : ''}>
-                      {formatValue(f, entry.values[f.key])}
-                    </span>
+                    <ValueView field={f} value={entry.values[f.key]} />
                   )}
                 </td>
               ))}

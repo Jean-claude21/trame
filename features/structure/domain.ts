@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
  * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry, and
@@ -13,6 +14,8 @@ export const KINDS = [
   'checkbox',
   'file',
   'link',
+  'rollup',
+  'formula',
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -21,12 +24,34 @@ const Label = z.string().trim().min(1).max(60);
 /** `required` left out: only the title is required. */
 const base = { key: Key, label: Label, required: z.boolean().optional() };
 
+/** Colours a choice option can show (spec 029); the console maps them to its palette. */
+export const OPTION_COLORS = ['gray', 'blue', 'green', 'orange', 'red', 'violet'] as const;
+
+/**
+ * How a number, an amount or a date shows (spec 029): display only, the stored value never
+ * changes. Rollups and formulas take the settings of the kind of their result.
+ */
+const shown = {
+  /** Number or amount: digits after the decimal point. */
+  decimals: z.number().int().min(0).max(4).optional(),
+  /** Number: plain, as a percentage (25 → 25 %), or as a bar up to `max`. */
+  style: z.enum(['plain', 'percent', 'bar']).optional(),
+  max: z.number().positive().max(1e12).optional(),
+  /** Amount: a sign and a colour for negative and positive amounts. */
+  signed: z.boolean().optional(),
+  /** Date: short, long or relative (« in 3 days »). */
+  display: z.enum(['short', 'long', 'relative']).optional(),
+  unit: z.string().trim().max(12).optional(),
+};
+
 export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('text'),
     long: z.boolean().default(false),
     unique: z.boolean().default(false),
+    /** Short text: shown as plain text, or as an e-mail, phone or web address to open. */
+    format: z.enum(['plain', 'email', 'phone', 'url']).optional(),
   }),
   z.object({
     ...base,
@@ -36,6 +61,7 @@ export const Field = z.discriminatedUnion('kind', [
     time: z.boolean().default(false),
     /** The value has an end: `start/end`, as an ISO 8601 interval (spec 022). */
     end: z.boolean().default(false),
+    display: shown.display,
   }),
   z.object({
     ...base,
@@ -44,13 +70,24 @@ export const Field = z.discriminatedUnion('kind', [
       .string()
       .regex(/^[A-Z]{3}$/)
       .default('EUR'),
+    decimals: shown.decimals,
+    signed: shown.signed,
   }),
-  z.object({ ...base, kind: z.literal('number'), unit: z.string().trim().max(12).optional() }),
+  z.object({
+    ...base,
+    kind: z.literal('number'),
+    unit: shown.unit,
+    decimals: shown.decimals,
+    style: shown.style,
+    max: shown.max,
+  }),
   z.object({
     ...base,
     kind: z.literal('choice'),
     options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
     multiple: z.boolean().default(false),
+    /** A colour per option, by its text. */
+    colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
   }),
   z.object({ ...base, kind: z.literal('checkbox') }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
@@ -59,6 +96,26 @@ export const Field = z.discriminatedUnion('kind', [
     kind: z.literal('link'),
     target: z.uuid(),
     multiple: z.boolean().default(false),
+  }),
+  /**
+   * A value computed over linked entries (spec 029): those this entry's link `from.link` points
+   * to, or, with `from.type`, those of that collection whose link `from.link` points here.
+   */
+  z.object({
+    ...base,
+    kind: z.literal('rollup'),
+    from: z.object({ link: Key, type: z.uuid().optional() }),
+    op: z.enum(ROLLUP_OPS),
+    /** The field of the linked entries it reads; none to count them. */
+    of: Key.optional(),
+    ...shown,
+  }),
+  /** A value computed from the entry's own fields (spec 029), in Trame's small formula language. */
+  z.object({
+    ...base,
+    kind: z.literal('formula'),
+    expr: z.string().trim().min(1).max(400),
+    ...shown,
   }),
 ]);
 export type Field = z.infer<typeof Field>;
@@ -212,7 +269,9 @@ export type FieldProblem =
   | { code: 'title_missing' }
   | { code: 'duplicate_key'; key: string }
   | { code: 'duplicate_option'; key: string; option: string }
-  | { code: 'link_outside_space'; key: string };
+  | { code: 'link_outside_space'; key: string }
+  | { code: 'rollup_link' | 'rollup_of'; key: string }
+  | (FormulaProblem & { key: string });
 
 /**
  * Checks fields beyond their shape: one title, unique keys, options without duplicates, links to a
@@ -221,6 +280,9 @@ export type FieldProblem =
 export function fieldsProblem(
   fields: Field[],
   typesInSpace: ReadonlySet<string>,
+  /** The fields of each type of the space, to check rollups; `self` is this type's id, if any. */
+  others: ReadonlyMap<string, Field[]> = new Map(),
+  self?: string,
 ): FieldProblem | null {
   const title = fields.find((f) => f.key === TITLE_KEY);
   if (!title || title.kind !== 'text') return { code: 'title_missing' };
@@ -239,8 +301,40 @@ export function fieldsProblem(
     if (field.kind === 'link' && !typesInSpace.has(field.target)) {
       return { code: 'link_outside_space', key: field.key };
     }
+    if (field.kind === 'rollup') {
+      const problem = rollupProblem(field, fields, others, self);
+      if (problem) return { code: problem, key: field.key };
+    }
   }
+  const formula = formulasProblem(fields);
+  if (formula) return formula;
   return null;
+}
+
+/** Kinds a rollup can read: amounts and numbers; dates for the minimum and the maximum. */
+function rollupProblem(
+  field: Extract<Field, { kind: 'rollup' }>,
+  fields: Field[],
+  others: ReadonlyMap<string, Field[]>,
+  self: string | undefined,
+): 'rollup_link' | 'rollup_of' | null {
+  let source: Field[] | undefined;
+  if (field.from.type) {
+    // Entries of another collection pointing here through their link.
+    source = field.from.type === self ? fields : others.get(field.from.type);
+    const link = source?.find((f) => f.key === field.from.link);
+    if (!link || link.kind !== 'link' || !self || link.target !== self) return 'rollup_link';
+  } else {
+    const link = fields.find((f) => f.key === field.from.link);
+    if (!link || link.kind !== 'link') return 'rollup_link';
+    source = link.target === self ? fields : others.get(link.target);
+  }
+  if (field.op === 'count') return null;
+  const of = source?.find((f) => f.key === field.of);
+  if (!of) return 'rollup_of';
+  if (of.kind === 'money' || of.kind === 'number') return null;
+  if (of.kind === 'date' && (field.op === 'min' || field.op === 'max')) return null;
+  return 'rollup_of';
 }
 
 /** Kinds whose values carry over: text and choice, number and money. Others need a new field. */
@@ -253,6 +347,8 @@ const COMPATIBLE: Record<Kind, readonly Kind[]> = {
   checkbox: [],
   file: [],
   link: [],
+  rollup: [],
+  formula: [],
 };
 
 export function kindChangeAllowed(from: Kind, to: Kind): boolean {

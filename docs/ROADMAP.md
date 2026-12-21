@@ -53,3 +53,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 026 confirm  | confirmer ou corriger une valeur lue ou déduite                   | ✅   |
 | 027 takeover | export sans perte ; reprise : déposer, l'IA lit tout et propose   | ✅   |
 | 028 ux-audit | audit 13 écrans × 3 personnes ; 8 corrections (onglets, branché…) | ✅   |
+| 029 computed | agrégats, formules, liées ici, formats d'affichage                | ✅   |

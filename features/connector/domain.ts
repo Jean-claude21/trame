@@ -136,7 +136,7 @@ export const TOOLS = [
     name: 'shape',
     title: 'Shape',
     description:
-      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"file"|"link", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name, fields}}; {op:"view.create", view:{name, kind}, appOp?}; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept.',
+      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"rollup"|"formula", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name, fields}}; {op:"view.create", view:{name, kind}, appOp?}; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept. Computed fields are never written, Trame computes them on each read: rollup {from:{link:<this type\'s link key>} (entries it points to) | {type:<type id>, link:<that type\'s link key pointing here>} (entries pointing here), op:"count"|"sum"|"avg"|"min"|"max", of:<a money, number or date field of those entries; none to count>}; formula {expr} over this type\'s field keys: + - * /, = != < <= > >=, and or not, today(), days(date) or days(from, to), round(x, n), min, max, abs, if(cond, a, b), empty(x); amounts stay exact. Display settings (never change the value): text format "plain"|"email"|"phone"|"url"; number decimals, unit, style "plain"|"percent"|"bar" with max; money decimals, signed:true; date display "short"|"long"|"relative"; choice colors {option: "gray"|"blue"|"green"|"orange"|"red"|"violet"}; rollups and formulas take those of their result.',
     inputSchema: {
       type: 'object',
       properties: { space, ops: ops('Structure operations.'), said },
@@ -208,7 +208,8 @@ export function dateFormat(field: { kind: string; time?: boolean; end?: boolean 
 /** One value as plain text for the assistant. */
 export function valueLine(field: FieldLike, value: unknown): string {
   if (value == null) return '';
-  if (field.kind === 'money' && typeof value === 'object' && 'amount' in value)
+  // An amount, stored or computed (spec 029).
+  if (typeof value === 'object' && !Array.isArray(value) && 'amount' in value)
     return `${String((value as { amount: unknown }).amount)} ${String(
       (value as { currency?: unknown }).currency ?? field.currency ?? '',
     )}`.trim();

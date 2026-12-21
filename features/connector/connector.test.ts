@@ -403,6 +403,92 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect((await call(ada, 'find', { space: 'Moi', files: 'all' })).text).toContain(id);
   });
 
+  it('lets an assistant create a rollup and a formula, then read computed values (spec 029, C8)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const typeId = async (name: string) =>
+      new RegExp(`Collection ${name},.*?id ([0-9a-f-]{36})`).exec(
+        (await call(ada, 'find', { space: 'Moi' })).text,
+      )![1]!;
+    const shape = async (ops: unknown[]) => {
+      const made = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(made.text))
+        await call(ada, 'decide', { change: changeId(made.text), answer: 'accept' });
+    };
+    await shape([
+      {
+        op: 'type.create',
+        type: { name: 'Lots', fields: [{ key: 'title', label: 'Nom', kind: 'text' }] },
+      },
+    ]);
+    const lots = await typeId('Lots');
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Pièces',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            { key: 'price', label: 'Prix', kind: 'money', decimals: 2 },
+            { key: 'qty', label: 'Quantité', kind: 'number' },
+            { key: 'lot', label: 'Lot', kind: 'link', target: lots },
+            { key: 'cost', label: 'Coût', kind: 'formula', expr: 'price * qty', signed: true },
+          ],
+        },
+      },
+    ]);
+    const parts = await typeId('Pièces');
+    await shape([
+      {
+        op: 'type.update',
+        type: lots,
+        values: {
+          name: 'Lots',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            {
+              key: 'cost',
+              label: 'Coût total',
+              kind: 'rollup',
+              from: { type: parts, link: 'lot' },
+              op: 'sum',
+              of: 'price',
+            },
+          ],
+        },
+      },
+    ]);
+    // The map says which fields are computed.
+    expect((await call(ada, 'find', { space: 'Moi' })).text).toContain(
+      'cost (rollup, computed: never write it)',
+    );
+    const lot = /entry\.created ([0-9a-f-]{36})/.exec(
+      (
+        await call(ada, 'remember', {
+          space: 'Moi',
+          ops: [{ op: 'entry.create', type: lots, values: { title: 'L1' } }],
+        })
+      ).text,
+    )![1]!;
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        { op: 'entry.create', type: parts, values: { title: 'a', price: '2.50', qty: 4, lot } },
+        { op: 'entry.create', type: parts, values: { title: 'b', price: '0.10', qty: 3, lot } },
+      ],
+    });
+    const shown = (await call(ada, 'show', { entry: lot })).text;
+    expect(shown).toContain('Coût total (cost): 2.60 EUR [computed]');
+    expect(shown).toMatch(/Pointing here from Pièces \(lot\): /);
+    const counted = (await call(ada, 'count', { space: 'Moi', type: parts, field: 'cost' })).text;
+    expect(counted).toContain('Sum of Coût: 10.30 EUR.');
+    // Writing a computed value is refused.
+    const refused = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: lots, values: { title: 'L2', cost: '1.00' } }],
+    });
+    expect(refused.text).toMatch(/value_computed|computed/);
+  });
+
   it('never goes beyond the person, the access given, a pause or a disconnection (C6)', async () => {
     // Pia's assistant sees Pia's spaces only, and her role in Maison is propose.
     const { access_token: pia } = await connect('pia', 'edit', 'ChatGPT');

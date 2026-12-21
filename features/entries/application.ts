@@ -29,6 +29,12 @@ import {
   updateViewIn,
   viewIn,
   type View,
+  computeEntry,
+  cvOf,
+  isComputed,
+  rollup,
+  type Cv,
+  type Field as StructureField,
 } from '@trame/structure';
 import {
   createRoutineIn,
@@ -56,6 +62,7 @@ import {
 } from '@trame/files';
 import { ChangeInput, type Operation } from './operations.ts';
 import {
+  COMPUTED_HOW,
   fileTargets,
   linkTargets,
   mergeProvenance,
@@ -89,7 +96,11 @@ export interface Entry {
   id: string;
   typeId: string;
   values: Values;
-  provenance: Record<string, Provenance>;
+  /** A computed value (spec 029) is marked `computed`; the others say where they come from. */
+  provenance: Record<
+    string,
+    Provenance | { how: typeof COMPUTED_HOW; from?: undefined; quote?: undefined }
+  >;
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -974,6 +985,123 @@ export async function changeSources(
   });
 }
 
+/** A link value as a list of ids. */
+const idsOf = (value: unknown): string[] =>
+  typeof value === 'string' ? [value] : Array.isArray(value) ? (value as string[]) : [];
+
+/**
+ * Adds each entry's computed values (spec 029): rollups over the entries its links point to or
+ * that point to it, then formulas. Marked `computed`; nothing is written.
+ */
+async function withComputed(c: Scoped, spaceId: string, entries: Entry[]): Promise<Entry[]> {
+  if (!entries.length) return entries;
+  const types = (
+    await c.query<{ id: string; fields: StructureField[] }>(
+      'select id, fields from types where space_id = $1',
+      [spaceId],
+    )
+  ).rows;
+  const fieldsOf = new Map(types.map((t) => [t.id, t.fields]));
+  if (!entries.some((e) => fieldsOf.get(e.typeId)?.some(isComputed))) return entries;
+  const forward = new Set<string>();
+  const inverse = new Set<string>();
+  for (const e of entries)
+    for (const f of fieldsOf.get(e.typeId) ?? []) {
+      if (f.kind !== 'rollup') continue;
+      if (f.from.type) inverse.add(f.from.type);
+      else for (const id of idsOf(e.values[f.from.link])) forward.add(id);
+    }
+  type Row = { id: string; type_id: string; values: Values };
+  const linked = new Map<string, Row>();
+  if (forward.size)
+    for (const row of (
+      await c.query<Row>(
+        'select id, type_id, values from entries where id = any($1::uuid[]) and space_id = $2 and deleted_at is null',
+        [[...forward], spaceId],
+      )
+    ).rows)
+      linked.set(row.id, row);
+  const pointing = new Map<string, Row[]>();
+  if (inverse.size)
+    for (const row of (
+      await c.query<Row>(
+        'select id, type_id, values from entries where space_id = $1 and type_id = any($2::uuid[]) and deleted_at is null',
+        [spaceId, [...inverse]],
+      )
+    ).rows)
+      pointing.set(row.type_id, [...(pointing.get(row.type_id) ?? []), row]);
+  const today = new Date().toISOString().slice(0, 10);
+  return entries.map((e) => {
+    const fields = fieldsOf.get(e.typeId) ?? [];
+    if (!fields.some(isComputed)) return e;
+    const rollups: Record<string, Cv | undefined> = {};
+    for (const f of fields) {
+      if (f.kind !== 'rollup') continue;
+      let rows: Row[];
+      let sourceFields: StructureField[];
+      if (f.from.type) {
+        rows = (pointing.get(f.from.type) ?? []).filter((r) =>
+          idsOf(r.values[f.from.link]).includes(e.id),
+        );
+        sourceFields = fieldsOf.get(f.from.type) ?? [];
+      } else {
+        rows = idsOf(e.values[f.from.link]).flatMap((id) => {
+          const row = linked.get(id);
+          return row ? [row] : [];
+        });
+        const link = fields.find((x) => x.key === f.from.link);
+        sourceFields = link?.kind === 'link' ? (fieldsOf.get(link.target) ?? []) : [];
+      }
+      const of = sourceFields.find((x) => x.key === f.of);
+      rollups[f.key] = rollup(
+        f.op,
+        rows.map((r) => (of ? cvOf(of, r.values[of.key]) : undefined)),
+        of?.kind === 'money' ? { kind: 'money', currency: of.currency } : { kind: 'number' },
+      );
+    }
+    const computed = computeEntry(fields, e.values, rollups, today);
+    const provenance = { ...e.provenance };
+    for (const key of Object.keys(computed)) provenance[key] = { how: COMPUTED_HOW };
+    return { ...e, values: { ...e.values, ...computed } as Values, provenance };
+  });
+}
+
+/** The entries whose links point to this one (spec 029), by collection and link field. */
+export interface LinkedHere {
+  typeId: string;
+  field: string;
+  entries: { id: string; title: string }[];
+}
+
+async function linkedHereIn(
+  c: Scoped,
+  spaceId: string,
+  entry: { id: string; typeId: string },
+): Promise<LinkedHere[]> {
+  const types = (
+    await c.query<{ id: string; fields: StructureField[] }>(
+      'select id, fields from types where space_id = $1',
+      [spaceId],
+    )
+  ).rows;
+  const out: LinkedHere[] = [];
+  for (const type of types)
+    for (const field of type.fields) {
+      if (field.kind !== 'link' || field.target !== entry.typeId) continue;
+      const rows = (
+        await c.query<{ id: string; title: string }>(
+          `select id, coalesce(values ->> 'title', '') as title from entries
+           where space_id = $1 and type_id = $2 and deleted_at is null
+           and (values -> $3 = to_jsonb($4::text) or values -> $3 @> jsonb_build_array($4::text))
+           order by created_at desc limit 50`,
+          [spaceId, type.id, field.key, entry.id],
+        )
+      ).rows;
+      if (rows.length) out.push({ typeId: type.id, field: field.key, entries: rows });
+    }
+  return out;
+}
+
 /** Live entries of a collection, or all, newest first. */
 export async function listEntries(
   db: Database,
@@ -989,7 +1117,7 @@ export async function listEntries(
        order by created_at desc limit $3`,
       [spaceId, options.type ?? null, Math.min(options.limit ?? 100, 500)],
     );
-    return rows.rows.map(toEntry);
+    return withComputed(c, spaceId, rows.rows.map(toEntry));
   });
 }
 
@@ -999,7 +1127,7 @@ export async function readEntry(
   account: Account,
   spaceId: string,
   entryId: string,
-): Promise<{ entry: Entry; deleted: boolean; history: Change[] }> {
+): Promise<{ entry: Entry; deleted: boolean; history: Change[]; linkedHere: LinkedHere[] }> {
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
     const row = (
@@ -1013,10 +1141,12 @@ export async function readEntry(
       `select ${CHANGE_COLUMNS} from changes where space_id = $1 and effects @> $2::jsonb order by created_at desc`,
       [spaceId, JSON.stringify([{ id: entryId }])],
     );
+    const [entry] = await withComputed(c, spaceId, [toEntry(row)]);
     return {
-      entry: toEntry(row),
+      entry: entry!,
       deleted: row.deleted_at != null,
       history: history.rows.map(toChange),
+      linkedHere: await linkedHereIn(c, spaceId, entry!),
     };
   });
 }
@@ -1056,6 +1186,9 @@ export async function search(
        limit 20`,
       [spaceId, words],
     );
-    return { entries: rows.rows.map(toEntry), files: await searchFilesIn(c, spaceId, words) };
+    return {
+      entries: await withComputed(c, spaceId, rows.rows.map(toEntry)),
+      files: await searchFilesIn(c, spaceId, words),
+    };
   });
 }
