@@ -350,6 +350,59 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(file.text).toContain('total 82,40 EUR');
   });
 
+  it('lets an assistant list the files no entry uses and read each, to take data over (spec 027)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const dropped = await call(ada, 'upload', {
+      space: 'Moi',
+      name: 'carnet › contacts.csv',
+      mime: 'text/csv',
+      text: 'nom;ville\nAmina Diallo;Lyon\n',
+    });
+    const id = /file\.added ([0-9a-f-]{36})/.exec(dropped.text)![1]!;
+    // The map says files wait; the list gives each with its id; show reads it in full.
+    expect((await call(ada, 'find', { space: 'Moi' })).text).toMatch(
+      /\d+ file\(s\) no entry uses yet: list them with find \{files:"unfiled"\}/,
+    );
+    const unfiled = await call(ada, 'find', { space: 'Moi', files: 'unfiled' });
+    expect(unfiled.text).toContain(`- carnet › contacts.csv · text/csv · `);
+    expect(unfiled.text).toContain(`0 use(s) · file ${id}`);
+    expect((await call(ada, 'show', { file: id })).text).toContain('Amina Diallo;Lyon');
+    // Once an entry uses it, it leaves the unfiled list but stays in « all ».
+    const made = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'type.create',
+          type: {
+            name: 'Contacts',
+            fields: [
+              { key: 'title', label: 'Nom', kind: 'text' },
+              { key: 'source', label: 'Source', kind: 'file' },
+            ],
+          },
+        },
+      ],
+    });
+    await call(ada, 'decide', { change: changeId(made.text), answer: 'accept' });
+    const contacts = /Collection Contacts,.*?id ([0-9a-f-]{36})/.exec(
+      (await call(ada, 'find', { space: 'Moi' })).text,
+    )![1]!;
+    const filed = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'entry.create',
+          type: contacts,
+          values: { title: 'Amina Diallo', source: [{ file: id }] },
+          provenance: { title: { how: 'read', from: 'carnet › contacts.csv' } },
+        },
+      ],
+    });
+    expect(filed.text).toMatch(/^Applied/);
+    expect((await call(ada, 'find', { space: 'Moi', files: 'unfiled' })).text).not.toContain(id);
+    expect((await call(ada, 'find', { space: 'Moi', files: 'all' })).text).toContain(id);
+  });
+
   it('never goes beyond the person, the access given, a pause or a disconnection (C6)', async () => {
     // Pia's assistant sees Pia's spaces only, and her role in Maison is propose.
     const { access_token: pia } = await connect('pia', 'edit', 'ChatGPT');

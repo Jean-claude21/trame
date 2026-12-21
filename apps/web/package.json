@@ -12,11 +12,12 @@
   "dependencies": {
     "@tanstack/react-router": "^1.170.44",
     "@tanstack/react-start": "^1.169.2",
+    "@trame/contracts": "workspace:*",
+    "@trame/design": "workspace:*",
+    "fflate": "^0.8.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "srvx": "0.11.22",
-    "@trame/design": "workspace:*",
-    "@trame/contracts": "workspace:*"
+    "srvx": "0.11.22"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^2.25.4",

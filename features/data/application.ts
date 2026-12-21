@@ -2,7 +2,15 @@ import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
-import { entryMarkdown, safeName, TEXTS, uniqueNames, type Field, type Locale } from './domain.ts';
+import {
+  entryMarkdown,
+  safeName,
+  skillMarkdown,
+  TEXTS,
+  uniqueNames,
+  type Field,
+  type Locale,
+} from './domain.ts';
 
 /** Originals put in one export, at most: beyond, the files are listed but not copied. */
 const ORIGINALS_BUDGET = 250 * 1024 * 1024;
@@ -52,27 +60,52 @@ export async function exportArchive(
     const data = await withAccount(db, account.id, async (c) => {
       const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
-        apps: await q<{ id: string; name: string }>(
-          'select id, name from apps where space_id = $1',
+        apps: await q<{ id: string; name: string; description: string; hue: number | null }>(
+          'select id, name, description, hue from apps where space_id = $1 order by position, created_at',
         ),
-        types: await q<{ id: string; appId: string | null; name: string; fields: Field[] }>(
-          'select id, app_id as "appId", name, fields from types where space_id = $1',
+        types: await q<{
+          id: string;
+          appId: string | null;
+          name: string;
+          aliases: string[];
+          description: string;
+          fields: Field[];
+          rules: unknown;
+        }>(
+          `select id, app_id as "appId", name, aliases, description, fields, rules
+           from types where space_id = $1 order by created_at`,
+        ),
+        views: await q<{ id: string }>(
+          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned
+           from views where space_id = $1 order by position, created_at`,
+        ),
+        skills: await q<{ id: string; name: string; description: string; body: string }>(
+          'select id, name, description, body from skills where space_id = $1 order by lower(name)',
         ),
         entries: await q<{
           id: string;
           typeId: string;
           values: Record<string, unknown>;
+          provenance: Record<string, unknown>;
           createdAt: Date;
           updatedAt: Date;
         }>(
-          `select id, type_id as "typeId", values, created_at as "createdAt", updated_at as "updatedAt"
+          `select id, type_id as "typeId", values, provenance, created_at as "createdAt",
+             updated_at as "updatedAt"
            from entries where space_id = $1 and deleted_at is null order by created_at`,
         ),
-        files: await q<{ id: string; name: string; size: string }>(
-          'select id, name, size from files where space_id = $1 and forgotten_at is null order by created_at',
+        files: await q<{ id: string; name: string; mime: string; size: string }>(
+          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at',
         ),
-        routines: await q<{ when: unknown; what: unknown; where: string; paused: boolean }>(
-          `select schedule as "when", action as "what", channel as "where", paused
+        routines: await q<{
+          when: unknown;
+          what: unknown;
+          where: string;
+          timeZone: string;
+          paused: boolean;
+        }>(
+          `select schedule as "when", action as "what", channel as "where", time_zone as "timeZone",
+             paused
            from routines where space_id = $1 order by created_at`,
         ),
         changes: await q<{
@@ -154,6 +187,7 @@ export async function exportArchive(
           type ?? null,
           app,
           {
+            bool: (v) => (v ? t.yes : t.no),
             entryTitle: (id) => titles.get(id),
             filePath: (id) => {
               const place = filePlace.get(id);
@@ -183,6 +217,37 @@ export async function exportArchive(
         `# ${t.routines}\n\n${data.routines.map((r) => `- ${JSON.stringify(r)}`).join('\n')}\n`,
       );
     tree[`${root}/${t.history}.md`] = strToU8(`# ${t.history}\n\n${history.join('\n')}\n`);
+
+    // Each skill as the SKILL.md any assistant reads (spec 024).
+    const skillName = uniqueNames();
+    for (const skill of data.skills)
+      tree[`${root}/${t.skills}/${skillName(`${safeName(skill.name, t.untitled)}.SKILL.md`)}`] =
+        strToU8(skillMarkdown(skill));
+
+    // Everything as kept, with nothing lost to a reading (spec 027): ids, fields, raw values.
+    tree[`${root}/trame.json`] = strToU8(
+      JSON.stringify(
+        {
+          format: 'trame-export',
+          version: 1,
+          exportedAt: now.toISOString(),
+          space: { id: space.id, name: space.name },
+          apps: data.apps,
+          collections: data.types,
+          views: data.views,
+          skills: data.skills,
+          routines: data.routines,
+          entries: data.entries,
+          files: data.files.map((f) => ({
+            ...f,
+            size: Number(f.size),
+            place: filePlace.get(f.id) ?? null,
+          })),
+        },
+        null,
+        2,
+      ),
+    );
   }
 
   tree['README.md'] = strToU8(t.readme(day, folders));

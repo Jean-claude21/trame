@@ -15,10 +15,16 @@ export const TEXTS = {
       `# Export Trame\n\nFait le ${date}.\n\nUn dossier par espace : ${spaces.join(', ')}.\n\n` +
       '- une fiche Markdown par entrée, dans le dossier de sa collection (dans celui de son app quand elle en a une) ;\n' +
       '- `Fichiers/` : les originaux que Trame a pu lire ;\n' +
-      '- `Historique.md` : qui a changé quoi, et par quel canal.\n\n' +
-      'Chaque fiche commence par ses repères (`trame_id`, type, dates) : un import pourra ' +
-      'reconnaître ce qu’il a déjà.\n',
+      '- `Historique.md` : qui a changé quoi, et par quel canal ;\n' +
+      '- `Compétences/` : chaque compétence en SKILL.md ;\n' +
+      '- `trame.json` : tout, sans perte (apps, collections et leurs champs, vues, compétences, ' +
+      'routines, chaque valeur telle qu’elle est gardée et d’où elle vient).\n\n' +
+      'Chaque fiche commence par ses repères (`trame_id`, type, dates). Pour reprendre ces données, ' +
+      'dépose ce dossier dans Trame et demande à ton IA de le lire.\n',
     files: 'Fichiers',
+    skills: 'Compétences',
+    yes: 'oui',
+    no: 'non',
     history: 'Historique',
     routines: 'Routines',
     untitled: 'Sans titre',
@@ -33,10 +39,16 @@ export const TEXTS = {
       `# Trame export\n\nMade on ${date}.\n\nOne folder per space: ${spaces.join(', ')}.\n\n` +
       '- one Markdown sheet per entry, in its collection’s folder (inside its app’s when it has one);\n' +
       '- `Files/`: the originals Trame could read;\n' +
-      '- `History.md`: who changed what, and through what.\n\n' +
-      'Each sheet starts with its markers (`trame_id`, type, dates): an import can recognise ' +
-      'what it already has.\n',
+      '- `History.md`: who changed what, and through what;\n' +
+      '- `Skills/`: each skill as a SKILL.md;\n' +
+      '- `trame.json`: everything, lossless (apps, collections and their fields, views, skills, ' +
+      'routines, each value as kept and where it comes from).\n\n' +
+      'Each sheet starts with its markers (`trame_id`, type, dates). To take this data over, drop ' +
+      'this folder into Trame and ask your AI to read it.\n',
     files: 'Files',
+    skills: 'Skills',
+    yes: 'yes',
+    no: 'no',
     history: 'History',
     routines: 'Routines',
     untitled: 'Untitled',
@@ -77,6 +89,8 @@ export interface Lookups {
   entryTitle: (id: string) => string | undefined;
   /** Path of a file inside the export, from the entry's folder, for file fields. */
   filePath: (id: string) => string | undefined;
+  /** A checkbox in the reader's words. */
+  bool?: (value: boolean) => string;
 }
 
 /** One value as Markdown text. */
@@ -98,6 +112,7 @@ export function valueText(field: Field | undefined, value: unknown, look: Lookup
     if (typeof o.entry === 'string') return look.entryTitle(o.entry) ?? '';
     return JSON.stringify(value);
   }
+  if (typeof value === 'boolean') return look.bool ? look.bool(value) : String(value);
   if (field?.kind === 'link' && typeof value === 'string') return look.entryTitle(value) ?? '';
   return String(value);
 }
@@ -150,4 +165,17 @@ export function entryMarkdown(
     if (text) lines.push(`- **${key}** : ${text}`);
   }
   return [...head, ...lines, '', ...long].join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/** A skill as a SKILL.md: its name and when to use it in a front matter, then its Markdown. */
+export function skillMarkdown(skill: { name: string; description: string; body: string }): string {
+  return [
+    '---',
+    `name: ${yaml(skill.name)}`,
+    `description: ${yaml(skill.description.replace(/\s*\n\s*/g, ' '))}`,
+    '---',
+    '',
+    skill.body.trim(),
+    '',
+  ].join('\n');
 }
