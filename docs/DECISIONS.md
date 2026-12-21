@@ -18,7 +18,7 @@ recommandation appliquée pendant la construction autonome du 20/12/2026, révis
 | D6  | Espaces partagés              | a) dès la v1 : membres, rôles, invitations, sécurité par espace                     | Décidé 20/12                  |
 | D7  | Recherche par sens            | Pas de fournisseur tant qu'aucune clé n'est choisie : recherche par mots (Postgres) | Pris en autonomie             |
 | D8  | Environnements                | Neon `trame` (main seule) et `trame-staging` ; branches `staging` et `main`         | Pris en autonomie (REGLES.md) |
-| D9  | Données de Jarvis             | Migration plus tard, par un script depuis l'export Markdown, à la bascule           | Pris en autonomie             |
+| D9  | Données de Jarvis             | Par l'export Markdown de Jarvis, importé depuis les réglages (D-020)                | Pris en autonomie             |
 
 ## Pendant le code
 
@@ -185,6 +185,34 @@ de réveil https de l'agent avec un simple numéro ; l'agent lit la consigne che
 Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
+
+## D-020 · Jarvis entre par les réglages, pas par un script
+
+D9 prévoyait un script lancé par l'auteur contre la base. Il devient une ligne des réglages
+(« Importer depuis Jarvis ») : la personne y dépose le `.zip` que donne « Exporter » dans Jarvis,
+voit l'app, les types, leurs champs et les nombres, puis confirme. Ainsi l'import passe par le tuyau
+unique, au nom et avec les droits de la personne (modifier l'espace), sans accès à la base, et sert à
+toute personne qui vient de Jarvis.
+
+Chaque genre devient un type d'une nouvelle app « Jarvis » (une `note` reste une note). Les champs
+sont déduits des valeurs : jour réel → date, nombres → nombre, oui/non et listes de mots → choix,
+quelques mots qui reviennent → choix, le reste → texte court ou long. L'origine (dit, lu, déduit)
+devient la provenance. Ce qu'aucun champ ne tient (champs d'une note, liens vers une note) est écrit
+dans le texte : rien ne se perd. Un nom de type pris reçoit « (Jarvis) » ; rien d'existant ne change.
+L'écriture se fait par lots de 200 opérations (app et types, champs lien, fiches et fichiers, liens) ;
+si un lot échoue, les lots déjà écrits sont annulés. L'export de Trame, lui, n'est pas réimportable :
+il donne des textes lisibles, pas les définitions de champs.
+
+## D-017 · L'agenda lit Google à l'affichage et ne garde rien
+
+L'agenda d'un espace montre ses fiches datées (tous les champs date, échéances marquées) et, pour
+qui l'a branché, les événements de son Google Agenda principal. Lecture seule
+(`calendar.events.readonly`, même client OAuth que le Drive) : les événements sont lus à
+l'ouverture de l'agenda, sur 62 jours au plus et 250 événements, et jamais écrits en base. Seul le
+lien est gardé, scellé, par compte (pas par espace : l'agenda Google est celui de la personne). Un
+refus de Google (jeton retiré ou expiré) marque le lien « à reconnecter » au lieu d'une erreur ;
+débrancher le révoque chez Google. Pas de synchronisation ni d'interrogation régulière : la base ne
+se réveille que quand quelqu'un regarde. Une journée entière suit Google : date de fin exclue.
 
 ## D-018 · La page publique montre une journée, pas une liste d'arguments
 

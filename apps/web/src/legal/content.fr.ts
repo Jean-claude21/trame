@@ -95,6 +95,7 @@ export const legalFr: LegalPages = {
 <li><strong>Ce que tu ranges dans tes espaces :</strong> apps, types, entrées, vues et l’historique de chaque changement (qui, quand, par quel moyen), visibles des membres de l’espace selon leur rôle.</li>
 <li><strong>Tes fichiers :</strong> les originaux restent dans ton Google Drive (Mon Drive › Trame). Trame garde leur nom, leur taille, leur empreinte (SHA-256), leur emplacement dans le Drive, le texte lu dans les fichiers texte et PDF, et leurs versions.</li>
 <li><strong>Le lien avec ton Drive :</strong> l’adresse du compte Google et un jeton d’accès chiffré. Trame ne voit que les fichiers qu’il a créés lui-même (autorisation « drive.file ») et n’en supprime jamais.</li>
+<li><strong>Le lien avec ton Google Agenda</strong>, si tu le branches : l’adresse du compte Google et un jeton d’accès chiffré, en lecture seule (autorisation « calendar.events.readonly »). Trame lit tes événements au moment où tu ouvres l’agenda et n’en garde aucun : ni titre, ni heure, ni participant.</li>
 <li><strong>Les IA que tu connectes</strong> (Claude, ChatGPT…) : leur nom, le droit que tu leur donnes, la date de connexion et de dernière utilisation, et des empreintes de leurs jetons (une heure pour l’accès, trente jours pour le renouvellement). Ce qu’une IA lit dans Trame passe ensuite par le service de cette IA, sous ton propre compte chez elle et selon ses conditions.</li>
 <li><strong>Le lien avec Telegram</strong>, si tu le relies : le numéro de ta conversation avec le bot de Trame et l’espace où arrivent tes messages ; le code de liaison n’est gardé que sous forme d’empreinte, dix minutes au plus ; le numéro de chaque message reçu, sept jours, pour ne pas le compter deux fois. Ce que tu envoies au bot (texte, photo, document) devient une note de ton espace.</li>
 <li><strong>Les agents que tu crées</strong> : leur nom, leurs droits, leur limite par jour, l’empreinte de leur clé (jamais la clé elle-même), l’adresse de réveil que tu leur donnes et le compte de leurs écritures par jour.</li>
@@ -118,6 +119,7 @@ export const legalFr: LegalPages = {
 <li><strong>Neon, Inc.</strong>, qui héberge la base de données de Trame à Francfort (Allemagne).</li>
 <li><strong>Resend, Inc.</strong>, qui envoie les e-mails de Trame : il reçoit ton adresse et le contenu de l’e-mail.</li>
 <li><strong>Google LLC</strong>, si tu branches ton Drive : les originaux de tes fichiers y sont rangés, dans ton propre compte. Débrancher le Drive retire l’accès de Trame ; les fichiers restent dans ton Drive.</li>
+<li><strong>Google LLC</strong>, si tu branches ton Google Agenda : Trame y lit tes événements, sans rien y écrire. Débrancher l’agenda retire l’accès de Trame chez Google.</li>
 <li><strong>Telegram Messenger</strong>, si tu relies ton téléphone : il transporte les messages entre toi et le bot de Trame, et les rappels que tu choisis d’y recevoir.</li>
 </ul>
 <p>Les membres d’un espace partagé voient les fichiers de cet espace : Trame les leur montre depuis le Drive de qui les a déposés.</p>

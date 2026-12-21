@@ -10,8 +10,11 @@ import { structureRoutes } from '@trame/structure';
 import { entriesRoutes, submitChange } from '@trame/entries';
 import { agentsRoutes } from '@trame/agents';
 import { filesRoutes, type Originals } from '@trame/files';
+import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
+import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
+import { importRoutes } from '@trame/import';
 import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
 import {
@@ -81,6 +84,29 @@ const originals: Originals =
       : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
 if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
 
+// Calendar: each person's Google Calendar, read only, with the same OAuth client as the Drive; a
+// local sample calendar in development; in production without the client, it says unavailable.
+const calendar: Calendar =
+  config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
+    ? {
+        kind: 'linked',
+        client: googleCalendar({
+          clientId: config.TRAME_DRIVE_CLIENT_ID,
+          clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
+          redirectUri: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
+        }),
+        vault: createVault(config.TRAME_SECRETS_KEY),
+      }
+    : config.NODE_ENV !== 'production' && config.TRAME_SECRETS_KEY
+      ? {
+          kind: 'linked',
+          client: localCalendar({
+            callbackUrl: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
+          }),
+          vault: createVault(config.TRAME_SECRETS_KEY),
+        }
+      : { kind: 'none' };
+
 // Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
 // database sleeps); it is (re)registered at start when the public address is https.
 let messenger: Messenger | null = null;
@@ -123,7 +149,11 @@ const routineDeps: RoutineDeps = {
 // What this installation has connected, for the public page: it names a door only when it works
 // here (no database access, the answer is known at start).
 const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
-  ctx.json({ messenger: Boolean(messenger), files: originals.kind !== 'none' }),
+  ctx.json({
+    messenger: Boolean(messenger),
+    files: originals.kind !== 'none',
+    calendar: calendar.kind !== 'none',
+  }),
 );
 
 const features = db
@@ -145,7 +175,9 @@ const features = db
           submitChange(db, account, space, input, { internal: true }),
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      calendarRoutes({ db, calendar, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
+      importRoutes({ db, originals }),
       routinesRoutes({ db, deps: routineDeps }),
       messengerRoutes({
         db,

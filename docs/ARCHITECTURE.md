@@ -56,8 +56,8 @@ apps/
     src/main.ts          racine de composition : seul endroit où les adaptateurs sont branchés
   web/                   TanStack Start : la console, routes minces
 features/                un dossier par besoin (paquet @trame/<nom>)
-  accounts/  spaces/  structure/  entries/  files/  views/  search/
-  routines/  agents/  connector/  telegram/  calendar/  export/
+  accounts/  spaces/  structure/  entries/  files/  routines/  agents/
+  connector/  messenger/  calendar/  data/  import/
 packages/
   platform/              config, erreurs, événements, journal technique, base (pg, RLS), coffre
   contracts/             schémas zod : API, outils MCP, événements

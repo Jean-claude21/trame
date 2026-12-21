@@ -907,3 +907,32 @@ a.it{color:inherit;text-decoration:none}
 }
 @media (prefers-reduced-motion:reduce){.ruler .mo,.ruler .mo::before{transition:none}}
 .land h1 span{display:block}
+
+/* Agenda (spec 017): the mockup's week and month, entries and calendar events side by side. */
+.agenda-nav{display:flex;align-items:center;gap:6px;margin-right:8px}
+.agenda-nav .flip .ico{transform:scaleX(-1)}
+.agenda-when{font-size:13px;margin-left:6px;white-space:nowrap}
+.agenda-hint{display:flex;align-items:center;gap:8px;margin:12px 16px 0;font-size:12.5px;color:var(--text-3)}
+.agenda-hint .logo,.agenda-hint .ico{width:16px;height:16px}
+.agenda-wk .hr.agenda-allday{height:auto;min-height:40px;font-size:10.5px;padding-top:8px}
+.agenda-wk .cell{height:auto;min-height:44px;padding:3px;display:flex;flex-direction:column;gap:3px}
+.agenda-wk .ev{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.25;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agenda-wk .ev .ico{width:12px;height:12px;flex:none}
+.agenda-wk .ev.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange)}
+.agenda-wk .ev.gev,.mgrid .gev{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
+.mgrid .mc.out{background:var(--section)}.mgrid .mc.out .md{opacity:.6}
+.mgrid a.mi{text-decoration:none;color:var(--text)}
+.agenda-list{display:none;padding:0 16px 24px}
+.agenda-link{color:var(--text);font-weight:550;text-decoration:none}
+@media (max-width:760px){.agenda-wk{display:none}.agenda-list{display:block}.agenda-when{display:none}}
+/* Import from Jarvis (spec 020): the plan shown before anything is written. */
+.modal.import-modal{top:10vh;width:min(560px,calc(100vw - 32px));max-height:80vh;overflow:auto}
+.import-modal .import-types{list-style:none;margin:10px 0 12px;padding:0;border:1px solid var(--b1);border-radius:var(--r2)}
+.import-modal .import-types li{padding:9px 12px;border-top:1px solid var(--b1)}
+.import-modal .import-types li:first-child{border-top:0}
+.import-modal .import-type{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.import-modal .import-types small{display:block;margin-top:3px;color:var(--text-3);font-size:12px;line-height:1.5}
+.import-modal .import-counts,.import-modal .import-skipped{margin:0 0 10px;padding-left:18px;color:var(--text-2);font-size:13px;line-height:1.7}
+.import-modal p+p{margin-top:6px}
+.import-modal .warnc{color:var(--orange);margin:6px 0}
+.srow small.err{color:var(--red)}

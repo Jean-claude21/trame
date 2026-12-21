@@ -149,6 +149,27 @@ export const isImage = (mime: string) =>
 export const fileUrl = (space: string, file: { id: string; sha256: string }, download = false) =>
   `/v1/spaces/${space}/files/${file.id}/content?v=${file.sha256.slice(0, 16)}${download ? '&download' : ''}`;
 
+/** Sends a file as a form (`file`), with the header every file drop carries. */
+export async function sendFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.set('file', file);
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'x-trame-upload': '1' },
+    body: form,
+  });
+  const json = (await response.json().catch(() => null)) as
+    (T & { error?: { code: string; details?: Record<string, unknown> } }) | null;
+  if (!response.ok || !json || json.error)
+    throw new ApiError(
+      json?.error?.code ?? 'internal',
+      response.status,
+      json?.error?.details ?? {},
+    );
+  return json;
+}
+
 /** Stores an original in the dropper's Drive; the Change `file.add` then makes it a file. */
 export async function dropFile(space: string, file: File, app?: string): Promise<Dropped> {
   const form = new FormData();

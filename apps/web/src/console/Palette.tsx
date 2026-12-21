@@ -193,6 +193,13 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
           run: () => go('/s/$space'),
         },
         {
+          key: 'go:agenda',
+          icon: 'i-cal',
+          label: m.nav_agenda(),
+          hint: '',
+          run: () => go('/s/$space/agenda'),
+        },
+        {
           key: 'go:notes',
           icon: 'i-note',
           label: m.nav_notes(),
