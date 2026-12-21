@@ -336,11 +336,18 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 export const canApply = (role: Role) => role === 'edit' || role === 'owner';
 export const canPropose = (role: Role) => role !== 'read';
 
-/** When a routine wakes: whole hours, in its time zone (spec 014). Monday is day 0. */
+/** When a routine wakes: an hour and a minute in its time zone (spec 025). Monday is day 0. */
 export type RoutineWhen =
-  | { kind: 'daily'; hour: number }
-  | { kind: 'weekly'; day: number; hour: number }
-  | { kind: 'deadline'; type: string; field: string; days: number[]; hour: number };
+  | { kind: 'daily'; hour: number; minute?: number }
+  | { kind: 'weekly'; day: number; hour: number; minute?: number }
+  | {
+      kind: 'deadline';
+      type: string;
+      field: string;
+      days: number[];
+      hour: number;
+      minute?: number;
+    };
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }

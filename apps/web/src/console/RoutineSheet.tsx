@@ -4,15 +4,7 @@ import { Icon } from '@trame/design';
 import { call, canApply, type Agent, type RoutineInput } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
-import {
-  formatMoment,
-  HOURS,
-  hourText,
-  myTimeZone,
-  previewNext,
-  routineSentence,
-  WEEKDAY,
-} from './routines.ts';
+import { formatMoment, myTimeZone, previewNext, routineSentence, WEEKDAY } from './routines.ts';
 import * as m from '@/paraglide/messages.js';
 
 type When = 'daily' | 'weekly' | 'deadline';
@@ -27,7 +19,8 @@ export function RoutineSheet() {
   );
   const [when, setWhen] = useState<When>('daily');
   const [day, setDay] = useState(0);
-  const [hour, setHour] = useState(7);
+  const [time, setTime] = useState('07:00');
+  const [hour = 7, minute = 0] = time.split(':').map(Number);
   const [target, setTarget] = useState(dated[0] ? `${dated[0].type.id}:${dated[0].field.key}` : '');
   const [days, setDays] = useState('30, 0');
   const [what, setWhat] = useState<'remind' | 'skill' | 'agent'>('remind');
@@ -66,10 +59,17 @@ export function RoutineSheet() {
   const routine: RoutineInput = {
     when:
       when === 'daily'
-        ? { kind: 'daily', hour }
+        ? { kind: 'daily', hour, minute }
         : when === 'weekly'
-          ? { kind: 'weekly', day, hour }
-          : { kind: 'deadline', type: typeId ?? '', field: field ?? '', days: dayList, hour },
+          ? { kind: 'weekly', day, hour, minute }
+          : {
+              kind: 'deadline',
+              type: typeId ?? '',
+              field: field ?? '',
+              days: dayList,
+              hour,
+              minute,
+            },
     what:
       when !== 'deadline' && what === 'skill'
         ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
@@ -166,18 +166,15 @@ export function RoutineSheet() {
           ) : null}
           <label className="field">
             <span>{m.routine_hour()}</span>
-            <select
+            <input
               className="finp"
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-              style={{ maxWidth: 120 }}
-            >
-              {HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {hourText(h)}
-                </option>
-              ))}
-            </select>
+              type="time"
+              step={60}
+              required
+              value={time}
+              onChange={(e) => setTime(e.target.value || '07:00')}
+              style={{ maxWidth: 140 }}
+            />
           </label>
           {when !== 'deadline' ? (
             <label className="field">

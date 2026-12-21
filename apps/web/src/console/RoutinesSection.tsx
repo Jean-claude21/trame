@@ -61,7 +61,7 @@ export function RoutinesSection({
         <h3>{m.settings_routines()}</h3>
         <span className="n">{routines.length}</span>
       </div>
-      <section className="blk">
+      <section className="blk" id="routines">
         {routines.map((r) => {
           const sentence = routineSentence(
             r,

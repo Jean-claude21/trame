@@ -1138,5 +1138,7 @@
   "routine_s_skill": "suivre « {name} »",
   "routine_s_skill_unknown": "une compétence supprimée",
   "routine_s_with_skill": ", avec « {name} »",
-  "skills_export_short": "Exporter"
+  "skills_export_short": "Exporter",
+  "cal_routine": "Routine",
+  "cal_routines": "Routines"
 }

@@ -17,6 +17,26 @@ describe('the routine clock (spec 014)', () => {
     );
   });
 
+  it('wakes at the minute chosen, today if it is still to come (spec 025)', () => {
+    const daily = { kind: 'daily', hour: 7, minute: 45 } as const;
+    // 07:30 in Paris: 07:45 is still to come today.
+    expect(nextRun(daily, 'Europe/Paris', new Date('2026-12-20T06:30:00Z')).toISOString()).toBe(
+      '2026-12-20T06:45:00.000Z',
+    );
+    // 07:45 in Paris: it has run, next is tomorrow at 07:45.
+    expect(nextRun(daily, 'Europe/Paris', new Date('2026-12-20T06:45:00Z')).toISOString()).toBe(
+      '2026-12-21T06:45:00.000Z',
+    );
+    // Kathmandu is UTC+5:45: the wall clock holds there too.
+    expect(
+      nextRun(
+        { kind: 'daily', hour: 0, minute: 5 },
+        'Asia/Kathmandu',
+        new Date('2026-12-20T00:00:00Z'),
+      ).toISOString(),
+    ).toBe('2026-12-20T18:20:00.000Z');
+  });
+
   it('keeps the wall clock across a change of offset', () => {
     // Paris moves to summer time on 28 Mar 2027: 07:00 is then 05:00 UTC.
     const daily = { kind: 'daily', hour: 7 } as const;
