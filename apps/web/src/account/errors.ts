@@ -60,6 +60,11 @@ const MESSAGES: Record<string, () => string> = {
   upload_not_found: m.error_upload_not_found,
   value_file_invalid: m.error_value_file_invalid,
   invalid_upload: m.error_invalid_upload,
+  import_empty: m.error_import_empty,
+  import_unreadable: m.error_import_unreadable,
+  import_not_jarvis: m.error_import_not_jarvis,
+  import_too_large: m.error_import_too_large,
+  import_not_applied: m.error_import_not_applied,
 };
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */
