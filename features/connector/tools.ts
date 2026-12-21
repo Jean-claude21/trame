@@ -1,13 +1,21 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces, type Space } from '@trame/spaces';
-import { readStructure, type Structure } from '@trame/structure';
+import {
+  cvOf,
+  isComputed,
+  readStructure,
+  rollup,
+  storedOf,
+  type Structure,
+} from '@trame/structure';
 import {
   acceptChange,
   listChanges,
   listEntries,
   readEntry,
   refuseChange,
+  fold,
   search,
   searchWords,
   submitChange,
@@ -286,7 +294,7 @@ async function mapOf(
           (f) =>
             `${f.key} (${f.kind}${'currency' in f ? ` ${f.currency}` : ''}${dateFormat(f)}${
               (f.required ?? f.key === 'title') ? ', required' : ''
-            }) “${f.label}”`,
+            }${isComputed(f) ? ', computed: never write it' : ''}) “${f.label}”`,
         )
         .join(', ')}`;
     let shown = 0;
@@ -478,9 +486,35 @@ async function run(
         typeof args.field === 'string'
           ? type.fields.find((f) => f.key === args.field || f.label === args.field)
           : undefined;
-      if (args.field && (!field || (field.kind !== 'money' && field.kind !== 'number')))
-        return fail(`To sum, give a money or number field of ${type.name}.`);
+      if (
+        args.field &&
+        (!field || (field.kind !== 'money' && field.kind !== 'number' && !isComputed(field)))
+      )
+        return fail(`To sum, give a money, number or computed field of ${type.name}.`);
       const words = searchWords(typeof args.query === 'string' ? args.query : '');
+      // A computed field (spec 029) is summed over its computed values, exactly, in cents.
+      if (field && isComputed(field)) {
+        const all = await listEntries(db, account, space.id, { type: type.id, limit: 500 });
+        const kept = words.length
+          ? all.filter((e) => {
+              const hay = fold(JSON.stringify(e.values));
+              return words.every((w) => hay.includes(w));
+            })
+          : all;
+        const total = rollup(
+          'sum',
+          kept.map(
+            (e) =>
+              cvOf({ key: 'v', kind: 'money' }, e.values[field.key]) ??
+              cvOf({ key: 'v', kind: 'number' }, e.values[field.key]),
+          ),
+          { kind: 'number' },
+        );
+        return text([
+          `${kept.length} ${type.name} in ${space.name}${words.length ? ` matching “${words.join(' ')}”` : ''}.`,
+          `Sum of ${field.label}: ${total ? valueLine({ kind: field.kind }, storedOf(total)) : 'not computable (mixed currencies)'}.`,
+        ]);
+      }
       const row = await withAccount(
         db,
         account.id,
@@ -536,7 +570,12 @@ async function run(
       }
       if (typeof args.entry !== 'string') return fail('Give an entry id or a file id.');
       const structure = await readStructure(db, account, space.id);
-      const { entry, deleted, history } = await readEntry(db, account, space.id, args.entry);
+      const { entry, deleted, history, linkedHere } = await readEntry(
+        db,
+        account,
+        space.id,
+        args.entry,
+      );
       if (!readsType(person, structure, entry.typeId)) return fail('Entry not found.');
       const type = structure.types.find((t) => t.id === entry.typeId);
       if (!type) return fail('Entry not found.');
@@ -586,6 +625,14 @@ async function run(
                 how ? ` [${how.how}${how.from ? `: ${how.from}` : ''}]` : ''
               }`;
             }),
+          ...linkedHere
+            .filter((l) => readsType(person, structure, l.typeId))
+            .map(
+              (l) =>
+                `Pointing here from ${structure.types.find((t) => t.id === l.typeId)?.name ?? '?'} (${l.field}): ${l.entries
+                  .map((e) => `${e.title || '(untitled)'} ${e.id}`)
+                  .join(', ')}`,
+            ),
           `History (${history.length}):`,
           ...history.map(
             (h) =>

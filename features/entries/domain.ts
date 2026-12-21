@@ -15,6 +15,9 @@ export type Field = Base &
     | { kind: 'choice'; options: string[]; multiple: boolean }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
+    /** Computed on each read (spec 029): never written, never stored. */
+    | { kind: 'rollup' }
+    | { kind: 'formula' }
   );
 
 /** Whether an entry needs this value: as the field says, else only the title. */
@@ -35,6 +38,8 @@ export type Values = Record<string, Value>;
  * read or deduced value a person checked (spec 026), its source kept.
  */
 export const PROVENANCE_HOW = ['said', 'read', 'deduced', 'confirmed'] as const;
+/** How a computed value is marked when read (spec 029); never given by a writer. */
+export const COMPUTED_HOW = 'computed';
 /** Values a person has not checked yet: read in a file or deduced by an assistant. */
 export const UNSURE_HOW = ['read', 'deduced'] as const;
 export const Provenance = z.object({
@@ -48,7 +53,8 @@ export const ProvenanceMap = z.record(z.string(), Provenance);
 export type ValueProblem =
   | { code: 'unknown_field'; key: string }
   | { code: 'bad_value'; key: string; kind: string }
-  | { code: 'required'; key: string };
+  | { code: 'required'; key: string }
+  | { code: 'computed'; key: string };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MOMENT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
@@ -165,6 +171,9 @@ export function checkValue(field: Field, raw: unknown): Value | undefined {
       }
       return refs;
     }
+    case 'rollup':
+    case 'formula':
+      return undefined;
     case 'link': {
       const list = field.multiple ? raw : [raw];
       if (
@@ -194,6 +203,8 @@ export function mergeValues(
   for (const [key, raw] of Object.entries(patch)) {
     const field = fields.find((f) => f.key === key);
     if (!field) return { problem: { code: 'unknown_field', key } };
+    if (field.kind === 'rollup' || field.kind === 'formula')
+      return { problem: { code: 'computed', key } };
     if (raw === null) {
       delete next[key];
       continue;

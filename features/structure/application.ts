@@ -248,14 +248,12 @@ export type CreateTypeResult = { created: Type } | { aliased: Type };
 const known = (types: Type[]): KnownType[] =>
   types.map((t) => ({ id: t.id, name: t.name, aliases: t.aliases, fields: t.fields }));
 
-async function checkFields(c: Scoped, spaceId: string, fields: Field[], extra?: string) {
-  const ids = new Set(
-    (await c.query<{ id: string }>('select id from types where space_id = $1', [spaceId])).rows.map(
-      (r) => r.id,
-    ),
-  );
-  if (extra) ids.add(extra);
-  const problem = fieldsProblem(fields, ids);
+async function checkFields(c: Scoped, spaceId: string, fields: Field[], self?: string) {
+  const types = await typesOf(c, spaceId);
+  const ids = new Set(types.map((t) => t.id));
+  // Rollups read the fields of other collections (spec 029).
+  const others = new Map(types.map((t) => [t.id, t.fields]));
+  const problem = fieldsProblem(fields, ids, others, self);
   if (problem) throw new AppError(`field_${problem.code}`, 400, { ...problem });
 }
 
@@ -428,7 +426,7 @@ export async function updateTypeIn(
       ]);
       if (!app.rowCount) throw new AppError('app_not_found', 404);
     }
-    await checkFields(c, spaceId, next.fields);
+    await checkFields(c, spaceId, next.fields, typeId);
     checkRules(next.fields, next.rules);
     for (const field of next.fields) {
       const old = before.fields.find((f) => f.key === field.key);

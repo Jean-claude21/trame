@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, canPropose, type Entry, type Field, type Kind, type Type } from './api.ts';
+import {
+  canApply,
+  canPropose,
+  isComputed,
+  type Entry,
+  type Field,
+  type Kind,
+  type Structure,
+  type Type,
+} from './api.ts';
 import { useConsole } from './context.tsx';
 import { HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { keyFrom, stageField, viewKindsFor } from './views.ts';
@@ -15,6 +24,8 @@ import {
   KIND_ICON,
   KIND_NAME,
   NEW_KINDS,
+  COMPUTED_KINDS,
+  ROLLUP_NAME,
   type FieldDraft,
 } from './fieldDraft.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -45,7 +56,7 @@ function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type[
   return { fields, rules };
 }
 
-function setting(field: Field): string {
+function setting(field: Field, structure: Structure, own: Field[]): string {
   if (field.kind === 'date')
     return [
       field.deadline ? m.field_deadline() : '',
@@ -58,6 +69,15 @@ function setting(field: Field): string {
   if (field.kind === 'money') return field.currency;
   if (field.kind === 'choice')
     return field.options.slice(0, 3).join(', ') + (field.options.length > 3 ? '…' : '');
+  if (field.kind === 'formula') return field.expr;
+  if (field.kind === 'rollup') {
+    // The field it reads, by its name in the collection it reads from.
+    const link = own.find((f) => f.key === field.from.link);
+    const fromId = field.from.type ?? (link?.kind === 'link' ? link.target : undefined);
+    const from = structure.types.find((t) => t.id === fromId);
+    const of = from?.fields.find((f) => f.key === field.of)?.label ?? field.of;
+    return `${ROLLUP_NAME[field.op]()}${of ? ` · ${of}` : ''}`;
+  }
   return '';
 }
 
@@ -185,7 +205,12 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
   const impact = types.flatMap((t) =>
     (pending[t.id] ?? []).map((p) => {
       const n = count(t.id);
-      if (p.op === 'add') return m.impact_add({ label: p.field.label, count: n, type: t.name });
+      if (p.op === 'add')
+        return (isComputed(p.field) ? m.impact_add_computed : m.impact_add)({
+          label: p.field.label,
+          count: n,
+          type: t.name,
+        });
       if (p.op === 'rule')
         return (p.on ? m.impact_rule_on : m.impact_rule_off)({
           rule: RULES.find((r) => r.rule === p.rule)!.title(),
@@ -337,7 +362,11 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                           </b>
                           <span className="dim">{KIND_NAME[field.kind]()}</span>
                           <span className="hm muted">
-                            {setting(next?.fields.find((f) => f.key === field.key) ?? field)}
+                            {setting(
+                              next?.fields.find((f) => f.key === field.key) ?? field,
+                              structure,
+                              next?.fields ?? type.fields,
+                            )}
                           </span>
                           {writes && !added && !removed ? (
                             <button
@@ -369,6 +398,10 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                             <FieldSettings
                               draft={changing}
                               structure={structure}
+                              fields={(next?.fields ?? type.fields).filter(
+                                (f) => f.key !== field.key,
+                              )}
+                              self={type.id}
                               existing
                               onChange={(patch) => setChanging({ ...changing, ...patch })}
                             />
@@ -434,7 +467,7 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                             aria-label={m.field_kind()}
                             onChange={(e) => setDraft({ ...draft, kind: e.target.value as Kind })}
                           >
-                            {NEW_KINDS.map((k) => (
+                            {[...NEW_KINDS, ...COMPUTED_KINDS].map((k) => (
                               <option key={k} value={k}>
                                 {KIND_NAME[k]()}
                               </option>
@@ -461,6 +494,8 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
                           <FieldSettings
                             draft={draft}
                             structure={structure}
+                            fields={next?.fields ?? type.fields}
+                            self={type.id}
                             onChange={(patch) => setDraft({ ...draft, ...patch })}
                           />
                         </div>

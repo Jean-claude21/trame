@@ -1,3 +1,4 @@
 # @trame/contracts
 
-Shapes shared across the server, the console and the chat: zod schemas, no behaviour.
+Shapes shared across the server, the console and the chat: zod schemas, and one behaviour: the
+formula language of computed fields (`formula.ts`, spec 029), so both sides check and compute alike.

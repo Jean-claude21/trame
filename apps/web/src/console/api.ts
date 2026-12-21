@@ -14,17 +14,43 @@ export interface Space {
 }
 /** Every field may be required (spec 021); without the setting, only the title is. */
 type FieldBase = { key: string; label: string; required?: boolean };
+/** How a value shows (spec 029): display only, the stored value never changes. */
+export interface Shown {
+  decimals?: number;
+  style?: 'plain' | 'percent' | 'bar';
+  max?: number;
+  signed?: boolean;
+  display?: 'short' | 'long' | 'relative';
+  unit?: string;
+}
+export type OptionColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'violet';
+export type RollupOp = 'count' | 'sum' | 'avg' | 'min' | 'max';
 export type Field = FieldBase &
   (
-    | { kind: 'text'; long: boolean; unique: boolean }
-    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
+    | { kind: 'text'; long: boolean; unique: boolean; format?: 'plain' | 'email' | 'phone' | 'url' }
+    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean; display?: Shown['display'] }
     | { kind: 'checkbox' }
-    | { kind: 'money'; currency: string }
-    | { kind: 'number'; unit?: string }
-    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'money'; currency: string; decimals?: number; signed?: boolean }
+    | { kind: 'number'; unit?: string; decimals?: number; style?: Shown['style']; max?: number }
+    | {
+        kind: 'choice';
+        options: string[];
+        multiple: boolean;
+        colors?: Record<string, OptionColor>;
+      }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
+    | ({
+        kind: 'rollup';
+        from: { link: string; type?: string };
+        op: RollupOp;
+        of?: string;
+      } & Shown)
+    | ({ kind: 'formula'; expr: string } & Shown)
   );
+/** Whether a value is computed by Trame, never written (spec 029). */
+export const isComputed = (field: { kind: string }) =>
+  field.kind === 'rollup' || field.kind === 'formula';
 /** Whether a value must be given: as the server's `isRequired`. */
 export const isRequired = (field: Field) => field.required ?? field.key === 'title';
 export type Kind = Field['kind'];
@@ -84,7 +110,7 @@ export type Value =
   | { amount: string; currency: string }
   | { file: string; role: string }[];
 export interface Provenance {
-  how: 'said' | 'read' | 'deduced' | 'confirmed';
+  how: 'said' | 'read' | 'deduced' | 'confirmed' | 'computed';
   from?: string;
   quote?: string;
 }
