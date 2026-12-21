@@ -22,6 +22,7 @@ import {
   type GuardResult,
   type KnownType,
   type TypeRules,
+  type ViewFilter,
   type ViewKind,
 } from './domain.ts';
 
@@ -50,6 +51,8 @@ export interface View {
   typeId: string | null;
   name: string;
   kind: ViewKind;
+  filter: ViewFilter;
+  pinned: boolean;
 }
 
 export interface Structure {
@@ -513,7 +516,7 @@ export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promis
 
 export { TITLE_KEY };
 
-const VIEW_COLUMNS = 'id, app_id as "appId", type_id as "typeId", name, kind';
+const VIEW_COLUMNS = 'id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned';
 
 /** A view of the space, or null. */
 export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promise<View | null> {
@@ -528,8 +531,9 @@ type Scope = { appId: string | null; typeId: string | null };
 
 /** The collections a view shows: its app's, or its one collection. */
 async function scopeTypes(c: Scoped, spaceId: string, scope: Scope): Promise<Type[]> {
-  if (Boolean(scope.appId) === Boolean(scope.typeId))
-    throw new AppError('invalid_view', 400, { path: 'scope' });
+  if (scope.appId && scope.typeId) throw new AppError('invalid_view', 400, { path: 'scope' });
+  // Neither: the whole space, every collection.
+  if (!scope.appId && !scope.typeId) return typesOf(c, spaceId);
   if (scope.appId) {
     const app = await c.query('select 1 from apps where id = $1 and space_id = $2', [
       scope.appId,
@@ -560,18 +564,19 @@ export async function createViewIn(
   await checkViewKind(c, spaceId, view, view.kind);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, type_id, name, kind, position)
-       values ($1, $2, $3, $4, $5,
-         (select count(*) from views where app_id is not distinct from $2 and type_id is not distinct from $3))
+      `insert into views (space_id, app_id, type_id, name, kind, filter, pinned, position)
+       values ($1, $2, $3, $4, $5, $6, $7,
+         (select count(*) from views where space_id = $1 and app_id is not distinct from $2
+            and type_id is not distinct from $3))
        returning ${VIEW_COLUMNS}`,
-      [spaceId, view.appId, view.typeId, view.name, view.kind],
+      [spaceId, view.appId, view.typeId, view.name, view.kind, view.filter, view.pinned],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_created', row.id, { space: spaceId, after: row });
   return row;
 }
 
-/** Renames a view or changes its layout; returns before and after. */
+/** Renames a view, changes its layout, filter or pin; returns before and after. */
 export async function updateViewIn(
   c: Scoped,
   account: Account,
@@ -581,16 +586,26 @@ export async function updateViewIn(
 ): Promise<{ before: View; after: View }> {
   const before = await viewIn(c, spaceId, viewId);
   if (!before) throw new AppError('view_not_found', 404);
+  // What the change leaves out stays as it is.
   const next = parseOrThrow(
     ViewInput,
-    { ...(input as object), appId: before.appId, typeId: before.typeId },
+    {
+      name: before.name,
+      kind: before.kind,
+      filter: before.filter,
+      pinned: before.pinned,
+      ...(input as object),
+      appId: before.appId,
+      typeId: before.typeId,
+    },
     'invalid_view',
   );
   if (next.kind !== before.kind) await checkViewKind(c, spaceId, before, next.kind);
   const after = (
     await c.query<View>(
-      `update views set name = $2, kind = $3 where id = $1 returning ${VIEW_COLUMNS}`,
-      [viewId, next.name, next.kind],
+      `update views set name = $2, kind = $3, filter = $4, pinned = $5 where id = $1
+       returning ${VIEW_COLUMNS}`,
+      [viewId, next.name, next.kind, next.filter, next.pinned],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_updated', viewId, { space: spaceId, before, after });
@@ -632,8 +647,18 @@ export async function restoreViewIn(
     });
   }
   await c.query(
-    'insert into views (id, space_id, app_id, type_id, name, kind) values ($1, $2, $3, $4, $5, $6)',
-    [view.id, spaceId, scope.appId, scope.typeId, view.name, view.kind],
+    `insert into views (id, space_id, app_id, type_id, name, kind, filter, pinned)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      view.id,
+      spaceId,
+      scope.appId,
+      scope.typeId,
+      view.name,
+      view.kind,
+      view.filter ?? {},
+      view.pinned ?? false,
+    ],
   );
   await journal(c, account, 'structure.view_restored', view.id, { space: spaceId, after: view });
 }

@@ -528,7 +528,7 @@
   "view_gallery": "Galerie",
   "view_kanban": "Colonnes",
   "view_layout": "Forme",
-  "view_layout_hint": "Seules les formes que les champs de l’app permettent sont proposées.",
+  "view_layout_hint": "Seules les formes que les champs des collections permettent sont proposées.",
   "view_name": "Nom",
   "view_name_example": "Ex. À payer, Ce mois-ci",
   "view_new": "Nouvelle vue",
@@ -992,7 +992,7 @@
   "land_title_b": "Trame se souvient.",
   "nav_agenda": "Agenda",
   "agenda_title": "Agenda",
-  "agenda_sub": "tout ce qui est daté, dans toutes tes apps",
+  "agenda_sub": "tout ce qui est daté, dans toutes tes collections",
   "agenda_previous": "Période précédente",
   "agenda_next": "Période suivante",
   "agenda_today": "Aujourd’hui",
@@ -1000,10 +1000,7 @@
   "agenda_week": "Semaine",
   "agenda_month": "Mois",
   "agenda_all_day": "Journée",
-  "agenda_deadline": "échéance",
   "agenda_untitled": "(sans titre)",
-  "agenda_nothing_week": "Rien de daté sur cette période.",
-  "agenda_calendar_off": "Tes événements Google Agenda peuvent apparaître ici.",
   "agenda_calendar_broken": "Tes événements Google manquent : Google Agenda est à reconnecter.",
   "agenda_calendar_unreachable": "Google Agenda ne répond pas pour l’instant : tes événements reviendront au prochain affichage.",
   "calendar_brand": "Google Agenda",
@@ -1076,5 +1073,36 @@
         "countPlural=other": "Change les réglages de « {label} » ; {count} entrées gardées."
       }
     }
-  ]
+  ],
+  "cal_day": "Jour",
+  "cal_list": "Liste",
+  "cal_add_in": "Ajouter dans…",
+  "cal_moved": "« {title} » déplacé.",
+  "cal_nothing": "Rien de daté sur cette période.",
+  "cal_sources": "Collections montrées",
+  "cal_no_dates": "Aucune collection n'a de champ date : ajoutez-en un dans sa structure pour la voir ici.",
+  "nav_views": "Vues",
+  "space_all": "Tout l'espace",
+  "view_keep_types": "Collections gardées",
+  "view_keep_open": "Seulement les entrées avec une case non cochée",
+  "view_keep_when": "Dates",
+  "view_when_any": "Toutes, datées ou non",
+  "view_when_today": "Aujourd'hui",
+  "view_when_week": "Les 7 prochains jours",
+  "view_when_future": "À venir",
+  "view_when_past": "Passées",
+  "view_pinned": "Épingler à l'accueil",
+  "home_pinned_all": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée",
+        "countPlural=other": "{count} entrées"
+      }
+    }
+  ],
+  "home_pinned_empty": "Rien ici pour l'instant.",
+  "home_tick": "Cocher « {field} » pour « {title} »",
+  "home_ticked": "« {title} » coché."
 }

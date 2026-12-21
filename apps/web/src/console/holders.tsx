@@ -13,7 +13,18 @@ export interface Holder {
   name: string;
   app: App | null;
   types: Type[];
+  /** The whole space: every collection, and the views across them (spec 023). */
+  whole?: boolean;
 }
+
+/** The whole space as one holder: every collection; its id is empty. */
+export const spaceHolder = (structure: Structure, name: string): Holder => ({
+  id: '',
+  name,
+  app: null,
+  types: structure.types,
+  whole: true,
+});
 
 export const holderOfApp = (structure: Structure, app: App): Holder => ({
   id: app.id,
@@ -49,16 +60,32 @@ export const allHolders = (structure: Structure): Holder[] => [
 
 /** The saved views of a holder: an app's own, and those of its collections kept from before. */
 export const viewsOf = (structure: Structure, holder: Holder) =>
-  structure.views.filter(
-    (v) => v.appId === holder.id || holder.types.some((t) => t.id === v.typeId),
+  structure.views.filter((v) =>
+    holder.whole
+      ? !v.appId && !v.typeId
+      : v.appId === holder.id || holder.types.some((t) => t.id === v.typeId),
   );
+
+/** The holder a saved view shows. */
+export function holderOfView(structure: Structure, view: View, wholeName: string): Holder | null {
+  if (!view.appId && !view.typeId) return spaceHolder(structure, wholeName);
+  const type = structure.types.find((t) => t.id === view.typeId);
+  return (
+    holderById(structure, view.appId ?? undefined) ?? (type ? holderOfType(structure, type) : null)
+  );
+}
 
 /** Where a new view of a holder belongs. */
 export const viewScope = (holder: Holder): Pick<View, 'appId' | 'typeId'> =>
-  holder.app ? { appId: holder.id, typeId: null } : { appId: null, typeId: holder.id };
+  holder.whole
+    ? { appId: null, typeId: null }
+    : holder.app
+      ? { appId: holder.id, typeId: null }
+      : { appId: null, typeId: holder.id };
 
 /** A holder's mark: the app's colour, or the sign of a collection on its own. */
 export function HolderMark({ holder }: Readonly<{ holder: Holder }>) {
+  if (holder.whole) return <Icon name="i-layers" />;
   return holder.app ? <Dot hue={holder.app.hue} /> : <Icon name="i-inbox" />;
 }
 
@@ -81,6 +108,12 @@ export function HolderLink({
   'aria-label'?: string;
   title?: string;
 }>) {
+  if (holder.whole)
+    return (
+      <Link className={className} to="/s/$space/all" params={{ space }} search={search} {...rest}>
+        {children}
+      </Link>
+    );
   if (holder.app)
     return structure ? (
       <Link

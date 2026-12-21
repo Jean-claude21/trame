@@ -1,5 +1,6 @@
-import type { Entry, Field, Structure, Type, ViewKind } from './api.ts';
+import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
 import { formatValue, titleOf } from './format.ts';
+import { addDays, ends, iso } from './time.ts';
 
 /** The layouts in the order of the mockup's `KINDS`. */
 export const VIEW_KINDS: ViewKind[] = [
@@ -82,4 +83,42 @@ export function keyFrom(label: string, taken: Set<string>): string {
   for (let i = 2; taken.has(key); i++) key = `${stem}_${i}`;
   taken.add(key);
   return key;
+}
+
+/**
+ * The entries a view keeps (spec 023), read by field kind so it holds across collections: some
+ * collections only; entries with a box left unticked; entries with a date in a window.
+ */
+export function keptBy(entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] {
+  const today = iso(new Date());
+  const week = addDays(today, 7);
+  const inWindow = (from: string, to: string) => {
+    switch (filter.when) {
+      case 'past':
+        return to < today;
+      case 'today':
+        return from <= today && to >= today;
+      case 'week':
+        return to >= today && from <= week;
+      default:
+        return to >= today;
+    }
+  };
+  return entries.filter((entry) => {
+    if (filter.types?.length && !filter.types.includes(entry.typeId)) return false;
+    const type = types.find((t) => t.id === entry.typeId);
+    if (!type) return false;
+    if (filter.open) {
+      const boxes = type.fields.filter((f) => f.kind === 'checkbox');
+      if (!boxes.length || boxes.every((f) => entry.values[f.key] === true)) return false;
+    }
+    if (filter.when)
+      return type.fields.some((f) => {
+        const value = entry.values[f.key];
+        if (f.kind !== 'date' || typeof value !== 'string' || !value) return false;
+        const { start, end } = ends(value);
+        return inWindow(start.slice(0, 10), (end ?? start).slice(0, 10));
+      });
+    return true;
+  });
 }

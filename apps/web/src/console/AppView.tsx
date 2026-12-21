@@ -23,7 +23,8 @@ import {
   titleOf,
 } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
-import { datedEntries, filterEntries, stageField, viewKindsFor } from './views.ts';
+import { datedEntries, filterEntries, keptBy, stageField, viewKindsFor } from './views.ts';
+import { Calendar } from './Calendar.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
@@ -50,6 +51,8 @@ const tableView = (holder: Holder): View => ({
   ...viewScope(holder),
   name: m.view_table(),
   kind: 'table',
+  filter: {},
+  pinned: false,
 });
 
 type Money = { amount: string; currency: string };
@@ -347,54 +350,6 @@ function DeadlineView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
   );
 }
 
-/** Dated entries grouped by month (mockup `VK.calendar`). */
-function CalendarView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const open = useOpen();
-  const dated = datedEntries(entries, types);
-  const months = new Map<string, typeof dated>();
-  for (const x of dated) {
-    const key = x.date.slice(0, 7);
-    months.set(key, [...(months.get(key) ?? []), x]);
-  }
-  const monthName = (key: string) => {
-    const name = new Intl.DateTimeFormat(getLocale(), {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${key}-01T00:00:00Z`));
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  };
-  return (
-    <div className="pb" style={{ maxWidth: 760 }}>
-      {dated.length ? (
-        [...months].map(([key, list]) => (
-          <div key={key}>
-            <div className="sec-h" style={{ marginTop: 14 }}>
-              <h3>{monthName(key)}</h3>
-              <span className="n">{list.length}</span>
-            </div>
-            <section className="blk">
-              {list.map((x) => (
-                <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
-                  <span className="t num">{Number(x.date.slice(8, 10))}</span>
-                  <span className="body">
-                    <b>{titleOf(x.entry)}</b>
-                    <small>
-                      {x.type.name} · {relative(x.date)}
-                    </small>
-                  </span>
-                </div>
-              ))}
-            </section>
-          </div>
-        ))
-      ) : (
-        <div className="empty">{m.view_no_dates()}</div>
-      )}
-    </div>
-  );
-}
-
 /** Cards with each entry's files (mockup `VK.gallery`): the first image shows, from the Drive. */
 function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
   const open = useOpen();
@@ -592,8 +547,9 @@ export function AppView({
   const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
-  const shown = filterEntries(entries, structure, query);
-  const first = types[0];
+  const shown = filterEntries(keptBy(entries, types, view.filter), structure, query);
+  // The whole space adds nowhere in particular: each collection has its own « Ajouter ».
+  const first = holder.whole ? undefined : types[0];
   const search = (patch: Record<string, unknown>) =>
     void navigate({
       to: '.',
@@ -608,7 +564,7 @@ export function AppView({
       case 'deadline':
         return <DeadlineView {...props} />;
       case 'calendar':
-        return <CalendarView {...props} />;
+        return <Calendar types={types} entries={shown} />;
       case 'gallery':
         return <GalleryView {...props} />;
       case 'overview':
@@ -680,16 +636,18 @@ export function AppView({
         >
           <Icon name="i-filter" />
         </button>
-        <HolderLink
-          className="btn sm ghost"
-          space={space.id}
-          holder={holder}
-          structure
-          aria-label={m.structure()}
-        >
-          <Icon name="i-layers" />
-          <span className="hm-l">{m.structure()}</span>
-        </HolderLink>
+        {holder.whole ? null : (
+          <HolderLink
+            className="btn sm ghost"
+            space={space.id}
+            holder={holder}
+            structure
+            aria-label={m.structure()}
+          >
+            <Icon name="i-layers" />
+            <span className="hm-l">{m.structure()}</span>
+          </HolderLink>
+        )}
         {first && canPropose(space.role) ? (
           <Link
             className="btn sm pri"
@@ -763,6 +721,10 @@ export function AppsList() {
       <div className="ph">
         <h1>{m.nav_apps()}</h1>
         <div className="sp" />
+        <Link className="btn sm ghost" to="/s/$space/all" params={{ space: space.id }}>
+          <Icon name="i-layers" />
+          {m.nav_views()}
+        </Link>
         <Link className="btn sm ghost" to="/s/$space/files" params={{ space: space.id }}>
           <Icon name="i-file" />
           {m.nav_files()}

@@ -58,6 +58,7 @@ export function useClose() {
         add: undefined,
         stage: undefined,
         f: undefined,
+        at: undefined,
       }),
     });
 }
@@ -735,7 +736,11 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
 }
 
 /** The add form of a collection (mockup `addForm`). */
-export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: string }>) {
+export function AddSheet({
+  typeId,
+  stage,
+  at,
+}: Readonly<{ typeId: string; stage?: string; at?: string }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
@@ -743,6 +748,10 @@ export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: s
   // Added from a column of stages: the entry starts in that stage.
   const stageKey = type && stage ? stageField(type)?.key : undefined;
   const start: Record<string, Value> = stageKey && stage ? { [stageKey]: stage } : {};
+  // Added from a calendar slot: the date field starts on that slot.
+  const [atKey, ...atValue] = (at ?? '').split('=');
+  if (atKey && type?.fields.some((f) => f.key === atKey && f.kind === 'date'))
+    start[atKey] = atValue.join('=');
   if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
@@ -755,7 +764,12 @@ export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: s
       const created = change.effects.find((e) => e.kind === 'entry.created');
       void navigate({
         to: '.',
-        search: (prev: Record<string, unknown>) => ({ ...prev, add: undefined, e: created?.id }),
+        search: (prev: Record<string, unknown>) => ({
+          ...prev,
+          add: undefined,
+          at: undefined,
+          e: created?.id,
+        }),
       });
     } else if (change) close();
   }
@@ -766,7 +780,8 @@ export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: s
         <EntryForm
           key={typeId}
           fields={fields}
-          initial={start}
+          initial={{}}
+          seed={start}
           submitLabel={canApply(space.role) ? m.add() : m.propose_submit()}
           onSubmit={create}
           onCancel={close}

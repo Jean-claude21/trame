@@ -21,6 +21,8 @@ export interface SheetSearch {
   s?: string;
   /** The file whose sheet is open. */
   f?: string;
+  /** A value a new entry starts with, as `field=value` (a calendar slot, spec 023). */
+  at?: string;
 }
 
 const text = (search: Record<string, unknown>, key: string) =>
@@ -36,6 +38,7 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'stage'),
     ...text(search, 's'),
     ...text(search, 'f'),
+    ...text(search, 'at'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {
@@ -72,7 +75,7 @@ function Layout() {
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (
-    <AddSheet key={search.add} typeId={search.add} stage={search.stage} />
+    <AddSheet key={search.add} typeId={search.add} stage={search.stage} at={search.at} />
   ) : (
     <aside className="sheet" />
   );

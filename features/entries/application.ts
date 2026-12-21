@@ -586,7 +586,12 @@ async function undoEffect(
       const now = await viewIn(c, spaceId, effect.id);
       if (!now || stable(now) !== stable(effect.after)) throw changed('view', effect.id);
       const before = effect.before as View;
-      await updateViewIn(c, account, spaceId, effect.id, { name: before.name, kind: before.kind });
+      await updateViewIn(c, account, spaceId, effect.id, {
+        name: before.name,
+        kind: before.kind,
+        filter: before.filter ?? {},
+        pinned: before.pinned ?? false,
+      });
       return;
     }
     case 'view.deleted': {

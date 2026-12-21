@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput } from '@trame/structure';
+import { AppInput, AppPatch, TypeInput, TypePatch, ViewInput, ViewPatch } from '@trame/structure';
 import { RoutineInput, RoutinePatch } from '@trame/routines';
 import { AgentInput, AgentPatch } from '@trame/agents';
 import { ProvenanceMap } from './domain.ts';
@@ -60,7 +60,7 @@ export const Operation = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('view.update'),
     view: Id,
-    values: ViewInput.pick({ name: true, kind: true }),
+    values: ViewPatch,
   }),
   z.object({ op: z.literal('view.delete'), view: Id }),
   /** A routine (spec 014): it speaks to the author of the Change. */

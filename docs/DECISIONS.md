@@ -186,6 +186,21 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-024 · Une vue peut couvrir tout l'espace ; « à faire » est une vue, pas un écran
+
+Pris en autonomie le 21/12/2026. Une vue montre une app, une collection seule, ou tout l'espace
+(ni app ni collection). Elle garde un filtre lu par genre de champ, donc valable d'une collection à
+l'autre : certaines collections, les entrées avec une case non cochée, les dates d'aujourd'hui, des
+7 prochains jours, à venir ou passées. Elle peut être épinglée à l'accueil, qui montre ses premières
+entrées et coche une case en un Changement. Une liste « à faire », « à payer » ou « cette semaine »
+n'est donc qu'une vue enregistrée par la personne : aucun écran ni mot d'usage dans le code.
+
+L'agenda et la forme « Calendrier » d'une vue sont un seul calendrier : jour, semaine, mois, liste,
+de 00:00 à 24:00. Chaque champ date place ses entrées avec son heure et sa fin ; un créneau libre
+ajoute une entrée à cette heure (on choisit la collection s'il y en a plusieurs) ; glisser une entrée
+change sa date en gardant sa durée, dans un Changement annulable. Le mode choisi et les collections
+masquées restent sur l'appareil. Les routines apparaîtront dans l'agenda avec la spec 025.
+
 ## D-023 · Trois réglages de champ plutôt que de nouveaux genres
 
 Pris en autonomie le 21/12/2026. Une heure et une durée ne font pas un nouveau genre de champ : un

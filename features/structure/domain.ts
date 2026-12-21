@@ -126,14 +126,41 @@ export const VIEW_KINDS = [
 ] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
-/** A view shows an app's collections, or one collection on its own (`typeId`). */
+/** When a view's dated entries fall, against today. */
+export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
+
+/**
+ * What a view keeps, read by field kind so it holds across collections: some collections only;
+ * entries with a box left unticked; entries dated in a window (any date field counts).
+ */
+export const ViewFilter = z.object({
+  types: z.array(z.uuid()).max(200).optional(),
+  open: z.boolean().optional(),
+  when: z.enum(VIEW_WHEN).optional(),
+});
+export type ViewFilter = z.infer<typeof ViewFilter>;
+
+/**
+ * A view shows an app's collections, one collection on its own (`typeId`), or the whole space
+ * (neither). It may keep a filter and be pinned to the home page.
+ */
 export const ViewInput = z.object({
   appId: z.uuid().nullable().default(null),
   typeId: z.uuid().nullable().default(null),
   name: Label,
   kind: z.enum(VIEW_KINDS),
+  filter: ViewFilter.default({}),
+  pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
+
+/** A view's change: what it leaves out stays as it is (no default fills it in). */
+export const ViewPatch = z.object({
+  name: Label.optional(),
+  kind: z.enum(VIEW_KINDS).optional(),
+  filter: ViewFilter.optional(),
+  pinned: z.boolean().optional(),
+});
 
 /**
  * The layouts an app's types make possible: a table and an overview always; columns when a type
