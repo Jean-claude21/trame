@@ -72,14 +72,15 @@ function invalid(error: { issues: { path: PropertyKey[] }[] }) {
   });
 }
 
-/** Rights name only apps of the space. */
+/** Rights name only apps of the space, or its collections on their own (spec 021). */
 async function checkRights(c: Scoped, spaceId: string, rights: Record<string, Right>) {
   const ids = Object.keys(rights);
   if (!ids.length) return;
-  const found = await c.query('select id from apps where space_id = $1 and id = any($2::uuid[])', [
-    spaceId,
-    ids,
-  ]);
+  const found = await c.query(
+    `select id from apps where space_id = $1 and id = any($2::uuid[])
+     union select id from types where space_id = $1 and app_id is null and id = any($2::uuid[])`,
+    [spaceId, ids],
+  );
   if (found.rowCount !== ids.length) throw new AppError('app_not_found', 404);
 }
 

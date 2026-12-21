@@ -13,8 +13,9 @@ const Earlier = z.int().min(0).max(199).optional();
 export const Operation = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('entry.create'),
-    type: Id.nullable(),
-    /** Files the entry under a type created earlier in this Change (replaces `type`). */
+    /** The collection; or `typeOp`; left out, the space's collection for quick captures. */
+    type: Id.nullish(),
+    /** Puts the entry in a collection created earlier in this Change (replaces `type`). */
     typeOp: Earlier,
     values: Patch,
     provenance: ProvenanceMap.default({}),
@@ -27,12 +28,12 @@ export const Operation = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('entry.delete'), entry: Id }),
   /**
-   * Files a note (an entry without a type) as an entry of `type`, in place: same id, history kept,
-   * undoable. `typeOp` names a type created earlier in this Change.
+   * Moves an entry to another collection with its new values, in place: same id, history kept,
+   * undoable. `typeOp` names a collection created earlier in this Change.
    */
   z.object({
-    op: z.literal('note.file'),
-    note: Id,
+    op: z.literal('entry.move'),
+    entry: Id,
     type: Id.optional(),
     typeOp: Earlier,
     values: Patch,

@@ -4,14 +4,20 @@ import { z } from 'zod';
  * The shape of a field this domain reads: the structure feature's `Field`, described here so the
  * domain stays pure (it matches it field for field).
  */
-export type Field =
-  | { key: string; label: string; kind: 'text'; long: boolean; unique: boolean }
-  | { key: string; label: string; kind: 'date'; deadline: boolean }
-  | { key: string; label: string; kind: 'money'; currency: string }
-  | { key: string; label: string; kind: 'number'; unit?: string | undefined }
-  | { key: string; label: string; kind: 'choice'; options: string[]; multiple: boolean }
-  | { key: string; label: string; kind: 'file'; multiple: boolean }
-  | { key: string; label: string; kind: 'link'; target: string; multiple: boolean };
+type Base = { key: string; label: string; required?: boolean | undefined };
+export type Field = Base &
+  (
+    | { kind: 'text'; long: boolean; unique: boolean }
+    | { kind: 'date'; deadline: boolean }
+    | { kind: 'money'; currency: string }
+    | { kind: 'number'; unit?: string | undefined }
+    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'file'; multiple: boolean }
+    | { kind: 'link'; target: string; multiple: boolean }
+  );
+
+/** Whether an entry needs this value: as the field says, else only the title. */
+export const isRequired = (field: Base) => field.required ?? field.key === 'title';
 
 /** A value as stored: JSON only. A cleared value is removed, never stored as null. */
 export type Value =
@@ -30,12 +36,6 @@ export const Provenance = z.object({
 });
 export type Provenance = z.infer<typeof Provenance>;
 export const ProvenanceMap = z.record(z.string(), Provenance);
-
-/** A note: an entry without a type, a text and an optional title. */
-const NOTE_FIELDS: Field[] = [
-  { key: 'title', label: 'Titre', kind: 'text', long: false, unique: false },
-  { key: 'text', label: 'Texte', kind: 'text', long: true, unique: false },
-];
 
 export type ValueProblem =
   | { code: 'unknown_field'; key: string }
@@ -139,17 +139,18 @@ export function checkValue(field: Field, raw: unknown): Value | undefined {
 
 /**
  * Applies a patch of values to the current ones, field by field: `null` clears a value. Returns the
- * new values or the first problem. A typed entry needs its title; a note needs its text.
+ * new values or the first problem. A new entry needs every required value; an update may not clear
+ * one (an entry made before a field became required stays as it is until someone fills it).
  */
 export function mergeValues(
-  fields: Field[] | null,
+  fields: Field[],
   current: Values,
   patch: Record<string, unknown>,
+  creating = false,
 ): { values: Values } | { problem: ValueProblem } {
-  const known = fields ?? NOTE_FIELDS;
   const next: Values = { ...current };
   for (const [key, raw] of Object.entries(patch)) {
-    const field = known.find((f) => f.key === key);
+    const field = fields.find((f) => f.key === key);
     if (!field) return { problem: { code: 'unknown_field', key } };
     if (raw === null) {
       delete next[key];
@@ -160,17 +161,17 @@ export function mergeValues(
     next[key] = value;
   }
   // Values of fields removed from the type since stay readable but are not required.
-  const required = fields ? 'title' : 'text';
-  if (next[required] === undefined) return { problem: { code: 'required', key: required } };
+  for (const field of fields.filter(isRequired))
+    if (next[field.key] === undefined && (creating || field.key in patch))
+      return { problem: { code: 'required', key: field.key } };
   return { values: next };
 }
 
 /** The keys of link values, by field, to check their targets in the space. */
 export function linkTargets(
-  fields: Field[] | null,
+  fields: Field[],
   values: Values,
 ): { key: string; target: string; ids: string[] }[] {
-  if (!fields) return [];
   return fields.flatMap((f) => {
     if (f.kind !== 'link' || values[f.key] === undefined) return [];
     const v = values[f.key]!;
@@ -181,8 +182,7 @@ export function linkTargets(
 }
 
 /** The files an entry's file fields reference. */
-export function fileTargets(fields: Field[] | null, values: Values): string[] {
-  if (!fields) return [];
+export function fileTargets(fields: Field[], values: Values): string[] {
   return fields.flatMap((f) =>
     f.kind === 'file' && Array.isArray(values[f.key])
       ? (values[f.key] as { file: string }[]).map((r) => r.file)
@@ -209,7 +209,15 @@ export type Effect =
   | { kind: 'entry.created'; id: string; after: EntryState }
   | { kind: 'entry.updated'; id: string; before: EntryState; after: EntryState }
   | { kind: 'entry.deleted'; id: string; before: EntryState }
-  | { kind: 'note.filed'; id: string; type: string; before: EntryState; after: EntryState }
+  /** The entry left collection `from` for `to`, with new values: same id, undoable. */
+  | {
+      kind: 'entry.moved';
+      id: string;
+      from: string;
+      to: string;
+      before: EntryState;
+      after: EntryState;
+    }
   | { kind: 'app.created'; id: string }
   | { kind: 'app.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'type.created'; id: string }

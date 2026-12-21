@@ -3,7 +3,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import { call, canPropose, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
-import { titleOf } from './format.ts';
+import { quickValues, titleOf, typeById } from './format.ts';
+import { allHolders, holderOfType, type Holder } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** A file found by search (server `FileHit`). */
@@ -113,8 +114,12 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
 
   const go = (to: string, search?: Record<string, string>, app?: string) => {
     onClose();
-    void navigate({ to, params: { space: space.id, app }, search } as never);
+    void navigate({ to, params: { space: space.id, app, type: app }, search } as never);
   };
+  /** An app's screen, or a collection's own when it stands alone (spec 021). */
+  const goTo = (holder: Holder, search?: Record<string, string>) =>
+    go(holder.app ? '/s/$space/app/$app' : '/s/$space/c/$type', search, holder.id);
+  const capture = typeById(structure, space.captureTypeId);
 
   const groups = useMemo(() => {
     const q = query.trim();
@@ -138,34 +143,37 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
       for (const entry of ready ? found.entries : []) {
         const type = structure.types.find((t) => t.id === entry.typeId);
         const app = type && structure.apps.find((a) => a.id === type.appId);
+        if (!type) continue;
         hits.push({
           key: `e:${entry.id}`,
-          icon: type ? 'i-file' : 'i-note',
+          icon: 'i-file',
           label: titleOf(entry),
-          hint: type ? (app ? `${app.name} · ${type.name}` : type.name) : m.palette_note_waiting(),
-          run: () =>
-            type?.appId
-              ? go('/s/$space/app/$app', { e: entry.id }, type.appId)
-              : go('/s/$space/notes', { e: entry.id }),
+          hint: app ? `${app.name} · ${type.name}` : type.name,
+          run: () => goTo(holderOfType(structure, type), { e: entry.id }),
         });
       }
-      const jot: Row[] = canPropose(space.role)
-        ? [
-            {
-              key: 'note',
-              icon: 'i-plus',
-              label: m.palette_jot({ text: q }),
-              hint: m.palette_jot_hint(),
-              run: () => {
-                onClose();
-                void submit(
-                  { ops: [{ op: 'entry.create', type: null, values: { text: q } }] },
-                  m.toast_note_kept(),
-                );
+      const jot: Row[] =
+        canPropose(space.role) && capture
+          ? [
+              {
+                key: 'note',
+                icon: 'i-plus',
+                label: m.palette_jot({ text: q }),
+                hint: m.palette_jot_hint({ name: capture.name }),
+                run: () => {
+                  onClose();
+                  void submit(
+                    {
+                      ops: [
+                        { op: 'entry.create', type: capture.id, values: quickValues(capture, q) },
+                      ],
+                    },
+                    m.toast_note_kept(),
+                  );
+                },
               },
-            },
-          ]
-        : [];
+            ]
+          : [];
       const shown = hits.slice(0, 8);
       if (!ready) {
         if (jot.length) out.push({ title: m.palette_jot_group(), rows: jot });
@@ -200,13 +208,6 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
           run: () => go('/s/$space/agenda'),
         },
         {
-          key: 'go:notes',
-          icon: 'i-note',
-          label: m.nav_notes(),
-          hint: '',
-          run: () => go('/s/$space/notes'),
-        },
-        {
           key: 'go:files',
           icon: 'i-file',
           label: m.nav_files(),
@@ -220,12 +221,12 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
           hint: '',
           run: () => go('/s/$space/history'),
         },
-        ...structure.apps.map((app): Row => ({
-          key: `go:app:${app.id}`,
-          icon: 'i-apps',
-          label: app.name,
-          hint: m.palette_app(),
-          run: () => go('/s/$space/app/$app', undefined, app.id),
+        ...allHolders(structure).map((holder): Row => ({
+          key: `go:${holder.id}`,
+          icon: holder.app ? 'i-apps' : 'i-inbox',
+          label: holder.name,
+          hint: holder.app ? m.palette_app() : m.collection_alone(),
+          run: () => goTo(holder),
         })),
         {
           key: 'go:settings',
@@ -237,7 +238,7 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
       ] satisfies Row[],
     });
     return out;
-  }, [query, found, structure, space.id, space.role]);
+  }, [query, found, structure, space.id, space.role, space.captureTypeId]);
 
   const rows = groups.flatMap((g) => g.rows);
   const current = Math.min(active, Math.max(rows.length - 1, 0));

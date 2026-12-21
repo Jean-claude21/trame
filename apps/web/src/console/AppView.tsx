@@ -6,7 +6,6 @@ import {
   canPropose,
   fileUrl,
   isImage,
-  type App,
   type Entry,
   type Field,
   type Type,
@@ -15,7 +14,7 @@ import {
 } from './api.ts';
 import { useConsole } from './context.tsx';
 import { daysUntil, formatDate, formatMoney, formatValue, isNumeric, titleOf } from './format.ts';
-import { Dot } from './Shell.tsx';
+import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { datedEntries, filterEntries, stageField, viewKindsFor } from './views.ts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
@@ -37,10 +36,10 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   overview: m.view_overview,
 };
 
-/** The app's own table, first tab when no saved view is a table (mockup's first tab). */
-const tableView = (app: App): View => ({
+/** The holder's own table, first tab when no saved view is a table (mockup's first tab). */
+const tableView = (holder: Holder): View => ({
   id: '',
-  appId: app.id,
+  ...viewScope(holder),
   name: m.view_table(),
   kind: 'table',
 });
@@ -552,17 +551,18 @@ function OverviewView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
 }
 
 /**
- * An app (mockup `V.app`): its saved views in tabs, a word filter, « Structure » and « Ajouter ».
- * A view whose layout the fields no longer allow shows as a table.
+ * An app or a collection on its own (mockup `V.app`, spec 021): its saved views in tabs, a word
+ * filter, « Structure » and « Ajouter ». A view whose layout the fields no longer allow shows as a
+ * table.
  */
 export function AppView({
-  app,
+  holder,
   entries,
   selected,
   viewId,
   query,
 }: Readonly<{
-  app: App;
+  holder: Holder;
   entries: Entry[];
   selected: string | undefined;
   viewId: string | undefined;
@@ -578,10 +578,10 @@ export function AppView({
       ?.querySelector('.vt.on')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [viewId]);
-  const types = structure.types.filter((t) => t.appId === app.id);
-  const saved = structure.views.filter((v) => v.appId === app.id);
+  const types = holder.types;
+  const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
-  const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(app), ...saved];
+  const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
   const shown = filterEntries(entries, structure, query);
@@ -613,8 +613,8 @@ export function AppView({
     <>
       <div className="apph">
         <h1>
-          <Dot hue={app.hue} />
-          {app.name}
+          <HolderMark holder={holder} />
+          {holder.name}
         </h1>
         <div className="vts" ref={tabsRef} role="tablist" aria-label={m.views_label()}>
           {tabs.map((v) => (
@@ -672,15 +672,16 @@ export function AppView({
         >
           <Icon name="i-filter" />
         </button>
-        <Link
+        <HolderLink
           className="btn sm ghost"
-          to="/s/$space/app/$app/structure"
-          params={{ space: space.id, app: app.id }}
+          space={space.id}
+          holder={holder}
+          structure
           aria-label={m.structure()}
         >
           <Icon name="i-layers" />
           <span className="hm-l">{m.structure()}</span>
-        </Link>
+        </HolderLink>
         {first && canPropose(space.role) ? (
           <Link
             className="btn sm pri"
@@ -748,6 +749,7 @@ export function AppView({
 /** The phone's list of apps (mockup `V.apps`). */
 export function AppsList() {
   const { space, structure } = useConsole();
+  const holders = allHolders(structure);
   return (
     <>
       <div className="ph">
@@ -765,31 +767,23 @@ export function AppsList() {
         ) : null}
       </div>
       <div className="pb">
-        {structure.apps.length ? (
+        {holders.length ? (
           <section className="blk" style={{ maxWidth: 560 }}>
-            {structure.apps.map((app) => (
-              <Link
-                key={app.id}
-                className="it click"
-                to="/s/$space/app/$app"
-                params={{ space: space.id, app: app.id }}
-              >
+            {holders.map((holder) => (
+              <HolderLink key={holder.id} className="it click" space={space.id} holder={holder}>
                 <span className="body">
                   <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Dot hue={app.hue} />
-                    {app.name}
+                    <HolderMark holder={holder} />
+                    {holder.name}
                   </b>
                   <small>
-                    {structure.types
-                      .filter((t) => t.appId === app.id)
-                      .map((t) => t.name)
-                      .join(', ')}
+                    {holder.app ? holder.types.map((t) => t.name).join(', ') : m.collection_alone()}
                   </small>
                 </span>
                 <span className="end">
                   <Icon name="i-chev" />
                 </span>
-              </Link>
+              </HolderLink>
             ))}
           </section>
         ) : (

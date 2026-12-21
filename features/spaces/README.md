@@ -7,7 +7,8 @@ members or leave. Roles: `read`, `propose`, `edit`, `owner` (`can(role, action)`
 - `domain.ts`: roles, what each allows, invitation life (seven days), owner and deletion rules.
 - `ports.ts`: `Mailer` (same shape as accounts'), implemented in `packages/adapters/`.
 - `mail.ts`: the invitation e-mail, French and English.
-- `application.ts`: personal space, create, rename, delete, members, invite, accept, decline.
+- `application.ts`: personal space, create, rename, delete, members, invite, accept, decline, and
+  the collection that receives quick notes (`capture_type_id`, set by an owner; spec 021).
 - `server.ts`: `/v1/spaces*` and `/v1/invitations/*`.
 - `migrations/`: `spaces`, `members`, `invitations` with forced row level security, and
   `trame_member_role(space)`: every later table of a space writes its policies with it.

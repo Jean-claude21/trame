@@ -186,6 +186,36 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-022 · Tout est collection : plus de notes à part
+
+Décidé le 2026-12-21 (spec 021), en application de D-021. Les notes étaient des entrées sans type,
+avec leur écran, leur opération `note.file` et une règle à part pour les agents. Désormais toute
+entrée appartient à une collection, et chaque espace reçoit à sa création une collection ordinaire
+« Notes » (titre facultatif, texte obligatoire), dans la langue de qui le crée. L'espace nomme sa
+collection d'arrivée (`capture_type_id`) : la palette, Telegram et l'assistant y écrivent une note
+rapide ; son propriétaire la change dans Réglages › Espace, ou n'en choisit aucune, et une note
+rapide est alors refusée avec la raison.
+
+Ranger, c'est déplacer : `entry.move` change la collection d'une entrée, même identifiant, avec les
+valeurs de la nouvelle collection, annulable. La migration a réécrit l'historique ancien
+(`note.file` devient `entry.move`, `note.filed` devient `entry.moved`), si bien que les anciens
+rangements restent annulables. Une collection vit seule ou dans une app, avec ses vues et ses
+droits (assistants, agents) comme une app. Chaque champ peut être obligatoire ; sans réglage, seul
+le titre l'est.
+
+## D-021 · Générique partout, et la Compétence comme dixième notion
+
+Décidé par l'auteur le 2026-12-21. Trame ne connaît aucun usage : bilan, tâche, brief ou dépense ne
+sont jamais des fonctions, mais des données (collections, champs, vues, routines, compétences).
+La règle était posée dès le départ ; des cas à part sont pourtant entrés dans le code (notes sans
+type, brief écrit en dur, Agenda écran à part, heures fixes). Elle devient le principe II bis de la
+constitution, avec un critère dans chaque spec, et le code est repris pour la tenir (spec 021).
+
+La Compétence (option A, plutôt qu'une collection traitée à part) dit comment faire une chose : ce
+qu'elle lit, les étapes, la forme du résultat en Markdown, où le ranger. Une routine = quand +
+compétence + qui + où. Toute IA branchée la charge par le connecteur ; elle s'importe et s'exporte
+au format `SKILL.md`. Les textes longs et les fichiers `.md` se lisent rendus dans l'application.
+
 ## D-020 · Jarvis entre par les réglages, pas par un script
 
 D9 prévoyait un script lancé par l'auteur contre la base. Il devient une ligne des réglages

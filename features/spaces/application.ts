@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   AppError,
@@ -102,8 +103,14 @@ export async function ensurePersonalSpace(db: Database, account: Account): Promi
 export async function listSpaces(db: Database, account: Account): Promise<Space[]> {
   await ensurePersonalSpace(db, account);
   const mine = await withAccount(db, account.id, (c) =>
-    c.query<{ id: string; name: string; kind: SpaceKind; role: Role }>(
-      `select s.id, s.name, s.kind, m.role from spaces s
+    c.query<{
+      id: string;
+      name: string;
+      kind: SpaceKind;
+      role: Role;
+      captureTypeId: string | null;
+    }>(
+      `select s.id, s.name, s.kind, m.role, s.capture_type_id as "captureTypeId" from spaces s
        join members m on m.space_id = s.id and m.account_id = $1
        order by (s.kind = 'personal') desc, s.created_at`,
       [account.id],
@@ -135,7 +142,19 @@ export async function createSpace(db: Database, account: Account, name: unknown)
       account.id,
     ]);
     await journal(c, account, 'space.created', id, { kind: 'shared', name: parsed.data });
-    return { id, name: parsed.data, kind: 'shared' as const, role: 'owner' as const, members: 1 };
+    // The database gave the space its starting collection (structure migration 0003).
+    const capture = await c.query<{ capture_type_id: string | null }>(
+      'select capture_type_id from spaces where id = $1',
+      [id],
+    );
+    return {
+      id,
+      name: parsed.data,
+      kind: 'shared' as const,
+      role: 'owner' as const,
+      members: 1,
+      captureTypeId: capture.rows[0]?.capture_type_id ?? null,
+    };
   });
 }
 
@@ -153,6 +172,44 @@ export async function renameSpace(db: Database, account: Account, spaceId: strin
       after: parsed.data,
     });
   });
+}
+
+/** Chooses the collection quick captures land in: one of the space's, or none. */
+export async function setCapture(db: Database, account: Account, spaceId: string, typeId: unknown) {
+  await requireRole(db, account.id, spaceId, 'manage');
+  const id = typeId === null ? null : z.uuid().safeParse(typeId).data;
+  if (id === undefined) throw new AppError('invalid_capture', 400);
+  await withSystem(db, async (c) => {
+    if (id) {
+      const found = await c.query('select 1 from types where id = $1 and space_id = $2', [
+        id,
+        spaceId,
+      ]);
+      if (!found.rowCount) throw new AppError('type_not_found', 404);
+    }
+    const before = await c.query<{ capture_type_id: string | null }>(
+      'select capture_type_id from spaces where id = $1',
+      [spaceId],
+    );
+    await c.query('update spaces set capture_type_id = $2 where id = $1', [spaceId, id]);
+    await journal(c, account, 'space.capture_set', spaceId, {
+      before: before.rows[0]?.capture_type_id ?? null,
+      after: id,
+    });
+  });
+}
+
+/** The collection quick captures land in; refused with a clear code when none is chosen. */
+export async function captureTypeOf(db: Database, spaceId: string): Promise<string> {
+  const row = await withSystem(db, (c) =>
+    c.query<{ capture_type_id: string | null }>(
+      'select capture_type_id from spaces where id = $1',
+      [spaceId],
+    ),
+  );
+  const id = row.rows[0]?.capture_type_id;
+  if (!id) throw new AppError('capture_not_set', 409);
+  return id;
 }
 
 /** Deletes a shared space and all it holds; the owner types its name again. */

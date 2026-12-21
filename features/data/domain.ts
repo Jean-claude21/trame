@@ -13,17 +13,14 @@ export const TEXTS = {
   fr: {
     readme: (date: string, spaces: string[]) =>
       `# Export Trame\n\nFait le ${date}.\n\nUn dossier par espace : ${spaces.join(', ')}.\n\n` +
-      '- une fiche Markdown par entrée, rangée par app puis par type ;\n' +
-      '- `Notes/` : ce qui attend encore d’être rangé ;\n' +
+      '- une fiche Markdown par entrée, dans le dossier de sa collection (dans celui de son app quand elle en a une) ;\n' +
       '- `Fichiers/` : les originaux que Trame a pu lire ;\n' +
       '- `Historique.md` : qui a changé quoi, et par quel canal.\n\n' +
       'Chaque fiche commence par ses repères (`trame_id`, type, dates) : un import pourra ' +
       'reconnaître ce qu’il a déjà.\n',
-    notes: 'Notes',
     files: 'Fichiers',
     history: 'Historique',
     routines: 'Routines',
-    noApp: 'Sans app',
     untitled: 'Sans titre',
     created: 'créé le',
     updated: 'modifié le',
@@ -34,17 +31,14 @@ export const TEXTS = {
   en: {
     readme: (date: string, spaces: string[]) =>
       `# Trame export\n\nMade on ${date}.\n\nOne folder per space: ${spaces.join(', ')}.\n\n` +
-      '- one Markdown sheet per entry, by app then by type;\n' +
-      '- `Notes/`: what still waits to be filed;\n' +
+      '- one Markdown sheet per entry, in its collection’s folder (inside its app’s when it has one);\n' +
       '- `Files/`: the originals Trame could read;\n' +
       '- `History.md`: who changed what, and through what.\n\n' +
       'Each sheet starts with its markers (`trame_id`, type, dates): an import can recognise ' +
       'what it already has.\n',
-    notes: 'Notes',
     files: 'Files',
     history: 'History',
     routines: 'Routines',
-    noApp: 'No app',
     untitled: 'Untitled',
     created: 'created',
     updated: 'updated',

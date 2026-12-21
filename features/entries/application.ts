@@ -80,7 +80,7 @@ export interface Change {
 
 export interface Entry {
   id: string;
-  typeId: string | null;
+  typeId: string;
   values: Values;
   provenance: Record<string, Provenance>;
   createdAt: Date;
@@ -119,7 +119,7 @@ const toChange = (r: ChangeRow): Change => ({
 
 type EntryRow = {
   id: string;
-  type_id: string | null;
+  type_id: string;
   values: Values;
   provenance: Record<string, Provenance>;
   created_at: Date;
@@ -171,11 +171,11 @@ async function journal(
 async function checkEntryValues(
   c: Scoped,
   spaceId: string,
-  type: Type | null,
+  type: Type,
   values: Values,
   except?: string,
 ) {
-  for (const link of linkTargets(type?.fields ?? null, values)) {
+  for (const link of linkTargets(type.fields, values)) {
     const found = await c.query<{ n: string }>(
       'select count(*) as n from entries where id = any($1) and space_id = $2 and type_id = $3 and deleted_at is null',
       [link.ids, spaceId, link.target],
@@ -183,29 +183,45 @@ async function checkEntryValues(
     if (Number(found.rows[0]!.n) !== link.ids.length)
       throw new AppError('value_link_invalid', 400, { key: link.key });
   }
-  const files = [...new Set(fileTargets(type?.fields ?? null, values))];
+  const files = [...new Set(fileTargets(type.fields, values))];
   if (files.length && (await liveFilesIn(c, spaceId, files)).size !== files.length)
     throw new AppError('value_file_invalid', 400);
-  for (const field of type?.fields ?? []) {
+  for (const field of type.fields) {
     if (field.kind !== 'text' || !field.unique || typeof values[field.key] !== 'string') continue;
     const twin = await c.query(
       `select 1 from entries where space_id = $1 and type_id = $2 and deleted_at is null
        and id is distinct from $3 and lower(trim(values ->> $4)) = $5 limit 1`,
-      [spaceId, type!.id, except ?? null, field.key, uniqueKey(values[field.key] as string)],
+      [spaceId, type.id, except ?? null, field.key, uniqueKey(values[field.key] as string)],
     );
     if (twin.rowCount) throw new AppError('value_not_unique', 409, { key: field.key });
   }
 }
 
-async function typeOf(c: Scoped, spaceId: string, typeId: string | null): Promise<Type | null> {
-  if (!typeId) return null;
+/** The collection quick captures land in, or a clear refusal when the space names none. */
+async function captureIn(c: Scoped, spaceId: string): Promise<string> {
+  const row = await c.query<{ capture_type_id: string | null }>(
+    'select capture_type_id from spaces where id = $1',
+    [spaceId],
+  );
+  const id = row.rows[0]?.capture_type_id;
+  if (!id) throw new AppError('capture_not_set', 409);
+  return id;
+}
+
+async function typeOf(c: Scoped, spaceId: string, typeId: string | undefined): Promise<Type> {
+  if (!typeId) throw new AppError('invalid_change', 400, { key: 'type' });
   const type = await typeIn(c, spaceId, typeId);
   if (!type) throw new AppError('type_not_found', 404);
   return type;
 }
 
-function merged(type: Type | null, current: Values, patch: Record<string, unknown>): Values {
-  const result = mergeValues(type?.fields ?? null, current, patch);
+function merged(
+  type: Type,
+  current: Values,
+  patch: Record<string, unknown>,
+  creating = false,
+): Values {
+  const result = mergeValues(type.fields, current, patch, creating);
   if ('problem' in result)
     throw new AppError(`value_${result.problem.code}`, 400, { ...result.problem });
   return result.values;
@@ -220,14 +236,14 @@ async function applyOp(
 ): Promise<Effect> {
   switch (op.op) {
     case 'entry.create': {
-      const type = await typeOf(c, spaceId, op.type);
-      const values = merged(type, {}, op.values);
+      const type = await typeOf(c, spaceId, op.type ?? (await captureIn(c, spaceId)));
+      const values = merged(type, {}, op.values, true);
       await checkEntryValues(c, spaceId, type, values);
       const provenance = mergeProvenance({}, op.values, op.provenance);
       const row = (
         await c.query<{ id: string }>(
           'insert into entries (space_id, type_id, values, provenance, created_by) values ($1, $2, $3, $4, $5) returning id',
-          [spaceId, op.type, values, provenance, changeId],
+          [spaceId, type.id, values, provenance, changeId],
         )
       ).rows[0]!;
       return { kind: 'entry.created', id: row.id, after: { values, provenance } };
@@ -269,28 +285,28 @@ async function applyOp(
         before: { values: row.values, provenance: row.provenance },
       };
     }
-    case 'note.file': {
-      if (!op.type) throw new AppError('invalid_change', 400, { key: 'type' });
+    case 'entry.move': {
       const row = (
         await c.query<EntryRow>(
           `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 and deleted_at is null for update`,
-          [op.note, spaceId],
+          [op.entry, spaceId],
         )
       ).rows[0];
       if (!row) throw new AppError('entry_not_found', 404);
-      if (row.type_id) throw new AppError('note_already_filed', 409);
       const type = await typeOf(c, spaceId, op.type);
-      const values = merged(type, {}, op.values);
+      if (type.id === row.type_id) throw new AppError('entry_same_collection', 409);
+      const values = merged(type, {}, op.values, true);
       await checkEntryValues(c, spaceId, type, values, row.id);
       const provenance = mergeProvenance({}, op.values, op.provenance);
       await c.query(
         'update entries set type_id = $2, values = $3, provenance = $4, version = version + 1, updated_at = now() where id = $1',
-        [row.id, op.type, values, provenance],
+        [row.id, type.id, values, provenance],
       );
       return {
-        kind: 'note.filed',
+        kind: 'entry.moved',
         id: row.id,
-        type: op.type,
+        from: row.type_id,
+        to: type.id,
         before: { values: row.values, provenance: row.provenance },
         after: { values, provenance },
       };
@@ -415,7 +431,7 @@ function resolveEarlier(op: Operation, effects: Effect[]): Operation {
         : {}),
     };
   if (op.op === 'entry.update') return { ...op, values: withFiles(op.values) };
-  if (op.op === 'note.file')
+  if (op.op === 'entry.move')
     return {
       ...op,
       values: withFiles(op.values),
@@ -491,7 +507,7 @@ async function undoEffect(
       }
       return;
     }
-    case 'note.filed': {
+    case 'entry.moved': {
       const row = (
         await c.query<EntryRow>(
           `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2 for update`,
@@ -501,13 +517,13 @@ async function undoEffect(
       if (
         !row ||
         row.deleted_at != null ||
-        row.type_id !== effect.type ||
+        row.type_id !== effect.to ||
         stable({ values: row.values, provenance: row.provenance }) !== stable(effect.after)
       )
         throw changed('entry', effect.id);
       await c.query(
-        'update entries set type_id = null, values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
-        [effect.id, effect.before.values, effect.before.provenance],
+        'update entries set type_id = $2, values = $3, provenance = $4, version = version + 1, updated_at = now() where id = $1',
+        [effect.id, effect.from, effect.before.values, effect.before.provenance],
       );
       return;
     }
@@ -891,7 +907,7 @@ export async function changeSources(
   });
 }
 
-/** Live entries of a type, or notes (`'note'`), or all, newest first. */
+/** Live entries of a collection, or all, newest first. */
 export async function listEntries(
   db: Database,
   account: Account,
@@ -900,17 +916,11 @@ export async function listEntries(
 ): Promise<Entry[]> {
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
-    const note = options.type === 'note';
     const rows = await c.query<EntryRow>(
       `select ${ENTRY_COLUMNS} from entries where space_id = $1 and deleted_at is null
-       and ($2::boolean is false or type_id is null) and ($3::uuid is null or type_id = $3)
-       order by created_at desc limit $4`,
-      [
-        spaceId,
-        note,
-        note || !options.type ? null : options.type,
-        Math.min(options.limit ?? 100, 500),
-      ],
+       and ($2::uuid is null or type_id = $2)
+       order by created_at desc limit $3`,
+      [spaceId, options.type ?? null, Math.min(options.limit ?? 100, 500)],
     );
     return rows.rows.map(toEntry);
   });
@@ -952,7 +962,7 @@ export interface SearchResult {
 
 /**
  * Search by words in a space: every word must be found, accents and case ignored. Entries (their
- * text values and their type's name, notes included) and files (name and read text). Entries
+ * text values and their collection's name) and files (name and read text). Entries
  * whose title holds the words come first, then the most recently changed.
  */
 export async function search(
@@ -970,7 +980,7 @@ export async function search(
          select e.*, trame_fold(coalesce(e.values ->> 'title', '')) as title_f,
            trame_fold(jsonb_path_query_array(e.values, 'strict $.** ? (@.type() == "string")')::text
              || ' ' || coalesce(t.name, '')) as hay_f
-         from entries e left join types t on t.id = e.type_id
+         from entries e join types t on t.id = e.type_id
          where e.space_id = $1 and e.deleted_at is null)
        select ${ENTRY_COLUMNS} from hay
        where (select bool_and(strpos(hay_f, w) > 0) from unnest($2::text[]) w)

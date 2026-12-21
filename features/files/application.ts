@@ -49,7 +49,7 @@ export interface FileRow {
 
 export interface FileUse {
   entry: string;
-  typeId: string | null;
+  typeId: string;
   key: string;
   role: string;
   values: Record<string, unknown>;

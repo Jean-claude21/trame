@@ -1,17 +1,9 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
-import {
-  canApply,
-  canPropose,
-  type App,
-  type Entry,
-  type Field,
-  type Kind,
-  type Type,
-} from './api.ts';
+import { canApply, canPropose, type Entry, type Field, type Kind, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
-import { Dot } from './Shell.tsx';
+import { HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { keyFrom, stageField, viewKindsFor } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -82,9 +74,10 @@ const EMPTY: Draft = { label: '', kind: 'text', options: '', deadline: false };
  * An app's structure (mockup `V.structure`): its types, their fields and what Trame does with
  * them. Changes wait here with what they touch, then apply together as one Change (undoable).
  */
-export function StructureView({ app, entries }: Readonly<{ app: App; entries: Entry[] }>) {
+export function StructureView({ holder, entries }: Readonly<{ holder: Holder; entries: Entry[] }>) {
   const { space, structure, submit } = useConsole();
-  const types = structure.types.filter((t) => t.appId === app.id);
+  const types = holder.types;
+  const navigate = useNavigate();
   const [chosen, setChosen] = useState<string | null>(null);
   const [pending, setPending] = useState<Record<string, Pending[]>>({});
   const [menu, setMenu] = useState<string | null>(null);
@@ -112,7 +105,7 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
             op: 'type.create',
             type: {
               name,
-              appId: app.id,
+              appId: holder.app?.id ?? null,
               fields: [
                 { key: 'title', label: m.field_title(), kind: 'text', long: false, unique: false },
               ],
@@ -127,6 +120,33 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
       const id = change.effects.find((e) => e.kind === 'type.created')?.id;
       if (id) setChosen(id);
     }
+  }
+
+  /** Puts a collection in an app, or takes it out to stand alone: one Change, undoable. */
+  async function place(type: Type, appId: string | null) {
+    const change = await submit(
+      {
+        ops: [
+          {
+            op: 'type.update',
+            type: type.id,
+            values: { name: type.name, appId, fields: type.fields },
+          },
+        ],
+      },
+      m.toast_collection_placed({ name: type.name }),
+    );
+    if (change?.state !== 'applied') return;
+    if (appId)
+      await navigate({
+        to: '/s/$space/app/$app/structure',
+        params: { space: space.id, app: appId },
+      });
+    else
+      await navigate({
+        to: '/s/$space/c/$type/structure',
+        params: { space: space.id, type: type.id },
+      });
   }
 
   async function apply() {
@@ -145,13 +165,16 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
     const kanban =
       viewKindsFor(after).includes('kanban') &&
       !viewKindsFor(types).includes('kanban') &&
-      !structure.views.some((v) => v.appId === app.id && v.kind === 'kanban');
+      !viewsOf(structure, holder).some((v) => v.kind === 'kanban');
     const change = await submit(
       {
         ops: kanban
           ? [
               ...ops,
-              { op: 'view.create', view: { appId: app.id, name: m.view_stages(), kind: 'kanban' } },
+              {
+                op: 'view.create',
+                view: { ...viewScope(holder), name: m.view_stages(), kind: 'kanban' },
+              },
             ]
           : ops,
       },
@@ -221,21 +244,17 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
     <>
       <div className="apph">
         <h1>
-          <Dot hue={app.hue} />
-          {app.name}{' '}
+          <HolderMark holder={holder} />
+          {holder.name}{' '}
           <span className="muted" style={{ fontWeight: 500 }}>
             · {m.structure()}
           </span>
         </h1>
         <div className="sp" />
-        <Link
-          className="btn sm ghost"
-          to="/s/$space/app/$app"
-          params={{ space: space.id, app: app.id }}
-        >
+        <HolderLink className="btn sm ghost" space={space.id} holder={holder}>
           <Icon name="i-x" />
           <span className="hm-l">{m.close()}</span>
-        </Link>
+        </HolderLink>
       </div>
       <div className="pb">
         <div className="typesbar">
@@ -258,7 +277,24 @@ export function StructureView({ app, entries }: Readonly<{ app: App; entries: En
               </button>
             ))}
           </div>
-          {canApply(space.role) ? (
+          {canApply(space.role) && type ? (
+            <label className="field-inline">
+              <span className="muted">{m.collection_in_app()}</span>
+              <select
+                className="finp"
+                value={type.appId ?? ''}
+                onChange={(e) => void place(type, e.target.value || null)}
+              >
+                <option value="">{m.collection_alone()}</option>
+                {structure.apps.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {canApply(space.role) && holder.app ? (
             <button className="btn sm ghost" type="button" onClick={() => setNewType('')}>
               <Icon name="i-plus" />
               {m.type_one()}

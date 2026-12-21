@@ -6,7 +6,8 @@ export type Kind = (typeof KINDS)[number];
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const Label = z.string().trim().min(1).max(60);
-const base = { key: Key, label: Label };
+/** `required` left out: only the title is required. */
+const base = { key: Key, label: Label, required: z.boolean().optional() };
 
 export const Field = z.discriminatedUnion('kind', [
   z.object({
@@ -44,6 +45,10 @@ export type FieldInput = z.input<typeof Field>;
 
 /** Every type has this field; it can be renamed, never removed or changed to another kind. */
 export const TITLE_KEY = 'title';
+
+/** Whether an entry needs this value: as the field says, else only the title. */
+export const isRequired = (field: { key: string; required?: boolean | undefined }) =>
+  field.required ?? field.key === TITLE_KEY;
 
 /**
  * What Trame does with a type's entries (the mockup's « Ce que Trame fait avec ce type »). Only the
@@ -100,8 +105,10 @@ export const VIEW_KINDS = [
 ] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
+/** A view shows an app's collections, or one collection on its own (`typeId`). */
 export const ViewInput = z.object({
   appId: z.uuid().nullable().default(null),
+  typeId: z.uuid().nullable().default(null),
   name: Label,
   kind: z.enum(VIEW_KINDS),
 });

@@ -110,6 +110,15 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     (await json(await call('GET', `/v1/spaces/${space}/entries?type=${type}`, undefined, who)))
       .entries as Json[];
   const title = { key: 'title', label: 'Titre', kind: 'text' };
+  /** The space's collection for quick captures (« Notes » at first, spec 021). */
+  const capture = async () =>
+    withSystem(db, async (c) => {
+      const r = await c.query<{ id: string }>(
+        'select capture_type_id as id from spaces where id = $1',
+        [space],
+      );
+      return r.rows[0]!.id;
+    });
 
   it('writes structure and entries in one batch through the pipe (C1, C4)', async () => {
     const r = await change({
@@ -151,7 +160,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       }),
     );
     expect(note.state).toBe('applied');
-    expect((await entries('note'))[0]!.values).toEqual({ text: 'Appeler le plombier' });
+    expect((await entries(await capture()))[0]!.values).toEqual({ text: 'Appeler le plombier' });
   });
 
   it('lets an operation use what an earlier one of the same Change created (C1)', async () => {
@@ -332,7 +341,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       ),
     );
     expect(proposed.state).toBe('proposed');
-    expect((await entries('note')).map((e) => e.values.text)).not.toContain('Idée de Pia');
+    expect((await entries(await capture())).map((e) => e.values.text)).not.toContain('Idée de Pia');
     const invalid = await json(
       await change(
         {
@@ -392,7 +401,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       await call('POST', `/v1/spaces/${space}/changes/${pia.id}/accept`, {}, 'ada'),
     );
     expect(accepted.state).toBe('applied');
-    expect((await entries('note')).map((e) => e.values.text)).toContain('Idée de Pia');
+    expect((await entries(await capture())).map((e) => e.values.text)).toContain('Idée de Pia');
     expect(
       (await json(await call('POST', `/v1/spaces/${space}/changes/${pia.id}/accept`, {}, 'ada')))
         .error.code,
@@ -486,11 +495,13 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
   });
 
   it('undoes a deletion and a structure change (C7)', async () => {
-    const note = (await entries('note')).find((e) => e.values.text === 'Appeler le plombier')!;
+    const note = (await entries(await capture())).find(
+      (e) => e.values.text === 'Appeler le plombier',
+    )!;
     const gone = await json(await change({ ops: [{ op: 'entry.delete', entry: note.id }] }));
-    expect((await entries('note')).map((e) => e.id)).not.toContain(note.id);
+    expect((await entries(await capture())).map((e) => e.id)).not.toContain(note.id);
     await call('POST', `/v1/spaces/${space}/changes/${gone.id}/undo`, {}, 'ada');
-    expect((await entries('note')).map((e) => e.id)).toContain(note.id);
+    expect((await entries(await capture())).map((e) => e.id)).toContain(note.id);
     const renamed = await json(
       await change({
         ops: [
@@ -591,7 +602,13 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       sum: true,
       stages: true,
     });
-    expect(now.views).toContainEqual({ id: view, appId: finances, name: 'Étapes', kind: 'kanban' });
+    expect(now.views).toContainEqual({
+      id: view,
+      appId: finances,
+      typeId: null,
+      name: 'Étapes',
+      kind: 'kanban',
+    });
 
     // A layout the app's fields cannot show, and a rule without its field, are refused.
     const gallery = await change({
@@ -636,7 +653,13 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
         .status,
     ).toBe(200);
     now = await structure();
-    expect(now.views).toContainEqual({ id: view, appId: finances, name: 'Étapes', kind: 'kanban' });
+    expect(now.views).toContainEqual({
+      id: view,
+      appId: finances,
+      typeId: null,
+      name: 'Étapes',
+      kind: 'kanban',
+    });
 
     // Undoing the first Change removes the view and turns the rules off again.
     expect(
@@ -684,7 +707,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     });
   });
 
-  it('files a note as a typed entry in place, undoable, also under a new type (spec 009)', async () => {
+  it('moves an entry to another collection in place, undoable, also to a new one (specs 009, 021)', async () => {
     const note = (
       await json(
         await change({
@@ -693,15 +716,16 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
         }),
       )
     ).effects[0].id as string;
-    const notes = async () => (await entries('note')).map((e) => e.id);
+    const notes = async () => (await entries(await capture())).map((e) => e.id);
     expect(await notes()).toContain(note);
+    const notesId = await capture();
 
     const filed = await json(
       await change({
         ops: [
           {
-            op: 'note.file',
-            note,
+            op: 'entry.move',
+            entry: note,
             type: expenseType,
             values: { title: 'Pharmacie', amount: { amount: '12.40', currency: 'EUR' } },
           },
@@ -709,7 +733,12 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       }),
     );
     expect(filed.state).toBe('applied');
-    expect(filed.effects[0]).toMatchObject({ kind: 'note.filed', id: note, type: expenseType });
+    expect(filed.effects[0]).toMatchObject({
+      kind: 'entry.moved',
+      id: note,
+      from: notesId,
+      to: expenseType,
+    });
     expect(await notes()).not.toContain(note);
     const one = await json(
       await call('GET', `/v1/spaces/${space}/entries/${note}`, undefined, 'ada'),
@@ -719,23 +748,28 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     expect(one.history).toHaveLength(2);
 
     const again = await json(
-      await change({ ops: [{ op: 'note.file', note, type: expenseType, values: { title: 'X' } }] }),
+      await change({
+        ops: [{ op: 'entry.move', entry: note, type: expenseType, values: { title: 'X' } }],
+      }),
     );
-    expect(again.error).toMatchObject({ code: 'note_already_filed', details: { op: 0 } });
+    expect(again.error).toMatchObject({ code: 'entry_same_collection', details: { op: 0 } });
 
     expect(
       (await call('POST', `/v1/spaces/${space}/changes/${filed.id}/undo`, undefined, 'ada')).status,
     ).toBe(200);
     expect(await notes()).toContain(note);
-    // A typed entry needs its title, as when created.
+    // The collection's required values, as when created.
     const noTitle = await json(
-      await change({ ops: [{ op: 'note.file', note, type: expenseType, values: {} }] }),
+      await change({ ops: [{ op: 'entry.move', entry: note, type: expenseType, values: {} }] }),
     );
     expect(noTitle.error.code).toBe('value_required');
     const back = await json(
       await call('GET', `/v1/spaces/${space}/entries/${note}`, undefined, 'ada'),
     );
-    expect(back.entry).toMatchObject({ typeId: null, values: { text: 'pharmacie 12,40 hier' } });
+    expect(back.entry).toMatchObject({
+      typeId: notesId,
+      values: { text: 'pharmacie 12,40 hier' },
+    });
 
     // A proposer proposes; filing under a type made in the same Change.
     const proposed = await json(
@@ -743,7 +777,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
         {
           ops: [
             { op: 'type.create', type: { name: 'Achat santé', fields: [title] } },
-            { op: 'note.file', note, typeOp: 0, values: { title: 'Pharmacie' } },
+            { op: 'entry.move', entry: note, typeOp: 0, values: { title: 'Pharmacie' } },
           ],
         },
         'pia',
@@ -756,7 +790,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     );
     expect(accepted.state).toBe('applied');
     expect(await notes()).not.toContain(note);
-    expect(accepted.effects[1]).toMatchObject({ kind: 'note.filed', type: accepted.effects[0].id });
+    expect(accepted.effects[1]).toMatchObject({ kind: 'entry.moved', to: accepted.effects[0].id });
   });
 
   it('journals every state of a Change (C11)', async () => {

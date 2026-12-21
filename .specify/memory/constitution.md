@@ -8,22 +8,40 @@
 Le modèle pense, le système se souvient. Trame garde, structure, calcule juste, se réveille au bon
 moment et montre tout ce qui a été fait ; l'IA de la personne comprend.
 
-Test de chaque ajout : est-ce l'une des neuf notions ? passe-t-il par le seul tuyau d'écriture ?
-la personne voit-elle et peut-elle annuler ? Une réponse non, et on n'ajoute pas.
+Test de chaque ajout : est-ce l'une des dix notions ? est-ce générique (aucun usage écrit dans le
+code) ? passe-t-il par le seul tuyau d'écriture ? la personne voit-elle et peut-elle annuler ? Une
+réponse non, et on n'ajoute pas.
 
 ## Principes
 
-### I. Neuf notions — NON NÉGOCIABLE
+### I. Dix notions — NON NÉGOCIABLE
 
-Espace, App, Type, Entrée, Fichier, Vue, Routine, Agent, Changement. Rien d'autre dans le code ni à
-l'écran. Le lien est une valeur ; la note est une entrée sans type ; le journal et « À valider »
-sont des Changements.
+Espace, App, Type (une collection), Entrée, Fichier, Vue, Routine, Compétence, Agent, Changement.
+Rien d'autre dans le code ni à l'écran. Le lien est une valeur ; les notes sont une collection comme
+une autre ; le journal et « À valider » sont des Changements. Une Compétence est un texte Markdown
+qui dit comment faire une chose (ce qu'elle lit, les étapes, la forme du résultat, où le ranger) ;
+routines et agents la désignent, toute IA la charge par le connecteur (D-021).
 
 ### II. Un seul tuyau d'écriture — NON NÉGOCIABLE
 
 Toute écriture sur les données de la personne (écran, IA, Telegram, agent, routine) devient un
 Changement, passe la garde des types, est signée (qui, d'où, pourquoi, avant, après) et s'annule.
 Un acteur qui n'a que « proposer » crée un Changement proposé, jamais appliqué.
+
+### II bis. Générique partout — NON NÉGOCIABLE
+
+Trame ne connaît aucun usage. Aucun mot d'usage (bilan, tâche, dépense, facture, passeport,
+candidature, brief…) dans le code, les routes, les tables ou les écrans fixes : chaque usage est
+une combinaison de données (collections, champs, vues, routines, compétences), que la personne crée,
+modifie et supprime. Ce que Trame fournit au départ (collections, vues, compétences, routines
+d'exemple) est de la donnée ordinaire, jamais du code. Pas de cas à part : ce qui vaut pour une
+collection vaut pour toutes, notes comprises ; un écran transversal (Accueil, Agenda, « À faire »)
+est une vue sur plusieurs collections, pas un écran écrit pour un usage. Un nombre fixé pour
+l'affichage (heures, limites) est un réglage, pas une règle.
+
+Chaque spec porte un critère de généricité (« aucun usage dans le code ; tout usage montré dans la
+spec est fait de données ») et la revue le vérifie. À chaque question de l'auteur, on prend du
+recul sur tout le produit et on dit ce qui n'est pas générique, sans attendre qu'il le rappelle.
 
 ### III. La sécurité vit dans la base et dans le coffre — NON NÉGOCIABLE
 
@@ -33,8 +51,10 @@ Les jetons des services branchés (Drive, Agenda, Telegram) sont scellés.
 
 ### IV. La base dort quand rien ne se passe
 
-`/health` ne touche jamais la base. Aucune interrogation répétée : webhooks d'abord, réveil
-calculé à l'heure pile au plus souvent, effets déclenchés par l'écriture.
+`/health` ne touche jamais la base. Aucune interrogation répétée : webhooks d'abord, effets
+déclenchés par l'écriture. Une routine de la personne se déclenche à l'heure et à la minute qu'elle
+a choisies : le prochain réveil est calculé à l'écriture et gardé en mémoire, la base n'est touchée
+qu'au moment dû. Les tâches techniques restent à une fois par heure au plus.
 
 ### V. Aucun fournisseur dans le cœur
 

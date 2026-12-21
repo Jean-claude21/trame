@@ -7,6 +7,7 @@ import {
   call,
   canApply,
   canPropose,
+  isRequired,
   type Change,
   type Entry,
   type Field,
@@ -15,7 +16,6 @@ import {
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
-import { NoteFiling } from './NoteFiling.tsx';
 import {
   formatTime,
   formatValue,
@@ -28,17 +28,23 @@ import {
 } from './format.ts';
 import * as m from '@/paraglide/messages.js';
 
-const NOTE_FIELDS: Field[] = [
-  { key: 'title', label: '', kind: 'text', long: false, unique: false },
-  { key: 'text', label: '', kind: 'text', long: true, unique: false },
-];
-const fieldsOf = (type: Type | null): Field[] =>
-  type
-    ? type.fields
-    : NOTE_FIELDS.map((f) => ({
-        ...f,
-        label: f.key === 'title' ? m.field_title() : m.field_text(),
-      }));
+const fieldsOf = (type: Type | null): Field[] => type?.fields ?? [];
+
+/** The values an entry keeps when it moves: same key and same kind in the other collection. */
+export function carried(from: Field[], to: Field[], values: Record<string, Value>) {
+  const kept: Record<string, Value> = {};
+  for (const field of to) {
+    const before = from.find((f) => f.key === field.key);
+    if (before?.kind === field.kind && values[field.key] !== undefined)
+      kept[field.key] = values[field.key]!;
+  }
+  // A title the other collection asks for starts from the entry's name.
+  if (to.some((f) => f.key === 'title') && kept.title === undefined) {
+    const name = titleOf({ values });
+    if (name !== m.entry_untitled()) kept.title = name;
+  }
+  return kept;
+}
 
 export function useClose() {
   const navigate = useNavigate();
@@ -251,17 +257,20 @@ function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
 function EntryForm({
   fields,
   initial,
+  seed,
   submitLabel,
   onSubmit,
   onCancel,
 }: Readonly<{
   fields: Field[];
   initial: Record<string, Value>;
+  /** Values the form starts from that are not yet the entry's (a move). */
+  seed?: Record<string, Value>;
   submitLabel: string;
   onSubmit: (patch: Record<string, unknown>) => Promise<void>;
   onCancel: () => void;
 }>) {
-  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
+  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
   const [busy, setBusy] = useState(false);
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -275,7 +284,10 @@ function EntryForm({
         .filter((f) => f.kind !== 'file')
         .map((f) => (
           <label className="field" key={f.key}>
-            <span>{f.label}</span>
+            <span>
+              {f.label}
+              {isRequired(f) ? <small className="muted"> · {m.field_required()}</small> : null}
+            </span>
             <FieldInput
               field={f}
               value={draft[f.key]}
@@ -298,14 +310,14 @@ function EntryForm({
 
 /** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
 export function EntrySheet({ id }: Readonly<{ id: string }>) {
-  const { viewer, space, structure, files, submit } = useConsole();
+  const { viewer, space, structure, files, submit, revision } = useConsole();
   const close = useClose();
   const [data, setData] = useState<{ entry: Entry; deleted: boolean; history: Change[] } | null>(
     null,
   );
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [filing, setFiling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -319,7 +331,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
         setError(null);
       })
       .catch((e: unknown) => setError(failure(e)));
-  }, [space.id, id, version]);
+  }, [space.id, id, version, revision]);
 
   if (error) {
     return (
@@ -335,13 +347,8 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   const { entry, history, deleted } = data;
   const type = typeById(structure, entry.typeId);
   const fields = fieldsOf(type);
-  // A note shows only what it holds; a typed entry shows every field, empty ones as « — ».
-  const shortFields = fields.filter(
-    (f) =>
-      !(f.kind === 'text' && f.long) &&
-      f.kind !== 'file' &&
-      (type !== null || entry.values[f.key] !== undefined),
-  );
+  // Every field shows, empty ones as « — »; long texts and files have their own blocks.
+  const shortFields = fields.filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file');
   const app = type?.appId ? structure.apps.find((a) => a.id === type.appId) : null;
   const read = fields.filter(
     (f) => entry.provenance[f.key]?.how === 'read' && entry.values[f.key] !== undefined,
@@ -385,7 +392,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
       </SheetHead>
       <div className="sh-b">
         <p className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
-          {type ? `${app ? `${app.name} · ` : ''}${type.name}` : m.entry_note()}
+          {type ? `${app ? `${app.name} · ` : ''}${type.name}` : ''}
           {deleted ? ` · ${m.entry_deleted()}` : ''}
         </p>
         {editing ? (
@@ -417,7 +424,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               .filter((f) => f.kind === 'text' && f.long && entry.values[f.key] !== undefined)
               .map((f) => (
                 <div key={f.key} className="long-block">
-                  {type ? <div className="sh-sec">{f.label}</div> : null}
+                  <div className="sh-sec">{f.label}</div>
                   <p className="longtxt">{String(entry.values[f.key])}</p>
                 </div>
               ))}
@@ -453,21 +460,22 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               ))}
           </>
         )}
-        {!type && !deleted && !editing && canPropose(space.role) ? (
-          filing ? (
-            <NoteFiling
-              note={entry}
+        {type && !deleted && !editing && canPropose(space.role) ? (
+          moving ? (
+            <MoveForm
+              entry={entry}
+              from={type}
               onDone={() => {
-                setFiling(false);
+                setMoving(false);
                 setVersion((v) => v + 1);
               }}
-              onCancel={() => setFiling(false)}
+              onCancel={() => setMoving(false)}
             />
           ) : (
             <div className="acts" style={{ marginTop: 14 }}>
-              <button className="btn sm" type="button" onClick={() => setFiling(true)}>
-                <Icon name="i-pen" />
-                {m.note_file_myself()}
+              <button className="btn sm" type="button" onClick={() => setMoving(true)}>
+                <Icon name="i-merge" />
+                {m.entry_move()}
               </button>
             </div>
           )
@@ -678,21 +686,21 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
   );
 }
 
-/** The add form of a type (mockup `addForm`), or of a note when `typeId` is `note`. */
+/** The add form of a collection (mockup `addForm`). */
 export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: string }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
-  const type = typeId === 'note' ? null : typeById(structure, typeId);
+  const type = typeById(structure, typeId);
   // Added from a column of stages: the entry starts in that stage.
   const stageKey = type && stage ? stageField(type)?.key : undefined;
   const start: Record<string, Value> = stageKey && stage ? { [stageKey]: stage } : {};
-  if (typeId !== 'note' && !type) return null;
+  if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
     const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null));
     const change = await submit(
-      { ops: [{ op: 'entry.create', type: type?.id ?? null, values }] },
+      { ops: [{ op: 'entry.create', type: type!.id, values }] },
       m.toast_entry_added(),
     );
     if (change?.state === 'applied') {
@@ -704,8 +712,8 @@ export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: s
     } else if (change) close();
   }
   return (
-    <aside className="sheet on" aria-label={type ? m.add_to({ type: type.name }) : m.note_new()}>
-      <SheetHead title={type ? m.add_to({ type: type.name }) : m.note_new()} />
+    <aside className="sheet on" aria-label={m.add_to({ type: type.name })}>
+      <SheetHead title={m.add_to({ type: type.name })} />
       <div className="sh-b">
         <EntryForm
           key={typeId}
@@ -717,5 +725,67 @@ export function AddSheet({ typeId, stage }: Readonly<{ typeId: string; stage?: s
         />
       </div>
     </aside>
+  );
+}
+
+/**
+ * « Déplacer vers… » (spec 021): another collection, and the entry's values in its fields, kept
+ * where the key and kind match. One Change `entry.move`: same entry, same id, undoable.
+ */
+function MoveForm({
+  entry,
+  from,
+  onDone,
+  onCancel,
+}: Readonly<{ entry: Entry; from: Type; onDone: () => void; onCancel: () => void }>) {
+  const { space, structure, submit } = useConsole();
+  const choices = structure.types.filter((t) => t.id !== from.id);
+  const [typeId, setTypeId] = useState(choices[0]?.id ?? '');
+  const to = choices.find((t) => t.id === typeId);
+  const where = (t: Type) => {
+    const app = structure.apps.find((a) => a.id === t.appId);
+    return app ? `${app.name} · ${t.name}` : t.name;
+  };
+  if (!to)
+    return (
+      <div className="range">
+        <p className="muted">{m.entry_move_nowhere()}</p>
+        <div className="acts">
+          <button className="btn sm ghost" type="button" onClick={onCancel}>
+            {m.close()}
+          </button>
+        </div>
+      </div>
+    );
+  async function move(values: Record<string, unknown>) {
+    const kept = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null));
+    const change = await submit(
+      { ops: [{ op: 'entry.move', entry: entry.id, type: to!.id, values: kept }] },
+      m.toast_entry_moved({ where: where(to!) }),
+    );
+    if (change) onDone();
+  }
+  return (
+    <div className="range">
+      <label className="field">
+        <span>{m.entry_move_to()}</span>
+        <select className="finp" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
+          {choices.map((t) => (
+            <option key={t.id} value={t.id}>
+              {where(t)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <EntryForm
+        key={to.id}
+        fields={to.fields}
+        initial={{}}
+        seed={carried(from.fields, to.fields, entry.values)}
+        submitLabel={canApply(space.role) ? m.entry_move_submit() : m.propose_submit()}
+        onSubmit={move}
+        onCancel={onCancel}
+      />
+    </div>
   );
 }

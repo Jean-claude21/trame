@@ -15,6 +15,10 @@ The validated mockup is `docs/maquette/index.html`: screens reproduce it, class 
 - No secret anywhere in the repository, logs or answers. `.env.example` documents each variable.
 - `/health` never touches the database; nothing polls the database.
 - Every write to the person's data goes through the entries feature's single pipe (a Change).
+- **Generic everywhere** (constitution II bis): no use case in code (no review, task, expense,
+  brief… feature). Every use case is data: collections, fields, views, routines, skills. Shipped
+  defaults are ordinary data. No special case: notes are a collection like any other. Each spec has
+  a genericity criterion.
 
 ## Commands
 

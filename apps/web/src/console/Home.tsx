@@ -14,6 +14,7 @@ import {
 } from './format.ts';
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
+import { holderOfType, HolderLink } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -38,7 +39,9 @@ export function Home({
   today,
 }: Readonly<{ proposed: Change[]; entries: Entry[]; today: number }>) {
   const { viewer, space, structure, files, refresh, toast } = useConsole();
-  const notes = entries.filter((e) => e.typeId === null);
+  // What waits in the collection that receives quick notes, to be sorted (spec 021).
+  const capture = typeById(structure, space.captureTypeId);
+  const notes = capture ? entries.filter((e) => e.typeId === capture.id) : [];
   const soon = comingUp(entries, structure);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
@@ -127,7 +130,7 @@ export function Home({
                 <Icon name="i-inbox" />
               </span>
               <div className="body">
-                <b>{m.home_notes({ count: notes.length })}</b>
+                <b>{m.home_capture({ count: notes.length, name: capture!.name })}</b>
                 <small>
                   {notes
                     .slice(0, 2)
@@ -136,9 +139,13 @@ export function Home({
                 </small>
               </div>
               <div className="acts">
-                <Link className="btn sm" to="/s/$space/notes" params={{ space: space.id }}>
+                <HolderLink
+                  className="btn sm"
+                  space={space.id}
+                  holder={holderOfType(structure, capture!)}
+                >
                   {m.see()}
-                </Link>
+                </HolderLink>
               </div>
             </div>
           ) : null}
@@ -154,11 +161,11 @@ export function Home({
             soon.map((row) => {
               const type = typeById(structure, row.entry.typeId);
               return (
-                <Link
+                <HolderLink
                   key={`${row.entry.id}-${row.label}`}
                   className="it click"
-                  to={type?.appId ? '/s/$space/app/$app' : '/s/$space'}
-                  params={{ space: space.id, app: type?.appId ?? '' }}
+                  space={space.id}
+                  holder={holderOfType(structure, type!)}
                   search={{ e: row.entry.id }}
                 >
                   <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
@@ -175,7 +182,7 @@ export function Home({
                   <span className="end">
                     <Icon name="i-chev" />
                   </span>
-                </Link>
+                </HolderLink>
               );
             })
           ) : (

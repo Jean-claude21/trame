@@ -36,6 +36,8 @@ export interface Space {
   kind: SpaceKind;
   role: Role;
   members: number;
+  /** The collection quick captures land in (« Notes » at first), or null when none is chosen. */
+  captureTypeId: string | null;
 }
 
 export interface Member {

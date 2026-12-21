@@ -14,7 +14,6 @@ import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
-import { importRoutes } from '@trame/import';
 import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
 import {
@@ -177,7 +176,6 @@ const features = db
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       calendarRoutes({ db, calendar, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
-      importRoutes({ db, originals }),
       routinesRoutes({ db, deps: routineDeps }),
       messengerRoutes({
         db,

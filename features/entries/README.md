@@ -5,8 +5,10 @@ operations that applies in full or not at all, proposed or applied, signed (who,
 person's words), and undoable. « À valider » and the history are the same Changes.
 
 - `domain.ts`: values checked by field kind (exact amounts, calendar dates, existing options, file
-  references with a role, links), notes (no type: a text, an optional title), provenance (said,
-  read, deduced), operations and effects.
+  references with a role, links), required fields (the title unless set otherwise), provenance
+  (said, read, deduced), operations and effects. Every entry is in a collection; `entry.create`
+  without one lands in the space's collection for quick notes, and `entry.move` changes an entry's
+  collection, same id (spec 021).
 - `application.ts`: submit (apply now with `edit`, wait with `propose`, checked in full either
   way), accept (checked again), refuse, undo (last operation first; refused when something changed
   since, naming it), list Changes, list entries, read an entry with its history.

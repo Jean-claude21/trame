@@ -14,7 +14,7 @@ export const INSTRUCTIONS = [
 ].join('\n');
 
 /** Operations each writing tool may carry. */
-export const WRITE_OPS = ['entry.create', 'entry.update', 'entry.delete', 'note.file'];
+export const WRITE_OPS = ['entry.create', 'entry.update', 'entry.delete', 'entry.move'];
 export const STRUCTURE_OPS = [
   'app.create',
   'app.update',
@@ -45,13 +45,13 @@ export const TOOLS = [
     _meta: { ui: { resourceUri: 'ui://trame/show' } },
     title: 'Find',
     description:
-      'Without arguments: the map of what the person has (spaces, apps, types with fields and ids, notes and changes waiting). With query: search entries and files (every word, accents ignored). With type alone: list that type’s entries.',
+      'Without arguments: the map of what the person has (spaces, apps, collections with fields and ids, where quick notes land, changes waiting). With query: search entries and files (every word, accents ignored). With type alone (a collection’s name or id): its entries with their ids and all their values.',
     inputSchema: {
       type: 'object',
       properties: {
         space,
         query: { type: 'string' },
-        type: { type: 'string', description: 'Type name, other name or id.' },
+        type: { type: 'string', description: 'Collection name, other name or id.' },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
     },
@@ -90,7 +90,7 @@ export const TOOLS = [
     name: 'remember',
     title: 'Remember',
     description:
-      'Writes entries as one Change. note: a quick note to file later. ops: {op:"entry.create", type:<type id>|null, values:{<field key>: value}, provenance:{<key>:{how:"said"|"read"|"deduced", from?, quote?}}}; {op:"entry.update", entry, values}; {op:"entry.delete", entry}; {op:"note.file", note, type, values}. Money: {amount:"12.50", currency:"EUR"} or a number; date: "YYYY-MM-DD"; file field: [{file:<file id>}]; link: entry id.',
+      'Writes entries as one Change. note: a quick note, kept in the collection the space names for quick notes. ops: {op:"entry.create", type:<collection id>, values:{<field key>: value}, provenance:{<key>:{how:"said"|"read"|"deduced", from?, quote?}}}; {op:"entry.update", entry, values}; {op:"entry.delete", entry}; {op:"entry.move", entry, type:<collection id>, values} moves an entry to another collection with its new values (same id, undoable): this is how quick notes are sorted. Money: {amount:"12.50", currency:"EUR"} or a number; date: "YYYY-MM-DD"; file field: [{file:<file id>}]; link: entry id.',
     inputSchema: {
       type: 'object',
       properties: {

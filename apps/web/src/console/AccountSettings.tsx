@@ -5,7 +5,6 @@ import { formatDate } from './format.ts';
 import { LangSwitch } from '@/shell/Entry.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { setTheme } from './Shell.tsx';
-import { ImportJarvisRow } from './ImportJarvis.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
@@ -105,7 +104,6 @@ export function AccountSettings() {
             {m.account_export_do()}
           </a>
         </div>
-        <ImportJarvisRow />
         <div className="srow">
           <div className="body">
             <b>{m.sign_out()}</b>
