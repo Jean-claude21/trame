@@ -235,6 +235,9 @@ importers:
       '@trame/agents':
         specifier: workspace:*
         version: link:../agents
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@trame/entries':
         specifier: workspace:*
         version: link:../entries

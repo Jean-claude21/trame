@@ -26,6 +26,7 @@ import { Route as SSpaceAllRouteImport } from './routes/s.$space.all'
 import { Route as SSpaceAppsRouteImport } from './routes/s.$space.apps'
 import { Route as SSpaceFilesRouteImport } from './routes/s.$space.files'
 import { Route as SSpaceHistoryRouteImport } from './routes/s.$space.history'
+import { Route as SSpaceMapRouteImport } from './routes/s.$space.map'
 import { Route as SSpaceNewAppRouteImport } from './routes/s.$space.new-app'
 import { Route as SSpaceSettingsRouteImport } from './routes/s.$space.settings'
 import { Route as SSpaceSkillsRouteImport } from './routes/s.$space.skills'
@@ -119,6 +120,11 @@ const SSpaceHistoryRoute = SSpaceHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceMapRoute = SSpaceMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceNewAppRoute = SSpaceNewAppRouteImport.update({
   id: '/new-app',
   path: '/new-app',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
@@ -448,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceHistoryRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/map': {
+      id: '/s/$space/map'
+      path: '/map'
+      fullPath: '/s/$space/map'
+      preLoaderRoute: typeof SSpaceMapRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/new-app': {
       id: '/s/$space/new-app'
       path: '/new-app'
@@ -506,6 +525,7 @@ interface SSpaceRouteChildren {
   SSpaceAppsRoute: typeof SSpaceAppsRoute
   SSpaceFilesRoute: typeof SSpaceFilesRoute
   SSpaceHistoryRoute: typeof SSpaceHistoryRoute
+  SSpaceMapRoute: typeof SSpaceMapRoute
   SSpaceNewAppRoute: typeof SSpaceNewAppRoute
   SSpaceSettingsRoute: typeof SSpaceSettingsRoute
   SSpaceSkillsRoute: typeof SSpaceSkillsRoute
@@ -522,6 +542,7 @@ const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceAppsRoute: SSpaceAppsRoute,
   SSpaceFilesRoute: SSpaceFilesRoute,
   SSpaceHistoryRoute: SSpaceHistoryRoute,
+  SSpaceMapRoute: SSpaceMapRoute,
   SSpaceNewAppRoute: SSpaceNewAppRoute,
   SSpaceSettingsRoute: SSpaceSettingsRoute,
   SSpaceSkillsRoute: SSpaceSkillsRoute,

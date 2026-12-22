@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import {
+  countEntries,
   acceptChange,
   changeSources,
   listChanges,
@@ -77,6 +78,10 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
       }),
     });
   });
+
+  app.get('/v1/spaces/:id/counts', member, async (c) =>
+    c.json({ counts: await countEntries(db, c.get('account'), space(c)) }),
+  );
 
   app.get('/v1/spaces/:id/search', member, async (c) =>
     c.json(await search(db, c.get('account'), space(c), (c.req.query('q') ?? '').slice(0, 500))),

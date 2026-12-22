@@ -746,6 +746,10 @@ export function AppsList() {
           <Icon name="i-layers" />
           {m.nav_views()}
         </Link>
+        <Link className="btn sm ghost" to="/s/$space/map" params={{ space: space.id }}>
+          <Icon name="i-merge" />
+          {m.nav_map()}
+        </Link>
         <Link className="btn sm ghost" to="/s/$space/files" params={{ space: space.id }}>
           <Icon name="i-file" />
           {m.nav_files()}

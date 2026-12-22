@@ -1360,5 +1360,120 @@
         "countPlural=other": "Calcule « {label} » pour les {count} entrées de {type}, sans rien écrire."
       }
     }
+  ],
+  "nav_map": "Carte",
+  "map_title": "Carte de l’espace",
+  "map_layers": "Montrer",
+  "map_links": "Liens",
+  "map_findings": "À regarder",
+  "map_findings_none": "Rien à signaler : la structure tient.",
+  "map_findings_foot": "Lu à l’ouverture depuis la structure, rien n’est gardé à part. Un point disparaît quand la structure y répond.",
+  "map_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée",
+        "countPlural=other": "{count} entrées"
+      }
+    }
+  ],
+  "map_fields": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} champ",
+        "countPlural=other": "{count} champs"
+      }
+    }
+  ],
+  "map_in": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} lien reçu",
+        "countPlural=other": "{count} liens reçus"
+      }
+    }
+  ],
+  "map_out": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} lien donné",
+        "countPlural=other": "{count} liens donnés"
+      }
+    }
+  ],
+  "map_region_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection",
+        "countPlural=other": "{count} collections"
+      }
+    }
+  ],
+  "map_computed": "calculs",
+  "map_alone": "Collections seules",
+  "map_back": "Retour aux points à regarder",
+  "map_fields_title": "Champs",
+  "map_linked_here": "Pointent ici",
+  "map_linked_none": "Aucune collection ne pointe ici.",
+  "map_through": "par « {field} »",
+  "map_open": "Ouvrir",
+  "map_structure": "Structure",
+  "map_door_on": "branché",
+  "map_door_off": "non branché",
+  "map_door_paused": "en pause",
+  "map_empty": "Aucune collection pour l’instant : crée une app, ou demande à ton IA de construire ton espace.",
+  "map_zoom": "Zoom",
+  "map_zoom_in": "Zoomer",
+  "map_zoom_out": "Dézoomer",
+  "map_fit": "Ajuster",
+  "map_f_belongs_t": "{type} est seule, mais tous ses liens mènent à {app}",
+  "map_f_belongs_b": "Elle a sans doute sa place dans l’app {app} : déplace-la depuis sa structure.",
+  "map_f_rollup_t": "{type} pourrait faire des totaux",
+  "map_f_rollup_b": "{from} pointe ici par « {link} », avec « {field} ». Un agrégat (somme, moyenne…) le calculerait ici.",
+  "map_f_deadline_t": "Personne ne surveille « {field} »",
+  "map_f_deadline_b": "Cette échéance de {type} n’a pas de routine : une routine d’échéance peut te prévenir avant.",
+  "map_f_hub_t": "{types} : le carrefour",
+  "map_f_hub_b": "Trois collections ou plus y pointent. C’est là que des totaux ont le plus de sens.",
+  "map_f_empty_t": [
+    {
+      "declarations": ["input count", "input all", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection sur {all} sans entrée",
+        "countPlural=other": "{count} collections sur {all} sans entrée"
+      }
+    }
+  ],
+  "map_f_empty_b": "Vides pour l’instant : {types}.",
+  "map_f_idle_t": "Rien ne tourne tout seul",
+  "map_f_idle_b": "Aucune routine active, aucune compétence : rien ne se passe sans que quelqu’un agisse.",
+  "map_apps": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} app",
+        "countPlural=other": "{count} apps"
+      }
+    }
+  ],
+  "map_links_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} lien",
+        "countPlural=other": "{count} liens"
+      }
+    }
   ]
 }

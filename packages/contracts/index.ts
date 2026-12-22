@@ -80,3 +80,6 @@ export type InvitationResponse = z.infer<typeof InvitationResponse>;
  * console checks a formula as the server does, and both compute the same.
  */
 export * from './formula.ts';
+
+/** The map of a space (spec 031): links between collections and the points worth a look. */
+export * from './map.ts';

@@ -6,6 +6,7 @@ export {
   acceptChange,
   changeSources,
   listChanges,
+  countEntries,
   listEntries,
   readEntry,
   refuseChange,

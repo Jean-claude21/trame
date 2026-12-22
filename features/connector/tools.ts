@@ -1,4 +1,5 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
+import { mapFindings } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces, type Space } from '@trame/spaces';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@trame/structure';
 import {
   acceptChange,
+  countEntries,
   listChanges,
   listEntries,
   readEntry,
@@ -25,6 +27,7 @@ import {
 import { dropFile, listFiles, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
 import {
   fieldDefinition,
+  findingLine,
   INSTRUCTIONS,
   STRUCTURE_OPS,
   TOOLS,
@@ -253,16 +256,7 @@ async function mapOf(
   const lines: string[] = [];
   for (const space of spaces) {
     const structure = await readStructure(deps.db, account, space.id);
-    const counts = await withAccount(deps.db, account.id, async (c) => {
-      const rows = (
-        await c.query<{ type: string; n: number }>(
-          `select type_id as type, count(*)::int as n from entries
-           where space_id = $1 and deleted_at is null group by 1`,
-          [space.id],
-        )
-      ).rows;
-      return new Map(rows.map((r) => [r.type, r.n]));
-    });
+    const counts = new Map(Object.entries(await countEntries(deps.db, account, space.id)));
     const waiting = await listChanges(deps.db, account, space.id, {
       state: 'proposed',
       limit: 200,
@@ -329,6 +323,35 @@ async function mapOf(
           (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
         ),
       );
+    // The points worth a look (spec 031), over what this door may read; the person decides.
+    if (!person.agent) {
+      const readable = structure.types.filter((t) =>
+        atLeast(rightFor(person, holderOf(t)), 'read'),
+      );
+      const findings = mapFindings({
+        apps: structure.apps,
+        types: readable,
+        counts: Object.fromEntries(counts),
+        routines: await listRoutines(deps.db, account, space.id),
+        skills: structure.skills.length,
+      });
+      const typeName = (id: string) => nameOf(id) ?? id;
+      const appName = (id: string) => structure.apps.find((a) => a.id === id)?.name ?? id;
+      if (findings.length)
+        lines.push(
+          'Worth a look (say it to the person when it helps; change nothing without their word):',
+          ...findings.map(
+            (f) =>
+              `- ${findingLine(
+                f.code === 'belongs' ? { ...f, app: appName(f.app) } : f,
+                typeName,
+                (type, key) =>
+                  readable.find((t) => t.id === type)?.fields.find((x) => x.key === key)?.label ??
+                  key,
+              )}`,
+          ),
+        );
+    }
   }
   return lines;
 }

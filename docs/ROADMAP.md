@@ -60,7 +60,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | Spec          | Contenu                                                                                     | État |
 | ------------- | ------------------------------------------------------------------------------------------- | ---- |
 | 030 connector | définitions complètes, `type.update` partiel, place des collections, `match`, `docs/API.md` | ✅   |
-| 031 map       | carte de l'espace et ses remarques, aussi par le connecteur                                 | ⏳   |
+| 031 map       | carte de l'espace et ses remarques, aussi par le connecteur                                 | ✅   |
 | 032 grid      | édition dans les tableaux, actions groupées, confirmation « Dans l'app »                    | ⏳   |
 | 033 views-b1  | filtres, tris, groupes, résumés ; la règle « totaux » retirée                               | ⏳   |
 | 034 views-b2  | étapes sur tout choix, filtre sur une entrée liée ; « Échéances » dans le calendrier        | ⏳   |
