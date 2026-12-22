@@ -66,29 +66,31 @@ export function useDrop(handlers: {
   const { space, toast } = useConsole();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  async function send(file: File) {
+    setBusy(true);
+    try {
+      const dropped = await dropFile(space.id, file, handlers.app);
+      if ('duplicate' in dropped) await handlers.onDuplicate(dropped.duplicate, dropped.name);
+      else await handlers.onUpload(dropped.upload, dropped.name);
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    } finally {
+      setBusy(false);
+    }
+  }
   const picker = (
     <input
       ref={input}
       type="file"
       hidden
-      onChange={async (e) => {
+      onChange={(e) => {
         const file = e.target.files?.[0];
         e.target.value = '';
-        if (!file) return;
-        setBusy(true);
-        try {
-          const dropped = await dropFile(space.id, file, handlers.app);
-          if ('duplicate' in dropped) await handlers.onDuplicate(dropped.duplicate, dropped.name);
-          else await handlers.onUpload(dropped.upload, dropped.name);
-        } catch (error) {
-          toast(failure(error), { refused: true });
-        } finally {
-          setBusy(false);
-        }
+        if (file) void send(file);
       }}
     />
   );
-  return { picker, busy, pick: () => input.current?.click() };
+  return { picker, busy, send, pick: () => input.current?.click() };
 }
 
 /** One file in a record or a list (mockup `fileRow`). */

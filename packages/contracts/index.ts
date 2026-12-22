@@ -86,3 +86,5 @@ export * from './map.ts';
 
 /** Tables: conditions, order, groups, summaries (spec 033). */
 export * from './table.ts';
+
+export { entryName, firstWords } from './naming.ts';

@@ -5,6 +5,21 @@ import { isMarkdown, Markdown } from './Markdown.tsx';
 const html = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
 
 describe('Markdown read as a page (spec 022)', () => {
+  it('nests lists, strikes, and leaves underscores inside words (spec 036)', () => {
+    const out = html('- a\n  - b\n    - [ ] c\n\n~~old~~ snake_case_name _slant_');
+    expect(out).toContain('<li class="in1">b</li>');
+    expect(out).toContain('class="tick in2"');
+    expect(out).toContain('<del>old</del> snake_case_name <em>slant</em>');
+  });
+
+  it('opens entries only when it can, and ticks the right line (spec 036)', () => {
+    const text = 'x\n[Lot](trame:00000000-0000-4000-8000-000000000000) [no](trame:zz)\n- [ ] a';
+    expect(html(text)).not.toContain('button');
+    const out = renderToStaticMarkup(<Markdown text={text} onEntry={() => {}} onTick={() => {}} />);
+    expect(out).toContain('class="mdown-e">Lot</button> no');
+    expect(out).not.toContain('disabled');
+  });
+
   it('renders headings, lists, check boxes, tables, code and quotes', () => {
     const out = html(
       [

@@ -1,3 +1,4 @@
+import { entryName } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { Change, Entry, Field, FileItem, Shown, Structure, Type, Value } from './api.ts';
@@ -144,17 +145,9 @@ export const isNumeric = (field: Field) =>
   field.kind === 'rollup' ||
   field.kind === 'formula';
 
-/** The title of an entry: its title value, or for a note its first words. */
-/** An entry's name: its title, else its first text, cut short (any collection, spec 021). */
-export function titleOf(entry: Pick<Entry, 'values'> & { typeId?: string | null }): string {
-  const title = entry.values.title;
-  if (typeof title === 'string' && title) return title;
-  const text = Object.values(entry.values).find(
-    (v): v is string => typeof v === 'string' && v !== '',
-  );
-  if (text) return text.length > 60 ? `${text.slice(0, 60)}…` : text;
-  return m.entry_untitled();
-}
+/** An entry's name: its title, else its first words (any collection, spec 021). */
+export const titleOf = (entry: Pick<Entry, 'values'> & { typeId?: string | null }): string =>
+  entryName(entry.values, 60) || m.entry_untitled();
 
 /**
  * A quick note's values in a collection (as the server's `remember`): the text in its first long

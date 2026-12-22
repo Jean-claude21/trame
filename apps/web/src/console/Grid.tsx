@@ -81,6 +81,7 @@ function CellEditor({
       }}
     >
       <FieldInput
+        plain
         field={field}
         value={value}
         onChange={(v) => {

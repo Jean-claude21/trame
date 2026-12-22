@@ -387,12 +387,8 @@ const where = (structure: Structure, entry: Entry) => {
   const app = structure.apps.find((a) => a.id === type.appId);
   return app ? `${app.name} · ${type.name}` : type.name;
 };
-/** The title, or the start of the first text value when the collection leaves it out. */
-const titleOf = (entry: Entry) => {
-  if (typeof entry.values.title === 'string') return entry.values.title;
-  const first = Object.values(entry.values).find((v): v is string => typeof v === 'string');
-  return first ? first.slice(0, 80) : '';
-};
+/** The title, or the first words when the collection leaves it out. */
+const titleOf = (entry: Entry) => entryName(entry);
 
 function changeText(change: Change, base: string): string[] {
   const effects = change.effects.map((e) => `${e.kind}${'id' in e ? ` ${e.id}` : ''}`);

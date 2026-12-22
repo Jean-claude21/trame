@@ -171,6 +171,33 @@ describe.skipIf(!adminUrl)(
       expect((await setField('c', { default: 'z' })).error.code).toBe('field_default');
     });
 
+    it('shows an entry the long texts that name it (spec 036, C5)', async () => {
+      const notes = (
+        await change([
+          {
+            op: 'type.create',
+            type: {
+              name: 'Pages',
+              fields: [
+                { key: 'title', label: 'Title', kind: 'text', required: false },
+                { key: 'body', label: 'Body', kind: 'text', long: true },
+              ],
+            },
+          },
+        ])
+      ).effects[0].id;
+      const target = (await create({ title: 'named', ref: 'named' })).effects[0].id as string;
+      const text = `See [named](trame:${target}).`;
+      const page = await change([
+        { op: 'entry.create', type: notes, values: { body: `# Page\n${text}` } },
+        { op: 'entry.create', type: notes, values: { title: 'q', body: `only ${target}` } },
+      ]);
+      const seen = await json(await call('GET', `/v1/spaces/${space}/entries/${target}`));
+      expect(seen.linkedHere).toEqual([
+        { typeId: notes, field: 'body', entries: [{ id: page.effects[0].id, title: 'Page' }] },
+      ]);
+    });
+
     it('names and describes a collection in one undoable Change (C6)', async () => {
       const done = await change([
         {

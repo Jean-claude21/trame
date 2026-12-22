@@ -186,6 +186,18 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-038 · Le texte gardé est celui qui est tapé (036)
+
+Pris en autonomie, plan validé le 22/12/2026. L'éditeur montre la forme en cachant les signes, il ne
+réécrit jamais le texte : ce que l'IA a écrit ressort au caractère près. C'est pourquoi l'éditeur est
+CodeMirror et non un traitement de texte qui convertit dans les deux sens. Il n'est chargé que quand on
+écrit (183 Ko compressés).
+
+Un lien vers une entrée est un lien Markdown ordinaire, `[titre](trame:<id>)` : lisible ailleurs, sans
+syntaxe propre à Trame. Il compte dans « Liées ici » sans créer de champ. Le nom d'une entrée sans titre
+est sa première ligne sans les signes, calculé à un seul endroit (`entryName`) pour la console, le
+serveur, le connecteur et l'export.
+
 ## D-037 · Une règle vaut pour ce qu'on écrit ensuite (035)
 
 Obligatoire, bornes et valeur de départ se vérifient à l'écriture, jamais sur ce qui existe : une

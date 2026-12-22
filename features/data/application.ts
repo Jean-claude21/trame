@@ -1,3 +1,4 @@
+import { entryName } from '@trame/contracts';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
@@ -147,17 +148,7 @@ export async function exportArchive(
         `# ${t.missing}\n\n${missing.map((n) => `- ${n}`).join('\n')}\n`,
       );
 
-    const titles = new Map(
-      data.entries.map((e) => [
-        e.id,
-        typeof e.values.title === 'string'
-          ? e.values.title
-          : (Object.values(e.values).find((v): v is string => typeof v === 'string') ?? '').slice(
-              0,
-              80,
-            ),
-      ]),
-    );
+    const titles = new Map(data.entries.map((e) => [e.id, entryName(e.values)]));
     const appName = new Map(data.apps.map((a) => [a.id, a.name]));
     const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
     const names = new Map<string, (n: string) => string>();

@@ -3,7 +3,8 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { canPropose, type Agent, type Routine, type Skill } from './api.ts';
 import { useConsole } from './context.tsx';
-import { Markdown } from './Markdown.tsx';
+import { LongText, TextEditor } from './TextEditor.tsx';
+import { tickLine } from './writing.ts';
 import { PageHead } from './Shell.tsx';
 import { readSkillFile, skillFile, type SkillText } from './skillFile.ts';
 import { routineSentence } from './routines.ts';
@@ -40,7 +41,6 @@ export function SkillsView({
   const navigate = useNavigate();
   const skills = structure.skills;
   const [draft, setDraft] = useState<(SkillText & { id?: string }) | null>(null);
-  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const may = canPropose(space.role);
@@ -75,7 +75,6 @@ export function SkillsView({
 
   async function bring(file: File) {
     const read = readSkillFile(await file.text(), file.name.replace(/(\.skill)?\.md$/i, ''));
-    setPreview(false);
     setDraft(read);
   }
 
@@ -103,7 +102,6 @@ export function SkillsView({
               className="btn pri"
               type="button"
               onClick={() => {
-                setPreview(false);
                 setDraft({ name: '', description: '', body: '' });
               }}
             >
@@ -165,37 +163,14 @@ export function SkillsView({
                 />
               </label>
               <div className="field">
-                <span className="skill-tabs">
-                  {m.skills_body()}
-                  <span className="seg">
-                    <button
-                      type="button"
-                      className={preview ? '' : 'on'}
-                      onClick={() => setPreview(false)}
-                    >
-                      {m.skills_write()}
-                    </button>
-                    <button
-                      type="button"
-                      className={preview ? 'on' : ''}
-                      onClick={() => setPreview(true)}
-                    >
-                      {m.skills_preview()}
-                    </button>
-                  </span>
-                </span>
-                {preview ? (
-                  <div className="skill-read">
-                    <Markdown text={draft.body} />
-                  </div>
-                ) : (
-                  <textarea
-                    className="finp skill-src"
-                    value={draft.body}
-                    placeholder={m.skills_body_hint()}
-                    onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                  />
-                )}
+                <span>{m.skills_body()}</span>
+                <TextEditor
+                  tall
+                  label={m.skills_body()}
+                  value={draft.body}
+                  placeholder={m.skills_body_hint()}
+                  onChange={(body) => setDraft({ ...draft, body })}
+                />
               </div>
               <div className="acts">
                 <button className="btn pri" type="submit" disabled={busy || !draft.name.trim()}>
@@ -228,7 +203,6 @@ export function SkillsView({
                       className="btn sm"
                       type="button"
                       onClick={() => {
-                        setPreview(false);
                         setDraft({ ...shown });
                       }}
                     >
@@ -250,7 +224,26 @@ export function SkillsView({
               {shown.description ? <p className="skill-when">{shown.description}</p> : null}
               <div className="skill-read">
                 {shown.body.trim() ? (
-                  <Markdown text={shown.body} />
+                  <LongText
+                    text={shown.body}
+                    onTick={
+                      may
+                        ? (line) =>
+                            void submit(
+                              {
+                                ops: [
+                                  {
+                                    op: 'skill.update',
+                                    skill: shown.id,
+                                    values: { body: tickLine(shown.body, line) },
+                                  },
+                                ],
+                              },
+                              m.toast_skill_saved(),
+                            )
+                        : undefined
+                    }
+                  />
                 ) : (
                   <p className="muted">{m.skills_body_empty()}</p>
                 )}

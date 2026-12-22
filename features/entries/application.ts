@@ -1,3 +1,4 @@
+import { entryName } from '@trame/contracts';
 import {
   AppError,
   recordJournal,
@@ -1172,17 +1173,28 @@ async function linkedHereIn(
   const out: LinkedHere[] = [];
   for (const type of types)
     for (const field of type.fields) {
-      if (field.kind !== 'link' || field.target !== entry.typeId) continue;
+      // A link field that points here, or a long text that names this entry (spec 036).
+      const named = field.kind === 'text' && field.long;
+      if (!named && (field.kind !== 'link' || field.target !== entry.typeId)) continue;
       const rows = (
-        await c.query<{ id: string; title: string }>(
-          `select id, coalesce(values ->> 'title', '') as title from entries
+        await c.query<{ id: string; values: Values }>(
+          `select id, values from entries
            where space_id = $1 and type_id = $2 and deleted_at is null
-           and (values -> $3 = to_jsonb($4::text) or values -> $3 @> jsonb_build_array($4::text))
+           and ${
+             named
+               ? "strpos(lower(values ->> $3), '(trame:' || $4 || ')') > 0"
+               : '(values -> $3 = to_jsonb($4::text) or values -> $3 @> jsonb_build_array($4::text))'
+           }
            order by created_at desc, id limit 50`,
           [spaceId, type.id, field.key, entry.id],
         )
       ).rows;
-      if (rows.length) out.push({ typeId: type.id, field: field.key, entries: rows });
+      if (rows.length)
+        out.push({
+          typeId: type.id,
+          field: field.key,
+          entries: rows.map((r) => ({ id: r.id, title: nameOf(r) })),
+        });
     }
   return out;
 }
@@ -1238,15 +1250,8 @@ export async function linkedEntries(
   });
 }
 
-/** What an entry is called where it is linked: its title, else its first text. */
-export function nameOf(entry: Pick<Entry, 'values'>): string {
-  const title = entry.values.title;
-  const first =
-    typeof title === 'string' && title
-      ? title
-      : Object.values(entry.values).find((v) => typeof v === 'string' && v !== '');
-  return String(first ?? '').slice(0, 80);
-}
+/** What an entry is called where it is linked: its title, else its first words. */
+export const nameOf = (entry: Pick<Entry, 'values'>): string => entryName(entry.values);
 
 /** Live entries per collection, exactly (spec 031): the map shows them, the connector tells them. */
 export async function countEntries(
