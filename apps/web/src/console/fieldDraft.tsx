@@ -95,6 +95,7 @@ export const KIND_NAME: Record<Kind, () => string> = {
   checkbox: m.kind_checkbox,
   file: m.kind_file,
   link: m.kind_link,
+  person: m.kind_person,
   rollup: m.kind_rollup,
   formula: m.kind_formula,
 };
@@ -108,6 +109,7 @@ export const KIND_ICON: Record<Kind, IconName> = {
   checkbox: 'i-check',
   file: 'i-file',
   link: 'i-link',
+  person: 'i-users',
   rollup: 'i-merge',
   formula: 'i-pen',
 };
@@ -122,6 +124,7 @@ export const NEW_KINDS: Kind[] = [
   'checkbox',
   'file',
   'link',
+  'person',
 ];
 
 /** Kinds computed by Trame (spec 029): offered where the collection exists, in its structure. */
@@ -200,6 +203,7 @@ function rulesOf(draft: FieldDraft, key: string): object {
   } else if (!start) return out;
   else if (kind === 'checkbox') out.default = start === 'yes';
   else if (kind === 'date') out.default = 'today';
+  else if (kind === 'person') out.default = 'me';
   else if (kind === 'text' && !draft.long) out.default = start;
   else if (kind === 'choice' && optionsOf(draft).includes(start)) out.default = start;
   return out;
@@ -262,6 +266,8 @@ function kindField(draft: FieldDraft, key: string): Field {
       return { key, label, kind: 'file', multiple: draft.multiple };
     case 'link':
       return { key, label, kind: 'link', target: draft.target, multiple: draft.multiple };
+    case 'person':
+      return { key, label, kind: 'person', multiple: draft.multiple };
     default:
       return {
         key,
@@ -600,7 +606,11 @@ function FormulaSettings({
   fields: Field[];
 }>) {
   const usable = fields.filter(
-    (f) => f.kind !== 'file' && f.kind !== 'link' && !(f.kind === 'text' && f.long),
+    (f) =>
+      f.kind !== 'file' &&
+      f.kind !== 'link' &&
+      f.kind !== 'person' &&
+      !(f.kind === 'text' && f.long),
   );
   const problem = draft.expr.trim()
     ? (() => {
@@ -839,14 +849,16 @@ function RuleSettings({
         ? [{ value: 'yes', name: m.value_yes() }]
         : kind === 'date'
           ? [{ value: 'today', name: m.rule_start_today() }]
-          : [];
+          : kind === 'person'
+            ? [{ value: 'me', name: m.rule_start_me() }]
+            : [];
   const problem = rulesProblem(draft);
   return (
     <div className="shown" role="group" aria-label={m.rules_group()}>
       <span className="shown-h">{m.rules_group()}</span>
       {kind === 'checkbox' ? null : check('required', m.rule_required())}
       {kind === 'text' && !draft.long ? check('unique', m.rule_unique()) : null}
-      {!existing && ['choice', 'link', 'file'].includes(kind)
+      {!existing && ['choice', 'link', 'file', 'person'].includes(kind)
         ? check('multiple', m.rule_multiple())
         : null}
       {kind === 'money' ? input('currency', m.rule_currency()) : null}

@@ -54,7 +54,9 @@ export function csvOf(columns: Field[], entries: Entry[], words: CsvWords): stri
         if (typeof value === 'number') return [decimal(String(value))];
         if (typeof value === 'boolean') return [value ? words.yes : words.no];
         const plain =
-          typeof value === 'string' && field.kind !== 'link' ? value : words.text(field, value);
+          typeof value === 'string' && !['link', 'person'].includes(field.kind)
+            ? value
+            : words.text(field, value);
         return [cell(plain, separator, !(field.kind === 'date' || isComputed(field)))];
       }),
     ),

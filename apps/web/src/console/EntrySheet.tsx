@@ -5,7 +5,6 @@ import {
   call,
   canApply,
   canPropose,
-  isRequired,
   isComputed,
   type Change,
   type Entry,
@@ -18,7 +17,9 @@ import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { LongText } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
-import { carried, FieldInput, toPatch, defaultsOf } from './FieldInput.tsx';
+import { EntryForm } from './EntryForm.tsx';
+import { carried, defaultsOf } from './FieldInput.tsx';
+import { filled, TemplateForm, templateFrom } from './templates.tsx';
 import { ValueView } from './ValueView.tsx';
 import {
   formatTime,
@@ -70,66 +71,6 @@ export function SheetHead({ title, children }: Readonly<{ title: string; childre
   );
 }
 
-function EntryForm({
-  fields: every,
-  initial,
-  seed,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: Readonly<{
-  fields: Field[];
-  initial: Record<string, Value>;
-  /** Values the form starts from that are not yet the entry's (a move). */
-  seed?: Record<string, Value>;
-  submitLabel: string;
-  onSubmit: (patch: Record<string, unknown>) => Promise<void>;
-  onCancel: () => void;
-}>) {
-  // Computed values are Trame's, never typed (spec 029).
-  const fields = every.filter((f) => !isComputed(f));
-  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
-  const [busy, setBusy] = useState(false);
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    await onSubmit(toPatch(fields, draft, initial));
-    setBusy(false);
-  }
-  return (
-    <form className="form" onSubmit={send}>
-      {fields
-        .filter((f) => f.kind !== 'file')
-        .map((f) => {
-          // A label around an editor would press its first button: it names itself.
-          const Box = f.kind === 'text' && f.long ? 'div' : 'label';
-          return (
-            <Box className="field" key={f.key}>
-              <span>
-                {f.label}
-                {isRequired(f) ? <small className="muted"> · {m.field_required()}</small> : null}
-              </span>
-              <FieldInput
-                field={f}
-                value={draft[f.key]}
-                onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
-              />
-            </Box>
-          );
-        })}
-      <div className="acts">
-        <button className="btn sm pri" type="submit" disabled={busy}>
-          <Icon name="i-check" />
-          {submitLabel}
-        </button>
-        <button className="btn sm ghost" type="button" onClick={onCancel}>
-          {m.cancel()}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 /** The entries whose link points to this one (spec 029), per collection and link field. */
 interface LinkedHere {
   typeId: string;
@@ -151,6 +92,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [modelling, setModelling] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -311,11 +253,23 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               }}
               onCancel={() => setMoving(false)}
             />
+          ) : modelling ? (
+            <div className="range">
+              <TemplateForm
+                type={type}
+                start={templateFrom(type, entry, viewer.id)}
+                onDone={() => setModelling(false)}
+              />
+            </div>
           ) : (
             <div className="acts" style={{ marginTop: 14 }}>
               <button className="btn sm" type="button" onClick={() => setMoving(true)}>
                 <Icon name="i-merge" />
                 {m.entry_move()}
+              </button>
+              <button className="btn sm" type="button" onClick={() => setModelling(true)}>
+                <Icon name="i-copy" />
+                {m.template_make()}
               </button>
             </div>
           )
@@ -327,7 +281,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
           <div className="hist" style={{ marginTop: 10 }}>
             {history.map((h) => (
               <div key={h.id}>
-                <b>{whoOf(h, viewer.email)}</b> · {summaryOf(h, structure, files)}
+                <b>{whoOf(h, viewer)}</b> · {summaryOf(h, structure, files)}
                 <small>
                   {formatTime(h.createdAt)} · {VIA_TEXT[h.via]()}
                   {h.state === 'undone' ? ` · ${m.state_undone()}` : ''}
@@ -530,13 +484,18 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
 
 /** The add form of a collection (mockup `addForm`). */
 export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string }>) {
-  const { space, structure, submit } = useConsole();
+  const { viewer, space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
   const type = typeById(structure, typeId);
+  const [from, setFrom] = useState('');
+  const template = type?.templates.find((t) => t.key === from);
   // Added from a calendar slot or a column of stages: that field starts there.
-  const defaults = defaultsOf(fieldsOf(type));
-  const start: Record<string, Value> = { ...defaults };
+  const defaults = defaultsOf(fieldsOf(type), viewer.id);
+  const start: Record<string, Value> = {
+    ...defaults,
+    ...(type && template ? filled(type, template, viewer.id) : {}),
+  };
   const [atKey, ...rest] = (at ?? '').split('=');
   const atField = type?.fields.find((f) => f.key === atKey);
   const atValue = rest.join('=');
@@ -572,10 +531,25 @@ export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string 
       <SheetHead title={m.add_to({ type: type.name })} />
       <div className="sh-b">
         <EntryForm
-          key={typeId}
+          key={`${typeId}:${from}`}
           fields={fields}
           initial={{}}
           seed={start}
+          head={
+            type.templates.length ? (
+              <label className="field">
+                <span>{m.template_start_from()}</span>
+                <select className="finp" value={from} onChange={(e) => setFrom(e.target.value)}>
+                  <option value="">{m.template_none()}</option>
+                  {type.templates.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null
+          }
           submitLabel={canApply(space.role) ? m.add() : m.propose_submit()}
           onSubmit={create}
           onCancel={close}
@@ -653,7 +627,7 @@ function Unsure({
   writes,
   onDone,
 }: Readonly<{ entry: Entry; fields: Field[]; writes: boolean; onDone: () => void }>) {
-  const { submit } = useConsole();
+  const { structure, submit } = useConsole();
   const [fixing, setFixing] = useState<string | null>(null);
   async function confirm(keys: string[]) {
     const change = await submit(
@@ -704,7 +678,9 @@ function Unsure({
           <div key={f.key} className="unsure-it">
             <div className="body">
               <span className="lbl">{f.label}</span>
-              <b className={isNumeric(f) ? 'num' : ''}>{formatValue(f, entry.values[f.key])}</b>
+              <b className={isNumeric(f) ? 'num' : ''}>
+                {formatValue(f, entry.values[f.key], structure.people)}
+              </b>
               <small>
                 {how.how === 'read'
                   ? how.from
@@ -750,7 +726,7 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
   const from = typeById(structure, effect.from ?? null);
   const values = effect.before?.values ?? {};
   const lines = fieldsOf(from)
-    .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined) }))
+    .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined, structure.people) }))
     .filter((l) => l.text);
   return (
     <section className="origin" aria-label={m.origin_title()}>
@@ -765,7 +741,7 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
         </p>
       ))}
       <small className="muted">
-        {m.origin_sorted({ who: whoOf(first, viewer.email), when: formatTime(first.createdAt) })}
+        {m.origin_sorted({ who: whoOf(first, viewer), when: formatTime(first.createdAt) })}
         {first.said ? ` · « ${first.said} »` : ''}
       </small>
     </section>

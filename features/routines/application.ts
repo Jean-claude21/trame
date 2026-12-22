@@ -11,7 +11,9 @@ import { requireRole } from '@trame/spaces';
 import {
   RoutineInput,
   RoutinePatch,
+  channelOf,
   deadlineDates,
+  isoDate,
   nextRun,
   skillNeedsAssistant,
   wallClock,
@@ -75,9 +77,23 @@ async function journal(
 }
 
 /** An agent routine names a live agent of the same space. */
-async function checkWhat(c: Scoped, spaceId: string, what: RoutineWhat, where: string) {
+async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: RoutineState) {
+  if (what.kind === 'create') {
+    // One entry for each date found would need to know which: not in this version (spec 037).
+    if (when.kind === 'deadline') throw new AppError('invalid_routine', 400, { path: 'what' });
+    const type = (
+      await c.query<{ templates: { key: string }[] }>(
+        'select templates from types where id = $1 and space_id = $2',
+        [what.type, spaceId],
+      )
+    ).rows[0];
+    if (!type) throw new AppError('type_not_found', 404);
+    if (!type.templates.some((t) => t.key === what.template))
+      throw new AppError('template_not_found', 404);
+    return;
+  }
   if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
-  const skill = what.kind === 'remind' ? undefined : what.skill;
+  const skill = 'skill' in what ? what.skill : undefined;
   if (skill) {
     const found = await c.query('select 1 from skills where id = $1 and space_id = $2', [
       skill,
@@ -105,6 +121,12 @@ async function checkWhen(c: Scoped, spaceId: string, when: RoutineWhen) {
   if (!type) throw new AppError('type_not_found', 404);
   if (!type.fields.some((f) => f.key === when.field && f.kind === 'date'))
     throw new AppError('invalid_routine', 400, { path: 'when.field' });
+}
+
+function channel(what: RoutineWhat, where: Channel | undefined): Channel {
+  const found = channelOf(what, where);
+  if (!found) throw new AppError('invalid_routine', 400, { path: 'where' });
+  return found;
 }
 
 const nextOf = (state: RoutineState, now: Date) =>
@@ -135,9 +157,9 @@ export async function createRoutineIn(
     throw new AppError('invalid_routine', 400, {
       path: parsed.error.issues[0]?.path.map(String).join('.') ?? '',
     });
-  const state = parsed.data;
+  const state = { ...parsed.data, where: channel(parsed.data.what, parsed.data.where) };
   await checkWhen(c, spaceId, state.when);
-  await checkWhat(c, spaceId, state.what, state.where);
+  await checkWhat(c, spaceId, state);
   const next = nextOf(state, now);
   const row = (
     await c.query<Routine>(
@@ -184,8 +206,9 @@ export async function updateRoutineIn(
   const before = routineState(current);
   const given = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined));
   const after = routineState({ ...before, ...given } as RoutineState);
+  after.where = channel(after.what, after.where);
   await checkWhen(c, spaceId, after.when);
-  if (parsed.data.what || parsed.data.where) await checkWhat(c, spaceId, after.what, after.where);
+  if (parsed.data.what || parsed.data.where || parsed.data.when) await checkWhat(c, spaceId, after);
   const next = nextOf(after, now);
   await c.query(
     `update routines set schedule = $3, action = $4, channel = $5, time_zone = $6, paused = $7,
@@ -341,6 +364,15 @@ export interface RoutineDeps {
   wake?: (url: string, body: { wake: string; read: string }) => Promise<boolean>;
   /** Sends to the person's linked phone (spec 015); false when none is linked. */
   say?: (accountId: string, text: string) => Promise<boolean>;
+  /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
+  entries?: {
+    /** Taken before the routine is held, as every Change does, so neither waits for the other. */
+    lock: (c: Scoped, spaceId: string) => Promise<unknown>;
+    create: (
+      c: Scoped,
+      ask: { accountId: string; spaceId: string; type: string; template: string; today: string },
+    ) => Promise<unknown>;
+  };
 }
 
 /** Private, loopback and link-local hosts: a wake address never reaches inside the server's network. */
@@ -397,6 +429,31 @@ async function wakeAgent(
   return woke ? { state: 'sent', detail: null } : { state: 'failed', detail: 'agent_unreachable' };
 }
 
+/** Writes the entry of a routine, or nothing of it at all. */
+async function writeEntry(
+  c: Scoped,
+  deps: RoutineDeps,
+  routine: Routine,
+  what: { type: string; template: string },
+  now: Date,
+): Promise<RunResult> {
+  if (!deps.entries) return { state: 'failed', detail: 'delivery_failed' };
+  await c.query('savepoint entry');
+  try {
+    await deps.entries.create(c, {
+      accountId: routine.accountId,
+      spaceId: routine.spaceId,
+      type: what.type,
+      template: what.template,
+      today: isoDate(wallClock(now, routine.timeZone)),
+    });
+    return { state: 'sent', detail: null };
+  } catch (error) {
+    await c.query('rollback to savepoint entry');
+    throw error;
+  }
+}
+
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
 
 /** Composes and delivers one routine now; records how it went. */
@@ -418,6 +475,8 @@ async function runOne(
     if (!person?.role) result = { state: 'failed', detail: 'not_a_member' };
     else if (routine.what.kind === 'agent')
       result = await wakeAgent(c, deps, routine, routine.what);
+    else if (routine.what.kind === 'create')
+      result = await writeEntry(c, deps, routine, routine.what, now);
     else {
       const message = await compose(c, routine, person, now);
       if (!message) result = { state: 'nothing', detail: null };
@@ -460,25 +519,42 @@ async function runOne(
   return result;
 }
 
-/** Runs every routine due at `now` and computes its next wake-up. Returns how many ran. */
+/**
+ * Runs every routine due at `now` and computes its next wake-up. Returns how many ran. Each has
+ * its own transaction: what it did and its next wake-up are kept together, whatever the others do.
+ */
 export async function runDue(db: Database, deps: RoutineDeps, now = new Date()): Promise<number> {
-  return withSystem(db, async (c) => {
-    const due = (
-      await c.query<Routine>(
-        `select ${COLUMNS} from routines where not paused and next_run_at <= $1
-         order by next_run_at limit 200 for update skip locked`,
+  const due = await withSystem(db, (c) =>
+    c
+      .query<{ id: string; spaceId: string; writes: boolean }>(
+        `select id, space_id as "spaceId", action->>'kind' = 'create' as writes from routines where not paused and next_run_at <= $1
+         order by next_run_at limit 200`,
         [now],
       )
-    ).rows;
-    for (const routine of due) {
+      .then((r) => r.rows),
+  );
+  let ran = 0;
+  for (const { id, spaceId, writes } of due)
+    await withSystem(db, async (c) => {
+      // Only a routine that writes holds the space's writes: sending may take seconds.
+      if (writes) await deps.entries?.lock(c, spaceId);
+      // Still due: another run may have taken it, or the person may just have paused it.
+      const routine = (
+        await c.query<Routine>(
+          `select ${COLUMNS} from routines where id = $1 and not paused and next_run_at <= $2
+           for update skip locked`,
+          [id, now],
+        )
+      ).rows[0];
+      if (!routine) return;
       await runOne(c, deps, routine, now);
       await c.query('update routines set next_run_at = $2 where id = $1', [
         routine.id,
         nextRun(routine.when, routine.timeZone, now),
       ]);
-    }
-    return due.length;
-  });
+      ran += 1;
+    });
+  return ran;
 }
 
 /** « Essayer maintenant »: runs one routine at once, its next wake-up unchanged. */
@@ -494,6 +570,7 @@ export async function runRoutineNow(
   return withSystem(db, async (c) => {
     const routine = await routineIn(c, spaceId, id);
     if (!routine) throw new AppError('routine_not_found', 404);
+    if (routine.what.kind === 'create') await deps.entries?.lock(c, spaceId);
     const result = await runOne(c, deps, routine, now);
     await journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state });
     return result;

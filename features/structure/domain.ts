@@ -3,8 +3,8 @@ import { stageOf, TableSettings } from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
- * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry, and
- * `checkbox`: yes or no, spec 022).
+ * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry,
+ * `checkbox`: yes or no, spec 022, and `person`: a member of the space, spec 037).
  */
 export const KINDS = [
   'text',
@@ -15,6 +15,7 @@ export const KINDS = [
   'checkbox',
   'file',
   'link',
+  'person',
   'rollup',
   'formula',
 ] as const;
@@ -120,6 +121,13 @@ export const Field = z.discriminatedUnion('kind', [
     target: z.uuid(),
     multiple: z.boolean().default(false),
   }),
+  /** Members of the space (spec 037); `me` is whoever makes the entry. */
+  z.object({
+    ...base,
+    kind: z.literal('person'),
+    multiple: z.boolean().default(false),
+    default: z.literal('me').optional(),
+  }),
   /**
    * A value computed over linked entries (spec 029): those this entry's link `from.link` points
    * to, or, with `from.type`, those of that collection whose link `from.link` points here.
@@ -151,12 +159,29 @@ export const TITLE_KEY = 'title';
 export const isRequired = (field: { key: string; required?: boolean | undefined }) =>
   field.required ?? field.key === TITLE_KEY;
 
+/**
+ * A template (spec 037): the values an entry may start from. A date may be `today` or `today+5`; a
+ * text may hold `{date}`, `{month}` or `{year}`; a person may be `me`. They are worked out the day
+ * it is used.
+ */
+export const Template = z.object({
+  key: Key,
+  name: Label,
+  values: z.record(Key, z.unknown()),
+});
+export type Template = z.infer<typeof Template>;
+const Templates = z
+  .array(Template)
+  .max(30)
+  .refine((list) => new Set(list.map((t) => t.key)).size === list.length, 'duplicate key');
+
 export const TypeInput = z.object({
   name: Label,
   aliases: z.array(Label).max(20).default([]),
   description: z.string().trim().max(400).default(''),
   appId: z.uuid().nullable().default(null),
   fields: z.array(Field).max(80),
+  templates: Templates.default([]),
 });
 export type TypeInput = z.input<typeof TypeInput>;
 
@@ -170,6 +195,8 @@ export const TypePatch = z.object({
   description: z.string().trim().max(400).optional(),
   appId: z.uuid().nullable().optional(),
   fields: z.array(Field).max(80).optional(),
+  /** The whole list, when sent (spec 037). */
+  templates: Templates.optional(),
 });
 
 /** The layouts of a saved view (the mockup's `KINDS`). */
@@ -330,6 +357,33 @@ export function fieldsProblem(
   return null;
 }
 
+/**
+ * The fields of a collection as a copy of it holds them (spec 037): links to itself point to the
+ * copy. What reads other collections back through a link of theirs has nothing to read there, and
+ * is left out, with whatever was computed from it.
+ */
+export function copiedFields(
+  fields: Field[],
+  from: string,
+  to: string,
+  typesInSpace: ReadonlySet<string>,
+  others: ReadonlyMap<string, Field[]>,
+): Field[] {
+  let out = fields.map((f): Field => {
+    if (f.kind === 'link' && f.target === from) return { ...f, target: to };
+    if (f.kind === 'rollup' && f.from.type === from) return { ...f, from: { ...f.from, type: to } };
+    return f;
+  });
+  const ids = new Set([...typesInSpace, to]);
+  for (;;) {
+    const problem = fieldsProblem(out, ids, others, to);
+    if (!problem || !('key' in problem)) return out;
+    const left = out.filter((f) => f.key !== problem.key);
+    if (left.length === out.length || problem.key === TITLE_KEY) return out;
+    out = left;
+  }
+}
+
 /** Kinds a rollup can read: amounts and numbers; dates for the minimum and the maximum. */
 function rollupProblem(
   field: Extract<Field, { kind: 'rollup' }>,
@@ -366,6 +420,7 @@ const COMPATIBLE: Record<Kind, readonly Kind[]> = {
   checkbox: [],
   file: [],
   link: [],
+  person: [],
   rollup: [],
   formula: [],
 };

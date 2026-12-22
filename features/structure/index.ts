@@ -6,6 +6,7 @@ export {
   createApp,
   createAppIn,
   createType,
+  copyTypeIn,
   createTypeIn,
   createViewIn,
   deleteViewIn,

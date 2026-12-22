@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fillTemplate, ME } from '@trame/contracts';
 
 /**
  * The shape of a field this domain reads: the structure feature's `Field`, described here so the
@@ -22,6 +23,7 @@ export type Field = Base &
     | { kind: 'choice'; options: string[]; multiple: boolean; default?: string | undefined }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
+    | { kind: 'person'; multiple: boolean; default?: 'me' | undefined }
     /** Computed on each read (spec 029): never written, never stored. */
     | { kind: 'rollup' }
     | { kind: 'formula' }
@@ -187,7 +189,8 @@ export function checkValue(field: Field, raw: unknown): Value | undefined {
     case 'rollup':
     case 'formula':
       return undefined;
-    case 'link': {
+    case 'link':
+    case 'person': {
       const list = field.multiple ? raw : [raw];
       if (
         !Array.isArray(list) ||
@@ -254,12 +257,83 @@ export function withDefaults(
     out[field.key] =
       field.kind === 'date'
         ? today
-        : field.kind === 'choice' && field.multiple
+        : 'multiple' in field && field.multiple
           ? [field.default]
           : field.default;
   }
   return out;
 }
+
+/** The people an entry's person fields name, to check they are members. */
+export function personTargets(
+  fields: Field[],
+  values: Record<string, unknown>,
+): { key: string; ids: string[] }[] {
+  return fields.flatMap((f) => {
+    const v = f.kind === 'person' ? values[f.key] : undefined;
+    return v == null ? [] : [{ key: f.key, ids: (Array.isArray(v) ? v : [v]).map(String) }];
+  });
+}
+
+/** `me` and a member's e-mail, in a person field, become the member (spec 037). */
+export function namePeople(
+  fields: Field[],
+  values: Record<string, unknown>,
+  people: { id: string; email: string }[],
+  me: string,
+): Record<string, unknown> {
+  const one = (raw: unknown) => {
+    if (typeof raw !== 'string') return raw;
+    const said = raw.trim().toLowerCase();
+    return said === ME ? me : (people.find((p) => p.email.toLowerCase() === said)?.id ?? raw);
+  };
+  const out = { ...values };
+  for (const f of fields)
+    if (f.kind === 'person' && out[f.key] != null)
+      out[f.key] = Array.isArray(out[f.key]) ? (out[f.key] as unknown[]).map(one) : one(out[f.key]);
+  return out;
+}
+
+/**
+ * What a template may not hold (spec 037): a field that is gone or that nobody writes, or a value
+ * its field refuses. Files are given when the entry is made, never by a template. Returns the key.
+ */
+export function templateProblem(
+  fields: Field[],
+  values: Record<string, unknown>,
+): { key: string } | null {
+  const day = { today: '2026-01-01', locale: 'en' };
+  const someone = '00000000-0000-4000-8000-000000000000';
+  for (const [key, raw] of Object.entries(values)) {
+    const field = fields.find((f) => f.key === key);
+    if (!field || field.kind === 'file') return { key };
+    const filled = fillTemplate(fields, { [key]: raw }, day);
+    // Who is a member is known when it is used: here, a person only has to look like one.
+    const said =
+      field.kind === 'person'
+        ? JSON.parse(
+            JSON.stringify(filled, (_, v: unknown) =>
+              typeof v === 'string' && (v === ME || v.includes('@')) ? someone : v,
+            ),
+          )
+        : filled;
+    if (raw === null || 'problem' in mergeValues([{ ...field, required: false }], {}, said))
+      return { key };
+  }
+  return null;
+}
+
+/** The templates once the fields changed: what a field no longer takes is forgotten. */
+export const prunedTemplates = <T extends { values: Record<string, unknown> }>(
+  fields: Field[],
+  templates: T[],
+): T[] =>
+  templates.map((t) => ({
+    ...t,
+    values: Object.fromEntries(
+      Object.entries(t.values).filter(([k, v]) => !templateProblem(fields, { [k]: v })),
+    ),
+  }));
 
 /** The keys of link values, by field, to check their targets in the space. */
 export function linkTargets(

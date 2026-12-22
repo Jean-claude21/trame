@@ -29,6 +29,7 @@ import {
   ROLLUP_NAME,
   type FieldDraft,
 } from './fieldDraft.tsx';
+import { Templates } from './templates.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
@@ -209,6 +210,7 @@ export function StructureView({
   const [changing, setChanging] = useState<FieldDraft>(EMPTY_DRAFT);
   const [draft, setDraft] = useState<FieldDraft | null>(null);
   const [newType, setNewType] = useState<string | null>(null);
+  const [copying, setCopying] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Where the collection would go, waiting for a yes (spec 032); '' is on its own. */
   const [placing, setPlacing] = useState<{ type: string; app: string } | null>(null);
@@ -276,6 +278,27 @@ export function StructureView({
       await navigate({
         to: '/s/$space/c/$type/structure',
         params: { space: space.id, type: type.id },
+      });
+  }
+
+  /** A collection like this one, without its entries (spec 037); it opens at once. */
+  async function copy(event: React.FormEvent) {
+    event.preventDefault();
+    const name = copying?.trim();
+    if (!type || !name) return;
+    const change = await submit(
+      { ops: [{ op: 'type.copy', type: type.id, name }] },
+      m.toast_type_created({ name }),
+    );
+    if (!change) return;
+    setCopying(null);
+    const id = change.effects?.find((e) => e.kind === 'type.created')?.id;
+    if (!id) return;
+    if (holder.app) setChosen(id);
+    else
+      await navigate({
+        to: '/s/$space/c/$type/structure',
+        params: { space: space.id, type: id },
       });
   }
 
@@ -367,6 +390,7 @@ export function StructureView({
                   setChosen(t.id);
                   setMenu(null);
                   setDraft(null);
+                  setCopying(null);
                 }}
               >
                 {t.name}
@@ -396,6 +420,16 @@ export function StructureView({
               </select>
             </label>
           ) : null}
+          {writes && type ? (
+            <button
+              className="btn sm ghost"
+              type="button"
+              onClick={() => setCopying(m.type_copy_name({ name: type.name }).slice(0, 60))}
+            >
+              <Icon name="i-copy" />
+              {m.type_copy()}
+            </button>
+          ) : null}
           {canApply(space.role) && holder.app ? (
             <button className="btn sm ghost" type="button" onClick={() => setNewType('')}>
               <Icon name="i-plus" />
@@ -424,6 +458,26 @@ export function StructureView({
               {m.cancel()}
             </button>
           </div>
+        ) : null}
+        {type && copying !== null ? (
+          <form className="place-ask" onSubmit={copy}>
+            <span>{m.type_copy_ask({ name: type.name })}</span>
+            <input
+              className="finp"
+              autoFocus
+              required
+              maxLength={60}
+              aria-label={m.type_name()}
+              value={copying}
+              onChange={(e) => setCopying(e.target.value)}
+            />
+            <button className="btn sm pri" type="submit">
+              {canApply(space.role) ? m.type_copy() : m.propose_submit()}
+            </button>
+            <button className="btn sm ghost" type="button" onClick={() => setCopying(null)}>
+              {m.cancel()}
+            </button>
+          </form>
         ) : null}
         <div className="two">
           <div>
@@ -638,6 +692,7 @@ export function StructureView({
                     )
                   ) : null}
                 </div>
+                <Templates key={`t:${type.id}`} type={type} />
               </>
             ) : (
               <div className="empty">{m.app_no_types()}</div>

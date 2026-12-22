@@ -13,6 +13,11 @@ const REASON: Record<string, () => string> = {
   agent_unreachable: m.routine_failed_agent_unreachable,
   agent_not_found: m.routine_failed_agent_not_found,
   messenger_not_linked: m.routine_failed_messenger_not_linked,
+  template_not_found: m.routine_failed_template,
+  type_not_found: m.routine_failed_type,
+  forbidden: m.routine_failed_right,
+  value_required: m.routine_failed_value,
+  value_not_unique: m.routine_failed_value,
 };
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */
@@ -40,7 +45,9 @@ export function RoutinesSection({
       );
       toast(
         result.state === 'sent'
-          ? m.routine_tried_sent()
+          ? r.what.kind === 'create'
+            ? m.routine_tried_created()
+            : m.routine_tried_sent()
           : result.state === 'nothing'
             ? m.routine_tried_nothing()
             : m.routine_failed({
@@ -74,13 +81,17 @@ export function RoutinesSection({
             ? agents.find((a) => a.id === agent)?.paused
               ? m.agent_paused_routines()
               : ''
-            : r.where === 'chat'
+            : r.where === 'space'
               ? mine
-                ? m.routine_by_chat()
-                : m.routine_by_chat_for({ email: emailOf(r.accountId) })
-              : mine
-                ? m.routine_by_email()
-                : m.routine_by_email_for({ email: emailOf(r.accountId) });
+                ? m.routine_by_space()
+                : m.routine_by_space_for({ email: emailOf(r.accountId) })
+              : r.where === 'chat'
+                ? mine
+                  ? m.routine_by_chat()
+                  : m.routine_by_chat_for({ email: emailOf(r.accountId) })
+                : mine
+                  ? m.routine_by_email()
+                  : m.routine_by_email_for({ email: emailOf(r.accountId) });
           const failed = r.lastState === 'failed';
           return (
             <div className={`tg rt${r.paused ? ' dim-row' : ''}`} key={r.id}>

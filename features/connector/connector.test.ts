@@ -564,6 +564,93 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(after).toContain('No routine watches the deadline Rendre le of Frais.');
   });
 
+  it('knows templates, people, copies and monthly routines (spec 037, C10)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const made = await call(ada, 'shape', { space: 'Maison', ops });
+      expect(made.text).toMatch(/^(Applied|Proposed)/);
+      if (!/^Applied/.test(made.text)) {
+        const decided = await call(ada, 'decide', {
+          space: 'Maison',
+          change: changeId(made.text),
+          answer: 'accept',
+        });
+        expect(decided.text).toMatch(/: applied/);
+      }
+      return made.text;
+    };
+    const find = async (args: Json = {}) =>
+      (await call(ada, 'find', { space: 'Maison', ...args })).text;
+    const idOf = async (name: string) =>
+      new RegExp(`Collection ${name},.*?id ([0-9a-f-]{36})`).exec(await find())![1]!;
+    expect(await find()).not.toContain('Members (for person fields)');
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Gardes',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            { key: 'on', label: 'Le', kind: 'date' },
+            { key: 'who', label: 'Qui', kind: 'person', default: 'me' },
+          ],
+          templates: [
+            { key: 'round', name: 'Tour', values: { title: 'Tour {month}', on: 'today+7' } },
+          ],
+        },
+      },
+    ]);
+    const gardes = await idOf('Gardes');
+
+    // The map names the members and the templates.
+    const map = await find();
+    expect(map).toContain('Members (for person fields): ');
+    expect(map).toContain(`(id ${ids.pia})`);
+    expect(map).toContain('"key":"round","name":"Tour"');
+    expect(map).not.toMatch(/Members[^\n]*null/);
+
+    // An entry from the template; what is given wins; a member by e-mail.
+    const write = (extra: Json) =>
+      call(ada, 'remember', {
+        space: 'Maison',
+        ops: [
+          { op: 'entry.create', type: gardes, template: 'round', today: '2031-03-28', ...extra },
+        ],
+      });
+    expect((await write({ values: {} })).text).toMatch(/^Applied/);
+    expect((await write({ values: { title: 'Pour Pia', who: 'pia@example.com' } })).text).toMatch(
+      /^Applied/,
+    );
+    const listed = await find({ type: 'Gardes' });
+    expect(listed).toContain('2031-04-04');
+    expect(listed).toContain('Pour Pia');
+    expect(listed).not.toContain(ids.pia!);
+    const where = (value: string[]) => ({
+      type: 'Gardes',
+      where: { rules: [{ field: 'who', op: 'any', value }] },
+    });
+    expect(await find(where(['me']))).not.toContain('Pour Pia');
+    expect(await find(where([ids.pia!]))).toContain('Pour Pia');
+    expect((await write({ template: 'nope', values: {} })).text).toContain('template_not_found');
+    expect((await write({ values: { who: 'eve@example.com' } })).text).toContain('value_bad_value');
+
+    // The same structure under another name, without the entries.
+    await shape([{ op: 'type.copy', type: gardes, name: 'Gardes 2' }]);
+    expect(await find()).toMatch(/Collection Gardes 2, 0 entries[^\n]*"key":"round"/);
+
+    // A monthly routine that writes the entry by itself.
+    const made = await call(ada, 'schedule', {
+      space: 'Maison',
+      when: { kind: 'monthly', day: 31, months: [3, 9], hour: 7 },
+      what: { kind: 'create', type: gardes, template: 'round' },
+      timeZone: 'Europe/Paris',
+    });
+    expect(made.text).toMatch(/^Applied/);
+    expect((await call(ada, 'schedule', { space: 'Maison' })).text).toContain(
+      'on day 31 of months 3, 9 at 07:00 (Europe/Paris): write an entry in Gardes from the template round',
+    );
+  });
+
   it('filters, sorts, groups and summarizes, or reads a saved view, as the screen does (spec 033)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const shape = async (ops: unknown[]) => {

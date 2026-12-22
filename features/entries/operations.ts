@@ -33,6 +33,10 @@ export const Operation = z.discriminatedUnion('op', [
      * updated instead, so writing the same thing twice never makes a twin.
      */
     match: z.string().min(1).max(60).optional(),
+    /** The key of a template of the collection (spec 037): what `values` gives wins over it. */
+    template: z.string().min(1).max(40).optional(),
+    /** The person's day, for the template and the starting values; the server's when left out. */
+    today: z.iso.date().optional(),
   }),
   z.object({
     op: z.literal('entry.update'),
@@ -71,6 +75,8 @@ export const Operation = z.discriminatedUnion('op', [
       .optional(),
   }),
   z.object({ op: z.literal('type.update'), type: Id, values: TypePatch }),
+  /** A new collection with the fields and templates of another, without its entries (spec 037). */
+  z.object({ op: z.literal('type.copy'), type: Id, name: z.string().trim().min(1).max(60) }),
   z.object({
     op: z.literal('view.create'),
     view: ViewInput,

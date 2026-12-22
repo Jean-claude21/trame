@@ -70,6 +70,7 @@ export type Field = FieldBase &
       }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
+    | { kind: 'person'; multiple: boolean; default?: 'me' }
     | ({
         kind: 'rollup';
         from: { link: string; type?: string };
@@ -97,6 +98,19 @@ export interface Type {
   aliases: string[];
   description: string;
   fields: Field[];
+  templates: Template[];
+}
+/** The values an entry may start from (spec 037), dates and people said for the day it is used. */
+export interface Template {
+  key: string;
+  name: string;
+  values: Record<string, Value>;
+}
+/** A member, as the fields that hold a person name them. */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
 }
 export type ViewKind = 'table' | 'kanban' | 'calendar' | 'gallery' | 'overview';
 export type CalendarMode = 'day' | 'week' | 'month' | 'list';
@@ -135,6 +149,7 @@ export interface Structure {
   types: Type[];
   views: View[];
   names: { name: string; typeId: string }[];
+  people: Person[];
 }
 export type Value =
   | string
@@ -158,7 +173,13 @@ export interface Entry {
 }
 export type Operation =
   /** Without a collection, the entry lands in the space's collection for quick notes. */
-  | { op: 'entry.create'; type?: string | null; values: Record<string, unknown> }
+  | {
+      op: 'entry.create';
+      type?: string | null;
+      values: Record<string, unknown>;
+      template?: string;
+      today?: string;
+    }
   | { op: 'entry.update'; entry: string; values: Record<string, unknown> }
   | {
       op: 'entry.move';
@@ -185,8 +206,10 @@ export type Operation =
         description?: string;
         appId?: string | null;
         fields?: Field[];
+        templates?: Template[];
       };
     }
+  | { op: 'type.copy'; type: string; name: string }
   | {
       op: 'view.create';
       view: {
@@ -424,6 +447,8 @@ export const canPropose = (role: Role) => role !== 'read';
 export type RoutineWhen =
   | { kind: 'daily'; hour: number; minute?: number }
   | { kind: 'weekly'; day: number; hour: number; minute?: number }
+  /** The last day when the month is shorter; every month when none is named. */
+  | { kind: 'monthly'; day: number; months?: number[]; hour: number; minute?: number }
   | {
       kind: 'deadline';
       type: string;
@@ -435,7 +460,8 @@ export type RoutineWhen =
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }
-  | { kind: 'agent'; agent: string; text: string; skill?: string };
+  | { kind: 'agent'; agent: string; text: string; skill?: string }
+  | { kind: 'create'; type: string; template: string };
 
 /** What an agent or an assistant may do in one app (spec 016). */
 export type Right = 'none' | 'read' | 'propose' | 'edit';
@@ -458,7 +484,8 @@ export interface Agent extends AgentSettings {
 export interface RoutineInput {
   when: RoutineWhen;
   what: RoutineWhat;
-  where: 'email' | 'chat' | 'messenger';
+  /** Left out only by a routine that writes: it stays in the space. */
+  where?: 'email' | 'chat' | 'messenger' | 'space';
   timeZone: string;
   paused?: boolean;
 }

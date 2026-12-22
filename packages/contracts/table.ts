@@ -124,6 +124,8 @@ export interface Linked {
   fields: (type: string) => TableField[] | undefined;
   /** The values of a linked entry; none when it is gone, or may not be read. */
   values?: (entry: string) => Record<string, unknown> | undefined;
+  /** Who reads: a condition on a person may say `me` (spec 037). */
+  me?: string | undefined;
 }
 
 /** The field a condition reads: its own, or one of the collection a link points to. */
@@ -159,6 +161,7 @@ export function conditionOps(field: Pick<TableField, 'kind'>): ConditionOp[] {
       return ['during', ...compare, ...ends];
     case 'choice':
     case 'link':
+    case 'person':
       return ['any', 'none', ...ends];
     case 'checkbox':
       return ['checked', 'unchecked'];
@@ -181,6 +184,9 @@ export function summaryOps(field: Pick<TableField, 'kind'>): SummaryOp[] {
 
 /** Whether a field can make groups: files cannot, nor can a long text make useful ones. */
 export const canGroup = (field: Pick<TableField, 'kind'>) => field.kind !== 'file';
+
+/** The person who reads, in a value or a condition on a person. */
+export const ME = 'me';
 
 const isEmpty = (v: unknown) =>
   v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
@@ -321,10 +327,13 @@ export function whereEntries<E extends TableEntry>(
       : match === 'any'
         ? (e) => tests.some((t) => t(e))
         : (e) => tests.every((t) => t(e));
-  const one = (c: Condition): Test | null => {
+  const one = (asking: Condition): Test | null => {
+    let c = asking;
     const at = fieldAt(fields, c.field, linked);
     if (!at || !isComplete(c) || !conditionOps(at.field).includes(c.op)) return null;
     const { field, link } = at;
+    if (field.kind === 'person' && linked?.me)
+      c = { ...c, value: list(c.value).map((v) => (v === ME ? linked.me! : v)) };
     if (!link) return (e) => holds(c, field, e, today);
     const denied = DENIED[c.op];
     const asked = denied ? { ...c, op: denied } : c;
@@ -350,7 +359,7 @@ function rankOf(field: TableField, raw: unknown, names: Names): number | string 
     const at = (field.options ?? []).indexOf(list(raw)[0]!);
     return at < 0 ? (field.options ?? []).length : at;
   }
-  if (field.kind === 'link')
+  if (field.kind === 'link' || field.kind === 'person')
     return list(raw)
       .map((id) => names[id] ?? '')
       .join(', ');
@@ -360,7 +369,7 @@ function rankOf(field: TableField, raw: unknown, names: Names): number | string 
   return amount(cv) ?? String(raw);
 }
 
-/** The names of linked entries, by id: links sort and group by them. */
+/** The names of linked entries and of people, by id: links and persons sort and group by them. */
 export type Names = Record<string, string>;
 
 function compare(
@@ -463,7 +472,7 @@ export function groupEntries<E extends TableEntry>(
     const raw = e.values[field.key];
     if (field.kind === 'checkbox') add(raw === true, raw === true ? 1 : 0, e);
     else if (isEmpty(raw)) add(null, null, e);
-    else if (field.kind === 'choice' || field.kind === 'link')
+    else if (['choice', 'link', 'person'].includes(field.kind))
       for (const v of new Set(list(raw))) add(v, rankOf(field, v, options.names ?? {}), e);
     else {
       const cv = valueOf(field, raw);

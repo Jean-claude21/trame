@@ -44,12 +44,16 @@ export function summaryText(op: SummaryOp, field: Field, value: StoredValue | nu
   return COUNTS.includes(op) ? String(value) : formatValue(field, value as Value);
 }
 
-/** The names of a link's entries, or how many when they are not known. */
+/** The names of a link's entries, or how many when they are not known; the names of people. */
 export function linkText(field: Field, value: Value | undefined, names: Names): string {
   const ids = Array.isArray(value) ? (value as string[]) : value ? [String(value)] : [];
+  if (field.kind === 'person') return ids.map((id) => names[id] ?? m.person_former()).join(', ');
   const known = ids.flatMap((id) => (names[id] ? [names[id]] : []));
   return known.length === ids.length ? known.join(', ') : formatValue(field, value);
 }
+
+/** Whether a value is read by the names of what it points to. */
+export const isNamed = (field: Field) => field.kind === 'link' || field.kind === 'person';
 
 /** What a group is called: its option, its linked entry, or the span its dates fall in. */
 export function groupText(
@@ -60,6 +64,7 @@ export function groupText(
 ): string {
   if (value === null) return m.group_none({ field: field.label });
   if (field.kind === 'link') return names[String(value)] ?? m.entry_untitled();
+  if (field.kind === 'person') return names[String(value)] ?? m.person_former();
   if (!by) return formatValue(field, value as Value);
   const day = String(value);
   const tag = getLocale() === 'fr' ? 'fr-FR' : 'en-GB';

@@ -49,6 +49,9 @@ const MESSAGES: Record<string, () => string> = {
   value_unknown_field: m.error_value_unknown_field,
   value_not_unique: m.error_value_not_unique,
   value_link_invalid: m.error_value_link_invalid,
+  value_person_invalid: m.error_value_person_invalid,
+  template_not_found: m.error_template_not_found,
+  template_value: m.error_template_value,
   entry_not_found: m.error_entry_not_found,
   changed_since: m.error_changed_since,
   change_not_proposed: m.error_change_not_proposed,
@@ -85,6 +88,8 @@ function fieldError(code: string, details: Record<string, unknown>): string | nu
       return m.error_value_required_of({ label });
     case 'value_bad_value':
       return m.error_value_bad_of({ label });
+    case 'template_value':
+      return m.error_template_value_of({ label, name: String(details.template ?? '') });
     case 'value_not_unique':
       return m.error_value_twin_of({ label });
     case 'field_has_twins':

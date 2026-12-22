@@ -186,14 +186,16 @@ export async function signIn(
 }
 
 /** An account by its id (the connector's bearer token names it), or null. */
-export async function accountById(db: Database, id: string): Promise<Account | null> {
-  return withSystem(db, async (c) => {
-    const result = await c.query<AccountRow>(`select ${PREFIXED} from accounts a where a.id = $1`, [
-      id,
-    ]);
-    const row = result.rows[0];
-    return row ? toAccount(row) : null;
-  });
+export const accountById = (db: Database, id: string): Promise<Account | null> =>
+  withSystem(db, (c) => accountIn(c, id));
+
+/** `accountById` inside a caller's transaction. */
+export async function accountIn(c: Scoped, id: string): Promise<Account | null> {
+  const result = await c.query<AccountRow>(`select ${PREFIXED} from accounts a where a.id = $1`, [
+    id,
+  ]);
+  const row = result.rows[0];
+  return row ? toAccount(row) : null;
 }
 
 /** The account behind a session token, or null when unknown or expired. */

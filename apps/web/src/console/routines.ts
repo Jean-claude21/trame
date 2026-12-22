@@ -1,7 +1,8 @@
+import { wakesOn } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { Entry, Routine, RoutineInput, Structure } from './api.ts';
-import { addDays } from './time.ts';
+import { addDays, iso } from './time.ts';
 
 /** « 07:45 »; a routine saved before spec 025 has no minute and wakes on the hour. */
 export const timeText = (hour: number, minute = 0) =>
@@ -15,6 +16,13 @@ export const WEEKDAY = [
   m.weekday_5,
   m.weekday_6,
 ];
+
+/** « janvier », from 1. */
+export const monthName = (month: number) =>
+  new Date(Date.UTC(2026, month - 1, 1)).toLocaleDateString(
+    getLocale() === 'fr' ? 'fr-FR' : 'en-GB',
+    { month: 'long', timeZone: 'UTC' },
+  );
 
 /** The person's time zone, as their browser knows it. */
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
@@ -30,7 +38,19 @@ export function routineSentence(
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
   else if (r.when.kind === 'weekly')
     when = m.routine_s_weekly({ day: WEEKDAY[r.when.day]!(), hour });
-  else {
+  else if (r.when.kind === 'monthly') {
+    const { day, months } = r.when;
+    when = months?.length
+      ? m.routine_s_months({
+          day,
+          months: [...months]
+            .sort((a, b) => a - b)
+            .map(monthName)
+            .join(', '),
+          hour,
+        })
+      : m.routine_s_monthly({ day, hour });
+  } else {
     const w = r.when;
     const type = structure.types.find((t) => t.id === w.type);
     when = m.routine_s_deadline({
@@ -60,6 +80,14 @@ export function routineWhat(
 ): string {
   const skillName = (id?: string) =>
     structure.skills.find((s) => s.id === id)?.name ?? m.routine_s_skill_unknown();
+  if (r.what.kind === 'create') {
+    const { type: id, template } = r.what;
+    const type = structure.types.find((t) => t.id === id);
+    return m.routine_s_create({
+      type: type?.name ?? '?',
+      name: type?.templates.find((t) => t.key === template)?.name ?? '?',
+    });
+  }
   return r.what.kind === 'skill'
     ? m.routine_s_skill({ name: skillName(r.what.skill) })
     : r.what.kind === 'agent'
@@ -83,12 +111,11 @@ export function formatMoment(iso: string): string {
 
 /** The next wake-up, computed in the browser for the form's preview (the server decides). */
 export function previewNext(when: RoutineInput['when'], from = new Date()): Date {
-  for (let ahead = 0; ahead <= 8; ahead += 1) {
+  for (let ahead = 0; ahead <= 367; ahead += 1) {
     const at = new Date(from);
     at.setDate(from.getDate() + ahead);
     at.setHours(when.hour, when.minute ?? 0, 0, 0);
-    const day = (at.getDay() + 6) % 7;
-    if (when.kind === 'weekly' && day !== when.day) continue;
+    if (!wakesOn(when, iso(at))) continue;
     if (at > from) return at;
   }
   return from;
@@ -102,11 +129,7 @@ export function routineTimes(routine: Routine, days: string[], entries: Entry[])
   if (routine.paused) return [];
   const w = routine.when;
   const at = timeText(w.hour, w.minute);
-  if (w.kind === 'daily') return days.map((d) => `${d}T${at}`);
-  if (w.kind === 'weekly')
-    return days
-      .filter((d) => (new Date(`${d}T12:00:00`).getDay() + 6) % 7 === w.day)
-      .map((d) => `${d}T${at}`);
+  if (w.kind !== 'deadline') return days.filter((d) => wakesOn(w, d)).map((d) => `${d}T${at}`);
   const shown = new Set(days);
   const hits = new Set<string>();
   for (const entry of entries) {

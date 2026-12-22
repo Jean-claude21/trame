@@ -18,14 +18,23 @@ import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from './context.tsx';
 import { FieldInput, toPatch } from './FieldInput.tsx';
 import { titleOf } from './format.ts';
-import { columnsOf, groupText, linkText, omit, SUMMARY_NAME, summaryText } from './table.ts';
+import {
+  columnsOf,
+  groupText,
+  isNamed,
+  linkText,
+  omit,
+  SUMMARY_NAME,
+  summaryText,
+} from './table.ts';
 import { ValueView } from './ValueView.tsx';
 
 /** How many lines show at first, and how many more each time: a long table stays quick. */
 const SLICE = 200;
 
 /** Kinds chosen with one gesture: the choice itself is the save. */
-const instant = (f: Field) => (f.kind === 'choice' || f.kind === 'link') && !f.multiple;
+const instant = (f: Field) =>
+  ['choice', 'link', 'person'].includes(f.kind) && !('multiple' in f && f.multiple);
 
 /** By finger or on a narrow screen, a row opens its sheet: a cell is too small to edit there. */
 const byFinger = () => matchMedia('(max-width: 760px), (pointer: coarse)').matches;
@@ -423,7 +432,7 @@ export function TypeTable({
                           </span>
                         ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                           <span className="muted">—</span>
-                        ) : f.kind === 'link' ? (
+                        ) : isNamed(f) ? (
                           <span>{linkText(f, entry.values[f.key], names)}</span>
                         ) : (
                           <ValueView field={f} value={entry.values[f.key]} />

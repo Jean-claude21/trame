@@ -150,9 +150,10 @@ function ConditionValue({
         ))}
       </span>
     );
-  if (field.kind === 'link')
+  if (field.kind === 'link' || field.kind === 'person')
     return (
       <FieldInput
+        relative
         field={{ ...field, multiple: true }}
         value={list}
         onChange={(v) => onChange(Array.isArray(v) ? (v as string[]) : [])}

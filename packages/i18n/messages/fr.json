@@ -1670,5 +1670,74 @@
   "write_narrow": "Revenir à la taille normale",
   "write_length": "{count} caractères sur {max}",
   "files_write": "Modifier le texte",
-  "files_write_note": "Enregistrer crée une nouvelle version ; l’ancienne reste dans la liste."
+  "files_write_note": "Enregistrer crée une nouvelle version ; l’ancienne reste dans la liste.",
+  "kind_person": "personne",
+  "person_me": "Moi",
+  "person_former": "ancien membre",
+  "rule_start_me": "La personne qui l’ajoute",
+  "day_same": "Le jour même",
+  "day_after": "Des jours après",
+  "day_before": "Des jours avant",
+  "day_fixed": "Une date fixe",
+  "day_count": "Nombre de jours",
+  "day_after_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} jour après",
+        "countPlural=other": "{count} jours après"
+      }
+    }
+  ],
+  "day_before_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} jour avant",
+        "countPlural=other": "{count} jours avant"
+      }
+    }
+  ],
+  "templates": "Modèles",
+  "templates_what": "Des entrées déjà remplies en partie : on part de l’une d’elles en ajoutant, et une routine peut en créer toute seule.",
+  "template_one": "Modèle",
+  "template_make": "En faire un modèle",
+  "template_name": "Nom du modèle",
+  "template_hint": "Les dates se comptent depuis le jour où le modèle sert. Dans un texte, \\{mois\\}, \\{année\\} et \\{date\\} s’écrivent ce jour-là.",
+  "template_save": "Enregistrer le modèle",
+  "template_edit": "Modifier le modèle {name}",
+  "template_remove": "Retirer le modèle {name}",
+  "template_empty": "Aucune valeur",
+  "template_start_from": "Partir de",
+  "template_none": "Une entrée vide",
+  "toast_template_saved": "Modèle « {name} » enregistré",
+  "toast_template_removed": "Modèle « {name} » retiré",
+  "type_copy": "Dupliquer",
+  "type_copy_name": "{name} (copie)",
+  "type_copy_ask": "Mêmes champs et mêmes modèles que « {name} », sans les entrées. Son nom :",
+  "summary_type_copy": "duplique une collection en « {name} »",
+  "error_value_person_invalid": "Cette personne n’est pas membre de l’espace.",
+  "error_template_not_found": "Ce modèle n’existe plus.",
+  "error_template_value": "Une valeur du modèle ne va pas avec son champ.",
+  "error_template_value_of": "Dans le modèle « {name} », la valeur de « {label} » ne va pas avec son champ.",
+  "routine_when_monthly": "Chaque mois, ou certains mois",
+  "routine_month_day": "Le jour du mois",
+  "routine_month_short": "Dans un mois plus court, ce sera le dernier jour.",
+  "routine_months": "Seulement en (rien de coché : tous les mois)",
+  "routine_s_monthly": "Le {day} de chaque mois à {hour}",
+  "routine_s_months": "Le {day} à {hour}, en {months}",
+  "routine_what_create": "Créer une entrée depuis un modèle",
+  "routine_s_create": "créer « {name} » dans {type}",
+  "routine_model": "Modèle",
+  "routine_model_what": "L’entrée s’ajoute toute seule, sans IA. Elle paraît dans l’historique et s’annule.",
+  "routine_model_none": "Aucun modèle encore : ajoutes-en un dans la structure d’une collection, ou depuis une fiche avec « En faire un modèle ».",
+  "routine_by_space": "dans l’espace",
+  "routine_by_space_for": "dans l’espace, au nom de {email}",
+  "routine_tried_created": "Entrée créée",
+  "routine_failed_template": "son modèle n’existe plus",
+  "routine_failed_type": "sa collection n’existe plus",
+  "routine_failed_right": "la personne à qui elle appartient ne peut plus écrire ici",
+  "routine_failed_value": "le modèle ne remplit pas tout ce que la collection demande"
 }
