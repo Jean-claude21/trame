@@ -186,6 +186,35 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-032 · Le connecteur donne tout et écrit sans doublon
+
+Spec 030, construite en autonomie le 22/12/2026. La carte (`find`) donne la définition entière de
+chaque champ, en JSON qu'une IA peut renvoyer telle quelle : options et couleurs, collection visée
+par un lien (avec son nom), formule, source d'un agrégat, réglages d'affichage, et la description
+de la collection. `type.update` ne change que ce qu'on lui envoie : déplacer ou renommer une
+collection ne demande plus de renvoyer ses champs ; une liste `fields` envoyée remplace la liste
+entière. Les consignes disent qu'une nouvelle collection va dans l'app à laquelle elle appartient.
+
+`entry.create` accepte `match`, la clé d'un champ texte unique : l'entrée qui porte déjà cette
+valeur est mise à jour au lieu d'être doublée, dans le même Changement. Le dédoublonnage reste de
+la donnée : la personne ou son IA choisit le champ unique (un lien, une référence, une empreinte
+composée). Un programme sans IA passe par la même porte, avec une clé : `docs/API.md`.
+
+## D-031 · Recentrage du 22/12 : ce qu'on garde, refond et retire
+
+Pris avec le propriétaire le 22/12/2026, après un recul sur tout le produit. Trame ne lance aucune
+IA : les tâches planifiées des assistants (ChatGPT, Claude) font le travail qui demande de
+réfléchir, et Trame garde les données, les règles et le journal.
+
+- Retiré du plan : tableau croisé, import CSV (l'import par l'IA le couvre), champ « script »,
+  réveil d'agents par Trame, routines qui appelleraient un service sans IA, prix à l'appel.
+- Refondu : un seul circuit de contrôle (« à vérifier » et annulation, sans niveau « proposer »
+  pour les valeurs) ; la règle « totaux » devient les résumés des vues ; la règle « étapes » devient
+  un réglage de tout champ choix ; la vue « Échéances » rejoint le calendrier ; le canal « chat »
+  des routines ne sert qu'aux compétences ; la notion « Agent » devient « Accès » (assistants et
+  programmes, mêmes droits) ; l'entrée récurrente devient une action de routine depuis un modèle.
+- Plan : specs 030 à 039 (`docs/ROADMAP.md`). Services, packs et facturation restent à discuter.
+
 ## D-030 · Champs calculés et formats : calculés à la lecture, jamais gardés
 
 Décidé le 21/12/2026 par l'auteur (« Oui, merci. Les formats d'affichage m'intéressent également »,

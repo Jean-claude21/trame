@@ -54,3 +54,18 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 027 takeover | export sans perte ; reprise : déposer, l'IA lit tout et propose   | ✅   |
 | 028 ux-audit | audit 13 écrans × 3 personnes ; 8 corrections (onglets, branché…) | ✅   |
 | 029 computed | agrégats, formules, liées ici, formats d'affichage                | ✅   |
+
+## P4 · Recentrage (D-031, 22/12/2026)
+
+| Spec          | Contenu                                                                                     | État |
+| ------------- | ------------------------------------------------------------------------------------------- | ---- |
+| 030 connector | définitions complètes, `type.update` partiel, place des collections, `match`, `docs/API.md` | ✅   |
+| 031 map       | carte de l'espace et ses remarques, aussi par le connecteur                                 | ⏳   |
+| 032 grid      | édition dans les tableaux, actions groupées, confirmation « Dans l'app »                    | ⏳   |
+| 033 views-b1  | filtres, tris, groupes, résumés ; la règle « totaux » retirée                               | ⏳   |
+| 034 views-b2  | étapes sur tout choix, filtre sur une entrée liée ; « Échéances » dans le calendrier        | ⏳   |
+| 035 data      | obligatoire, défaut, unique, bornes, alias dans la console ; export CSV ; aperçus           | ⏳   |
+| 036 markdown  | éditeur Markdown                                                                            | ⏳   |
+| 037 templates | modèles, champ personne, routine mensuelle, entrée depuis un modèle                         | ⏳   |
+| 038 reminders | rappels sur le téléphone ; canal « chat » réservé aux compétences                           | ⏳   |
+| 039 access    | « Accès » remplace « Agent » ; un seul circuit de contrôle ; vue « À traiter »              | ⏳   |

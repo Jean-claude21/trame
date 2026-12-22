@@ -407,8 +407,10 @@ export async function updateTypeIn(
     const types = await typesOf(c, spaceId);
     const before = types.find((t) => t.id === typeId);
     if (!before) throw new AppError('type_not_found', 404);
-    // What the change leaves out stays as it is: its app, other names, description and rules.
+    // What the change leaves out stays as it is: name, fields, app, other names, description, rules.
     const kept = {
+      name: before.name,
+      fields: before.fields,
       appId: before.appId,
       aliases: before.aliases,
       description: before.description,
