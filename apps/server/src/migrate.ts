@@ -10,6 +10,7 @@ import { CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { AGENTS_MIGRATIONS } from '@trame/agents';
 import { MESSENGER_MIGRATIONS } from '@trame/messenger';
+import { DEVICES_MIGRATIONS } from '@trame/devices';
 import {
   createDatabase,
   createLogger,
@@ -40,6 +41,7 @@ try {
     ROUTINES_MIGRATIONS,
     AGENTS_MIGRATIONS,
     MESSENGER_MIGRATIONS,
+    DEVICES_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

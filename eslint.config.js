@@ -31,6 +31,11 @@ export default tseslint.config(
     },
   },
   {
+    // The console's service worker: notifications only (spec 038).
+    files: ['apps/web/public/sw.js'],
+    languageOptions: { globals: { self: 'readonly', URL: 'readonly' } },
+  },
+  {
     // The bridge runs inside the sandbox as a plain CommonJS script (spec 007).
     files: ['**/*.cjs'],
     languageOptions: {

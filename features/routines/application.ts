@@ -15,6 +15,7 @@ import {
   deadlineDates,
   isoDate,
   nextRun,
+  reminderInChat,
   skillNeedsAssistant,
   wallClock,
   type Channel,
@@ -93,6 +94,7 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
     return;
   }
   if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
+  if (reminderInChat(what, where)) throw new AppError('reminder_in_chat', 400);
   const skill = 'skill' in what ? what.skill : undefined;
   if (skill) {
     const found = await c.query('select 1 from skills where id = $1 and space_id = $2', [
@@ -295,6 +297,7 @@ interface Person {
   email: string;
   locale: 'fr' | 'en';
   role: string | null;
+  space: string;
 }
 
 /** The message of a routine at `now`, or null when there is nothing to say. */
@@ -364,6 +367,11 @@ export interface RoutineDeps {
   wake?: (url: string, body: { wake: string; read: string }) => Promise<boolean>;
   /** Sends to the person's linked phone (spec 015); false when none is linked. */
   say?: (accountId: string, text: string) => Promise<boolean>;
+  /** Sends to the person's devices (spec 038). */
+  notify?: (
+    accountId: string,
+    notice: { title: string; body: string; path: string },
+  ) => Promise<'sent' | 'no_device' | 'failed'>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
   entries?: {
     /** Taken before the routine is held, as every Change does, so neither waits for the other. */
@@ -467,8 +475,8 @@ async function runOne(
   try {
     const person = (
       await c.query<Person>(
-        `select a.email, a.locale, m.role from accounts a
-         left join members m on m.account_id = a.id and m.space_id = $2 where a.id = $1`,
+        `select a.email, a.locale, m.role, (select name from spaces where id = $2) as space
+         from accounts a left join members m on m.account_id = a.id and m.space_id = $2 where a.id = $1`,
         [routine.accountId, routine.spaceId],
       )
     ).rows[0];
@@ -486,6 +494,18 @@ async function runOne(
           [routine.id, routine.spaceId, routine.accountId, message.lines.join('\n')],
         );
         result = { state: 'sent', detail: null };
+      } else if (routine.where === 'device') {
+        // The words themselves are the title: they must read on a locked screen.
+        const [title = message.subject, ...rest] = message.lines;
+        const said = await deps.notify?.(routine.accountId, {
+          title,
+          body: rest.join('\n') || person.space,
+          path: `/s/${routine.spaceId}`,
+        });
+        result =
+          said === 'sent'
+            ? { state: 'sent', detail: null }
+            : { state: 'failed', detail: said === 'no_device' ? 'no_device' : 'delivery_failed' };
       } else if (routine.where === 'messenger') {
         const said = deps.say
           ? await deps.say(routine.accountId, [message.subject, ...message.lines].join('\n'))

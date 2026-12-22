@@ -7,6 +7,8 @@ import { postJson } from '@/account/viewer.ts';
 import { setTheme } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
 import { TakeOver } from './TakeOver.tsx';
+import { Devices } from './Devices.tsx';
+import { silenceHere, useDevices } from './push.ts';
 
 const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
 
@@ -33,6 +35,7 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
     }
   }
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out').catch(() => null);
     window.location.href = '/';
   }
@@ -117,6 +120,9 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
             {m.account_theme_switch()}
           </button>
         </div>
+      </div>
+      <MyDevices />
+      <div className="srows srows-end">
         <div className="srow">
           <div className="body">
             <b>{m.sign_out()}</b>
@@ -139,6 +145,8 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
     </>
   );
 }
+
+const MyDevices = () => <Devices state={useDevices()} />;
 
 /** The mockup's `confirmBox` with a typed word: nothing goes before the word is written. */
 function DeleteAccount({ onClose }: Readonly<{ onClose: () => void }>) {

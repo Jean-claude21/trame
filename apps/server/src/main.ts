@@ -23,6 +23,8 @@ import {
   WEBHOOK_PATH,
   webhookSecret,
 } from '@trame/adapter-telegram';
+import { webPush } from '@trame/adapter-web-push';
+import { devicesRoutes, notify } from '@trame/devices';
 import { googleDrive } from '@trame/adapter-google-drive';
 import { localFiles } from '@trame/adapter-local-files';
 import { extractText, getDocumentProxy } from 'unpdf';
@@ -130,10 +132,21 @@ if (localBot)
     say: async (chat, text) => log.info('the bot would say', { chat, text }),
     download: async () => new TextEncoder().encode('local file'),
   };
+// Notifications on the person's devices: the browsers' own push services, no account to open. The
+// sending key comes from the master secret; without one, the console says it is not available.
+const push = config.TRAME_SECRETS_KEY
+  ? webPush({
+      masterKey: config.TRAME_SECRETS_KEY,
+      subject: config.TRAME_PUBLIC_URL.startsWith('https://')
+        ? config.TRAME_PUBLIC_URL
+        : 'mailto:contact@kete.digital',
+    })
+  : null;
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
   entries: { lock: lockChanges, create: createByRoutineIn },
+  ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
         say: async (accountId: string, text: string) => {
@@ -178,6 +191,7 @@ const features = db
       calendarRoutes({ db, calendar, publicUrl: config.TRAME_PUBLIC_URL }),
       dataRoutes({ db, originals }),
       routinesRoutes({ db, deps: routineDeps }),
+      devicesRoutes({ db, push }),
       messengerRoutes({
         db,
         originals,

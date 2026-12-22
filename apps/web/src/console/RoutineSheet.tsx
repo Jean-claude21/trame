@@ -12,9 +12,12 @@ import {
   routineSentence,
   WEEKDAY,
 } from './routines.ts';
+import { ReceiveHere } from './Devices.tsx';
+import { useDevices } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
 type When = 'daily' | 'weekly' | 'monthly' | 'deadline';
+type Where = 'email' | 'device' | 'messenger';
 type What = 'remind' | 'skill' | 'agent' | 'create';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
@@ -51,7 +54,10 @@ export function RoutineSheet() {
       .catch(() => null);
   }, [space.id]);
   const [text, setText] = useState('');
-  const [where, setWhere] = useState<'email' | 'chat' | 'messenger'>('email');
+  const devices = useDevices();
+  const [chosen, setWhere] = useState<Where | null>(null);
+  // Someone who turned a device on wants their reminders there, unless they say otherwise.
+  const where = chosen ?? (devices.devices.length ? 'device' : 'email');
   const [busy, setBusy] = useState(false);
 
   const [typeId, field] = target.split(':');
@@ -354,14 +360,15 @@ export function RoutineSheet() {
               <select
                 className="finp"
                 value={where}
-                onChange={(e) => setWhere(e.target.value as 'email' | 'chat' | 'messenger')}
+                onChange={(e) => setWhere(e.target.value as Where)}
               >
                 <option value="email">{m.routine_where_email()}</option>
-                <option value="chat">{m.routine_where_chat()}</option>
+                <option value="device">{m.routine_where_device()}</option>
                 <option value="messenger">{m.routine_where_messenger()}</option>
               </select>
             </label>
           )}
+          {routine.where === 'device' ? <Arrives state={devices} /> : null}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
               <b>
@@ -385,5 +392,20 @@ export function RoutineSheet() {
         </form>
       </div>
     </aside>
+  );
+}
+
+/** Where « on my devices » leads today: their names, and this one when it is not among them. */
+function Arrives({ state }: Readonly<{ state: ReturnType<typeof useDevices> }>) {
+  if (state.here === 'checking') return null;
+  return (
+    <div className="dev-in">
+      <p className="muted">
+        {state.devices.length
+          ? m.devices_arrive({ names: state.devices.map((d) => d.label).join(', ') })
+          : m.devices_none()}
+      </p>
+      <ReceiveHere state={state} />
+    </div>
   );
 }

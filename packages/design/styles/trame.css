@@ -1382,3 +1382,10 @@ a.it{color:inherit;text-decoration:none}
 .tt-row .choices{align-self:center}
 .choices .check{margin:0;align-items:center;gap:6px}
 .choices.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.dev-lead{margin:-4px 0 10px;max-width:60ch}
+.dev-why{max-width:60ch;margin-top:10px}
+.srows+.dev-on{margin-top:10px}
+.dev-in{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:-4px 0 14px;font-size:12.5px}
+.dev-in .dev-why{margin:0}
+@media (max-width:760px){.srow.dev{flex-wrap:wrap}.srow.dev .body{flex:1 0 100%}}
+.srows-end{margin-top:26px}
