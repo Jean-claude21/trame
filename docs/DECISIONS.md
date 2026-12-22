@@ -186,6 +186,16 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-035 · Une question posée à un tableau se garde dans une vue
+
+Spec 033, construite en autonomie le 22/12/2026. Filtres, tri, groupes, résumés et colonnes sont des
+réglages d'une vue, rangés par collection (`views.tables`). Un seul moteur pur,
+`packages/contracts/table.ts`, sert l'écran et le connecteur : ils donnent les mêmes chiffres.
+Essayer ne change rien pour les autres : un réglage vit dans l'adresse jusqu'à « Enregistrer dans la
+vue ». La règle « Faire les totaux » disparaît : elle additionnait tout, sans choix ; la migration
+0006 garde les totaux existants en résumés d'une vue. Les réglages impossibles sont refusés à
+l'écriture, ceux d'un champ supprimé ensuite sont ignorés à la lecture.
+
 ## D-034 · On corrige là où on lit
 
 Spec 032, construite en autonomie le 22/12/2026. Une valeur se change dans la cellule du tableau ;

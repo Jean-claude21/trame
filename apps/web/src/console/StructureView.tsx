@@ -30,7 +30,7 @@ import {
 } from './fieldDraft.tsx';
 import * as m from '@/paraglide/messages.js';
 
-type Rule = 'sum' | 'stages';
+type Rule = 'stages';
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
 type Pending =
   | { op: 'add'; field: Field }
@@ -39,7 +39,6 @@ type Pending =
   | { op: 'rule'; rule: Rule; on: boolean };
 
 const RULES: { rule: Rule; title: () => string; does: () => string; needs: () => string }[] = [
-  { rule: 'sum', title: m.rule_sum, does: m.rule_sum_does, needs: m.rule_sum_needs },
   { rule: 'stages', title: m.rule_stages, does: m.rule_stages_does, needs: m.rule_stages_needs },
 ];
 
@@ -564,10 +563,7 @@ export function StructureView({
                 </h3>
                 <div className="toggles">
                   {RULES.map((r) => {
-                    const possible =
-                      r.rule === 'sum'
-                        ? next!.fields.some((f) => f.kind === 'money')
-                        : Boolean(stageField({ ...type, fields: next!.fields }));
+                    const possible = Boolean(stageField({ ...type, fields: next!.fields }));
                     const on = possible && next!.rules[r.rule];
                     return (
                       <div className={`tg${possible ? '' : ' dim-row'}`} key={r.rule}>

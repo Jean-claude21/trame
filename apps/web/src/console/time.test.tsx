@@ -29,7 +29,7 @@ describe('what a view keeps (spec 023)', () => {
     name: 'A',
     appId: null,
     description: '',
-    rules: { sum: false, stages: false },
+    rules: { stages: false },
     fields: [
       { key: 'title', label: 'T', kind: 'text', long: false, unique: false },
       { key: 'on', label: 'Le', kind: 'date', deadline: false },

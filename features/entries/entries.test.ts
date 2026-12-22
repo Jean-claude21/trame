@@ -576,7 +576,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const before = await structure();
     const finances = (before.apps as Json[]).find((a) => a.name === 'Finances')!.id as string;
     const expense = (before.types as Json[]).find((t) => t.id === expenseType)!;
-    expect(expense.rules).toEqual({ sum: false, stages: false });
+    expect(expense.rules).toEqual({ stages: false });
 
     const ruled = await json(
       await change({
@@ -588,7 +588,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
               name: expense.name,
               appId: finances,
               fields: expense.fields,
-              rules: { sum: true, stages: true },
+              rules: { stages: true },
             },
           },
           { op: 'view.create', view: { appId: finances, name: 'Étapes', kind: 'kanban' } },
@@ -599,7 +599,6 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const view = ruled.effects[1].id as string;
     let now = await structure();
     expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
-      sum: true,
       stages: true,
     });
     expect(now.views).toContainEqual({
@@ -607,6 +606,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       appId: finances,
       typeId: null,
       filter: {},
+      tables: {},
       pinned: false,
       name: 'Étapes',
       kind: 'kanban',
@@ -628,7 +628,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
           values: {
             name: contact.name,
             fields: contact.fields,
-            rules: { sum: false, stages: true },
+            rules: { stages: true },
           },
         },
       ],
@@ -660,6 +660,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       appId: finances,
       typeId: null,
       filter: {},
+      tables: {},
       pinned: false,
       name: 'Étapes',
       kind: 'kanban',
@@ -672,7 +673,6 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     now = await structure();
     expect(now.views.some((v: Json) => v.id === view)).toBe(false);
     expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
-      sum: false,
       stages: false,
     });
     // An update that leaves out the app and rules keeps them (the screen and the AI send only what changes).
@@ -687,7 +687,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
               name: expense.name,
               appId: finances,
               fields,
-              rules: { sum: true, stages: false },
+              rules: { stages: true },
             },
           },
         ],
@@ -698,7 +698,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       ops: [{ op: 'type.update', type: expenseType, values: { name: expense.name, fields } }],
     });
     const kept = ((await structure()).types as Json[]).find((t) => t.id === expenseType)!;
-    expect([kept.appId, kept.rules]).toEqual([finances, { sum: true, stages: false }]);
+    expect([kept.appId, kept.rules]).toEqual([finances, { stages: true }]);
     await change({
       ops: [
         { op: 'app.update', app: finances, values: { hue: 120 } },

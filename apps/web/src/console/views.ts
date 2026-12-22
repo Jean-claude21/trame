@@ -1,6 +1,8 @@
+import { keptEntries, whereEntries, type Names, type TableSettings } from '@trame/contracts';
 import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
 import { formatValue, titleOf } from './format.ts';
-import { addDays, ends, iso } from './time.ts';
+import { linkText } from './table.ts';
+import { iso } from './time.ts';
 
 /** The layouts in the order of the mockup's `KINDS`. */
 export const VIEW_KINDS: ViewKind[] = [
@@ -38,7 +40,12 @@ export function viewKindsFor(types: Type[]): ViewKind[] {
 }
 
 /** Entries whose title or any shown value holds every word of the filter (case and accents aside). */
-export function filterEntries(entries: Entry[], structure: Structure, query: string): Entry[] {
+export function filterEntries(
+  entries: Entry[],
+  structure: Structure,
+  query: string,
+  names: Names = {},
+): Entry[] {
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return entries;
@@ -48,7 +55,11 @@ export function filterEntries(entries: Entry[], structure: Structure, query: str
       [
         titleOf(entry),
         ...(type?.fields ?? []).map((f) =>
-          entry.values[f.key] === undefined ? '' : formatValue(f, entry.values[f.key]),
+          entry.values[f.key] === undefined
+            ? ''
+            : f.kind === 'link'
+              ? linkText(f, entry.values[f.key], names)
+              : formatValue(f, entry.values[f.key]),
         ),
       ].join(' '),
     );
@@ -85,49 +96,29 @@ export function keyFrom(label: string, taken: Set<string>): string {
   return key;
 }
 
+/** The entries a view keeps (spec 023), against today where the person is. */
+export const keptBy = (entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] =>
+  keptEntries(entries, types, filter, iso(new Date()));
+
 /**
- * The entries a view keeps (spec 023), read by field kind so it holds across collections: some
- * collections only; entries with a box left unticked; entries with a date in a window.
+ * The entries of a view, each collection by its own conditions (spec 033): those it keeps, or the
+ * ones set on the screen in their place.
  */
-export function keptBy(entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] {
+export function viewEntries(
+  entries: Entry[],
+  types: Type[],
+  filter: ViewFilter,
+  tables: Record<string, TableSettings>,
+): Entry[] {
   const today = iso(new Date());
-  const week = addDays(today, 7);
-  const inWindow = (from: string, to: string) => {
-    switch (filter.when) {
-      case 'past':
-        return to < today;
-      case 'today':
-        return from <= today && to >= today;
-      case 'week':
-        return to >= today && from <= week;
-      default:
-        return to >= today;
-    }
-  };
-  return entries.filter((entry) => {
-    if (filter.types?.length && !filter.types.includes(entry.typeId)) return false;
-    const type = types.find((t) => t.id === entry.typeId);
-    if (!type) return false;
-    if (
-      filter.unsure &&
-      !type.fields.some(
-        (f) =>
-          entry.values[f.key] !== undefined &&
-          ['read', 'deduced'].includes(entry.provenance?.[f.key]?.how ?? ''),
-      )
-    )
-      return false;
-    if (filter.open) {
-      const boxes = type.fields.filter((f) => f.kind === 'checkbox');
-      if (!boxes.length || boxes.every((f) => entry.values[f.key] === true)) return false;
-    }
-    if (filter.when)
-      return type.fields.some((f) => {
-        const value = entry.values[f.key];
-        if (f.kind !== 'date' || typeof value !== 'string' || !value) return false;
-        const { start, end } = ends(value);
-        return inWindow(start.slice(0, 10), (end ?? start).slice(0, 10));
-      });
-    return true;
-  });
+  const kept = keptBy(entries, types, filter);
+  const hidden = new Set<string>();
+  for (const type of types) {
+    const where = tables[type.id]?.where;
+    if (!where) continue;
+    const mine = kept.filter((e) => e.typeId === type.id);
+    const shown = new Set(whereEntries(mine, type.fields, where, today).map((e) => e.id));
+    for (const e of mine) if (!shown.has(e.id)) hidden.add(e.id);
+  }
+  return hidden.size ? kept.filter((e) => !hidden.has(e.id)) : kept;
 }

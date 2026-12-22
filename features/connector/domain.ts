@@ -53,13 +53,26 @@ const ops = (what: string) => ({
   description: what,
 });
 
+const view = { type: 'string', description: 'A saved view’s id or name, from the map.' };
+const where = {
+  type: 'object',
+  description:
+    '{match:"all"|"any", rules:[{field:<key>, op, value?} | {match, rules:[…]}]}. Ops: text contains, not_contains, is, is_not; amount or number is, is_not, gt, gte, lt, lte; date the same with YYYY-MM-DD, or during "past"|"today"|"next7"|"future"|"week"|"month"|"last_month"|"year"; choice or link any, none with a list of options or entry ids; box checked, unchecked; every kind but a box empty, filled.',
+};
+const sort = {
+  type: 'array',
+  maxItems: 3,
+  items: { type: 'object' },
+  description: '[{field:<key>, desc?:true}], the first one leads.',
+};
+
 export const TOOLS = [
   {
     name: 'find',
     _meta: { ui: { resourceUri: 'ui://trame/show' } },
     title: 'Find',
     description:
-      'Without arguments: the map of what the person has (spaces, apps, collections with fields and ids, where quick notes land, changes waiting, files not yet used). With query: search entries and files (every word, accents ignored). With type alone (a collection’s name or id): its entries with their ids and all their values. With files ("unfiled" or "all"): the files of the space with their ids, to read them with show.',
+      'Without arguments: the map of what the person has (spaces, apps, collections with fields and ids, where quick notes land, changes waiting, files not yet used). With query: search entries and files (every word, accents ignored). With type (a collection’s name or id): its entries with their ids and all their values, narrowed by where and query, ordered by sort. With view (a saved view’s id): the entries it keeps. With files ("unfiled" or "all"): the files of the space with their ids, to read them with show.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -67,6 +80,9 @@ export const TOOLS = [
         files: { type: 'string', enum: ['unfiled', 'all'] },
         query: { type: 'string' },
         type: { type: 'string', description: 'Collection name, other name or id.' },
+        view,
+        where,
+        sort,
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
     },
@@ -76,16 +92,29 @@ export const TOOLS = [
     name: 'count',
     title: 'Count',
     description:
-      'Counts a type’s entries, optionally only those matching query, and sums a money or number field.',
+      'Counts a type’s entries, exactly: narrowed by where and query, split by group (up to three levels), with a summary of any field for the whole and for each group. With view: the figures a saved view shows, as the person sees them. Prefer it to adding up entries yourself.',
     inputSchema: {
       type: 'object',
       properties: {
         space,
         type: { type: 'string' },
-        field: { type: 'string', description: 'Key or label of a money or number field to sum.' },
+        view,
+        where,
+        group: {
+          type: 'array',
+          maxItems: 3,
+          items: { type: 'object' },
+          description:
+            'Levels: {field:<key>, by?:"day"|"week"|"month"|"quarter"|"year" (a date), desc?:true}.',
+        },
+        summary: {
+          type: 'object',
+          description:
+            'By field key: "filled"|"empty"|"unique", "checked" (a box), "min"|"max" (a date, amount or number), "sum"|"avg" (an amount or number).',
+        },
+        field: { type: 'string', description: 'Shortcut: key or label of a field to sum.' },
         query: { type: 'string' },
       },
-      required: ['type'],
     },
     annotations: { readOnlyHint: true },
   },
@@ -139,7 +168,7 @@ export const TOOLS = [
     name: 'shape',
     title: 'Shape',
     description:
-      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"rollup"|"formula", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name?, aliases?, description?, appId? (an app id, or null: on its own), fields?}}: what values leave out stays as it is; fields, when sent, replaces the whole list, so copy every definition from the map and change only what must change; {op:"view.create", view:{name, kind}, appOp?}; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept. A new collection goes in the app it belongs to (appId, or appOp for an app created in the same list); it stays on its own only when it belongs to no app. Computed fields are never written, Trame computes them on each read: rollup {from:{link:<this type\'s link key>} (entries it points to) | {type:<type id>, link:<that type\'s link key pointing here>} (entries pointing here), op:"count"|"sum"|"avg"|"min"|"max", of:<a money, number or date field of those entries; none to count>}; formula {expr} over this type\'s field keys: + - * /, = != < <= > >=, and or not, today(), days(date) or days(from, to), round(x, n), min, max, abs, if(cond, a, b), empty(x); amounts stay exact. Display settings (never change the value): text format "plain"|"email"|"phone"|"url"; number decimals, unit, style "plain"|"percent"|"bar" with max; money decimals, signed:true; date display "short"|"long"|"relative"; choice colors {option: "gray"|"blue"|"green"|"orange"|"red"|"violet"}; rollups and formulas take those of their result.',
+      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"rollup"|"formula", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name?, aliases?, description?, appId? (an app id, or null: on its own), fields?}}: what values leave out stays as it is; fields, when sent, replaces the whole list, so copy every definition from the map and change only what must change; {op:"view.create", view:{name, kind:"table"|"kanban"|"deadline"|"calendar"|"gallery"|"overview", appId? or typeId? (neither: the whole space), filter?, tables?, pinned?}, appOp?}; {op:"view.update", view, values:{name?, kind?, filter?, tables?, pinned?}}; {op:"view.delete", view}; tables is by collection id: {<type id>:{where?, sort?, group?, summary?, columns?:[field keys in order]}}, as find and count take them, and a collection left out keeps its settings; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept. A new collection goes in the app it belongs to (appId, or appOp for an app created in the same list); it stays on its own only when it belongs to no app. Computed fields are never written, Trame computes them on each read: rollup {from:{link:<this type\'s link key>} (entries it points to) | {type:<type id>, link:<that type\'s link key pointing here>} (entries pointing here), op:"count"|"sum"|"avg"|"min"|"max", of:<a money, number or date field of those entries; none to count>}; formula {expr} over this type\'s field keys: + - * /, = != < <= > >=, and or not, today(), days(date) or days(from, to), round(x, n), min, max, abs, if(cond, a, b), empty(x); amounts stay exact. Display settings (never change the value): text format "plain"|"email"|"phone"|"url"; number decimals, unit, style "plain"|"percent"|"bar" with max; money decimals, signed:true; date display "short"|"long"|"relative"; choice colors {option: "gray"|"blue"|"green"|"orange"|"red"|"violet"}; rollups and formulas take those of their result.',
     inputSchema: {
       type: 'object',
       properties: { space, ops: ops('Structure operations.'), said },

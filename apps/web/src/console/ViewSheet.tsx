@@ -7,6 +7,7 @@ import { KIND_NAME } from './AppView.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { viewKindsFor } from './views.ts';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WHEN: NonNullable<ViewFilter['when']>[] = ['today', 'week', 'future', 'past'];
@@ -160,11 +161,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
                   value={filter.types?.[0] ?? ''}
                   onChange={(e) => setFilter({ ...filter, types: [e.target.value] })}
                 >
-                  {holder.types.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
+                  <TypeOptions structure={structure} types={holder.types} />
                 </select>
               ) : null}
               {scope === 'some' ? (

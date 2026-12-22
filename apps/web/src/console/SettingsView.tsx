@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import { AssistantsSection } from './AssistantsSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
@@ -166,11 +167,7 @@ export function SettingsView({
                     }
                   >
                     <option value="">{m.capture_none()}</option>
-                    {structure.types.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
+                    <TypeOptions structure={structure} types={structure.types} />
                   </select>
                   <small className="muted">{m.capture_hint()}</small>
                 </label>

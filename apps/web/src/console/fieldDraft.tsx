@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { IconName } from '@trame/design';
 import { formulasProblem, parseFormula, type FormulaProblem } from '@trame/contracts';
 import type { Field, Kind, OptionColor, RollupOp, Shown, Structure } from './api.ts';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
@@ -382,11 +383,7 @@ function KindSettings({
           onChange={(e) => onChange({ target: e.target.value })}
         >
           <option value="">{m.field_target()}</option>
-          {structure.types.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
+          <TypeOptions structure={structure} types={structure.types} />
         </select>
       );
     case 'rollup':

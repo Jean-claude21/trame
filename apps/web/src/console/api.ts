@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
+import type { Names, TableSettings } from '@trame/contracts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */
 export type Role = 'read' | 'propose' | 'edit' | 'owner';
@@ -67,7 +68,7 @@ export interface Type {
   aliases: string[];
   description: string;
   fields: Field[];
-  rules: { sum: boolean; stages: boolean };
+  rules: { stages: boolean };
 }
 export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
 /** What a view keeps, by field kind (spec 023). */
@@ -85,6 +86,8 @@ export interface View {
   name: string;
   kind: ViewKind;
   filter: ViewFilter;
+  /** How each collection is read, by its id (spec 033). */
+  tables: Record<string, TableSettings>;
   pinned: boolean;
 }
 /** How to do one thing, in Markdown (spec 024). */
@@ -339,6 +342,19 @@ export async function read<T>(path: string): Promise<T> {
   if (!result.ok) throw new ApiError(result.code, result.status);
   return JSON.parse(result.body) as T;
 }
+
+/** The most entries a screen reads: as many as the server gives; past that, it says so. */
+export const MAX_ENTRIES = 5000;
+/** Entries as a screen shows them, with the names of those they link to. */
+export interface EntriesRead {
+  entries: Entry[];
+  names: Names;
+}
+/** The entries of a space, or of one of its collections. */
+export const readEntries = (space: string, type?: string) =>
+  read<EntriesRead>(
+    `/v1/spaces/${space}/entries?limit=${MAX_ENTRIES}${type ? `&type=${type}` : ''}`,
+  );
 
 /** A write or a read from the browser, same origin through the console's relay. */
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
