@@ -14,11 +14,13 @@ export const Route = createFileRoute('/s/$space/app/$app_/structure')({
 function Structure() {
   const { structure } = useConsole();
   const { app: id } = Route.useParams();
+  const { t: only } = Route.useSearch();
   const app = structure.apps.find((a) => a.id === id);
   if (!app) throw notFound();
   return (
     <StructureView
-      key={app.id}
+      key={`${app.id}:${only ?? ''}`}
+      {...(only ? { only } : {})}
       holder={holderOfApp(structure, app)}
       entries={Route.useLoaderData()}
     />

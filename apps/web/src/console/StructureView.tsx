@@ -85,20 +85,32 @@ function setting(field: Field, structure: Structure, own: Field[]): string {
  * An app's structure (mockup `V.structure`): its types, their fields and what Trame does with
  * them. Changes wait here with what they touch, then apply together as one Change (undoable).
  */
-export function StructureView({ holder, entries }: Readonly<{ holder: Holder; entries: Entry[] }>) {
+export function StructureView({
+  holder,
+  entries,
+  only,
+}: Readonly<{
+  holder: Holder;
+  entries: Entry[];
+  /** The collection shown first, from `?t=`. */
+  only?: string;
+}>) {
   const { space, structure, submit } = useConsole();
   const types = holder.types;
   const navigate = useNavigate();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(only ?? null);
   const [pending, setPending] = useState<Record<string, Pending[]>>({});
   const [menu, setMenu] = useState<string | null>(null);
   const [changing, setChanging] = useState<FieldDraft>(EMPTY_DRAFT);
   const [draft, setDraft] = useState<FieldDraft | null>(null);
   const [newType, setNewType] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Where the collection would go, waiting for a yes (spec 032); '' is on its own. */
+  const [placing, setPlacing] = useState<{ type: string; app: string } | null>(null);
   const writes = canPropose(space.role);
   const type = types.find((t) => t.id === chosen) ?? types[0];
   const waiting = Object.values(pending).flat().length;
+  const waitsPlace = placing !== null && placing.type === type?.id;
 
   const add = (typeId: string, p: Pending) =>
     setPending((all) => ({ ...all, [typeId]: [...(all[typeId] ?? []), p] }));
@@ -141,17 +153,19 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
           {
             op: 'type.update',
             type: type.id,
-            values: { name: type.name, appId, fields: type.fields },
+            values: { appId },
           },
         ],
       },
       m.toast_collection_placed({ name: type.name }),
     );
+    setPlacing(null);
     if (change?.state !== 'applied') return;
     if (appId)
       await navigate({
         to: '/s/$space/app/$app/structure',
         params: { space: space.id, app: appId },
+        search: { t: type.id },
       });
     else
       await navigate({
@@ -282,8 +296,14 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
               <span className="muted">{m.collection_in_app()}</span>
               <select
                 className="finp"
-                value={type.appId ?? ''}
-                onChange={(e) => void place(type, e.target.value || null)}
+                value={waitsPlace ? placing.app : (type.appId ?? '')}
+                onChange={(e) =>
+                  setPlacing(
+                    e.target.value === (type.appId ?? '')
+                      ? null
+                      : { type: type.id, app: e.target.value },
+                  )
+                }
               >
                 <option value="">{m.collection_alone()}</option>
                 {structure.apps.map((a) => (
@@ -301,6 +321,28 @@ export function StructureView({ holder, entries }: Readonly<{ holder: Holder; en
             </button>
           ) : null}
         </div>
+        {type && waitsPlace ? (
+          <div className="place-ask" role="status">
+            <span>
+              {placing.app
+                ? m.collection_place_ask({
+                    name: type.name,
+                    app: structure.apps.find((a) => a.id === placing.app)?.name ?? '',
+                  })
+                : m.collection_out_ask({ name: type.name })}
+            </span>
+            <button
+              className="btn sm pri"
+              type="button"
+              onClick={() => void place(type, placing.app || null)}
+            >
+              {m.entry_move_submit()}
+            </button>
+            <button className="btn sm ghost" type="button" onClick={() => setPlacing(null)}>
+              {m.cancel()}
+            </button>
+          </div>
+        ) : null}
         <div className="two">
           <div>
             {newType !== null ? (

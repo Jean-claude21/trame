@@ -212,7 +212,7 @@ export async function listAgents(
       await c.query<Agent & { usedToday: number }>(
         `select ${COLUMNS}, coalesce((select calls from agent_usage u
            where u.agent_id = agents.id and u.day = current_date), 0) as "usedToday"
-         from agents where space_id = $1 and revoked_at is null order by created_at`,
+         from agents where space_id = $1 and revoked_at is null order by created_at, id`,
         [spaceId],
       )
     ).rows;
@@ -229,7 +229,7 @@ export async function listAgents(
         await c.query<{ id: string; createdAt: string; state: string; said: string; ops: number }>(
           `select id, created_at as "createdAt", state, said, jsonb_array_length(ops) as ops
            from changes where space_id = $1 and via = 'api' and agent = $2
-           order by created_at desc limit 5`,
+           order by created_at desc, id limit 5`,
           [spaceId, agent.name],
         )
       ).rows;

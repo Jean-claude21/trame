@@ -109,7 +109,7 @@ async function journal(
 
 async function typesOf(c: Scoped, spaceId: string): Promise<Type[]> {
   const result = await c.query<TypeRow>(
-    'select id, app_id, name, aliases, description, fields, kept_reason, rules from types where space_id = $1 order by created_at',
+    'select id, app_id, name, aliases, description, fields, kept_reason, rules from types where space_id = $1 order by created_at, id',
     [spaceId],
   );
   return result.rows.map(toType);
@@ -124,12 +124,12 @@ export async function readStructure(
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
     const apps = await c.query<App>(
-      'select id, name, description, hue from apps where space_id = $1 order by position, created_at',
+      'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
       [spaceId],
     );
     const types = await typesOf(c, spaceId);
     const views = await c.query<View>(
-      `select ${VIEW_COLUMNS} from views where space_id = $1 order by position, created_at`,
+      `select ${VIEW_COLUMNS} from views where space_id = $1 order by position, created_at, id`,
       [spaceId],
     );
     const skills = await c.query<Skill>(

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import {
   canApply,
   canPropose,
   fileUrl,
   isImage,
-  isComputed,
   type Entry,
   type Field,
   type Type,
@@ -14,12 +13,11 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatMoney, formatValue, formatWhen, titleOf } from './format.ts';
+import { daysUntil, formatDate, formatWhen, titleOf, total } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { datedEntries, filterEntries, keptBy, stageField, viewKindsFor } from './views.ts';
 import { Calendar } from './Calendar.tsx';
-import { ValueView } from './ValueView.tsx';
-import { getLocale } from '@/paraglide/runtime.js';
+import { TypeTable } from './Grid.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const KIND_ICON: Record<ViewKind, IconName> = {
@@ -49,18 +47,6 @@ const tableView = (holder: Holder): View => ({
   pinned: false,
 });
 
-type Money = { amount: string; currency: string };
-const cents = (v: Money) => Math.round(Number(v.amount) * 100);
-
-/** The total of a money field over entries, in its currency. */
-function total(field: Extract<Field, { kind: 'money' }>, entries: Entry[]): string {
-  const sum = entries.reduce((s, e) => {
-    const v = e.values[field.key] as Money | undefined;
-    return v && v.currency === field.currency ? s + cents(v) : s;
-  }, 0);
-  return formatMoney({ amount: (sum / 100).toFixed(2), currency: field.currency });
-}
-
 /** « dans 3 jours », « aujourd’hui », « il y a 2 jours ». */
 function relative(date: string): string {
   const days = daysUntil(date);
@@ -85,133 +71,6 @@ const openProps = (open: () => void) => ({
   onKeyDown: (e: React.KeyboardEvent) =>
     (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()),
 });
-
-/** Entries in the order of one field; empty values always come last. */
-function sortEntries(entries: Entry[], field: Field, desc: boolean): Entry[] {
-  const key = (e: Entry): string | number | null => {
-    const v = e.values[field.key];
-    if (v === undefined) return null;
-    // An amount or a number, written or computed, sorts by its value.
-    if (typeof v === 'object' && v !== null && 'amount' in v) return Number(v.amount);
-    if (typeof v === 'number') return v;
-    if (isComputed(field) && typeof v === 'string') return v;
-    return formatValue(field, v).toLocaleLowerCase();
-  };
-  const dated = field.kind === 'date';
-  return [...entries].sort((a, b) => {
-    const x = dated ? ((a.values[field.key] as string | undefined) ?? null) : key(a);
-    const y = dated ? ((b.values[field.key] as string | undefined) ?? null) : key(b);
-    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-    const order =
-      typeof x === 'number' && typeof y === 'number'
-        ? x - y
-        : String(x).localeCompare(String(y), getLocale());
-    return desc ? -order : order;
-  });
-}
-
-/** Columns of a table: the title, then short fields, up to five (mockup `colsFor`). */
-/** The first five fields people write, then the computed ones (spec 029), so a total is never hidden. */
-const columns = (type: Type): Field[] => [
-  ...type.fields
-    .filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file' && !isComputed(f))
-    .slice(0, 5),
-  ...type.fields.filter(isComputed).slice(0, 3),
-];
-
-function TypeTable({
-  type,
-  entries,
-  selected,
-  filtered,
-}: Readonly<{ type: Type; entries: Entry[]; selected: string | undefined; filtered: boolean }>) {
-  const open = useOpen();
-  const navigate = useNavigate();
-  const sortBy = useSearch({ strict: false }) as { s?: string };
-  const cols = columns(type);
-  const [sortKey, sortDir] = (sortBy.s ?? '').split(':');
-  const sortField = cols.find((f) => f.key === sortKey);
-  const rows = sortField ? sortEntries(entries, sortField, sortDir === 'desc') : entries;
-  // A click sorts up, a second down, a third gives back Trame's order (newest first).
-  const toggle = (key: string) =>
-    void navigate({
-      to: '.',
-      replace: true,
-      search: (prev: Record<string, unknown>) => ({
-        ...prev,
-        s: key !== sortKey ? `${key}:asc` : sortDir === 'asc' ? `${key}:desc` : undefined,
-      }),
-    });
-  return (
-    <table className="tbl">
-      <thead>
-        <tr>
-          {cols.map((f) => (
-            <th
-              key={f.key}
-              className={f.kind === 'money' ? 'r' : ''}
-              aria-sort={
-                f.key === sortKey ? (sortDir === 'desc' ? 'descending' : 'ascending') : undefined
-              }
-            >
-              <button className="th-sort" type="button" onClick={() => toggle(f.key)}>
-                {f.label}
-                {f.key === sortKey ? (
-                  <span aria-hidden="true">{sortDir === 'desc' ? ' ↓' : ' ↑'}</span>
-                ) : null}
-              </button>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.length ? (
-          rows.map((entry) => (
-            <tr
-              key={entry.id}
-              className={entry.id === selected ? 'sel' : ''}
-              {...openProps(() => open(entry.id))}
-            >
-              {cols.map((f, i) => (
-                <td
-                  key={f.key}
-                  className={`${i === 0 ? 't' : ''} ${f.kind === 'money' || isComputed(f) ? 'r' : ''}`}
-                >
-                  {i === 0 ? (
-                    titleOf(entry)
-                  ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
-                    <span className="muted">—</span>
-                  ) : (
-                    <ValueView field={f} value={entry.values[f.key]} />
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))
-        ) : (
-          <tr>
-            <td colSpan={cols.length} className="muted" style={{ padding: '20px 12px' }}>
-              {filtered ? m.filter_none() : m.app_no_entries()}
-            </td>
-          </tr>
-        )}
-      </tbody>
-      <tfoot>
-        <tr>
-          {cols.map((f, i) => (
-            <td key={f.key} className={f.kind === 'money' ? 'r num' : ''}>
-              {i === 0
-                ? m.entries_count({ count: entries.length })
-                : f.kind === 'money' && type.rules.sum
-                  ? `${m.total()} ${total(f, entries)}`
-                  : ''}
-            </td>
-          ))}
-        </tr>
-      </tfoot>
-    </table>
-  );
-}
 
 function TableView({
   types,

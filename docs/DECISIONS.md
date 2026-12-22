@@ -186,6 +186,16 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-034 · On corrige là où on lit
+
+Spec 032, construite en autonomie le 22/12/2026. Une valeur se change dans la cellule du tableau ;
+le nom, lui, ouvre toujours la fiche. Au doigt, la ligne ouvre la fiche : une cellule est trop
+petite pour y écrire. La saisie d'un champ est un seul composant (`FieldInput`), pour la fiche, la
+cellule et la barre d'actions groupées. Une action groupée est un seul Changement, 200 entrées au
+plus, donc une seule annulation ; ce qui ferait perdre une valeur est dit avant.
+
+Déplacer une collection se confirme, et son ancienne adresse mène à sa nouvelle place.
+
 ## D-033 · La carte de l'espace se calcule, ne se garde pas
 
 Spec 031, construite en autonomie le 22/12/2026. La carte et ses points à regarder sont lus de la

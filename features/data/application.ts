@@ -61,7 +61,7 @@ export async function exportArchive(
       const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
         apps: await q<{ id: string; name: string; description: string; hue: number | null }>(
-          'select id, name, description, hue from apps where space_id = $1 order by position, created_at',
+          'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
         ),
         types: await q<{
           id: string;
@@ -73,11 +73,11 @@ export async function exportArchive(
           rules: unknown;
         }>(
           `select id, app_id as "appId", name, aliases, description, fields, rules
-           from types where space_id = $1 order by created_at`,
+           from types where space_id = $1 order by created_at, id`,
         ),
         views: await q<{ id: string }>(
           `select id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned
-           from views where space_id = $1 order by position, created_at`,
+           from views where space_id = $1 order by position, created_at, id`,
         ),
         skills: await q<{ id: string; name: string; description: string; body: string }>(
           'select id, name, description, body from skills where space_id = $1 order by lower(name)',
@@ -92,10 +92,10 @@ export async function exportArchive(
         }>(
           `select id, type_id as "typeId", values, provenance, created_at as "createdAt",
              updated_at as "updatedAt"
-           from entries where space_id = $1 and deleted_at is null order by created_at`,
+           from entries where space_id = $1 and deleted_at is null order by created_at, id`,
         ),
         files: await q<{ id: string; name: string; mime: string; size: string }>(
-          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at',
+          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at, id',
         ),
         routines: await q<{
           when: unknown;
@@ -106,7 +106,7 @@ export async function exportArchive(
         }>(
           `select schedule as "when", action as "what", channel as "where", time_zone as "timeZone",
              paused
-           from routines where space_id = $1 order by created_at`,
+           from routines where space_id = $1 order by created_at, id`,
         ),
         changes: await q<{
           createdAt: Date;
@@ -118,7 +118,7 @@ export async function exportArchive(
           ops: { op: string; values?: Record<string, unknown>; name?: string }[];
         }>(
           `select created_at as "createdAt", actor, agent, via, state, said, ops
-           from changes where space_id = $1 order by created_at desc limit 5000`,
+           from changes where space_id = $1 order by created_at desc, id limit 5000`,
         ),
       };
     });
