@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TableSettings } from '@trame/contracts';
+import { stageOf, TableSettings } from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
@@ -129,23 +129,12 @@ export const TITLE_KEY = 'title';
 export const isRequired = (field: { key: string; required?: boolean | undefined }) =>
   field.required ?? field.key === TITLE_KEY;
 
-/**
- * What Trame does with a type's entries (the mockup's « Ce que Trame fait avec ce type »). Only the
- * rules that act today exist: the others come with their specs (reminders, file reading, calendar).
- */
-export const TypeRules = z.object({
-  /** Show entries in columns, one per option of the type's stage field. */
-  stages: z.boolean().default(false),
-});
-export type TypeRules = z.infer<typeof TypeRules>;
-
 export const TypeInput = z.object({
   name: Label,
   aliases: z.array(Label).max(20).default([]),
   description: z.string().trim().max(400).default(''),
   appId: z.uuid().nullable().default(null),
   fields: z.array(Field).max(80),
-  rules: TypeRules.default({ stages: false }),
 });
 export type TypeInput = z.input<typeof TypeInput>;
 
@@ -159,30 +148,15 @@ export const TypePatch = z.object({
   description: z.string().trim().max(400).optional(),
   appId: z.uuid().nullable().optional(),
   fields: z.array(Field).max(80).optional(),
-  rules: TypeRules.optional(),
 });
 
-/** The field whose options are a type's stages: its first single choice. */
-export const stageField = (fields: Field[]) =>
-  fields.find((f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple) ??
-  null;
-
-/** A rule that cannot act on these fields, or null: stages need a choice. */
-export function ruleProblem(fields: Field[], rules: TypeRules): 'stages' | null {
-  if (rules.stages && !stageField(fields)) return 'stages';
-  return null;
-}
-
 /** The layouts of a saved view (the mockup's `KINDS`). */
-export const VIEW_KINDS = [
-  'table',
-  'kanban',
-  'deadline',
-  'calendar',
-  'gallery',
-  'overview',
-] as const;
+export const VIEW_KINDS = ['table', 'kanban', 'calendar', 'gallery', 'overview'] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
+
+/** How a calendar view opens (spec 034); without one, each person's last choice. */
+export const CALENDAR_MODES = ['day', 'week', 'month', 'list'] as const;
+export type CalendarMode = (typeof CALENDAR_MODES)[number];
 
 /** When a view's dated entries fall, against today. */
 export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
@@ -202,7 +176,8 @@ export type ViewFilter = z.infer<typeof ViewFilter>;
 
 /**
  * How a view reads each of its collections (spec 033), by collection: conditions, order, groups,
- * summaries, columns. The conditions hold in every layout; the rest is for tables.
+ * summaries, columns, stages. The conditions hold in every layout; the rest is for tables, the stage
+ * for columns and the overview.
  */
 export const ViewTables = z.record(z.uuid(), TableSettings);
 export type ViewTables = z.infer<typeof ViewTables>;
@@ -218,6 +193,7 @@ export const ViewInput = z.object({
   kind: z.enum(VIEW_KINDS),
   filter: ViewFilter.default({}),
   tables: ViewTables.default({}),
+  mode: z.enum(CALENDAR_MODES).nullable().default(null),
   pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
@@ -243,21 +219,22 @@ export const ViewPatch = z.object({
   filter: ViewFilter.optional(),
   /** Collections named here take these settings; the others keep theirs. */
   tables: ViewTables.optional(),
+  mode: z.enum(CALENDAR_MODES).nullable().optional(),
   pinned: z.boolean().optional(),
 });
 
 /**
- * The layouts an app's types make possible: a table and an overview always; columns when a type
- * tracks stages; by deadline and calendar with a date; a gallery with files.
+ * The layouts an app's types make possible: a table and an overview always; columns with a single
+ * choice; a calendar with a date; a gallery with files.
  */
-export function viewKindsFor(types: { fields: Field[]; rules: TypeRules }[]): ViewKind[] {
+export function viewKindsFor(types: { fields: Field[] }[]): ViewKind[] {
   const has = (kind: Kind) => types.some((t) => t.fields.some((f) => f.kind === kind));
   return VIEW_KINDS.filter(
     (k) =>
       k === 'table' ||
       k === 'overview' ||
-      (k === 'kanban' && types.some((t) => t.rules.stages && stageField(t.fields))) ||
-      ((k === 'deadline' || k === 'calendar') && has('date')) ||
+      (k === 'kanban' && types.some((t) => stageOf(t.fields))) ||
+      (k === 'calendar' && has('date')) ||
       (k === 'gallery' && has('file')),
   );
 }

@@ -366,16 +366,6 @@
   "app_empty": "Rien encore dans cette app",
   "app_empty_lead": "Ajoutez une première entrée, ou dites-la à votre assistant.",
   "app_no_types_lead": "Ouvrez Structure pour dire ce qu’une entrée contient.",
-  "dated_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} entrée datée",
-        "countPlural=other": "{count} entrées datées"
-      }
-    }
-  ],
   "days_ago": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -426,26 +416,6 @@
       }
     }
   ],
-  "impact_rule_off": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Arrête « {rule} » ({count} entrée).",
-        "countPlural=other": "Arrête « {rule} » ({count} entrées)."
-      }
-    }
-  ],
-  "impact_rule_on": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Active « {rule} » ({count} entrée).",
-        "countPlural=other": "Active « {rule} » ({count} entrées)."
-      }
-    }
-  ],
   "kind_file": "fichier",
   "kind_link": "lien",
   "no_file": "aucun fichier",
@@ -461,11 +431,6 @@
   "overview_to_look": "à regarder",
   "pend_new": "nouveau",
   "pend_removed": "retiré",
-  "rule_stages": "Suivre les étapes",
-  "rule_stages_does": "Montre les entrées en colonnes, une par option du premier choix.",
-  "rule_stages_needs": "Il faut un champ Choix (un seul choix) pour suivre des étapes.",
-  "rules_more": "Rappels, lecture des fichiers et agenda viennent avec leurs fonctions.",
-  "rules_title": "Ce que Trame fait avec cette collection",
   "stage_none": "Sans étape",
   "structure": "Structure",
   "structure_apply": [
@@ -519,7 +484,6 @@
   "types": "Collections",
   "view_calendar": "Calendrier",
   "view_create": "Créer la vue",
-  "view_deadline": "Par échéance",
   "view_delete": "Retirer cette vue",
   "view_edit": "Modifier la vue {name}",
   "view_gallery": "Galerie",
@@ -529,7 +493,6 @@
   "view_name": "Nom",
   "view_name_example": "Ex. À payer, Ce mois-ci",
   "view_new": "Nouvelle vue",
-  "view_no_dates": "Aucune entrée datée.",
   "view_overview": "Vue d’ensemble",
   "view_table": "Tableau",
   "views_label": "Vues de l’app",
@@ -541,8 +504,6 @@
   "change_field_added": "ajoute « {label} »",
   "change_field_renamed": "renomme « {from} » en « {to} »",
   "change_field_removed": "retire « {label} »",
-  "change_rule_on": "active « {rule} »",
-  "change_rule_off": "arrête « {rule} »",
   "nav_files": "Fichiers",
   "files_lead": "Les originaux sont dans le Drive de qui les a déposés.",
   "files_all": "Tous",
@@ -897,7 +858,6 @@
   "agent_apps_set": "réglé pour {count} app(s) ou collection(s)",
   "agent_wake_placeholder": "https://",
   "agent_key_hidden": "trm_••••••••{tail}",
-  "view_stages": "Étapes",
   "services_title": "Services",
   "messenger_linked": "relié",
   "messenger_not_linked": "non connecté",
@@ -1624,5 +1584,33 @@
         "countPlural=other": "Afficher la suite ({count} lignes)"
       }
     }
-  ]
+  ],
+  "stages_by": "Étapes par",
+  "card_moved": "« {title} » passe à « {stage} ».",
+  "tool_linked": "Par {link}",
+  "cal_from": "À partir du {date}",
+  "cal_until": "jusqu’au {date}",
+  "cal_earlier": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Voir {count} date d’avant",
+        "countPlural=other": "Voir {count} dates d’avant"
+      }
+    }
+  ],
+  "cal_earlier_hide": "Cacher les dates d’avant",
+  "cal_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Afficher la suite ({count} jour)",
+        "countPlural=other": "Afficher la suite ({count} jours)"
+      }
+    }
+  ],
+  "view_opens": "S’ouvre en",
+  "view_opens_last": "Comme chacun l’a laissé"
 }

@@ -1,5 +1,5 @@
 import { createFileRoute, Navigate, notFound } from '@tanstack/react-router';
-import { MAX_ENTRIES, readEntries } from '@/console/api.ts';
+import { readEntries } from '@/console/api.ts';
 import { AppView } from '@/console/AppView.tsx';
 import { useConsole } from '@/console/context.tsx';
 import { holderById } from '@/console/holders.tsx';
@@ -14,7 +14,7 @@ function Collection() {
   const { structure } = useConsole();
   const { space, type: id } = Route.useParams();
   const search = Route.useSearch();
-  const { entries: read, names } = Route.useLoaderData();
+  const read = Route.useLoaderData();
   const type = structure.types.find((t) => t.id === id);
   // A collection moved into an app keeps its old address: it leads to its place there.
   if (type?.appId)
@@ -32,9 +32,7 @@ function Collection() {
     <AppView
       key={holder.id}
       holder={holder}
-      entries={read}
-      names={names}
-      partial={read.length === MAX_ENTRIES}
+      read={read}
       draft={search.set}
       selected={search.e}
       viewId={search.v}

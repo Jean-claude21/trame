@@ -8,9 +8,10 @@ import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { STRUCTURE_MIGRATIONS } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
-const LAST = '0006_view_tables.sql';
+const TOTALS = '0006_view_tables.sql';
+const STAGES = '0007_stages_calendar.sql';
 
-describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () => {
+describe.skipIf(!adminUrl)('the rules of a collection become settings of its views', () => {
   let test: TestDatabase;
   let db: Database;
   const sql = (file: string) => readFileSync(join(STRUCTURE_MIGRATIONS.dir, file), 'utf8');
@@ -21,7 +22,7 @@ describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () =>
     await runMigrations(db, [PLATFORM_MIGRATIONS, ACCOUNTS_MIGRATIONS, SPACES_MIGRATIONS]);
     // The database as it was before this spec: every earlier file, one by one.
     const earlier = readdirSync(STRUCTURE_MIGRATIONS.dir)
-      .filter((f) => f.endsWith('.sql') && f < LAST)
+      .filter((f) => f.endsWith('.sql') && f < TOTALS)
       .sort();
     for (const file of earlier) await db.query(sql(file));
   });
@@ -30,7 +31,7 @@ describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () =>
     await test?.drop();
   });
 
-  it('keeps the totals of whoever had them, in a view, and removes the rule', async () => {
+  it('keeps totals, stages and deadline lists of whoever had them (specs 033, 034)', async () => {
     const one = async (text: string, values: unknown[] = []) =>
       (await db.query<{ id: string }>(text, values)).rows[0]!.id;
     const account = await one(
@@ -48,6 +49,8 @@ describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () =>
       { key: 'title', label: 'T', kind: 'text' },
       { key: 'in', label: 'In', kind: 'money', currency: 'EUR' },
       { key: 'out', label: 'Out', kind: 'money', currency: 'EUR' },
+      { key: 'tags', label: 'Tags', kind: 'choice', options: ['x'], multiple: true },
+      { key: 'state', label: 'State', kind: 'choice', options: ['a', 'b'] },
     ]);
     const type = (name: string, appId: string | null, rules: object) =>
       one(
@@ -64,7 +67,7 @@ describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () =>
       [space, app],
     );
 
-    await db.query(sql(LAST));
+    await db.query(sql(TOTALS));
 
     const views = (await db.query('select id, type_id, name, kind, tables from views')).rows;
     const summary = { summary: { in: 'sum', out: 'sum' } };
@@ -78,5 +81,27 @@ describe.skipIf(!adminUrl)('the totals rule becomes summaries (spec 033)', () =>
     const rules = (await db.query('select id, rules from types')).rows;
     expect(rules.find((r) => r.id === inApp).rules).toEqual({ stages: true });
     expect(rules.find((r) => r.id === quiet).rules).toEqual({});
+
+    // Spec 034: a board of an app, another over the whole space, a list by deadline.
+    const view = (name: string, kind: string, appId: string | null, filter = {}) =>
+      one(
+        'insert into views (space_id, app_id, name, kind, filter) values ($1, $2, $3, $4, $5) returning id',
+        [space, appId, name, kind, filter],
+      );
+    const board = await view('Board', 'kanban', app);
+    const wide = await view('Wide', 'kanban', null, { open: true });
+    const dates = await view('Dates', 'deadline', null, { when: 'week' });
+    await db.query(sql(STAGES));
+    const now = (await db.query('select id, name, kind, mode, filter, tables from views')).rows;
+    const of = (id: string) => now.find((v) => v.id === id);
+    const stage = { [inApp]: { stage: 'state' } };
+    expect(of(board)).toMatchObject({ kind: 'kanban', filter: {}, tables: stage });
+    expect(of(wide)).toMatchObject({ filter: { open: true, types: [inApp] }, tables: stage });
+    expect(of(dates)).toMatchObject({
+      name: 'Dates',
+      kind: 'calendar',
+      mode: 'list',
+      filter: { when: 'week' },
+    });
   });
 });

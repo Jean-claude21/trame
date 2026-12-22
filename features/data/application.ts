@@ -70,13 +70,12 @@ export async function exportArchive(
           aliases: string[];
           description: string;
           fields: Field[];
-          rules: unknown;
         }>(
-          `select id, app_id as "appId", name, aliases, description, fields, rules
+          `select id, app_id as "appId", name, aliases, description, fields
            from types where space_id = $1 order by created_at, id`,
         ),
         views: await q<{ id: string }>(
-          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned
+          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, pinned
            from views where space_id = $1 order by position, created_at, id`,
         ),
         skills: await q<{ id: string; name: string; description: string; body: string }>(

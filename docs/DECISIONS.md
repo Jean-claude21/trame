@@ -186,6 +186,16 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-036 · Les étapes sont un regard, pas une règle
+
+Pris en autonomie, plan validé le 22/12/2026 (spec 034). La règle « Suivre les étapes » disparaît,
+et avec elle la notion de règle d'une collection : tout champ à choix simple peut donner les
+colonnes, et c'est la vue qui dit lequel. La migration garde à chaque vue ce qu'elle montrait. La
+vue « Par échéance » devient la liste du calendrier, qui ne s'arrête plus au mois ; une vue peut
+fixer comment son calendrier s'ouvre. Un filtre lit aussi un champ de l'entrée liée, sur un seul lien :
+avec plusieurs liées, une suffit, et « n'est pas » veut dire aucune. Pour l'IA, un tel filtre est
+refusé si elle ne peut pas lire la collection liée, sinon elle la devinerait par ses réponses.
+
 ## D-035 · Une question posée à un tableau se garde dans une vue
 
 Spec 033, construite en autonomie le 22/12/2026. Filtres, tri, groupes, résumés et colonnes sont des

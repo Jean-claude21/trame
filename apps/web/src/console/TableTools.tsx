@@ -5,6 +5,7 @@ import {
   conditionOps,
   DATE_SPANS,
   DATE_STEPS,
+  fieldAt,
   type Condition,
   type ConditionOp,
   type DateSpan,
@@ -14,6 +15,7 @@ import {
   type WhereRule,
 } from '@trame/contracts';
 import { type Field, type Type } from './api.ts';
+import { useConsole } from './context.tsx';
 import { FieldInput } from './FieldInput.tsx';
 import { activeCount, columnsOf, omit } from './table.ts';
 import * as m from '@/paraglide/messages.js';
@@ -168,11 +170,56 @@ function ConditionValue({
   );
 }
 
-/** A condition ready to be filled in, for a field. */
-const starting = (field: Field): Condition => {
+/** A condition ready to be filled in, for a field; `path` is its key, or `link.key`. */
+const starting = (field: Field, path = field.key): Condition => {
   const op = conditionOps(field)[0]!;
-  return { field: field.key, op, ...(op === 'during' ? { value: 'month' } : {}) };
+  return { field: path, op, ...(op === 'during' ? { value: 'month' } : {}) };
 };
+
+/** The fields a condition may read: the collection's own, then those each link gives access to. */
+function PathPick({
+  fields,
+  value,
+  onChange,
+}: Readonly<{
+  fields: Field[];
+  value: string;
+  onChange: (path: string, field: Field) => void;
+}>) {
+  const { structure } = useConsole();
+  const beyond = fields.flatMap((link) =>
+    link.kind === 'link'
+      ? [{ link, fields: structure.types.find((t) => t.id === link.target)?.fields ?? [] }]
+      : [],
+  );
+  const paths = new Map<string, Field>([
+    ...fields.map((f) => [f.key, f] as const),
+    ...beyond.flatMap((b) => b.fields.map((f) => [`${b.link.key}.${f.key}`, f] as const)),
+  ]);
+  return (
+    <select
+      className="finp"
+      aria-label={m.tool_field()}
+      value={value}
+      onChange={(e) => onChange(e.target.value, paths.get(e.target.value)!)}
+    >
+      {fields.map((f) => (
+        <option key={f.key} value={f.key}>
+          {f.label}
+        </option>
+      ))}
+      {beyond.map(({ link, fields: theirs }) => (
+        <optgroup key={link.key} label={m.tool_linked({ link: link.label })}>
+          {theirs.map((f) => (
+            <option key={f.key} value={`${link.key}.${f.key}`}>
+              {`${link.label} › ${f.label}`}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
 
 function ConditionRow({
   fields,
@@ -185,7 +232,9 @@ function ConditionRow({
   onChange: (c: Condition) => void;
   onRemove: () => void;
 }>) {
-  const field = fields.find((f) => f.key === condition.field);
+  const { structure } = useConsole();
+  const fieldsOf = (type: string) => structure.types.find((t) => t.id === type)?.fields;
+  const field = fieldAt(fields, condition.field, { fields: fieldsOf })?.field as Field | undefined;
   if (!field) return null;
   const nameOf = (op: ConditionOp) =>
     ((field.kind === 'date' ? DATE_OP_NAME[op] : undefined) ?? OP_NAME[op])();
@@ -195,7 +244,7 @@ function ConditionRow({
     const same =
       lists(op) === lists(condition.op) && (op === 'during') === (condition.op === 'during');
     onChange({
-      field: field.key,
+      field: condition.field,
       op,
       ...(op === 'during' && !same
         ? { value: 'month' }
@@ -206,11 +255,10 @@ function ConditionRow({
   };
   return (
     <div className="tt-row">
-      <FieldPick
+      <PathPick
         fields={fields}
-        value={field.key}
-        label={m.tool_field()}
-        onChange={(key) => onChange(starting(fields.find((f) => f.key === key)!))}
+        value={condition.field}
+        onChange={(path, next) => onChange(starting(next, path))}
       />
       <select
         className="finp"

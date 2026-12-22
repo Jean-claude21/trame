@@ -663,10 +663,8 @@ async function undoEffect(
     case 'type.aliased':
     case 'type.updated': {
       const now = await typeIn(c, spaceId, effect.id);
-      // A type saved before rules existed (spec 007), or with one since retired (« totals », spec
-      // 033), compares by the rules there are now.
-      const kept = effect.after as Type;
-      const after = { ...kept, rules: { stages: kept.rules?.stages ?? false } };
+      // A change made before the rules went away (specs 033, 034) still carries them.
+      const after = { ...(effect.after as Type), rules: undefined };
       if (!now || stable(now) !== stable(after)) throw changed('type', effect.id);
       await restoreTypeIn(c, account, spaceId, effect.before as Type);
       return;
@@ -678,14 +676,15 @@ async function undoEffect(
       return;
     case 'view.updated': {
       const now = await viewIn(c, spaceId, effect.id);
-      if (!now || stable(now) !== stable({ tables: {}, ...(effect.after as object) }))
+      if (!now || stable(now) !== stable(currentView(effect.after as View)))
         throw changed('view', effect.id);
-      const before = effect.before as View;
+      const before = currentView(effect.before as View);
       const back = {
         name: before.name,
         kind: before.kind,
         filter: before.filter ?? {},
-        tables: before.tables ?? {},
+        tables: before.tables,
+        mode: before.mode,
         pinned: before.pinned ?? false,
       };
       await updateViewIn(c, account, spaceId, effect.id, back, true);
@@ -693,7 +692,7 @@ async function undoEffect(
     }
     case 'view.deleted': {
       if (await viewIn(c, spaceId, effect.id)) throw changed('view', effect.id);
-      await restoreViewIn(c, account, spaceId, effect.before as View);
+      await restoreViewIn(c, account, spaceId, currentView(effect.before as View));
       return;
     }
     case 'skill.created':
@@ -1035,6 +1034,17 @@ export async function changeSources(
 const idsOf = (value: unknown): string[] =>
   typeof value === 'string' ? [value] : Array.isArray(value) ? (value as string[]) : [];
 
+/** A view kept by an older change, as views are now (specs 033, 034): undoing it still works. */
+function currentView(view: View): View {
+  const dated = (view.kind as string) === 'deadline';
+  return {
+    ...view,
+    tables: view.tables ?? {},
+    mode: dated ? 'list' : (view.mode ?? null),
+    kind: dated ? 'calendar' : view.kind,
+  };
+}
+
 /**
  * Adds each entry's computed values (spec 029): rollups over the entries its links point to or
  * that point to it, then formulas. Marked `computed`; nothing is written.
@@ -1170,14 +1180,14 @@ export async function listEntries(
   });
 }
 
-/** The entries these ones link to, by id: their name, so a link shows as more than a number. */
-export async function linkedNames(
+/** The entries these ones link to, whole and computed: their names, and what a filter may read. */
+export async function linkedEntries(
   db: Database,
   account: Account,
   spaceId: string,
   entries: Pick<Entry, 'typeId' | 'values'>[],
-): Promise<Record<string, { title: string; typeId: string }>> {
-  if (!entries.length) return {};
+): Promise<Entry[]> {
+  if (!entries.length) return [];
   return withAccount(db, account.id, async (c) => {
     const types = await c.query<{ id: string; fields: StructureField[] }>(
       'select id, fields from types where space_id = $1',
@@ -1189,17 +1199,24 @@ export async function linkedNames(
     const ids = new Set(
       entries.flatMap((e) => (links.get(e.typeId) ?? []).flatMap((key) => idsOf(e.values[key]))),
     );
-    if (!ids.size) return {};
-    const rows = await c.query<{ id: string; type_id: string; title: string | null }>(
-      `select id, type_id, coalesce(nullif(values ->> 'title', ''),
-         jsonb_path_query_first(values, '$.* ? (@.type() == "string" && @ != "")') #>> '{}') as title
-       from entries where id = any($1::uuid[]) and space_id = $2 and deleted_at is null`,
+    if (!ids.size) return [];
+    const rows = await c.query<EntryRow>(
+      `select ${ENTRY_COLUMNS} from entries
+       where id = any($1::uuid[]) and space_id = $2 and deleted_at is null`,
       [[...ids], spaceId],
     );
-    return Object.fromEntries(
-      rows.rows.map((r) => [r.id, { title: (r.title ?? '').slice(0, 80), typeId: r.type_id }]),
-    );
+    return withComputed(c, spaceId, rows.rows.map(toEntry));
   });
+}
+
+/** What an entry is called where it is linked: its title, else its first text. */
+export function nameOf(entry: Pick<Entry, 'values'>): string {
+  const title = entry.values.title;
+  const first =
+    typeof title === 'string' && title
+      ? title
+      : Object.values(entry.values).find((v) => typeof v === 'string' && v !== '');
+  return String(first ?? '').slice(0, 80);
 }
 
 /** Live entries per collection, exactly (spec 031): the map shows them, the connector tells them. */

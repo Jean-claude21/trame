@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import {
   pruneSettings,
+  stageOf,
   summarize,
   type Names,
   type SummaryOp,
@@ -14,15 +15,19 @@ import {
   fileUrl,
   isImage,
   MAX_ENTRIES,
+  type EntriesRead,
   type Entry,
+  type Field,
   type Type,
   type View,
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatWhen, titleOf } from './format.ts';
+import { daysUntil, formatDate, relative, titleOf } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
-import { datedEntries, filterEntries, stageField, viewEntries, viewKindsFor } from './views.ts';
+import { datedEntries, filterEntries, linkedIn, viewEntries, viewKindsFor } from './views.ts';
+import { KanbanView } from './KanbanView.tsx';
+import { openProps } from './press.ts';
 import { omit, SUMMARY_NAME, summaryText } from './table.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
@@ -33,7 +38,6 @@ import * as m from '@/paraglide/messages.js';
 export const KIND_ICON: Record<ViewKind, IconName> = {
   table: 'i-table',
   kanban: 'i-kanban',
-  deadline: 'i-timeline',
   calendar: 'i-cal',
   gallery: 'i-gallery',
   overview: 'i-group',
@@ -41,7 +45,6 @@ export const KIND_ICON: Record<ViewKind, IconName> = {
 export const KIND_NAME: Record<ViewKind, () => string> = {
   table: m.view_table,
   kanban: m.view_kanban,
-  deadline: m.view_deadline,
   calendar: m.view_calendar,
   gallery: m.view_gallery,
   overview: m.view_overview,
@@ -55,15 +58,9 @@ const tableView = (holder: Holder): View => ({
   kind: 'table',
   filter: {},
   tables: {},
+  mode: null,
   pinned: false,
 });
-
-/** « dans 3 jours », « aujourd’hui », « il y a 2 jours ». */
-function relative(date: string): string {
-  const days = daysUntil(date);
-  if (days === 0) return m.today();
-  return days > 0 ? m.in_days({ count: days }) : m.days_ago({ count: -days });
-}
 
 function useOpen() {
   const navigate = useNavigate();
@@ -73,15 +70,6 @@ function useOpen() {
       search: (prev: Record<string, unknown>) => ({ ...prev, e: id, add: undefined }),
     });
 }
-
-/** A row or card that opens an entry, by pointer or keyboard. */
-const openProps = (open: () => void) => ({
-  tabIndex: 0,
-  role: 'button' as const,
-  onClick: open,
-  onKeyDown: (e: React.KeyboardEvent) =>
-    (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()),
-});
 
 function TableView({
   types,
@@ -140,103 +128,6 @@ function TableView({
   );
 }
 
-/** Columns, one per stage (mockup `VK.kanban`); entries outside the options come first. */
-function KanbanView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const { space } = useConsole();
-  const open = useOpen();
-  const type = types.find((t) => t.rules.stages && stageField(t))!;
-  const stage = stageField(type)!;
-  const mine = entries.filter((e) => e.typeId === type.id);
-  const none = mine.filter((e) => !stage.options.includes(e.values[stage.key] as string));
-  const date = type.fields.find((f) => f.kind === 'date');
-  const columnsOf: { key: string; label: string; list: Entry[] }[] = [
-    ...(none.length ? [{ key: '', label: m.stage_none(), list: none }] : []),
-    ...stage.options.map((o) => ({
-      key: o,
-      label: o,
-      list: mine.filter((e) => e.values[stage.key] === o),
-    })),
-  ];
-  return (
-    <>
-      <div className="kb">
-        {columnsOf.map((col) => (
-          <div className="kcol" key={col.key || '-'}>
-            <h4>
-              {col.label}
-              <span>{col.list.length}</span>
-            </h4>
-            {col.list.map((entry) => (
-              <button className="kc" type="button" key={entry.id} onClick={() => open(entry.id)}>
-                <b>{titleOf(entry)}</b>
-                {date && typeof entry.values[date.key] === 'string' ? (
-                  <span className="row">
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      {formatDate(entry.values[date.key] as string)}
-                    </span>
-                  </span>
-                ) : null}
-              </button>
-            ))}
-            {col.key && canPropose(space.role) ? (
-              <Link
-                className="kadd"
-                to="."
-                search={(p: Record<string, unknown>) => ({
-                  ...p,
-                  add: type.id,
-                  stage: col.key,
-                  e: undefined,
-                })}
-              >
-                <Icon name="i-plus" />
-                {m.add()}
-              </Link>
-            ) : null}
-          </div>
-        ))}
-      </div>
-      <p className="kfoot">{m.entries_count({ count: mine.length })}</p>
-    </>
-  );
-}
-
-/** Dated entries, soonest first (mockup `VK.deadline`); a deadline within 30 days stands out. */
-function DeadlineView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const open = useOpen();
-  const dated = datedEntries(entries, types);
-  return (
-    <div className="pb" style={{ maxWidth: 760 }}>
-      <section className="blk">
-        {dated.length ? (
-          dated.map((x) => {
-            const warn = x.field.deadline && daysUntil(x.date) <= 30;
-            return (
-              <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
-                <span className={`t num ${warn ? 'warnc' : ''}`} style={{ width: 86 }}>
-                  {formatWhen(x.date)}
-                </span>
-                <span className="body">
-                  <b className={warn ? 'warnc' : ''}>{titleOf(x.entry)}</b>
-                  <small>
-                    {x.field.label} · {x.type.name} · {relative(x.date)}
-                  </small>
-                </span>
-                <span className="end">
-                  <Icon name="i-chev" />
-                </span>
-              </div>
-            );
-          })
-        ) : (
-          <div className="empty">{m.view_no_dates()}</div>
-        )}
-      </section>
-      <p className="kfoot">{m.dated_count({ count: dated.length })}</p>
-    </div>
-  );
-}
-
 /** Cards with each entry's files (mockup `VK.gallery`): the first image shows, from the Drive. */
 function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
   const open = useOpen();
@@ -291,6 +182,7 @@ function Kpi({ label, value, note }: Readonly<{ label: string; value: ReactNode;
   );
 }
 
+type Choice = Extract<Field, { kind: 'choice' }>;
 /** The summaries worth a place in the overview: values, not counts of filled cells. */
 const FIGURES: SummaryOp[] = ['sum', 'avg', 'min', 'max'];
 
@@ -299,15 +191,18 @@ function OverviewView({
   types,
   entries,
   tables,
+  staged,
+  stage,
 }: Readonly<{
   types: Type[];
   entries: Entry[];
+  /** The collection whose stages are counted, and the choice they follow (spec 034). */
+  staged: Type | undefined;
+  stage: Choice | null;
   /** Where the figures to show were chosen: under the columns of a table (spec 033). */
   tables: Record<string, TableSettings>;
 }>) {
   const open = useOpen();
-  const staged = types.find((t) => t.rules.stages && stageField(t));
-  const stage = staged ? stageField(staged)! : null;
   const dated = datedEntries(entries, types);
   const ahead = dated.filter((x) => daysUntil(x.date) >= 0);
   const soon = dated.filter(
@@ -372,7 +267,7 @@ function OverviewView({
               <div className="br" key={o}>
                 <span>{o}</span>
                 <span className="tr">
-                  <i style={{ width: `${Math.max(2, (n / most) * 100)}%` }} />
+                  <i style={{ width: n ? `${Math.max(2, (n / most) * 100)}%` : 0 }} />
                 </span>
                 <span className="num" style={{ textAlign: 'right' }}>
                   {n}
@@ -416,9 +311,7 @@ function OverviewView({
  */
 export function AppView({
   holder,
-  entries,
-  names,
-  partial,
+  read,
   selected,
   viewId,
   query,
@@ -426,10 +319,8 @@ export function AppView({
   draft = {},
 }: Readonly<{
   holder: Holder;
-  entries: Entry[];
-  names: Names;
-  /** As many entries were read as can be: there may be more. */
-  partial: boolean;
+  /** What the page read: its collections' entries are shown, the others are what they link to. */
+  read: EntriesRead;
   selected: string | undefined;
   viewId: string | undefined;
   query: string;
@@ -449,22 +340,32 @@ export function AppView({
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [viewId]);
   const chosen = holder.types.find((t) => t.id === only);
-  const types = chosen ? [chosen] : holder.types;
   const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
   const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
+  // A view made for some collections shows those, unless one is picked.
+  const kept = holder.types.filter((t) => view.filter.types?.includes(t.id));
+  const types = chosen ? [chosen] : kept.length ? kept : holder.types;
+  const { names } = read;
+  // As many entries were read as can be: there may be more.
+  const partial = read.entries.length === MAX_ENTRIES;
+  const entries = read.entries.filter((e) => types.some((t) => t.id === e.typeId));
+  const linked = linkedIn(structure, read.entries, read.linked);
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
   // What is set on the screen takes the place of what the view keeps, collection by collection.
   const tables = Object.fromEntries(
-    types.map((t) => [t.id, pruneSettings(t.fields, draft[t.id] ?? view.tables[t.id] ?? {})]),
+    types.map((t) => [
+      t.id,
+      pruneSettings(t.fields, draft[t.id] ?? view.tables[t.id] ?? {}, linked),
+    ]),
   );
   // The panels show the settings as typed, a condition half written included.
   const asSet = (type: string): TableSettings => draft[type] ?? view.tables[type] ?? {};
   const drafted = types.some((t) => draft[t.id]);
   const narrowed = types.some((t) => tables[t.id]?.where);
   const shown = filterEntries(
-    viewEntries(entries, types, view.filter, tables),
+    viewEntries(entries, types, view.filter, tables, linked),
     structure,
     query,
     names,
@@ -525,19 +426,39 @@ export function AppView({
   const figures = types.some((t) => tables[t.id]?.summary)
     ? tables
     : (saved.find((v) => v.kind === 'table')?.tables ?? {});
+  // Its stages: those this view says, else those of the first columns saved here.
+  const board = saved.find((v) => v.kind === 'kanban');
+  const followed = [view, board].flatMap((v) =>
+    types.flatMap((t) => {
+      const asked = (v === view ? tables[t.id] : v?.tables[t.id])?.stage;
+      const stage = asked || v?.kind === 'kanban' ? stageOf(t.fields, asked) : null;
+      return stage ? [{ staged: t, stage: stage as Choice }] : [];
+    }),
+  )[0];
+  // A condition still being filled in stays in its panel.
+  const keepWhere = (type: string, next: TableSettings) => {
+    const rest = omit(next, 'where');
+    const { where } = asSet(type);
+    setTable(type, where ? { ...rest, where } : rest);
+  };
   const body = () => {
     const props = { types, entries: shown };
     switch (kind) {
       case 'kanban':
-        return <KanbanView {...props} />;
-      case 'deadline':
-        return <DeadlineView {...props} />;
+        return <KanbanView {...props} tables={tables} tools={tools} onSettings={keepWhere} />;
       case 'calendar':
-        return <Calendar types={types} entries={shown} />;
+        return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
       case 'gallery':
         return <GalleryView {...props} />;
       case 'overview':
-        return <OverviewView {...props} tables={figures} />;
+        return (
+          <OverviewView
+            {...props}
+            tables={figures}
+            staged={followed?.staged}
+            stage={followed?.stage ?? null}
+          />
+        );
       default:
         return (
           <TableView
@@ -547,12 +468,7 @@ export function AppView({
             tables={tables}
             names={names}
             tools={tools}
-            // A condition still being filled in stays in its panel.
-            onSettings={(type, next) => {
-              const rest = omit(next, 'where');
-              const { where } = asSet(type);
-              setTable(type, where ? { ...rest, where } : rest);
-            }}
+            onSettings={keepWhere}
           />
         );
     }
@@ -680,7 +596,7 @@ export function AppView({
           </span>
           {types.length === 1 ? (
             tools(types[0]!)
-          ) : kind === 'table' ? null : (
+          ) : kind === 'table' || kind === 'kanban' ? null : (
             <span className="muted">{m.tool_pick_one()}</span>
           )}
           {drafted ? (

@@ -16,15 +16,14 @@ import {
   guardType,
   kindChangeAllowed,
   TITLE_KEY,
-  ruleProblem,
   TypeInput,
   SkillInput,
   SkillPatch,
   ViewInput,
   viewKindsFor,
+  type CalendarMode,
   type GuardResult,
   type KnownType,
-  type TypeRules,
   type ViewFilter,
   type ViewKind,
   type ViewTables,
@@ -45,7 +44,6 @@ export interface Type {
   description: string;
   fields: Field[];
   keptReason: string | null;
-  rules: TypeRules;
 }
 
 /** A view of an app's collections, or of one collection on its own (`typeId`). */
@@ -58,6 +56,8 @@ export interface View {
   filter: ViewFilter;
   /** How each collection is read, by its id (spec 033). */
   tables: ViewTables;
+  /** How a calendar opens (spec 034). */
+  mode: CalendarMode | null;
   pinned: boolean;
 }
 
@@ -87,7 +87,6 @@ type TypeRow = {
   description: string;
   fields: Field[];
   kept_reason: string | null;
-  rules: Partial<TypeRules>;
 };
 
 const toType = (row: TypeRow): Type => ({
@@ -98,7 +97,6 @@ const toType = (row: TypeRow): Type => ({
   description: row.description,
   fields: row.fields,
   keptReason: row.kept_reason,
-  rules: { stages: row.rules.stages ?? false },
 });
 
 async function journal(
@@ -113,7 +111,7 @@ async function journal(
 
 async function typesOf(c: Scoped, spaceId: string): Promise<Type[]> {
   const result = await c.query<TypeRow>(
-    'select id, app_id, name, aliases, description, fields, kept_reason, rules from types where space_id = $1 order by created_at, id',
+    'select id, app_id, name, aliases, description, fields, kept_reason from types where space_id = $1 order by created_at, id',
     [spaceId],
   );
   return result.rows.map(toType);
@@ -261,11 +259,6 @@ async function checkFields(c: Scoped, spaceId: string, fields: Field[], self?: s
   if (problem) throw new AppError(`field_${problem.code}`, 400, { ...problem });
 }
 
-function checkRules(fields: Field[], rules: TypeRules) {
-  const rule = ruleProblem(fields, rules);
-  if (rule) throw new AppError('rule_needs_field', 400, { rule });
-}
-
 /** The guard's answer for a would-be type, without writing anything (the screen's preview). */
 export async function previewType(
   db: Database,
@@ -314,7 +307,6 @@ export async function createTypeIn(
       if (!app.rowCount) throw new AppError('app_not_found', 404);
     }
     await checkFields(c, spaceId, type.fields);
-    checkRules(type.fields, type.rules);
     const types = await typesOf(c, spaceId);
     const guard = guardType(type, known(types));
     if (guard.verdict === 'taken') {
@@ -339,7 +331,7 @@ export async function createTypeIn(
         const aliases = [...existing.aliases, type.name, ...type.aliases];
         const row = (
           await c.query<TypeRow>(
-            'update types set aliases = $2, updated_at = now() where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason, rules',
+            'update types set aliases = $2, updated_at = now() where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason',
             [existing.id, aliases],
           )
         ).rows[0]!;
@@ -359,8 +351,8 @@ export async function createTypeIn(
         : null;
     const row = (
       await c.query<TypeRow>(
-        `insert into types (space_id, app_id, name, aliases, description, fields, kept_reason, rules)
-         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id, app_id, name, aliases, description, fields, kept_reason, rules`,
+        `insert into types (space_id, app_id, name, aliases, description, fields, kept_reason)
+         values ($1, $2, $3, $4, $5, $6, $7) returning id, app_id, name, aliases, description, fields, kept_reason`,
         [
           spaceId,
           type.appId,
@@ -369,7 +361,6 @@ export async function createTypeIn(
           type.description,
           JSON.stringify(type.fields),
           kept,
-          JSON.stringify(type.rules),
         ],
       )
     ).rows[0]!;
@@ -418,7 +409,6 @@ export async function updateTypeIn(
       appId: before.appId,
       aliases: before.aliases,
       description: before.description,
-      rules: before.rules,
     };
     const next = parseOrThrow(
       TypeInput,
@@ -433,7 +423,6 @@ export async function updateTypeIn(
       if (!app.rowCount) throw new AppError('app_not_found', 404);
     }
     await checkFields(c, spaceId, next.fields, typeId);
-    checkRules(next.fields, next.rules);
     for (const field of next.fields) {
       const old = before.fields.find((f) => f.key === field.key);
       if (old && !kindChangeAllowed(old.kind, field.kind)) {
@@ -458,8 +447,8 @@ export async function updateTypeIn(
     }
     const row = (
       await c.query<TypeRow>(
-        `update types set name = $2, aliases = $3, description = $4, app_id = $5, fields = $6, rules = $7, updated_at = now()
-         where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason, rules`,
+        `update types set name = $2, aliases = $3, description = $4, app_id = $5, fields = $6, updated_at = now()
+         where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason`,
         [
           typeId,
           next.name,
@@ -467,7 +456,6 @@ export async function updateTypeIn(
           next.description,
           next.appId,
           JSON.stringify(next.fields),
-          JSON.stringify(next.rules),
         ],
       )
     ).rows[0]!;
@@ -486,7 +474,7 @@ export async function deleteTypeIn(
 ): Promise<Type> {
   const row = (
     await c.query<TypeRow>(
-      'delete from types where id = $1 and space_id = $2 returning id, app_id, name, aliases, description, fields, kept_reason, rules',
+      'delete from types where id = $1 and space_id = $2 returning id, app_id, name, aliases, description, fields, kept_reason',
       [typeId, spaceId],
     )
   ).rows[0];
@@ -506,7 +494,7 @@ export async function restoreTypeIn(
   type: Type,
 ): Promise<void> {
   await c.query(
-    `update types set name = $3, aliases = $4, description = $5, app_id = $6, fields = $7, kept_reason = $8, rules = $9, updated_at = now()
+    `update types set name = $3, aliases = $4, description = $5, app_id = $6, fields = $7, kept_reason = $8, updated_at = now()
      where id = $1 and space_id = $2`,
     [
       type.id,
@@ -517,8 +505,6 @@ export async function restoreTypeIn(
       type.appId,
       JSON.stringify(type.fields),
       type.keptReason,
-      // Types saved before rules existed (spec 007) restore without any.
-      JSON.stringify({ stages: type.rules?.stages ?? false }),
     ],
   );
   await journal(c, account, 'structure.type_restored', type.id, { space: spaceId, after: type });
@@ -528,7 +514,7 @@ export async function restoreTypeIn(
 export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promise<Type | null> {
   const row = (
     await c.query<TypeRow>(
-      'select id, app_id, name, aliases, description, fields, kept_reason, rules from types where id = $1 and space_id = $2',
+      'select id, app_id, name, aliases, description, fields, kept_reason from types where id = $1 and space_id = $2',
       [typeId, spaceId],
     )
   ).rows[0];
@@ -538,7 +524,7 @@ export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promis
 export { TITLE_KEY };
 
 const VIEW_COLUMNS =
-  'id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, pinned';
+  'id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, pinned';
 
 /** A view of the space, or null. */
 export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promise<View | null> {
@@ -579,10 +565,12 @@ async function checkViewKind(c: Scoped, spaceId: string, scope: Scope, kind: Vie
 async function checkTables(c: Scoped, spaceId: string, scope: Scope, tables: ViewTables) {
   if (!Object.keys(tables).length) return;
   const types = await scopeTypes(c, spaceId, scope);
+  const every = await typesOf(c, spaceId);
+  const linked = { fields: (id: string) => every.find((t) => t.id === id)?.fields };
   for (const [id, settings] of Object.entries(tables)) {
     const type = types.find((t) => t.id === id);
     if (!type) throw new AppError('type_not_found', 404);
-    const problem = tableProblem(type.fields, settings);
+    const problem = tableProblem(type.fields, settings, linked);
     if (problem) throw new AppError('invalid_table', 400, { ...problem, type: id });
   }
 }
@@ -599,8 +587,8 @@ export async function createViewIn(
   await checkTables(c, spaceId, view, view.tables);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, position)
-       values ($1, $2, $3, $4, $5, $6, $7, $8,
+      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
          (select count(*) from views where space_id = $1 and app_id is not distinct from $2
             and type_id is not distinct from $3))
        returning ${VIEW_COLUMNS}`,
@@ -613,6 +601,7 @@ export async function createViewIn(
         view.filter,
         view.tables,
         view.pinned,
+        view.mode,
       ],
     )
   ).rows[0]!;
@@ -642,6 +631,7 @@ export async function updateViewIn(
       name: before.name,
       kind: before.kind,
       filter: before.filter,
+      mode: before.mode,
       pinned: before.pinned,
       ...(input as object),
       tables: exact ? given : { ...before.tables, ...(given as object) },
@@ -654,9 +644,9 @@ export async function updateViewIn(
   if (!exact) await checkTables(c, spaceId, before, given as ViewTables);
   const after = (
     await c.query<View>(
-      `update views set name = $2, kind = $3, filter = $4, tables = $5, pinned = $6 where id = $1
+      `update views set name = $2, kind = $3, filter = $4, tables = $5, pinned = $6, mode = $7 where id = $1
        returning ${VIEW_COLUMNS}`,
-      [viewId, next.name, next.kind, next.filter, next.tables, next.pinned],
+      [viewId, next.name, next.kind, next.filter, next.tables, next.pinned, next.mode],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_updated', viewId, { space: spaceId, before, after });
@@ -698,8 +688,8 @@ export async function restoreViewIn(
     });
   }
   await c.query(
-    `insert into views (id, space_id, app_id, type_id, name, kind, filter, tables, pinned)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `insert into views (id, space_id, app_id, type_id, name, kind, filter, tables, pinned, mode)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       view.id,
       spaceId,
@@ -710,6 +700,7 @@ export async function restoreViewIn(
       view.filter ?? {},
       view.tables ?? {},
       view.pinned ?? false,
+      view.mode ?? null,
     ],
   );
   await journal(c, account, 'structure.view_restored', view.id, { space: spaceId, after: view });

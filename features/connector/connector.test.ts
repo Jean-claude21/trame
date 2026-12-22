@@ -626,6 +626,39 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const seen = (await call(ada, 'count', { space: 'Moi', view })).text;
     expect(seen).toBe((await call(ada, 'count', { ...base, where, group, summary })).text);
     expect(seen).toContain('2 Blocs in Moi.\nSum of Coût: 0.30 EUR.');
+    // A field of what is linked, and a door that may not read the other side (spec 034).
+    const more = {
+      name: 'Vis',
+      fields: [fields[0], { key: 'bloc', label: 'B', kind: 'link', target: blocs }],
+    };
+    await shape([{ op: 'type.create', type: more }]);
+    const vis = /Collection Vis,.*?id ([0-9a-f-]{36})/.exec(
+      (await call(ada, 'find', { space: 'Moi' })).text,
+    )![1]!;
+    const one = /entry ([0-9a-f-]{36})/.exec(
+      (await call(ada, 'find', { ...base, query: 'trois' })).text,
+    )![1]!;
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        { op: 'entry.create', type: vis, values: { title: 'v1', bloc: one } },
+        { op: 'entry.create', type: vis, values: { title: 'v2' } },
+      ],
+    });
+    const near = { rules: [{ field: 'bloc.cost', op: 'gte', value: 5 }] };
+    const count = async () =>
+      (await call(ada, 'count', { space: 'Moi', type: 'Vis', where: near })).text;
+    expect(await count()).toBe('1 Vis in Moi.');
+    const doors = (await (
+      await app.request('/v1/assistants', { headers: console_('ada') })
+    ).json()) as Json;
+    const claude = doors.assistants.find((a: Json) => a.name === 'Claude').id;
+    const set = (rights: unknown) => json(`/v1/assistants/${claude}`, { rights }, console_('ada'));
+    await set({ [blocs]: 'none' });
+    expect(await count()).toBe('unknown_field: field bloc.cost of Vis.');
+    await set({});
+    expect(await count()).toBe('1 Vis in Moi.');
+
     // What a field cannot give is said, never guessed.
     const wrong = await call(ada, 'count', { ...base, summary: { title: 'sum' } });
     expect([wrong.error, wrong.text]).toEqual([true, 'summary: field title of Blocs.']);

@@ -1,24 +1,18 @@
-import { keptEntries, whereEntries, type Names, type TableSettings } from '@trame/contracts';
+import {
+  keptEntries,
+  stageOf,
+  whereEntries,
+  type Linked,
+  type Names,
+  type TableSettings,
+} from '@trame/contracts';
 import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
 import { formatValue, titleOf } from './format.ts';
 import { linkText } from './table.ts';
 import { iso } from './time.ts';
 
 /** The layouts in the order of the mockup's `KINDS`. */
-export const VIEW_KINDS: ViewKind[] = [
-  'table',
-  'kanban',
-  'deadline',
-  'calendar',
-  'gallery',
-  'overview',
-];
-
-/** The field whose options are a type's stages: its first single choice (as the server). */
-export const stageField = (type: Type) =>
-  type.fields.find(
-    (f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple,
-  ) ?? null;
+export const VIEW_KINDS: ViewKind[] = ['table', 'kanban', 'calendar', 'gallery', 'overview'];
 
 /** The date that orders a type's entries: its deadline, else its first date. */
 export const dateField = (type: Type) =>
@@ -33,8 +27,8 @@ export function viewKindsFor(types: Type[]): ViewKind[] {
     (k) =>
       k === 'table' ||
       k === 'overview' ||
-      (k === 'kanban' && types.some((t) => t.rules.stages && stageField(t))) ||
-      ((k === 'deadline' || k === 'calendar') && has('date')) ||
+      (k === 'kanban' && types.some((t) => stageOf(t.fields))) ||
+      (k === 'calendar' && has('date')) ||
       (k === 'gallery' && has('file')),
   );
 }
@@ -100,6 +94,19 @@ export function keyFrom(label: string, taken: Set<string>): string {
 export const keptBy = (entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] =>
   keptEntries(entries, types, filter, iso(new Date()));
 
+/** What a filter reads beyond its collection: the others' fields, the linked entries' values. */
+export function linkedIn(
+  structure: Structure,
+  entries: Entry[],
+  more: Record<string, Entry['values']> = {},
+): Linked {
+  const values = new Map(entries.map((e) => [e.id, e.values]));
+  return {
+    fields: (type) => structure.types.find((t) => t.id === type)?.fields,
+    values: (id) => values.get(id) ?? more[id],
+  };
+}
+
 /**
  * The entries of a view, each collection by its own conditions (spec 033): those it keeps, or the
  * ones set on the screen in their place.
@@ -109,6 +116,7 @@ export function viewEntries(
   types: Type[],
   filter: ViewFilter,
   tables: Record<string, TableSettings>,
+  linked: Linked,
 ): Entry[] {
   const today = iso(new Date());
   const kept = keptBy(entries, types, filter);
@@ -117,7 +125,7 @@ export function viewEntries(
     const where = tables[type.id]?.where;
     if (!where) continue;
     const mine = kept.filter((e) => e.typeId === type.id);
-    const shown = new Set(whereEntries(mine, type.fields, where, today).map((e) => e.id));
+    const shown = new Set(whereEntries(mine, type.fields, where, today, linked).map((e) => e.id));
     for (const e of mine) if (!shown.has(e.id)) hidden.add(e.id);
   }
   return hidden.size ? kept.filter((e) => !hidden.has(e.id)) : kept;

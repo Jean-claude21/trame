@@ -126,7 +126,8 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
         op: 'view.create',
         view: {
           name: 'Ouvert',
-          kind: 'deadline',
+          kind: 'calendar',
+          mode: 'list',
           filter: { open: true, when: 'week', types: [books] },
           pinned: true,
         },
@@ -137,7 +138,8 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     expect(view).toMatchObject({
       appId: null,
       typeId: null,
-      kind: 'deadline',
+      kind: 'calendar',
+      mode: 'list',
       filter: { open: true, when: 'week', types: [books] },
       pinned: true,
     });
@@ -201,6 +203,61 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     expect((await refused({ [notes]: { sort: [{ field: 'title' }] } })).code).toBe(
       'type_not_found',
     );
+  });
+
+  it('follows any single choice as stages, and filters by what is linked (spec 034)', async () => {
+    const f = (key: string, kind: string, more: object = {}) => ({
+      key,
+      label: key,
+      kind,
+      ...more,
+    });
+    const made = await change([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Boxes',
+          fields: [
+            f('title', 'text'),
+            f('state', 'choice', { options: ['a', 'b'] }),
+            f('level', 'choice', { options: ['low', 'high'] }),
+            f('tags', 'choice', { options: ['x'], multiple: true }),
+          ],
+        },
+      },
+    ]);
+    const boxes = made.effects[0].id as string;
+    const linked = await change([
+      {
+        op: 'type.create',
+        type: { name: 'Parts', fields: [f('title', 'text'), f('box', 'link', { target: boxes })] },
+      },
+    ]);
+    const parts = linked.effects[0].id as string;
+    const view = (tables: object) => [
+      { op: 'view.create', view: { name: 'V', kind: 'kanban', tables } },
+    ];
+    const board = await change(view({ [boxes]: { stage: 'level' } }));
+    expect(board.state).toBe('applied');
+    expect((await change(view({ [boxes]: { stage: 'tags' } }))).error).toMatchObject({
+      code: 'invalid_table',
+      details: { code: 'stage', field: 'tags' },
+    });
+    const rule = (field: string, op: string, value: unknown) => ({
+      [parts]: { where: { rules: [{ field, op, value }] } },
+    });
+    expect((await change(view(rule('box.level', 'any', ['high'])))).state).toBe('applied');
+    expect((await change(view(rule('box.gone', 'any', ['high'])))).error.code).toBe(
+      'invalid_table',
+    );
+    // A list read alone brings what its links point to.
+    const box = (
+      await change([{ op: 'entry.create', type: boxes, values: { title: 'B', level: 'high' } }])
+    ).effects[0].id as string;
+    await change([{ op: 'entry.create', type: parts, values: { title: 'P', box } }]);
+    const read = await json(await call('GET', `/v1/spaces/${space}/entries?type=${parts}`));
+    expect(read.names).toEqual({ [box]: 'B' });
+    expect(read.linked).toEqual({ [box]: { title: 'B', level: 'high' } });
   });
 
   it('refuses a filter it cannot read (C1)', async () => {

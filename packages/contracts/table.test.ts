@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   groupEntries,
   pruneSettings,
+  stageOf,
   sortEntries,
   spanOf,
   stepStart,
   summarize,
   TableSettings,
   tableProblem,
+  Where,
   whereEntries,
   type Condition,
   type TableEntry,
@@ -227,5 +229,64 @@ describe('settings', () => {
       summary: { cost: 'sum' },
       columns: [],
     });
+  });
+});
+
+describe('what is linked, and stages (spec 034)', () => {
+  const boxes = [
+    { key: 'title', label: 'T', kind: 'text' },
+    { key: 'state', label: 'S', kind: 'choice', options: ['on', 'off'] },
+    { key: 'size', label: 'N', kind: 'number' },
+  ];
+  const parts = [
+    { key: 'title', label: 'T', kind: 'text' },
+    { key: 'box', label: 'B', kind: 'link', target: 'boxes', multiple: true },
+  ];
+  const values: Record<string, Record<string, unknown>> = {
+    b1: { state: 'on', size: 1 },
+    b2: { state: 'off', size: 9 },
+  };
+  const linked = {
+    fields: (type: string) => (type === 'boxes' ? boxes : undefined),
+    values: (id: string) => values[id],
+  };
+  const list = [
+    { id: 'p1', values: { box: ['b1'] } },
+    { id: 'p2', values: { box: ['b1', 'b2'] } },
+    { id: 'p3', values: {} },
+    { id: 'p4', values: { box: ['gone'] } },
+  ];
+  const kept = (field: string, op: string, value?: unknown) =>
+    whereEntries(
+      list,
+      parts,
+      Where.parse({ rules: [{ field, op, value }] }),
+      '2031-01-01',
+      linked,
+    ).map((e) => e.id);
+
+  it('reads a field of the linked entries: one is enough, « not » means none', () => {
+    expect(kept('box.state', 'any', ['off'])).toEqual(['p2']);
+    expect(kept('box.state', 'none', ['off'])).toEqual(['p1', 'p3', 'p4']);
+    expect(kept('box.size', 'lt', 5)).toEqual(['p1', 'p2']);
+    expect(kept('box.size', 'is_not', 1)).toEqual(['p3', 'p4']);
+    expect(kept('box.state', 'empty')).toEqual(['p3', 'p4']);
+    // What cannot be read filters nothing, and is refused when saved.
+    expect(kept('box.gone', 'any', ['off'])).toHaveLength(4);
+    const ask = (field: string) =>
+      tableProblem(parts, { where: Where.parse({ rules: [{ field, op: 'filled' }] }) }, linked);
+    expect(ask('box.state')).toBeNull();
+    expect(ask('box.gone')?.code).toBe('unknown_field');
+    expect(ask('title.state')?.code).toBe('unknown_field');
+  });
+
+  it('follows the choice asked, else the first single one', () => {
+    const many = [{ key: 'm', label: 'M', kind: 'choice', options: ['x'], multiple: true }];
+    const two = [...many, ...boxes, { key: 'who', label: 'W', kind: 'choice', options: ['z'] }];
+    expect(stageOf(two)?.key).toBe('state');
+    expect(stageOf(two, 'who')?.key).toBe('who');
+    expect(stageOf(two, 'm')?.key).toBe('state');
+    expect(stageOf(many)).toBeNull();
+    expect(tableProblem(two, { stage: 'm' })?.code).toBe('stage');
   });
 });

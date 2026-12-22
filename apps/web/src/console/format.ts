@@ -190,7 +190,7 @@ export const VIA_TEXT: Record<Change['via'], () => string> = {
 
 /** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
 /** What a type change does, against the type as it is now: « ajoute « Artisan », arrête les étapes ». */
-function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['rules'] }): string {
+function typeChanges(type: Type | null, next: { fields: Field[] }): string {
   if (!type) return '';
   const now = new Map(type.fields.map((f) => [f.key, f]));
   const keys = new Set(next.fields.map((f) => f.key));
@@ -203,10 +203,6 @@ function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['r
   }
   for (const f of type.fields)
     if (!keys.has(f.key)) said.push(m.change_field_removed({ label: f.label }));
-  if (next.rules && next.rules.stages !== (type.rules?.stages ?? false))
-    said.push(
-      (next.rules.stages ? m.change_rule_on : m.change_rule_off)({ rule: m.rule_stages() }),
-    );
   return said.join(', ');
 }
 
@@ -345,6 +341,13 @@ export function daysUntil(value: string, today = new Date()): number {
   const [y, mo, d] = value.slice(0, 10).split('-').map(Number);
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((Date.UTC(y!, mo! - 1, d!) - start) / 86_400_000);
+}
+
+/** « dans 3 jours », « aujourd’hui », « il y a 2 jours ». */
+export function relative(date: string): string {
+  const days = daysUntil(date);
+  if (days === 0) return m.today();
+  return days > 0 ? m.in_days({ count: days }) : m.days_ago({ count: -days });
 }
 
 /** A size as people read it: « 1,2 Mo », « 340 ko », « 94 o ». */
