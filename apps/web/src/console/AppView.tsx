@@ -2,22 +2,32 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import {
+  pruneSettings,
+  summarize,
+  type Names,
+  type SummaryOp,
+  type TableSettings,
+} from '@trame/contracts';
+import {
   canApply,
   canPropose,
   fileUrl,
   isImage,
+  MAX_ENTRIES,
   type Entry,
-  type Field,
   type Type,
   type View,
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatWhen, titleOf, total } from './format.ts';
+import { daysUntil, formatDate, formatWhen, titleOf } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
-import { datedEntries, filterEntries, keptBy, stageField, viewKindsFor } from './views.ts';
+import { datedEntries, filterEntries, stageField, viewEntries, viewKindsFor } from './views.ts';
+import { omit, SUMMARY_NAME, summaryText } from './table.ts';
+import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
 import { TypeTable } from './Grid.tsx';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const KIND_ICON: Record<ViewKind, IconName> = {
@@ -44,6 +54,7 @@ const tableView = (holder: Holder): View => ({
   name: m.view_table(),
   kind: 'table',
   filter: {},
+  tables: {},
   pinned: false,
 });
 
@@ -77,7 +88,21 @@ function TableView({
   entries,
   selected,
   filtered,
-}: Readonly<{ types: Type[]; entries: Entry[]; selected: string | undefined; filtered: boolean }>) {
+  tables,
+  names,
+  tools,
+  onSettings,
+}: Readonly<{
+  types: Type[];
+  entries: Entry[];
+  selected: string | undefined;
+  filtered: boolean;
+  tables: Record<string, TableSettings>;
+  names: Names;
+  /** The settings of one collection, shown over its table when there are several. */
+  tools: (type: Type) => ReactNode;
+  onSettings: (type: string, next: TableSettings) => void;
+}>) {
   const { space } = useConsole();
   return (
     <>
@@ -99,11 +124,15 @@ function TableView({
               ) : null}
             </div>
           ) : null}
+          {types.length > 1 ? tools(type) : null}
           <TypeTable
             type={type}
             entries={entries.filter((e) => e.typeId === type.id)}
             selected={selected}
-            filtered={filtered}
+            filtered={filtered || Boolean(tables[type.id]?.where)}
+            settings={tables[type.id] ?? {}}
+            onSettings={(next) => onSettings(type.id, next)}
+            names={names}
           />
         </section>
       ))}
@@ -262,8 +291,20 @@ function Kpi({ label, value, note }: Readonly<{ label: string; value: ReactNode;
   );
 }
 
+/** The summaries worth a place in the overview: values, not counts of filled cells. */
+const FIGURES: SummaryOp[] = ['sum', 'avg', 'min', 'max'];
+
 /** The app at a glance (mockup `VK.summary`): counts, stages, sums, what comes next. */
-function OverviewView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
+function OverviewView({
+  types,
+  entries,
+  tables,
+}: Readonly<{
+  types: Type[];
+  entries: Entry[];
+  /** Where the figures to show were chosen: under the columns of a table (spec 033). */
+  tables: Record<string, TableSettings>;
+}>) {
   const open = useOpen();
   const staged = types.find((t) => t.rules.stages && stageField(t));
   const stage = staged ? stageField(staged)! : null;
@@ -290,20 +331,17 @@ function OverviewView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
       note: m.overview_open_note({ stage: last ?? '' }),
     });
   }
-  for (const type of types.filter((t) => t.rules.sum)) {
-    const money = type.fields.find(
-      (f): f is Extract<Field, { kind: 'money' }> => f.kind === 'money',
-    );
-    if (money)
+  for (const type of types)
+    for (const field of type.fields) {
+      const op = tables[type.id]?.summary?.[field.key];
+      if (!op || !FIGURES.includes(op)) continue;
+      const mine = entries.filter((e) => e.typeId === type.id);
       kpis.push({
-        label: `${m.total()} · ${money.label}`,
-        value: total(
-          money,
-          entries.filter((e) => e.typeId === type.id),
-        ),
-        note: m.overview_sum_note(),
+        label: `${SUMMARY_NAME[op]()} · ${field.label}`,
+        value: summaryText(op, field, summarize(op, field, mine)),
+        note: types.length > 1 ? type.name : m.overview_sum_note(),
       });
-  }
+    }
   if (dated.some((x) => x.field.deadline))
     kpis.push({
       label: m.overview_deadlines(),
@@ -379,20 +417,28 @@ function OverviewView({ types, entries }: Readonly<{ types: Type[]; entries: Ent
 export function AppView({
   holder,
   entries,
+  names,
+  partial,
   selected,
   viewId,
   query,
   only,
+  draft = {},
 }: Readonly<{
   holder: Holder;
   entries: Entry[];
+  names: Names;
+  /** As many entries were read as can be: there may be more. */
+  partial: boolean;
   selected: string | undefined;
   viewId: string | undefined;
   query: string;
   /** One collection chosen among several, from `?t=` (audit 028). */
   only?: string;
+  /** Settings not saved yet, by collection, from `?set=` (spec 033). */
+  draft?: Record<string, TableSettings> | undefined;
 }>) {
-  const { space, structure } = useConsole();
+  const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const [filterOpen, setFilterOpen] = useState(Boolean(query));
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -409,7 +455,22 @@ export function AppView({
   const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
-  const shown = filterEntries(keptBy(entries, types, view.filter), structure, query);
+  // What is set on the screen takes the place of what the view keeps, collection by collection.
+  const tables = Object.fromEntries(
+    types.map((t) => [t.id, pruneSettings(t.fields, draft[t.id] ?? view.tables[t.id] ?? {})]),
+  );
+  // The panels show the settings as typed, a condition half written included.
+  const asSet = (type: string): TableSettings => draft[type] ?? view.tables[type] ?? {};
+  const drafted = types.some((t) => draft[t.id]);
+  const narrowed = types.some((t) => tables[t.id]?.where);
+  const shown = filterEntries(
+    viewEntries(entries, types, view.filter, tables),
+    structure,
+    query,
+    names,
+  );
+  // A filter always shows; so does what is not saved.
+  const barOpen = filterOpen || Boolean(query) || narrowed || drafted;
   // The whole space adds nowhere in particular: each collection has its own « Ajouter ».
   const first = holder.whole ? undefined : types[0];
   const search = (patch: Record<string, unknown>) =>
@@ -418,6 +479,52 @@ export function AppView({
       search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }),
       replace: true,
     });
+  const setTable = (type: string, next: TableSettings) => {
+    const rest = omit(draft, type);
+    const same = JSON.stringify(next) === JSON.stringify(view.tables[type] ?? {});
+    const all = same ? rest : { ...rest, [type]: next };
+    search({ set: Object.keys(all).length ? all : undefined });
+  };
+  const [saving, setSaving] = useState(false);
+  async function save() {
+    setSaving(true);
+    const changed = Object.fromEntries(
+      types.filter((t) => draft[t.id]).map((t) => [t.id, tables[t.id]!]),
+    );
+    const change = view.id
+      ? await submit(
+          { ops: [{ op: 'view.update', view: view.id, values: { tables: changed } }] },
+          m.toast_view_saved(),
+        )
+      : await submit(
+          {
+            ops: [
+              {
+                op: 'view.create',
+                view: { ...viewScope(holder), name: view.name, kind: 'table', tables: changed },
+              },
+            ],
+          },
+          m.toast_view_created({ name: view.name }),
+        );
+    setSaving(false);
+    // Proposed, it waits: the screen keeps what was set.
+    if (change?.state !== 'applied') return;
+    search({ set: undefined, v: view.id || change.effects[0]?.id });
+  }
+  const tools = (type: Type) =>
+    barOpen ? (
+      <TableTools
+        type={type}
+        settings={asSet(type.id)}
+        onChange={(next) => setTable(type.id, next)}
+        onlyWhere={kind !== 'table'}
+      />
+    ) : null;
+  // The overview shows the figures chosen under a table's columns: this view's, else the first one's.
+  const figures = types.some((t) => tables[t.id]?.summary)
+    ? tables
+    : (saved.find((v) => v.kind === 'table')?.tables ?? {});
   const body = () => {
     const props = { types, entries: shown };
     switch (kind) {
@@ -430,9 +537,24 @@ export function AppView({
       case 'gallery':
         return <GalleryView {...props} />;
       case 'overview':
-        return <OverviewView {...props} />;
+        return <OverviewView {...props} tables={figures} />;
       default:
-        return <TableView {...props} selected={selected} filtered={Boolean(query)} />;
+        return (
+          <TableView
+            {...props}
+            selected={selected}
+            filtered={Boolean(query)}
+            tables={tables}
+            names={names}
+            tools={tools}
+            // A condition still being filled in stays in its panel.
+            onSettings={(type, next) => {
+              const rest = omit(next, 'where');
+              const { where } = asSet(type);
+              setTable(type, where ? { ...rest, where } : rest);
+            }}
+          />
+        );
     }
   };
   return (
@@ -454,6 +576,7 @@ export function AppView({
                 ...p,
                 v: v.id || undefined,
                 add: undefined,
+                set: undefined,
               })}
             >
               <Icon name={KIND_ICON[v.kind]} />
@@ -496,18 +619,14 @@ export function AppView({
             onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
           >
             <option value="">{m.only_all({ count: holder.types.length })}</option>
-            {holder.types.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            <TypeOptions structure={structure} types={holder.types} />
           </select>
         ) : null}
         <button
-          className={`iconbtn${filterOpen || query ? ' on' : ''}`}
+          className={`iconbtn${barOpen ? ' on' : ''}`}
           type="button"
           aria-label={m.filter()}
-          aria-expanded={filterOpen}
+          aria-expanded={barOpen}
           title={m.filter()}
           onClick={() => setFilterOpen(!filterOpen)}
         >
@@ -537,28 +656,59 @@ export function AppView({
           </Link>
         ) : null}
       </div>
-      {filterOpen || query ? (
+      {barOpen ? (
         <div className="filterbar">
-          <Icon name="i-filter" />
-          <input
-            className="finp"
-            value={query}
-            placeholder={m.filter_placeholder()}
-            aria-label={m.filter()}
-            autoFocus={filterOpen && !query}
-            onChange={(e) => search({ q: e.target.value || undefined })}
-          />
-          <button
-            className="btn sm ghost"
-            type="button"
-            onClick={() => {
-              search({ q: undefined });
-              setFilterOpen(false);
-            }}
-          >
-            {m.filter_clear()}
-          </button>
+          <span className="fb-q">
+            <Icon name="i-search" />
+            <input
+              className="finp"
+              value={query}
+              placeholder={m.filter_placeholder()}
+              aria-label={m.filter_placeholder()}
+              autoFocus={filterOpen && !query}
+              onChange={(e) => search({ q: e.target.value || undefined })}
+            />
+            {query ? (
+              <button
+                className="btn sm ghost"
+                type="button"
+                onClick={() => search({ q: undefined })}
+              >
+                {m.filter_clear()}
+              </button>
+            ) : null}
+          </span>
+          {types.length === 1 ? (
+            tools(types[0]!)
+          ) : kind === 'table' ? null : (
+            <span className="muted">{m.tool_pick_one()}</span>
+          )}
+          {drafted ? (
+            <span className="fb-save">
+              <span className="muted">{m.table_not_saved()}</span>
+              {canPropose(space.role) ? (
+                <button
+                  className="btn sm pri"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void save()}
+                >
+                  {canApply(space.role) ? m.table_save() : m.propose_submit()}
+                </button>
+              ) : null}
+              <button
+                className="btn sm ghost"
+                type="button"
+                onClick={() => search({ set: undefined })}
+              >
+                {m.table_reset()}
+              </button>
+            </span>
+          ) : null}
         </div>
+      ) : null}
+      {partial ? (
+        <p className="capture-hint warnc">{m.entries_partial({ count: MAX_ENTRIES })}</p>
       ) : null}
       {types.length === 1 && types[0]!.id === space.captureTypeId ? (
         <p className="capture-hint">{m.capture_page_hint()}</p>

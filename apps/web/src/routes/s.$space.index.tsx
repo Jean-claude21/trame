@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Agent, type Change, type Entry, type Routine } from '@/console/api.ts';
+import { read, readEntries, type Agent, type Change, type Routine } from '@/console/api.ts';
 import type { PluggedAssistant } from '@/console/Plugged.tsx';
 import { Home } from '@/console/Home.tsx';
 
@@ -8,7 +8,7 @@ export const Route = createFileRoute('/s/$space/')({
     const base = `/v1/spaces/${params.space}`;
     const [proposed, entries, recent, assistants, routines, agents] = await Promise.all([
       read<{ changes: Change[] }>(`${base}/changes?state=proposed`),
-      read<{ entries: Entry[] }>(`${base}/entries?limit=500`),
+      readEntries(params.space),
       read<{ changes: Change[] }>(`${base}/changes?limit=200`),
       read<{ assistants: PluggedAssistant[] }>('/v1/assistants'),
       read<{ routines: Routine[] }>(`${base}/routines`),

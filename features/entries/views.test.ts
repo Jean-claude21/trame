@@ -166,6 +166,43 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     expect((await views()).find((v) => v.id === view.id)).toMatchObject({ pinned: true });
   });
 
+  it('keeps how each collection is read, refuses what its fields cannot give (spec 033)', async () => {
+    const settings = {
+      where: { match: 'all', rules: [{ field: 'read', op: 'unchecked' }] },
+      group: [{ field: 'on', by: 'month' }],
+      summary: { on: 'max' },
+      columns: ['on', 'read'],
+    };
+    const view = { name: 'Lus', kind: 'table', typeId: books, tables: { [books]: settings } };
+    const made = await change([{ op: 'view.create', view }]);
+    const id = made.effects[0].id;
+    const now = async () => (await views()).find((v) => v.id === id)!;
+    expect((await now()).tables).toEqual({ [books]: settings });
+
+    // A name alone leaves the settings; settings sent replace those of their collection.
+    await change([{ op: 'view.update', view: id, values: { name: 'Lectures' } }]);
+    expect((await now()).tables).toEqual({ [books]: settings });
+    const sorted = { sort: [{ field: 'on', desc: true }] };
+    const next = await change([
+      { op: 'view.update', view: id, values: { tables: { [books]: sorted } } },
+    ]);
+    expect((await now()).tables).toEqual({ [books]: sorted });
+    const undone = await call('POST', `/v1/spaces/${space}/changes/${next.id}/undo`);
+    expect(undone.status).toBe(200);
+    expect((await now()).tables).toEqual({ [books]: settings });
+
+    const refused = async (tables: unknown) =>
+      (await change([{ op: 'view.update', view: id, values: { tables } }])).error;
+    expect(await refused({ [books]: { summary: { title: 'sum' } } })).toMatchObject({
+      code: 'invalid_table',
+      details: { code: 'summary', field: 'title' },
+    });
+    expect((await refused({ [books]: { sort: [{ field: 'gone' }] } })).code).toBe('invalid_table');
+    expect((await refused({ [notes]: { sort: [{ field: 'title' }] } })).code).toBe(
+      'type_not_found',
+    );
+  });
+
   it('refuses a filter it cannot read (C1)', async () => {
     const r = await call('POST', `/v1/spaces/${space}/changes`, {
       ops: [{ op: 'view.create', view: { name: 'Y', kind: 'table', filter: { when: 'someday' } } }],

@@ -42,3 +42,27 @@ au-delà, un total est faux sans le dire.
 ## Hors champ
 
 Tableau croisé (B3) : abandonné. Filtrer sur un champ d'une entrée liée, étapes sur n'importe quel choix : spec 034.
+
+## Rapport
+
+| N°  | Résultat | Preuve                                                                                                                                                                                                      |
+| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Réussi   | Prix au moins 20, et (état neuf ou quantité plus grande que 5) : 5 entrées sur 8, vérifiées à la main (capture 01). Une condition sans valeur ne filtre rien et reste à compléter. Tests par genre de champ |
+| C2  | Réussi   | Tri depuis le panneau et depuis l'en-tête (capture 02) ; vides à la fin et trois niveaux : tests                                                                                                            |
+| C3  | Réussi   | Mois puis état, un groupe replié (capture 02) ; groupé par lien, avec les noms (capture 05) ; choix multiple et autres durées : tests                                                                       |
+| C4  | Réussi   | Somme, moyenne et maximum au pied et dans chaque groupe, comparés à la main ; deux monnaies : test                                                                                                          |
+| C5  | Réussi   | Colonne retirée, remise en dernier, ordre suivi ; le nom reste premier                                                                                                                                      |
+| C6  | Réussi   | Sans vue, « Tableau » se crée ; un second enregistrement change la vue, « Annuler » rend l'ancienne ; refus et fusion par collection : tests sur vraie base                                                 |
+| C7  | Réussi   | Migration essayée sur vraie base, dans une app et seule, avec et sans vue ; la vue d'ensemble montre les calculs choisis                                                                                    |
+| C8  | Réussi   | Test du connecteur : `count` groupé sur deux niveaux, `find` filtré et trié, et une vue enregistrée donne le même texte que ses réglages                                                                    |
+| C9  | Réussi   | 233 entrées : 200 lignes puis la suite, total juste sur 233. L'avertissement à 5 000 entrées est écrit mais n'a pas été essayé à cette taille                                                               |
+| C10 | Réussi   | Noms des liens dans les cellules et les groupes (capture 05). Les listes de collections passent toutes par un seul composant qui les range par app ; il n'a pas été capturé                                 |
+| C11 | Réussi   | Captures 03 et 04 en anglais ; `check:strings` et `check:generic` verts                                                                                                                                     |
+| C12 | Réussi   | 225 tests sur 43 fichiers, tous passés ; tous les contrôles verts                                                                                                                                           |
+
+Lecture seule : tout se règle, « Enregistrer » n'apparaît pas, ni case ni crayon (captures 03 et 04).
+
+## Trouvé en essayant
+
+- Une condition à peine ajoutée disparaissait, car les réglages incomplets étaient retirés avant
+  l'affichage. Le panneau montre maintenant ce qui est tapé, le moteur ne lit que ce qui est complet.

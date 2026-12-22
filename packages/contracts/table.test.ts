@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   groupEntries,
+  pruneSettings,
   sortEntries,
   spanOf,
   stepStart,
@@ -203,5 +204,28 @@ describe('settings', () => {
       'condition_value',
     );
     expect(TableSettings.safeParse({ group: Array(4).fill({ field: 'ok' }) }).success).toBe(false);
+  });
+
+  it('forgets what the fields no longer give, and nothing else', () => {
+    const settings = TableSettings.parse({
+      where: {
+        match: 'any',
+        rules: [
+          { field: 'gone', op: 'filled' },
+          { field: 'size', op: 'gt' },
+          { rules: [{ field: 'ok', op: 'checked' }] },
+        ],
+      },
+      sort: [{ field: 'gone' }, { field: 'size', desc: true }],
+      group: [{ field: 'doc' }],
+      summary: { cost: 'sum', title: 'sum' },
+      columns: [],
+    });
+    expect(pruneSettings(F, settings)).toEqual({
+      where: { match: 'any', rules: [{ match: 'all', rules: [{ field: 'ok', op: 'checked' }] }] },
+      sort: [{ field: 'size', desc: true }],
+      summary: { cost: 'sum' },
+      columns: [],
+    });
   });
 });

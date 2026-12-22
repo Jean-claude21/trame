@@ -507,3 +507,80 @@ export function tableProblem(fields: TableField[], settings: TableSettings): Tab
   }
   return null;
 }
+
+/** What a view keeps in every collection it shows (specs 023, 026), read by kind of field. */
+export interface KeptFilter {
+  types?: string[] | undefined;
+  open?: boolean | undefined;
+  unsure?: boolean | undefined;
+  when?: 'past' | 'today' | 'week' | 'future' | undefined;
+}
+interface FiledEntry extends TableEntry {
+  typeId: string;
+  provenance?: Record<string, { how: string }>;
+}
+
+/**
+ * The entries a view keeps: some collections only; entries with a box left unticked; entries dated
+ * in a window (`week` is the next seven days); entries with a value no person confirmed.
+ */
+export function keptEntries<E extends FiledEntry>(
+  entries: E[],
+  types: { id: string; fields: TableField[] }[],
+  filter: KeptFilter,
+  today: string,
+): E[] {
+  const byId = new Map(types.map((t) => [t.id, t.fields]));
+  const span = filter.when === 'week' ? 'next7' : filter.when;
+  return entries.filter((e) => {
+    if (filter.types?.length && !filter.types.includes(e.typeId)) return false;
+    const fields = byId.get(e.typeId);
+    if (!fields) return false;
+    if (
+      filter.unsure &&
+      !fields.some(
+        (f) =>
+          e.values[f.key] !== undefined &&
+          ['read', 'deduced'].includes(e.provenance?.[f.key]?.how ?? ''),
+      )
+    )
+      return false;
+    if (filter.open) {
+      const boxes = fields.filter((f) => f.kind === 'checkbox');
+      if (!boxes.length || boxes.every((f) => e.values[f.key] === true)) return false;
+    }
+    return (
+      !span ||
+      fields.some(
+        (f) => f.kind === 'date' && holds({ field: f.key, op: 'during', value: span }, f, e, today),
+      )
+    );
+  });
+}
+
+/** The settings without what these fields no longer give: a field removed since is forgotten. */
+export function pruneSettings(fields: TableField[], s: TableSettings): TableSettings {
+  const has = (key: string) => fields.some((f) => f.key === key);
+  const good = (c: Condition) =>
+    tableProblem(fields, { where: { match: 'all', rules: [c] } }) === null;
+  const rules = (s.where?.rules ?? []).flatMap((r): WhereRule[] => {
+    if (!('rules' in r)) return good(r) ? [r] : [];
+    const kept = r.rules.filter(good);
+    return kept.length ? [{ ...r, rules: kept }] : [];
+  });
+  const sort = (s.sort ?? []).filter((x) => has(x.field));
+  const group = (s.group ?? []).filter((g) => tableProblem(fields, { group: [g] }) === null);
+  const summary = Object.fromEntries(
+    Object.entries(s.summary ?? {}).filter(
+      ([key, op]) => tableProblem(fields, { summary: { [key]: op } }) === null,
+    ),
+  );
+  const columns = (s.columns ?? []).filter(has);
+  return {
+    ...(rules.length ? { where: { match: s.where!.match, rules } } : {}),
+    ...(sort.length ? { sort } : {}),
+    ...(group.length ? { group } : {}),
+    ...(Object.keys(summary).length ? { summary } : {}),
+    ...(columns.length || s.columns?.length === 0 ? { columns } : {}),
+  };
+}

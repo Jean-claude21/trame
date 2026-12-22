@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TableSettings } from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
@@ -133,8 +134,6 @@ export const isRequired = (field: { key: string; required?: boolean | undefined 
  * rules that act today exist: the others come with their specs (reminders, file reading, calendar).
  */
 export const TypeRules = z.object({
-  /** Add up the money fields in tables and the overview. */
-  sum: z.boolean().default(false),
   /** Show entries in columns, one per option of the type's stage field. */
   stages: z.boolean().default(false),
 });
@@ -146,7 +145,7 @@ export const TypeInput = z.object({
   description: z.string().trim().max(400).default(''),
   appId: z.uuid().nullable().default(null),
   fields: z.array(Field).max(80),
-  rules: TypeRules.default({ sum: false, stages: false }),
+  rules: TypeRules.default({ stages: false }),
 });
 export type TypeInput = z.input<typeof TypeInput>;
 
@@ -168,9 +167,8 @@ export const stageField = (fields: Field[]) =>
   fields.find((f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple) ??
   null;
 
-/** A rule that cannot act on these fields, or null: sum needs an amount, stages a choice. */
-export function ruleProblem(fields: Field[], rules: TypeRules): 'sum' | 'stages' | null {
-  if (rules.sum && !fields.some((f) => f.kind === 'money')) return 'sum';
+/** A rule that cannot act on these fields, or null: stages need a choice. */
+export function ruleProblem(fields: Field[], rules: TypeRules): 'stages' | null {
   if (rules.stages && !stageField(fields)) return 'stages';
   return null;
 }
@@ -203,6 +201,13 @@ export const ViewFilter = z.object({
 export type ViewFilter = z.infer<typeof ViewFilter>;
 
 /**
+ * How a view reads each of its collections (spec 033), by collection: conditions, order, groups,
+ * summaries, columns. The conditions hold in every layout; the rest is for tables.
+ */
+export const ViewTables = z.record(z.uuid(), TableSettings);
+export type ViewTables = z.infer<typeof ViewTables>;
+
+/**
  * A view shows an app's collections, one collection on its own (`typeId`), or the whole space
  * (neither). It may keep a filter and be pinned to the home page.
  */
@@ -212,6 +217,7 @@ export const ViewInput = z.object({
   name: Label,
   kind: z.enum(VIEW_KINDS),
   filter: ViewFilter.default({}),
+  tables: ViewTables.default({}),
   pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
@@ -235,6 +241,8 @@ export const ViewPatch = z.object({
   name: Label.optional(),
   kind: z.enum(VIEW_KINDS).optional(),
   filter: ViewFilter.optional(),
+  /** Collections named here take these settings; the others keep theirs. */
+  tables: ViewTables.optional(),
   pinned: z.boolean().optional(),
 });
 

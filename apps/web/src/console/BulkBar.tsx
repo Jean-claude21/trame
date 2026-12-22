@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@trame/design';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 import { canApply, isComputed, isRequired, type Entry, type Field, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
@@ -188,14 +189,7 @@ export function BulkBar({
             onChange={(e) => setTo(e.target.value)}
           >
             <option value="">{m.entry_move_to()}</option>
-            {targets.map((t) => {
-              const app = structure.apps.find((a) => a.id === t.appId);
-              return (
-                <option key={t.id} value={t.id}>
-                  {app ? `${app.name} · ${t.name}` : t.name}
-                </option>
-              );
-            })}
+            <TypeOptions structure={structure} types={targets} />
           </select>
           <button
             className="btn sm pri"

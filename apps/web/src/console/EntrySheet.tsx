@@ -30,6 +30,7 @@ import {
   VIA_TEXT,
   whoOf,
 } from './format.ts';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const fieldsOf = (type: Type | null): Field[] => type?.fields ?? [];
@@ -608,11 +609,7 @@ function MoveForm({
       <label className="field">
         <span>{m.entry_move_to()}</span>
         <select className="finp" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
-          {choices.map((t) => (
-            <option key={t.id} value={t.id}>
-              {where(t)}
-            </option>
-          ))}
+          <TypeOptions structure={structure} types={choices} />
         </select>
       </label>
       <EntryForm

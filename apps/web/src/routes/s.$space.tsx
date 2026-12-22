@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
 import { read, type FileItem, type Space, type Structure } from '@/console/api.ts';
+import { TableSettings } from '@trame/contracts';
 import { ConsoleProvider } from '@/console/context.tsx';
 import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
 import { Shell } from '@/console/Shell.tsx';
@@ -17,8 +18,8 @@ export interface SheetSearch {
   v?: string;
   q?: string;
   stage?: string;
-  /** The table's sort: `field:asc` or `field:desc`. */
-  s?: string;
+  /** Table settings not saved yet, by collection (spec 033). */
+  set?: Record<string, TableSettings>;
   /** The file whose sheet is open. */
   f?: string;
   /** A value a new entry starts with, as `field=value` (a calendar slot, spec 023). */
@@ -30,6 +31,16 @@ export interface SheetSearch {
 const text = (search: Record<string, unknown>, key: string) =>
   typeof search[key] === 'string' && search[key] ? { [key]: search[key] as string } : {};
 
+/** The settings of an address, those that make sense: a link made by hand never breaks a screen. */
+const tables = (set: unknown): Pick<SheetSearch, 'set'> => {
+  if (typeof set !== 'object' || set === null) return {};
+  const good = Object.entries(set).flatMap(([type, settings]) => {
+    const read = TableSettings.safeParse(settings);
+    return read.success ? [[type, read.data] as const] : [];
+  });
+  return good.length ? { set: Object.fromEntries(good) } : {};
+};
+
 /** One space of the console: the window of the mockup, and the sheet named by `?e=` or `?add=`. */
 export const Route = createFileRoute('/s/$space')({
   validateSearch: (search: Record<string, unknown>): SheetSearch => ({
@@ -38,7 +49,7 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'v'),
     ...text(search, 'q'),
     ...text(search, 'stage'),
-    ...text(search, 's'),
+    ...tables(search.set),
     ...text(search, 'f'),
     ...text(search, 'at'),
     ...text(search, 't'),

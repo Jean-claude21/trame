@@ -203,13 +203,10 @@ function typeChanges(type: Type | null, next: { fields: Field[]; rules?: Type['r
   }
   for (const f of type.fields)
     if (!keys.has(f.key)) said.push(m.change_field_removed({ label: f.label }));
-  for (const rule of ['sum', 'stages'] as const)
-    if (next.rules && next.rules[rule] !== (type.rules?.[rule] ?? false))
-      said.push(
-        (next.rules[rule] ? m.change_rule_on : m.change_rule_off)({
-          rule: rule === 'sum' ? m.rule_sum() : m.rule_stages(),
-        }),
-      );
+  if (next.rules && next.rules.stages !== (type.rules?.stages ?? false))
+    said.push(
+      (next.rules.stages ? m.change_rule_on : m.change_rule_off)({ rule: m.rule_stages() }),
+    );
   return said.join(', ');
 }
 
@@ -361,16 +358,4 @@ export function formatSize(bytes: number): string {
     unitDisplay: 'short',
     maximumFractionDigits: n < 10 ? 1 : 0,
   }).format(n);
-}
-
-type Money = { amount: string; currency: string };
-const cents = (v: Money) => Math.round(Number(v.amount) * 100);
-
-/** The total of a money field over entries, in its currency. */
-export function total(field: Extract<Field, { kind: 'money' }>, entries: Entry[]): string {
-  const sum = entries.reduce((s, e) => {
-    const v = e.values[field.key] as Money | undefined;
-    return v && v.currency === field.currency ? s + cents(v) : s;
-  }, 0);
-  return formatMoney({ amount: (sum / 100).toFixed(2), currency: field.currency });
 }

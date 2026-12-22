@@ -6,6 +6,7 @@ import {
   acceptChange,
   changeSources,
   listChanges,
+  linkedNames,
   listEntries,
   readEntry,
   refuseChange,
@@ -71,11 +72,14 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
   app.get('/v1/spaces/:id/entries', member, async (c) => {
     const type = c.req.query('type');
     const limit = Number(c.req.query('limit') ?? 100) || 100;
+    const entries = await listEntries(db, c.get('account'), space(c), {
+      ...(type ? { type } : {}),
+      limit,
+    });
+    const linked = await linkedNames(db, c.get('account'), space(c), entries);
     return c.json({
-      entries: await listEntries(db, c.get('account'), space(c), {
-        ...(type ? { type } : {}),
-        limit,
-      }),
+      entries,
+      names: Object.fromEntries(Object.entries(linked).map(([id, l]) => [id, l.title])),
     });
   });
 

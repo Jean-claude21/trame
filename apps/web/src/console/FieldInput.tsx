@@ -45,6 +45,7 @@ function LinkInput({
   return (
     <select
       className="finp"
+      aria-label={field.label}
       multiple={field.multiple}
       value={field.multiple ? current : (current[0] ?? '')}
       onChange={(e) =>

@@ -663,8 +663,10 @@ async function undoEffect(
     case 'type.aliased':
     case 'type.updated': {
       const now = await typeIn(c, spaceId, effect.id);
-      // A type saved before rules existed (spec 007) compares as having none.
-      const after = { rules: { sum: false, stages: false }, ...(effect.after as object) };
+      // A type saved before rules existed (spec 007), or with one since retired (« totals », spec
+      // 033), compares by the rules there are now.
+      const kept = effect.after as Type;
+      const after = { ...kept, rules: { stages: kept.rules?.stages ?? false } };
       if (!now || stable(now) !== stable(after)) throw changed('type', effect.id);
       await restoreTypeIn(c, account, spaceId, effect.before as Type);
       return;
@@ -676,14 +678,17 @@ async function undoEffect(
       return;
     case 'view.updated': {
       const now = await viewIn(c, spaceId, effect.id);
-      if (!now || stable(now) !== stable(effect.after)) throw changed('view', effect.id);
+      if (!now || stable(now) !== stable({ tables: {}, ...(effect.after as object) }))
+        throw changed('view', effect.id);
       const before = effect.before as View;
-      await updateViewIn(c, account, spaceId, effect.id, {
+      const back = {
         name: before.name,
         kind: before.kind,
         filter: before.filter ?? {},
+        tables: before.tables ?? {},
         pinned: before.pinned ?? false,
-      });
+      };
+      await updateViewIn(c, account, spaceId, effect.id, back, true);
       return;
     }
     case 'view.deleted': {
@@ -1143,6 +1148,9 @@ async function linkedHereIn(
   return out;
 }
 
+/** The most entries one read gives; a screen that gets as many says there may be more. */
+export const MAX_ENTRIES = 5000;
+
 /** Live entries of a collection, or all, newest first. */
 export async function listEntries(
   db: Database,
@@ -1156,9 +1164,41 @@ export async function listEntries(
       `select ${ENTRY_COLUMNS} from entries where space_id = $1 and deleted_at is null
        and ($2::uuid is null or type_id = $2)
        order by created_at desc, id limit $3`,
-      [spaceId, options.type ?? null, Math.min(options.limit ?? 100, 500)],
+      [spaceId, options.type ?? null, Math.min(options.limit ?? 100, MAX_ENTRIES)],
     );
     return withComputed(c, spaceId, rows.rows.map(toEntry));
+  });
+}
+
+/** The entries these ones link to, by id: their name, so a link shows as more than a number. */
+export async function linkedNames(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  entries: Pick<Entry, 'typeId' | 'values'>[],
+): Promise<Record<string, { title: string; typeId: string }>> {
+  if (!entries.length) return {};
+  return withAccount(db, account.id, async (c) => {
+    const types = await c.query<{ id: string; fields: StructureField[] }>(
+      'select id, fields from types where space_id = $1',
+      [spaceId],
+    );
+    const links = new Map(
+      types.rows.map((t) => [t.id, t.fields.filter((f) => f.kind === 'link').map((f) => f.key)]),
+    );
+    const ids = new Set(
+      entries.flatMap((e) => (links.get(e.typeId) ?? []).flatMap((key) => idsOf(e.values[key]))),
+    );
+    if (!ids.size) return {};
+    const rows = await c.query<{ id: string; type_id: string; title: string | null }>(
+      `select id, type_id, coalesce(nullif(values ->> 'title', ''),
+         jsonb_path_query_first(values, '$.* ? (@.type() == "string" && @ != "")') #>> '{}') as title
+       from entries where id = any($1::uuid[]) and space_id = $2 and deleted_at is null`,
+      [[...ids], spaceId],
+    );
+    return Object.fromEntries(
+      rows.rows.map((r) => [r.id, { title: (r.title ?? '').slice(0, 80), typeId: r.type_id }]),
+    );
   });
 }
 

@@ -7,6 +7,7 @@ import {
   type Scoped,
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
+import { tableProblem } from '@trame/contracts';
 import { requireRole } from '@trame/spaces';
 import {
   AppInput,
@@ -26,6 +27,7 @@ import {
   type TypeRules,
   type ViewFilter,
   type ViewKind,
+  type ViewTables,
 } from './domain.ts';
 
 export interface App {
@@ -54,6 +56,8 @@ export interface View {
   name: string;
   kind: ViewKind;
   filter: ViewFilter;
+  /** How each collection is read, by its id (spec 033). */
+  tables: ViewTables;
   pinned: boolean;
 }
 
@@ -94,7 +98,7 @@ const toType = (row: TypeRow): Type => ({
   description: row.description,
   fields: row.fields,
   keptReason: row.kept_reason,
-  rules: { sum: row.rules.sum ?? false, stages: row.rules.stages ?? false },
+  rules: { stages: row.rules.stages ?? false },
 });
 
 async function journal(
@@ -514,7 +518,7 @@ export async function restoreTypeIn(
       JSON.stringify(type.fields),
       type.keptReason,
       // Types saved before rules existed (spec 007) restore without any.
-      JSON.stringify(type.rules ?? {}),
+      JSON.stringify({ stages: type.rules?.stages ?? false }),
     ],
   );
   await journal(c, account, 'structure.type_restored', type.id, { space: spaceId, after: type });
@@ -533,7 +537,8 @@ export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promis
 
 export { TITLE_KEY };
 
-const VIEW_COLUMNS = 'id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned';
+const VIEW_COLUMNS =
+  'id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, pinned';
 
 /** A view of the space, or null. */
 export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promise<View | null> {
@@ -570,6 +575,18 @@ async function checkViewKind(c: Scoped, spaceId: string, scope: Scope, kind: Vie
     throw new AppError('view_kind_unavailable', 400, { kind });
 }
 
+/** Checks that each collection's settings ask what its fields can give (spec 033). */
+async function checkTables(c: Scoped, spaceId: string, scope: Scope, tables: ViewTables) {
+  if (!Object.keys(tables).length) return;
+  const types = await scopeTypes(c, spaceId, scope);
+  for (const [id, settings] of Object.entries(tables)) {
+    const type = types.find((t) => t.id === id);
+    if (!type) throw new AppError('type_not_found', 404);
+    const problem = tableProblem(type.fields, settings);
+    if (problem) throw new AppError('invalid_table', 400, { ...problem, type: id });
+  }
+}
+
 /** Saves a view of an app inside a caller's transaction (the single pipe). */
 export async function createViewIn(
   c: Scoped,
@@ -579,31 +596,46 @@ export async function createViewIn(
 ): Promise<View> {
   const view = parseOrThrow(ViewInput, input, 'invalid_view');
   await checkViewKind(c, spaceId, view, view.kind);
+  await checkTables(c, spaceId, view, view.tables);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, type_id, name, kind, filter, pinned, position)
-       values ($1, $2, $3, $4, $5, $6, $7,
+      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8,
          (select count(*) from views where space_id = $1 and app_id is not distinct from $2
             and type_id is not distinct from $3))
        returning ${VIEW_COLUMNS}`,
-      [spaceId, view.appId, view.typeId, view.name, view.kind, view.filter, view.pinned],
+      [
+        spaceId,
+        view.appId,
+        view.typeId,
+        view.name,
+        view.kind,
+        view.filter,
+        view.tables,
+        view.pinned,
+      ],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_created', row.id, { space: spaceId, after: row });
   return row;
 }
 
-/** Renames a view, changes its layout, filter or pin; returns before and after. */
+/**
+ * Renames a view, changes its layout, filter, settings or pin; returns before and after. Undoing
+ * (`exact`) puts back what was there, even for a field removed since.
+ */
 export async function updateViewIn(
   c: Scoped,
   account: Account,
   spaceId: string,
   viewId: string,
   input: unknown,
+  exact = false,
 ): Promise<{ before: View; after: View }> {
   const before = await viewIn(c, spaceId, viewId);
   if (!before) throw new AppError('view_not_found', 404);
   // What the change leaves out stays as it is.
+  const given = (input as { tables?: unknown }).tables ?? (exact ? before.tables : {});
   const next = parseOrThrow(
     ViewInput,
     {
@@ -612,17 +644,19 @@ export async function updateViewIn(
       filter: before.filter,
       pinned: before.pinned,
       ...(input as object),
+      tables: exact ? given : { ...before.tables, ...(given as object) },
       appId: before.appId,
       typeId: before.typeId,
     },
     'invalid_view',
   );
   if (next.kind !== before.kind) await checkViewKind(c, spaceId, before, next.kind);
+  if (!exact) await checkTables(c, spaceId, before, given as ViewTables);
   const after = (
     await c.query<View>(
-      `update views set name = $2, kind = $3, filter = $4, pinned = $5 where id = $1
+      `update views set name = $2, kind = $3, filter = $4, tables = $5, pinned = $6 where id = $1
        returning ${VIEW_COLUMNS}`,
-      [viewId, next.name, next.kind, next.filter, next.pinned],
+      [viewId, next.name, next.kind, next.filter, next.tables, next.pinned],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_updated', viewId, { space: spaceId, before, after });
@@ -664,8 +698,8 @@ export async function restoreViewIn(
     });
   }
   await c.query(
-    `insert into views (id, space_id, app_id, type_id, name, kind, filter, pinned)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    `insert into views (id, space_id, app_id, type_id, name, kind, filter, tables, pinned)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       view.id,
       spaceId,
@@ -674,6 +708,7 @@ export async function restoreViewIn(
       view.name,
       view.kind,
       view.filter ?? {},
+      view.tables ?? {},
       view.pinned ?? false,
     ],
   );

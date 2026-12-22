@@ -564,6 +564,73 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(after).toContain('No routine watches the deadline Rendre le of Frais.');
   });
 
+  it('filters, sorts, groups and summarizes, or reads a saved view, as the screen does (spec 033)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const made = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(made.text))
+        await call(ada, 'decide', { change: changeId(made.text), answer: 'accept' });
+    };
+    const fields = [
+      { key: 'title', label: 'Nom', kind: 'text' },
+      { key: 'state', label: 'Étape', kind: 'choice', options: ['A', 'B'] },
+      { key: 'cost', label: 'Coût', kind: 'money', currency: 'EUR' },
+      { key: 'on', label: 'Le', kind: 'date' },
+    ];
+    await shape([{ op: 'type.create', type: { name: 'Blocs', fields } }]);
+    const blocs = /Collection Blocs,.*?id ([0-9a-f-]{36})/.exec(
+      (await call(ada, 'find', { space: 'Moi' })).text,
+    )![1]!;
+    const entry = (title: string, state: string, cost: string, on: string) => ({
+      op: 'entry.create',
+      type: blocs,
+      values: { title, state, cost, on },
+    });
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        entry('un', 'B', '0.10', '2031-01-05'),
+        entry('deux', 'A', '0.20', '2031-01-20'),
+        entry('trois', 'B', '5.00', '2031-02-01'),
+      ],
+    });
+    const base = { space: 'Moi', type: 'Blocs' };
+    const where = { rules: [{ field: 'cost', op: 'lt', value: 1 }] };
+    const group = [{ field: 'on', by: 'month' }, { field: 'state' }];
+    const summary = { cost: 'sum' };
+
+    const counted = (await call(ada, 'count', { ...base, group, summary })).text;
+    expect(counted.split('\n')).toEqual([
+      '3 Blocs in Moi.',
+      'Sum of Coût: 5.30 EUR.',
+      '- Le month from 2031-01-01: 2 (Sum of Coût: 0.30 EUR)',
+      '  - Étape A: 1 (Sum of Coût: 0.20 EUR)',
+      '  - Étape B: 1 (Sum of Coût: 0.10 EUR)',
+      '- Le month from 2031-02-01: 1 (Sum of Coût: 5.00 EUR)',
+      '  - Étape B: 1 (Sum of Coût: 5.00 EUR)',
+    ]);
+    const sort = [{ field: 'cost', desc: true }];
+    const found = (await call(ada, 'find', { ...base, where, sort })).text;
+    expect(found).toContain('2 entries of Blocs in Moi, in the order asked');
+    expect(found.indexOf('deux')).toBeLessThan(found.indexOf('un\n'));
+    expect(found).not.toContain('trois');
+
+    // The same settings in a saved view give the same figures, by its id alone.
+    const tables = { [blocs]: { where: { match: 'all', ...where }, group, summary } };
+    await shape([
+      { op: 'view.create', view: { name: 'Petits', kind: 'table', typeId: blocs, tables } },
+    ]);
+    const view = /- Petits \(table, Blocs, id ([0-9a-f-]{36})\)/.exec(
+      (await call(ada, 'find', { space: 'Moi' })).text,
+    )![1]!;
+    const seen = (await call(ada, 'count', { space: 'Moi', view })).text;
+    expect(seen).toBe((await call(ada, 'count', { ...base, where, group, summary })).text);
+    expect(seen).toContain('2 Blocs in Moi.\nSum of Coût: 0.30 EUR.');
+    // What a field cannot give is said, never guessed.
+    const wrong = await call(ada, 'count', { ...base, summary: { title: 'sum' } });
+    expect([wrong.error, wrong.text]).toEqual([true, 'summary: field title of Blocs.']);
+  });
+
   it('lets an assistant create a rollup and a formula, then read computed values (spec 029, C8)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const typeId = async (name: string) =>
