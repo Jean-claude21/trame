@@ -492,6 +492,78 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect((await write({ title: 'X', print: 'y' }, 'title')).text).toContain('match_not_unique');
   });
 
+  it('tells the points of the map worth a look, as the console shows them (spec 031)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const made = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(made.text))
+        await call(ada, 'decide', { change: changeId(made.text), answer: 'accept' });
+    };
+    const find = async () => (await call(ada, 'find', { space: 'Moi' })).text;
+    const idOf = async (name: string) =>
+      new RegExp(`Collection ${name},.*?id ([0-9a-f-]{36})`).exec(await find())![1]!;
+    // Made-up names: an app with one collection, and a collection on its own pointing into it.
+    await shape([
+      { op: 'app.create', app: { name: 'Atelier' } },
+      {
+        op: 'type.create',
+        appOp: 0,
+        type: { name: 'Lieux', fields: [{ key: 'title', label: 'Nom', kind: 'text' }] },
+      },
+    ]);
+    const places = await idOf('Lieux');
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Frais',
+          fields: [
+            { key: 'title', label: 'Objet', kind: 'text' },
+            { key: 'amount', label: 'Montant', kind: 'money', currency: 'EUR' },
+            { key: 'place', label: 'Lieu', kind: 'link', target: places },
+            { key: 'due', label: 'Rendre le', kind: 'date', deadline: true },
+          ],
+        },
+      },
+    ]);
+    const map = await find();
+    expect(map).toContain('Worth a look (say it to the person when it helps;');
+    expect(map).toContain(
+      'Frais is on its own, but its links all reach the app Atelier: it may belong there',
+    );
+    expect(map).toContain(
+      'Frais points to Lieux (field place) with amounts or numbers (Montant), and nothing adds them up there',
+    );
+    expect(map).toContain('No routine watches the deadline Rendre le of Frais.');
+    // Once the structure answers a point, the point goes.
+    const fees = await idOf('Frais');
+    const appId = /App Atelier \(id ([0-9a-f-]{36})\)/.exec(map)![1]!;
+    await shape([
+      { op: 'type.update', type: fees, values: { appId } },
+      {
+        op: 'type.update',
+        type: places,
+        values: {
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            {
+              key: 'spent',
+              label: 'Dépensé',
+              kind: 'rollup',
+              from: { type: fees, link: 'place' },
+              op: 'sum',
+              of: 'amount',
+            },
+          ],
+        },
+      },
+    ]);
+    const after = await find();
+    expect(after).not.toContain('Frais is on its own');
+    expect(after).not.toContain('Frais points to Lieux');
+    expect(after).toContain('No routine watches the deadline Rendre le of Frais.');
+  });
+
   it('lets an assistant create a rollup and a formula, then read computed values (spec 029, C8)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const typeId = async (name: string) =>

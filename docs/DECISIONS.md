@@ -186,6 +186,18 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-033 · La carte de l'espace se calcule, ne se garde pas
+
+Spec 031, construite en autonomie le 22/12/2026. La carte et ses points à regarder sont lus de la
+structure à chaque visite : rien n'est gardé à part, donc rien ne peut être faux ou périmé. Un seul
+moteur pur, `packages/contracts/map.ts`, sert la console et le connecteur : l'écran et l'IA disent
+la même chose. Chaque point est une règle sur des genres (champ montant ou nombre, lien, date
+d'échéance, agrégat, routine), jamais sur un usage. Le placement est automatique (colonnes selon
+les liens, rangées selon la forme de l'écran) : pas de positions à la main, pas de table de plus.
+
+Le nombre d'entrées par collection passe par une seule fonction (`countEntries`), lue par la carte
+(`GET /v1/spaces/:id/counts`) et par le connecteur.
+
 ## D-032 · Le connecteur donne tout et écrit sans doublon
 
 Spec 030, construite en autonomie le 22/12/2026. La carte (`find`) donne la définition entière de

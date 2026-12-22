@@ -246,6 +246,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.nav_views()}</span>
               </Link>
               <Link
+                className={`ni${on(`${base}/map`)}`}
+                to="/s/$space/map"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-merge" />
+                <span>{m.nav_map()}</span>
+              </Link>
+              <Link
                 className={`ni${on(`${base}/files`)}`}
                 to="/s/$space/files"
                 params={{ space: space.id }}

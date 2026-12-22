@@ -1,4 +1,5 @@
 /** The connector's pure part: what the assistant is told, the tools it sees, how values read. */
+import type { Finding } from '@trame/contracts';
 
 export const INSTRUCTIONS = [
   'Trame is the person’s life system: spaces hold apps, apps hold types (what is kept, with fields), entries are the things themselves; originals stay in the person’s Drive.',
@@ -227,6 +228,29 @@ export function fieldDefinition(
   if (field.kind === 'rollup' && from?.type) def.fromTypeName = typeName(from.type) ?? 'unknown';
   if (field.kind === 'rollup' || field.kind === 'formula') def.computed = true;
   return JSON.stringify(def);
+}
+
+/** One point of the space's map (spec 031) as a line for the assistant, collection names given. */
+export function findingLine(
+  f: Finding,
+  name: (id: string) => string,
+  field: (type: string, key: string) => string,
+): string {
+  const names = (ids: string[]) => ids.map(name).join(', ');
+  switch (f.code) {
+    case 'belongs':
+      return `${name(f.types[0])} is on its own, but its links all reach the app ${f.app}: it may belong there (type.update appId).`;
+    case 'rollup':
+      return `${name(f.types[1])} points to ${name(f.types[0])} (field ${f.link}) with amounts or numbers (${field(f.types[1], f.of)}), and nothing adds them up there: a rollup could.`;
+    case 'deadline':
+      return `No routine watches the deadline ${field(f.types[0], f.field)} of ${name(f.types[0])}.`;
+    case 'hub':
+      return `${names(f.types)}: the crossroads, three collections or more point there.`;
+    case 'empty':
+      return `No entry yet in ${names(f.types)}.`;
+    case 'idle':
+      return 'No routine is on and no skill exists: nothing happens unless someone acts.';
+  }
 }
 
 /** One value as plain text for the assistant. */

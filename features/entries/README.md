@@ -11,7 +11,8 @@ person's words), and undoable. « À valider » and the history are the same Cha
   collection, same id (spec 021).
 - `application.ts`: submit (apply now with `edit`, wait with `propose`, checked in full either
   way), accept (checked again), refuse, undo (last operation first; refused when something changed
-  since, naming it), list Changes, list entries, read an entry with its history.
-- `server.ts`: `/v1/spaces/:id/changes*`, `/v1/spaces/:id/entries*`.
+  since, naming it), list Changes, list entries, count them per collection (spec 031), read an
+  entry with its history.
+- `server.ts`: `/v1/spaces/:id/changes*`, `/v1/spaces/:id/entries*`, `/v1/spaces/:id/counts`.
 - `migrations/`: `changes`, `entries` (never removed, only marked deleted), forced row level
   security through `trame_member_role`.

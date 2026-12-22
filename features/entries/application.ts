@@ -1162,6 +1162,23 @@ export async function listEntries(
   });
 }
 
+/** Live entries per collection, exactly (spec 031): the map shows them, the connector tells them. */
+export async function countEntries(
+  db: Database,
+  account: Account,
+  spaceId: string,
+): Promise<Record<string, number>> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const rows = await c.query<{ type: string; n: number }>(
+      `select type_id as type, count(*)::int as n from entries
+       where space_id = $1 and deleted_at is null group by 1`,
+      [spaceId],
+    );
+    return Object.fromEntries(rows.rows.map((r) => [r.type, r.n]));
+  });
+}
+
 /** One entry and its history: every Change that touched it, newest first. */
 export async function readEntry(
   db: Database,

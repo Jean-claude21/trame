@@ -1360,5 +1360,120 @@
         "countPlural=other": "Computes “{label}” for the {count} entries of {type}, writing nothing."
       }
     }
+  ],
+  "nav_map": "Map",
+  "map_title": "Space map",
+  "map_layers": "Show",
+  "map_links": "Links",
+  "map_findings": "Worth a look",
+  "map_findings_none": "Nothing to report: the structure holds.",
+  "map_findings_foot": "Read from the structure when the page opens; nothing is kept apart. A point goes once the structure answers it.",
+  "map_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry",
+        "countPlural=other": "{count} entries"
+      }
+    }
+  ],
+  "map_fields": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} field",
+        "countPlural=other": "{count} fields"
+      }
+    }
+  ],
+  "map_in": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} link in",
+        "countPlural=other": "{count} links in"
+      }
+    }
+  ],
+  "map_out": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} link out",
+        "countPlural=other": "{count} links out"
+      }
+    }
+  ],
+  "map_region_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection",
+        "countPlural=other": "{count} collections"
+      }
+    }
+  ],
+  "map_computed": "computed",
+  "map_alone": "Collections on their own",
+  "map_back": "Back to the points worth a look",
+  "map_fields_title": "Fields",
+  "map_linked_here": "Pointing here",
+  "map_linked_none": "No collection points here.",
+  "map_through": "through “{field}”",
+  "map_open": "Open",
+  "map_structure": "Structure",
+  "map_door_on": "plugged in",
+  "map_door_off": "not plugged in",
+  "map_door_paused": "paused",
+  "map_empty": "No collection yet: create an app, or ask your AI to build your space.",
+  "map_zoom": "Zoom",
+  "map_zoom_in": "Zoom in",
+  "map_zoom_out": "Zoom out",
+  "map_fit": "Fit",
+  "map_f_belongs_t": "{type} is on its own, but all its links lead to {app}",
+  "map_f_belongs_b": "It probably belongs in the app {app}: move it from its structure.",
+  "map_f_rollup_t": "{type} could add things up",
+  "map_f_rollup_b": "{from} points here through “{link}”, with “{field}”. A rollup (sum, average…) would compute it here.",
+  "map_f_deadline_t": "Nobody watches “{field}”",
+  "map_f_deadline_b": "This deadline of {type} has no routine: a deadline routine can warn you ahead.",
+  "map_f_hub_t": "{types}: the crossroads",
+  "map_f_hub_b": "Three collections or more point there. That is where totals make the most sense.",
+  "map_f_empty_t": [
+    {
+      "declarations": ["input count", "input all", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of {all} collections without entries",
+        "countPlural=other": "{count} of {all} collections without entries"
+      }
+    }
+  ],
+  "map_f_empty_b": "Empty for now: {types}.",
+  "map_f_idle_t": "Nothing runs on its own",
+  "map_f_idle_b": "No routine on, no skill: nothing happens unless someone acts.",
+  "map_apps": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} app",
+        "countPlural=other": "{count} apps"
+      }
+    }
+  ],
+  "map_links_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} link",
+        "countPlural=other": "{count} links"
+      }
+    }
   ]
 }

@@ -15,7 +15,8 @@ and the OAuth that lets the assistant act for the person. Structure taken from P
 The assistant only sees the spaces of the person who connected it, with their role there, and
 its rights by app or by collection on its own (spec 016, 021: one without a setting follows its
 general access). The map says where quick notes land; `find` on a collection gives every value of
-each entry, and sorting a quick note is an `entry.move`.
+each entry, and sorting a quick note is an `entry.move`. The map ends with the points worth a look
+(spec 031), from the same engine as the console's map (`@trame/contracts`).
 
 An agent's key (`trm_…`, spec 016) opens the same door: one space, the apps and collections it was
 given, never structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
