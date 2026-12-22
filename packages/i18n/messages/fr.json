@@ -1819,5 +1819,18 @@
         "countPlural=other": "{count} entrées à vérifier."
       }
     }
-  ]
+  ],
+  "screen_yes": "oui",
+  "screen_no": "non",
+  "screen_how_computed": "calculé",
+  "screen_none": "Sans valeur",
+  "screen_no_date": "Sans date",
+  "screen_op_entry_confirm": "vérifier l’entrée",
+  "screen_op_type_copy": "copier la collection",
+  "screen_op_skill_create": "créer la compétence",
+  "screen_op_skill_update": "modifier la compétence",
+  "screen_op_skill_delete": "supprimer la compétence",
+  "screen_op_access_create": "créer l’accès",
+  "screen_op_access_update": "modifier l’accès",
+  "screen_op_access_revoke": "retirer l’accès"
 }

@@ -186,6 +186,14 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-042 · L'IA d'abord, et ses écrans suivent chaque ajout (spec 040, 22/12/2026)
+
+Décidé par l'auteur : le connecteur est la porte principale ; les écrans servent à voir, vérifier et
+cocher. Une nature de champ ou une opération nouvelle doit donc exister dans les écrans du chat le jour
+où elle existe dans la console : un test parcourt toutes les opérations. Chaque lot de P5 livre son
+écran dans la console et dans le chat. On crée avec un nom et un choix ; le reste a une valeur de
+départ. Services, Packs et Facturation, réservés avant sous 040 à 042, prendront les numéros suivants.
+
 ## D-041 · « Accès » remplace « Agent », un seul circuit de contrôle (spec 039, 22/12/2026)
 
 Décidé par l'auteur : Trame ne fait tourner aucune IA. Les tâches planifiées de ChatGPT et de Claude

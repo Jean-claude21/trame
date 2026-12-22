@@ -39,6 +39,7 @@ dt{color:var(--text-3)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .tbl th{text-align:left;font-weight:550;color:var(--text-3);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--b1);white-space:nowrap}
 .tbl td{padding:7px 8px;border-bottom:1px solid var(--b1);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbl tr:last-child td{border-bottom:0}.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:var(--bg)}
+.tbl .grp,.tbl tbody .grp:hover{background:var(--bg);cursor:default}.tbl .grp td{font-weight:600;font-size:12px;color:var(--text-2)}
 .wrap{overflow-x:auto}
 .ch{display:grid;gap:6px}.ch b{font-weight:600}.ch p{margin:0;font-size:13px;color:var(--text-2)}
 .ops{margin:0;padding-left:18px;font-size:13px;color:var(--text-2)}
@@ -75,11 +76,13 @@ window.addEventListener('message',(e)=>{const m=e.data;if(!m||m.jsonrpc!=='2.0')
   if(m.method==='ui/notifications/host-context-changed')context(m.params||{});
 });
 function context(c){if(c.theme)document.documentElement.classList.toggle('dark',c.theme==='dark');const l=String(c.locale||c.language||'').slice(0,2);if(l==='en'||l==='fr'){lang=l;document.documentElement.lang=l;}if(current)render(current);}
-const fmt=(c)=>{if(!c||c.value==null)return'';const v=c.value;
-  if(c.kind==='date'&&typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}/.test(v))return new Date(v.slice(0,10)+'T00:00:00Z').toLocaleDateString(lang,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  if(c.kind==='money'&&typeof v==='object'&&v.amount!=null){try{return new Intl.NumberFormat(lang,{style:'currency',currency:v.currency}).format(Number(v.amount));}catch(e){return v.amount+' '+v.currency;}}
-  if(c.kind==='number'&&typeof v==='number')return v.toLocaleString(lang)+(c.unit?' '+c.unit:'');
-  if(c.kind==='link')return t('screen_links',{n:Array.isArray(v)?v.length:1});
+const day=(v)=>{const [d,h]=v.split('T');const s=new Date(d+'T00:00:00Z').toLocaleDateString(lang,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});return h?s+' '+h.slice(0,5):s;};
+const span=(v)=>{const [a,b]=v.split('/');if(!b)return day(a);return a.slice(0,10)===b.slice(0,10)&&b.includes('T')?day(a)+' – '+b.slice(11,16):day(a)+' – '+day(b);};
+const digits=(c)=>c.decimals==null?{}:{minimumFractionDigits:c.decimals,maximumFractionDigits:c.decimals};
+const fmt=(c)=>{if(!c)return'';const v=c.value;if(c.kind==='checkbox')return t(v===true?'screen_yes':'screen_no');if(v==null)return'';
+  if(c.kind==='date'&&typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}/.test(v))return span(v);
+  if(typeof v==='object'&&v.amount!=null){try{return new Intl.NumberFormat(lang,Object.assign({style:'currency',currency:v.currency},digits(c))).format(Number(v.amount));}catch(e){return v.amount+' '+v.currency;}}
+  if(typeof v==='number')return v.toLocaleString(lang,digits(c))+(c.unit?' '+c.unit:c.style==='percent'?' %':'');
   if(Array.isArray(v))return v.join(', ');return typeof v==='object'?'':String(v);};
 function head(title,small){const top=el('div','top');top.append(el('b',null,title));if(small)top.append(el('small',null,small));return top;}
 function linkButton(url){const b=el('button',null,t('screen_open'));b.onclick=()=>open(url);return b;}
@@ -103,7 +106,7 @@ function render(d){
     const s=el('div','sec wrap');
     if(!d.rows.length){s.append(el('p','mute',t('screen_empty')));}
     else{const tb=el('table','tbl');const h=el('tr');for(const c of [t('screen_title')].concat(d.columns))h.append(el('th',null,c));const th=el('thead');th.append(h);const body=el('tbody');
-      for(const r of d.rows){const tr=el('tr');tr.tabIndex=0;tr.append(el('td',null,r.title||t('screen_untitled')));for(const c of r.cells)tr.append(el('td',null,fmt(c)));tr.onclick=()=>open(r.link);tr.onkeydown=(e)=>{if(e.key==='Enter')open(r.link);};body.append(tr);}
+      let last;for(const r of d.rows){if(r.group&&JSON.stringify(r.group)!==last){last=JSON.stringify(r.group);const g=el('tr','grp');const td=el('td',null,r.group.value==null?t(r.group.kind==='date'?'screen_no_date':'screen_none'):fmt(r.group));td.colSpan=d.columns.length+1;g.append(td);body.append(g);}const tr=el('tr');tr.tabIndex=0;tr.append(el('td',null,r.title||t('screen_untitled')));for(const c of r.cells)tr.append(el('td',null,fmt(c)));tr.onclick=()=>open(r.link);tr.onkeydown=(e)=>{if(e.key==='Enter')open(r.link);};body.append(tr);}
       tb.append(th,body);s.append(tb);}
     app.append(s);
   }
