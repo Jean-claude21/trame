@@ -529,7 +529,7 @@ export async function listFiles(
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
     const files = await c.query<Omit<FileRow, 'uses'>>(
-      `select ${FILE_COLUMNS} from files where space_id = $1 and forgotten_at is null order by created_at desc`,
+      `select ${FILE_COLUMNS} from files where space_id = $1 and forgotten_at is null order by created_at desc, id`,
       [spaceId],
     );
     const uses = await c.query<{ file: string; n: string }>(
@@ -669,7 +669,7 @@ export async function searchFilesIn(
          then substr(text, greatest(1, strpos(t, ($2::text[])[1]) - 60), 160) else '' end as snippet
      from hay
      where (select bool_and(strpos(n || ' ' || t, w) > 0) from unnest($2::text[]) w)
-     order by (select bool_and(strpos(n, w) > 0) from unnest($2::text[]) w) desc, created_at desc
+     order by (select bool_and(strpos(n, w) > 0) from unnest($2::text[]) w) desc, created_at desc, id
      limit $3`,
     [spaceId, words, limit],
   );

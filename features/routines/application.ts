@@ -260,9 +260,10 @@ export async function listRoutines(
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) =>
     c
-      .query<Routine>(`select ${COLUMNS} from routines where space_id = $1 order by created_at`, [
-        spaceId,
-      ])
+      .query<Routine>(
+        `select ${COLUMNS} from routines where space_id = $1 order by created_at, id`,
+        [spaceId],
+      )
       .then((r) => r.rows),
   );
 }

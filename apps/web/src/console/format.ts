@@ -362,3 +362,15 @@ export function formatSize(bytes: number): string {
     maximumFractionDigits: n < 10 ? 1 : 0,
   }).format(n);
 }
+
+type Money = { amount: string; currency: string };
+const cents = (v: Money) => Math.round(Number(v.amount) * 100);
+
+/** The total of a money field over entries, in its currency. */
+export function total(field: Extract<Field, { kind: 'money' }>, entries: Entry[]): string {
+  const sum = entries.reduce((s, e) => {
+    const v = e.values[field.key] as Money | undefined;
+    return v && v.currency === field.currency ? s + cents(v) : s;
+  }, 0);
+  return formatMoney({ amount: (sum / 100).toFixed(2), currency: field.currency });
+}

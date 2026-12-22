@@ -989,7 +989,7 @@ export async function listChanges(
            or ef ->> 'id' in (select id::text from types where app_id = $7)
            or ef ->> 'id' in (select e.id::text from entries e join types t on t.id = e.type_id
                               where t.app_id = $7)))
-       order by created_at desc limit $3`,
+       order by created_at desc, id limit $3`,
       [
         spaceId,
         options.state ?? null,
@@ -1134,7 +1134,7 @@ async function linkedHereIn(
           `select id, coalesce(values ->> 'title', '') as title from entries
            where space_id = $1 and type_id = $2 and deleted_at is null
            and (values -> $3 = to_jsonb($4::text) or values -> $3 @> jsonb_build_array($4::text))
-           order by created_at desc limit 50`,
+           order by created_at desc, id limit 50`,
           [spaceId, type.id, field.key, entry.id],
         )
       ).rows;
@@ -1155,7 +1155,7 @@ export async function listEntries(
     const rows = await c.query<EntryRow>(
       `select ${ENTRY_COLUMNS} from entries where space_id = $1 and deleted_at is null
        and ($2::uuid is null or type_id = $2)
-       order by created_at desc limit $3`,
+       order by created_at desc, id limit $3`,
       [spaceId, options.type ?? null, Math.min(options.limit ?? 100, 500)],
     );
     return withComputed(c, spaceId, rows.rows.map(toEntry));
@@ -1196,7 +1196,7 @@ export async function readEntry(
     ).rows[0];
     if (!row) throw new AppError('entry_not_found', 404);
     const history = await c.query<ChangeRow>(
-      `select ${CHANGE_COLUMNS} from changes where space_id = $1 and effects @> $2::jsonb order by created_at desc`,
+      `select ${CHANGE_COLUMNS} from changes where space_id = $1 and effects @> $2::jsonb order by created_at desc, id`,
       [spaceId, JSON.stringify([{ id: entryId }])],
     );
     const [entry] = await withComputed(c, spaceId, [toEntry(row)]);

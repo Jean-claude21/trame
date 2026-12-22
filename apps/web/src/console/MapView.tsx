@@ -213,7 +213,11 @@ export function MapView({
     const ins = links.filter((l) => l.to === t.id && l.from !== t.id);
     const open =
       t.appId !== null
-        ? ({ to: '/s/$space/app/$app', params: { space: space.id, app: t.appId } } as const)
+        ? ({
+            to: '/s/$space/app/$app',
+            params: { space: space.id, app: t.appId },
+            search: { t: t.id },
+          } as const)
         : ({ to: '/s/$space/c/$type', params: { space: space.id, type: t.id } } as const);
     return (
       <>

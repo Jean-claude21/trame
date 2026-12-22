@@ -1475,5 +1475,69 @@
         "countPlural=other": "{count} liens"
       }
     }
-  ]
+  ],
+  "grid_pick_all": "Choisir toutes les lignes affichées",
+  "grid_pick": "Choisir {name}",
+  "grid_rename": "Modifier le nom de {name}",
+  "bulk_label": "Actions sur la sélection",
+  "bulk_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée choisie",
+        "countPlural=other": "{count} entrées choisies"
+      }
+    }
+  ],
+  "bulk_edit": "Modifier un champ",
+  "bulk_apply": "Appliquer",
+  "bulk_empty": "Vider le champ",
+  "bulk_delete": "Supprimer",
+  "bulk_clear": "Tout décocher",
+  "bulk_most": "{most} entrées au plus à la fois : décoche-en quelques-unes.",
+  "bulk_same": "Rien à changer : ces entrées ont déjà cette valeur",
+  "bulk_left": "Ne suivent pas : {fields}. « Annuler » les rend.",
+  "bulk_delete_ask": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Supprimer {count} entrée ?",
+        "countPlural=other": "Supprimer {count} entrées ?"
+      }
+    }
+  ],
+  "toast_bulk_saved": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée modifiée",
+        "countPlural=other": "{count} entrées modifiées"
+      }
+    }
+  ],
+  "toast_bulk_moved": [
+    {
+      "declarations": ["input count", "input where", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée déplacée dans {where}",
+        "countPlural=other": "{count} entrées déplacées dans {where}"
+      }
+    }
+  ],
+  "toast_bulk_deleted": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée supprimée",
+        "countPlural=other": "{count} entrées supprimées"
+      }
+    }
+  ],
+  "collection_place_ask": "Déplacer « {name} » dans l’app {app} ? Ses entrées et ses champs ne changent pas.",
+  "collection_out_ask": "Sortir « {name} » de son app ? Ses entrées et ses champs ne changent pas."
 }

@@ -100,6 +100,26 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     await test?.drop();
   });
 
+  it('keeps entries written together in one order, whatever changes in them (spec 032)', async () => {
+    const made = await change(
+      Array.from({ length: 12 }, (_, i) => ({
+        op: 'entry.create',
+        type: books,
+        values: { title: `Same moment ${i}` },
+      })),
+    );
+    const ids = made.effects.map((e: { id: string }) => e.id);
+    const order = async () => {
+      const read = await json(await call('GET', `/v1/spaces/${space}/entries?type=${books}`));
+      return (read.entries as Json[]).map((e) => e.id).filter((id) => ids.includes(id));
+    };
+    const before = await order();
+    for (const id of [ids[3], ids[7], ids[0]])
+      await change([{ op: 'entry.update', entry: id, values: { title: 'Changed' } }]);
+    expect(await order()).toEqual(before);
+    await change(ids.map((entry: string) => ({ op: 'entry.delete', entry })));
+  });
+
   it('saves a view of the whole space, with its filter and its pin (C1, C4)', async () => {
     const made = await change([
       {

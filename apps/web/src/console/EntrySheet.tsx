@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { getLocale } from '@/paraglide/runtime.js';
 import { stageField } from './views.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
@@ -19,6 +18,7 @@ import {
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { Markdown } from './Markdown.tsx';
+import { carried, FieldInput, toPatch } from './FieldInput.tsx';
 import { ValueView } from './ValueView.tsx';
 import {
   formatTime,
@@ -33,22 +33,6 @@ import {
 import * as m from '@/paraglide/messages.js';
 
 const fieldsOf = (type: Type | null): Field[] => type?.fields ?? [];
-
-/** The values an entry keeps when it moves: same key and same kind in the other collection. */
-export function carried(from: Field[], to: Field[], values: Record<string, Value>) {
-  const kept: Record<string, Value> = {};
-  for (const field of to) {
-    const before = from.find((f) => f.key === field.key);
-    if (before?.kind === field.kind && values[field.key] !== undefined)
-      kept[field.key] = values[field.key]!;
-  }
-  // A title the other collection asks for starts from the entry's name.
-  if (to.some((f) => f.key === 'title') && kept.title === undefined) {
-    const name = titleOf({ values });
-    if (name !== m.entry_untitled()) kept.title = name;
-  }
-  return kept;
-}
 
 export function useClose() {
   const navigate = useNavigate();
@@ -84,224 +68,6 @@ export function SheetHead({ title, children }: Readonly<{ title: string; childre
       {children}
     </div>
   );
-}
-
-/** The entries a link field may point to, read when the form opens. */
-function LinkInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{
-  field: Extract<Field, { kind: 'link' }>;
-  value: unknown;
-  onChange: (v: unknown) => void;
-}>) {
-  const { space } = useConsole();
-  const [options, setOptions] = useState<Entry[]>([]);
-  useEffect(() => {
-    void call<{ entries: Entry[] }>(
-      'GET',
-      `/v1/spaces/${space.id}/entries?type=${field.target}&limit=500`,
-    )
-      .then((r) => setOptions(r.entries))
-      .catch(() => setOptions([]));
-  }, [space.id, field.target]);
-  const current = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
-  return (
-    <select
-      className="finp"
-      multiple={field.multiple}
-      value={field.multiple ? current : (current[0] ?? '')}
-      onChange={(e) =>
-        onChange(
-          field.multiple
-            ? [...e.target.selectedOptions].map((o) => o.value)
-            : e.target.value || null,
-        )
-      }
-    >
-      {field.multiple ? null : <option value="">—</option>}
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {titleOf(o)}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-const decimalMark = (amount: string) => (getLocale() === 'fr' ? amount.replace('.', ',') : amount);
-
-/** One input per field kind (mockup `inputFor`); files are attached with spec 008. */
-function FieldInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{ field: Field; value: unknown; onChange: (v: unknown) => void }>) {
-  switch (field.kind) {
-    case 'text':
-      return field.long ? (
-        <textarea
-          className="finp"
-          rows={5}
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : (
-        <input
-          className="finp"
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-    case 'date':
-      return <DateInput field={field} value={(value as string) ?? ''} onChange={onChange} />;
-    case 'checkbox':
-      return (
-        <input
-          type="checkbox"
-          className="fcheck"
-          aria-label={field.label}
-          checked={value === true}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-      );
-    case 'money': {
-      // A stored amount reads with the person's decimal mark; what they type is kept as typed.
-      const amount =
-        value && typeof value === 'object' && 'amount' in value
-          ? decimalMark((value as { amount: string }).amount)
-          : ((value as string) ?? '');
-      return (
-        <span className="money-in">
-          <input
-            className="finp"
-            inputMode="decimal"
-            aria-label={field.label}
-            value={amount}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="0,00"
-          />
-          <span className="muted">{field.currency}</span>
-        </span>
-      );
-    }
-    case 'number':
-      return (
-        <input
-          className="finp"
-          inputMode="decimal"
-          value={value === undefined || value === null ? '' : String(value)}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-    case 'choice':
-      return field.multiple ? (
-        <span className="choices">
-          {field.options.map((o) => {
-            const list = Array.isArray(value) ? (value as string[]) : [];
-            return (
-              <label key={o} className="check">
-                <input
-                  type="checkbox"
-                  checked={list.includes(o)}
-                  onChange={(e) =>
-                    onChange(e.target.checked ? [...list, o] : list.filter((x) => x !== o))
-                  }
-                />
-                {o}
-              </label>
-            );
-          })}
-        </span>
-      ) : (
-        <select
-          className="finp"
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">—</option>
-          {field.options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      );
-    case 'link':
-      return <LinkInput field={field} value={value} onChange={onChange} />;
-    case 'file':
-      return null;
-  }
-}
-
-/**
- * A date, with its hour when the field has one, and its end when it has one (spec 022): the value
- * is `start` or `start/end`, as the server keeps it.
- */
-function DateInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{
-  field: Extract<Field, { kind: 'date' }>;
-  value: string;
-  onChange: (v: string) => void;
-}>) {
-  const [start = '', end = ''] = value.split('/');
-  const type = field.time ? 'datetime-local' : 'date';
-  const join = (a: string, b: string) => (a && field.end && b ? `${a}/${b}` : a);
-  return (
-    <span className="date-in">
-      <input
-        className="finp"
-        type={type}
-        aria-label={field.end ? m.date_start() : field.label}
-        value={start}
-        onChange={(e) => onChange(join(e.target.value, end))}
-      />
-      {field.end ? (
-        <>
-          <span className="muted">{m.date_to()}</span>
-          <input
-            className="finp"
-            type={type}
-            aria-label={m.date_end()}
-            min={start || undefined}
-            value={end}
-            onChange={(e) => onChange(join(start, e.target.value))}
-          />
-        </>
-      ) : null}
-    </span>
-  );
-}
-
-/** The form's raw value turned into what the pipe expects: empty means cleared (null). */
-type Draft = Record<string, unknown>;
-type Values = Record<string, Value>;
-
-function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
-  const patch: Record<string, unknown> = {};
-  for (const field of fields) {
-    if (field.kind === 'file' || !(field.key in draft)) continue;
-    let raw = draft[field.key];
-    if (typeof raw === 'string') raw = raw.trim();
-    const empty =
-      raw === '' || raw === null || raw === undefined || (Array.isArray(raw) && raw.length === 0);
-    let next: unknown = empty ? null : raw;
-    if (!empty && field.kind === 'number') next = Number(String(raw).replace(',', '.'));
-    if (!empty && field.kind === 'money')
-      next = { amount: String(raw).replace(',', '.'), currency: field.currency };
-    const old = before[field.key];
-    const same =
-      (next === null && old === undefined) ||
-      JSON.stringify(next) === JSON.stringify(old) ||
-      (field.kind === 'money' &&
-        next !== null &&
-        old !== undefined &&
-        Number((next as { amount: string }).amount) === Number((old as { amount: string }).amount));
-    if (!same) patch[field.key] = next;
-  }
-  return patch;
 }
 
 function EntryForm({

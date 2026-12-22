@@ -1475,5 +1475,69 @@
         "countPlural=other": "{count} links"
       }
     }
-  ]
+  ],
+  "grid_pick_all": "Select every row shown",
+  "grid_pick": "Select {name}",
+  "grid_rename": "Edit the name of {name}",
+  "bulk_label": "Actions on the selection",
+  "bulk_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry selected",
+        "countPlural=other": "{count} entries selected"
+      }
+    }
+  ],
+  "bulk_edit": "Edit a field",
+  "bulk_apply": "Apply",
+  "bulk_empty": "Clear the field",
+  "bulk_delete": "Delete",
+  "bulk_clear": "Clear selection",
+  "bulk_most": "{most} entries at most at a time: unselect a few.",
+  "bulk_same": "Nothing to change: these entries already have this value",
+  "bulk_left": "Left behind: {fields}. “Undo” brings them back.",
+  "bulk_delete_ask": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Delete {count} entry?",
+        "countPlural=other": "Delete {count} entries?"
+      }
+    }
+  ],
+  "toast_bulk_saved": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry changed",
+        "countPlural=other": "{count} entries changed"
+      }
+    }
+  ],
+  "toast_bulk_moved": [
+    {
+      "declarations": ["input count", "input where", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry moved to {where}",
+        "countPlural=other": "{count} entries moved to {where}"
+      }
+    }
+  ],
+  "toast_bulk_deleted": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry deleted",
+        "countPlural=other": "{count} entries deleted"
+      }
+    }
+  ],
+  "collection_place_ask": "Move “{name}” into the app {app}? Its entries and fields do not change.",
+  "collection_out_ask": "Take “{name}” out of its app? Its entries and fields do not change."
 }
