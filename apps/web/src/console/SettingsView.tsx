@@ -1,14 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type Agent, type Invitation, type Member, type Role, type Routine } from './api.ts';
+import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { connectCalendar, type CalendarState } from './AgendaView.tsx';
 import { PageHead, ROLE_NAME } from './Shell.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
-import { AssistantsSection } from './AssistantsSection.tsx';
+import type { Access } from './access.ts';
+import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -23,11 +24,18 @@ const ROLE_HINT: Record<Role, () => string> = {
 };
 
 /** The settings, one tab at a time (audit 028): each tab one question. */
-export const SETTINGS_TABS = ['space', 'ai', 'routines', 'services', 'data', 'account'] as const;
+export const SETTINGS_TABS = [
+  'space',
+  'access',
+  'routines',
+  'services',
+  'data',
+  'account',
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 const TAB_NAME: Record<SettingsTab, () => string> = {
   space: m.settings_tab_space,
-  ai: m.settings_tab_ai,
+  access: m.settings_tab_access,
   routines: m.settings_tab_routines,
   services: m.settings_tab_services,
   data: m.settings_tab_data,
@@ -40,13 +48,15 @@ export function SettingsView({
   members,
   invitations,
   routines,
-  agents,
+  accesses,
+  url,
 }: Readonly<{
   tab: SettingsTab;
   members: Member[];
   invitations: Invitation[];
   routines: Routine[];
-  agents: Agent[];
+  accesses: Access[];
+  url: string;
 }>) {
   const { viewer, space, structure, refresh, toast } = useConsole();
   const capture = structure.types.find((t) => t.id === space.captureTypeId);
@@ -319,10 +329,8 @@ export function SettingsView({
 
         {tab === 'account' ? <AccountSettings part="account" /> : null}
         {tab === 'data' ? <AccountSettings part="data" /> : null}
-        {tab === 'ai' ? <AssistantsSection agents={agents} /> : null}
-        {tab === 'routines' ? (
-          <RoutinesSection routines={routines} members={members} agents={agents} />
-        ) : null}
+        {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
+        {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
         {tab === 'services' ? (
           <>
             <div className="sec-h">

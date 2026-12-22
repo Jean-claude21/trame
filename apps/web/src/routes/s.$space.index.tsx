@@ -1,29 +1,24 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, readEntries, type Agent, type Change, type Routine } from '@/console/api.ts';
-import type { PluggedAssistant } from '@/console/Plugged.tsx';
+import { read, readEntries, type Change, type Routine } from '@/console/api.ts';
+import { readAccesses } from '@/console/access.ts';
 import { Home } from '@/console/Home.tsx';
 
 export const Route = createFileRoute('/s/$space/')({
   loader: async ({ params }) => {
     const base = `/v1/spaces/${params.space}`;
-    const [proposed, entries, recent, assistants, routines, agents] = await Promise.all([
+    const [proposed, entries, recent, { accesses }, routines] = await Promise.all([
       read<{ changes: Change[] }>(`${base}/changes?state=proposed`),
       readEntries(params.space),
       read<{ changes: Change[] }>(`${base}/changes?limit=200`),
-      read<{ assistants: PluggedAssistant[] }>('/v1/assistants'),
+      readAccesses(params.space),
       read<{ routines: Routine[] }>(`${base}/routines`),
-      read<{ agents: Agent[] }>(`${base}/agents`),
     ]);
     const since = Date.now() - 24 * 3600 * 1000;
     return {
       proposed: proposed.changes,
       entries: entries.entries,
       today: recent.changes.filter((c) => Date.parse(c.createdAt) > since).length,
-      plugged: {
-        assistants: assistants.assistants,
-        routines: routines.routines,
-        agents: agents.agents,
-      },
+      plugged: { accesses, routines: routines.routines },
     };
   },
   component: () => {

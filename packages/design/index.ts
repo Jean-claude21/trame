@@ -8,4 +8,4 @@ export {
   themeFromCookie,
   type Theme,
 } from './theme.ts';
-export { assistantLogo, BRANDS } from './icons/brands.ts';
+export { assistantLogo, BRANDS, SCHEDULERS_AT } from './icons/brands.ts';

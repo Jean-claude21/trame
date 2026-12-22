@@ -11,6 +11,7 @@ import { requireRole } from '@trame/spaces';
 import {
   RoutineInput,
   RoutinePatch,
+  RoutineWhat,
   channelOf,
   deadlineDates,
   isoDate,
@@ -19,7 +20,6 @@ import {
   skillNeedsAssistant,
   wallClock,
   type Channel,
-  type RoutineWhat,
   type RoutineWhen,
 } from './domain.ts';
 import { TEXTS, routineMail } from './mail.ts';
@@ -77,7 +77,7 @@ async function journal(
   await recordJournal(c, { accountId: account.id, actor: account.email, kind, subject, data });
 }
 
-/** An agent routine names a live agent of the same space. */
+/** What it names (a collection and its template, a skill) belongs to the same space. */
 async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: RoutineState) {
   if (what.kind === 'create') {
     // One entry for each date found would need to know which: not in this version (spec 037).
@@ -103,12 +103,6 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
     ]);
     if (!found.rowCount) throw new AppError('skill_not_found', 404);
   }
-  if (what.kind !== 'agent') return;
-  const found = await c.query(
-    'select 1 from agents where id = $1 and space_id = $2 and revoked_at is null',
-    [what.agent, spaceId],
-  );
-  if (!found.rowCount) throw new AppError('agent_not_found', 404);
 }
 
 /** A deadline routine names a type of the space and one of its date fields. */
@@ -256,6 +250,9 @@ export async function restoreRoutineIn(
   routine: Routine,
   now = new Date(),
 ): Promise<void> {
+  // What it did may no longer exist (a version before spec 039 woke agents).
+  if (!RoutineWhat.safeParse(routine.what).success)
+    throw new AppError('invalid_routine', 400, { path: 'what' });
   const next = nextOf(routine, now);
   await c.query(
     `insert into routines (id, space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
@@ -363,8 +360,6 @@ async function compose(
 export interface RoutineDeps {
   mailer: Mailer;
   publicUrl: string;
-  /** Calls an agent's wake address (spec 016); tests give their own. */
-  wake?: (url: string, body: { wake: string; read: string }) => Promise<boolean>;
   /** Sends to the person's linked phone (spec 015); false when none is linked. */
   say?: (accountId: string, text: string) => Promise<boolean>;
   /** Sends to the person's devices (spec 038). */
@@ -381,60 +376,6 @@ export interface RoutineDeps {
       ask: { accountId: string; spaceId: string; type: string; template: string; today: string },
     ) => Promise<unknown>;
   };
-}
-
-/** Private, loopback and link-local hosts: a wake address never reaches inside the server's network. */
-export function privateHost(hostname: string): boolean {
-  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal')) return true;
-  if (/^(127|10|0)\./.test(h) || /^169\.254\./.test(h) || /^192\.168\./.test(h)) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(h))
-    return true;
-  return h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80');
-}
-
-/** The default wake: a POST of the number, ten seconds at most, https only. */
-export async function wakeByHttp(url: string, body: { wake: string; read: string }) {
-  const target = new URL(url);
-  if (target.protocol !== 'https:' || privateHost(target.hostname)) return false;
-  const answer = await fetch(target, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'user-agent': 'Trame' },
-    body: JSON.stringify(body),
-    redirect: 'error',
-    signal: AbortSignal.timeout(10000),
-  }).catch(() => null);
-  return Boolean(answer?.ok);
-}
-
-/** Wakes the agent a routine asks: the words wait in Trame, its address only gets their number. */
-async function wakeAgent(
-  c: Scoped,
-  deps: RoutineDeps,
-  routine: Routine,
-  what: { agent: string; text: string; skill?: string | undefined },
-): Promise<RunResult> {
-  const agent = (
-    await c.query<{ id: string; paused: boolean; wake_url: string | null }>(
-      `select id, paused, wake_url from agents
-       where id = $1 and space_id = $2 and revoked_at is null`,
-      [what.agent, routine.spaceId],
-    )
-  ).rows[0];
-  if (!agent) return { state: 'failed', detail: 'agent_not_found' };
-  if (agent.paused) return { state: 'failed', detail: 'agent_paused' };
-  if (!agent.wake_url) return { state: 'failed', detail: 'agent_no_wake_url' };
-  const wake = (
-    await c.query<{ id: string }>(
-      'insert into agent_wakes (agent_id, routine_id, text, skill_id) values ($1, $2, $3, $4) returning id',
-      [agent.id, routine.id, what.text, what.skill ?? null],
-    )
-  ).rows[0]!.id;
-  const woke = await (deps.wake ?? wakeByHttp)(agent.wake_url, {
-    wake: wake,
-    read: `${deps.publicUrl}/v1/agent/wakes/${wake}`,
-  });
-  return woke ? { state: 'sent', detail: null } : { state: 'failed', detail: 'agent_unreachable' };
 }
 
 /** Writes the entry of a routine, or nothing of it at all. */
@@ -481,8 +422,6 @@ async function runOne(
       )
     ).rows[0];
     if (!person?.role) result = { state: 'failed', detail: 'not_a_member' };
-    else if (routine.what.kind === 'agent')
-      result = await wakeAgent(c, deps, routine, routine.what);
     else if (routine.what.kind === 'create')
       result = await writeEntry(c, deps, routine, routine.what, now);
     else {

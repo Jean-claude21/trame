@@ -99,7 +99,7 @@ export const legalFr: LegalPages = {
 <li><strong>Les IA que tu connectes</strong> (Claude, ChatGPT…) : leur nom, le droit que tu leur donnes, la date de connexion et de dernière utilisation, et des empreintes de leurs jetons (une heure pour l’accès, trente jours pour le renouvellement). Ce qu’une IA lit dans Trame passe ensuite par le service de cette IA, sous ton propre compte chez elle et selon ses conditions.</li>
 <li><strong>Le lien avec Telegram</strong>, si tu le relies : le numéro de ta conversation avec le bot de Trame et l’espace où arrivent tes messages ; le code de liaison n’est gardé que sous forme d’empreinte, dix minutes au plus ; le numéro de chaque message reçu, sept jours, pour ne pas le compter deux fois. Ce que tu envoies au bot (texte, photo, document) devient une note de ton espace.</li>
 <li><strong>Tes appareils</strong>, si tu y reçois tes rappels : leur nom (navigateur et système), l’adresse d’envoi et les clés que le navigateur donne, la date du dernier envoi. Un appareil retiré, ou qui n’existe plus, est effacé.</li>
-<li><strong>Les agents que tu crées</strong> : leur nom, leurs droits, leur limite par jour, l’empreinte de leur clé (jamais la clé elle-même), l’adresse de réveil que tu leur donnes et le compte de leurs écritures par jour.</li>
+<li><strong>Les accès que tu donnes</strong> (tes IA et tes programmes) : leur nom, leurs droits, leur limite par jour, l’empreinte de leur clé (jamais la clé elle-même) et le compte de leurs appels du jour.</li>
 </ul>`,
       },
       {

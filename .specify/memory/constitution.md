@@ -16,17 +16,21 @@ réponse non, et on n'ajoute pas.
 
 ### I. Dix notions — NON NÉGOCIABLE
 
-Espace, App, Type (une collection), Entrée, Fichier, Vue, Routine, Compétence, Agent, Changement.
+Espace, App, Type (une collection), Entrée, Fichier, Vue, Routine, Compétence, Accès, Changement.
 Rien d'autre dans le code ni à l'écran. Le lien est une valeur ; les notes sont une collection comme
 une autre ; le journal et « À valider » sont des Changements. Une Compétence est un texte Markdown
 qui dit comment faire une chose (ce qu'elle lit, les étapes, la forme du résultat, où le ranger) ;
-routines et agents la désignent, toute IA la charge par le connecteur (D-021).
+une routine la désigne, toute IA la charge par le connecteur (D-021). Un Accès est ce qui lit ou
+écrit à la place de la personne, une IA ou un programme : mêmes droits, même limite, même pause
+(D-041). Trame ne fait jamais tourner d'IA.
 
 ### II. Un seul tuyau d'écriture — NON NÉGOCIABLE
 
-Toute écriture sur les données de la personne (écran, IA, Telegram, agent, routine) devient un
+Toute écriture sur les données de la personne (écran, IA, Telegram, programme, routine) devient un
 Changement, passe la garde des types, est signée (qui, d'où, pourquoi, avant, après) et s'annule.
-Un acteur qui n'a que « proposer » crée un Changement proposé, jamais appliqué.
+Une valeur écrite par une IA ou un programme est appliquée tout de suite et marquée « à vérifier »
+quand elle est lue, déduite ou que son accès est « à relire » ; seule une personne la confirme. Ce qui
+touche à la structure, et ce qu'écrit un membre dont le rôle est « proposer », attend un accord.
 
 ### II bis. Générique partout — NON NÉGOCIABLE
 

@@ -176,17 +176,24 @@ export function quickValues(type: Type, text: string): Record<string, string> {
 export const typeById = (structure: Structure, id: string | null): Type | null =>
   (id && structure.types.find((t) => t.id === id)) || null;
 
-/** Who did it, as the screen says it: « Toi » for the person, else the agent then the account. */
+/** Who did it, as the screen says it: « Toi » for the person, else the access then the account. */
 export function whoOf(change: Change, me: { email: string; name?: string | null }): string {
-  if (change.agent) return change.agent;
+  if (change.access) return change.access;
   if (!change.actor) return m.who_deleted();
   // A change is signed with the name its author had then, or their e-mail without one.
   return change.actor === me.email || change.actor === me.name ? m.who_you() : change.actor;
 }
 
-/** The avatar letter of who made a Change: the agent, or the person's address. */
+/** The avatar letter of who made a Change: the access, or the person's address. */
 export const actorInitial = (change: Change): string =>
-  (change.agent ?? change.actor).trim().charAt(0).toUpperCase() || '?';
+  (change.access ?? change.actor).trim().charAt(0).toUpperCase() || '?';
+
+export const STATE_TEXT: Record<Change['state'], () => string> = {
+  proposed: m.state_proposed,
+  applied: m.state_applied,
+  refused: m.state_refused,
+  undone: m.state_undone,
+};
 
 export const VIA_TEXT: Record<Change['via'], () => string> = {
   console: m.via_console,
@@ -307,16 +314,17 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           : m.summary_routine_update(),
       );
     else if (op.op === 'routine.delete') parts.push(m.summary_routine_delete());
-    else if (op.op === 'agent.create') parts.push(m.summary_agent_create({ name: op.agent.name }));
-    else if (op.op === 'agent.update')
+    else if (op.op === 'access.create')
+      parts.push(m.summary_access_create({ name: op.access.name }));
+    else if (op.op === 'access.update')
       parts.push(
         Object.keys(op.values).join() === 'paused'
           ? op.values.paused
-            ? m.summary_agent_pause()
-            : m.summary_agent_resume()
-          : m.summary_agent_update(),
+            ? m.summary_access_pause()
+            : m.summary_access_resume()
+          : m.summary_access_update(),
       );
-    else if (op.op === 'agent.revoke') parts.push(m.summary_agent_revoke());
+    else if (op.op === 'access.revoke') parts.push(m.summary_access_revoke());
     else if (op.op === 'skill.create') parts.push(m.summary_skill_create({ name: op.skill.name }));
     else if (op.op === 'skill.update')
       parts.push(

@@ -151,7 +151,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     houseApp = made.effects[0].id;
     await change(S, {
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
       ops: [{ op: 'entry.create', type: null, values: { text: 'idée' } }],
     });
     await change(
@@ -164,7 +164,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
 
     expect(await list('')).toHaveLength(3);
     expect((await list('who=me')).map((c) => c.via)).toEqual(['console']);
-    expect((await list('who=ai'))[0]).toMatchObject({ agent: 'Claude', via: 'chat' });
+    expect((await list('who=ai'))[0]).toMatchObject({ access: 'Claude', via: 'chat' });
     expect((await list('who=members'))[0]!.state).toBe('proposed');
     expect(await list('who=routines')).toEqual([]);
     expect(await list(`app=${houseApp}`)).toHaveLength(1);

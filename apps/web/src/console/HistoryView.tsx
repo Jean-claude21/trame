@@ -163,7 +163,7 @@ export function HistoryView({
                   </div>
                   <p>
                     {VIA_TEXT[change.via]()}
-                    {change.agent && change.actor
+                    {change.access && change.actor
                       ? ` · ${m.history_for({ who: change.actor })}`
                       : ''}
                     {change.said ? ` · « ${change.said} »` : ''}

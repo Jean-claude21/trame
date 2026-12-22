@@ -8,7 +8,7 @@ import { FILES_MIGRATIONS } from '@trame/files';
 import { CALENDAR_MIGRATIONS } from '@trame/calendar';
 import { CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
-import { AGENTS_MIGRATIONS } from '@trame/agents';
+import { ACCESS_MIGRATIONS } from '@trame/access';
 import { MESSENGER_MIGRATIONS } from '@trame/messenger';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
 import {
@@ -39,7 +39,7 @@ try {
     CONNECTOR_MIGRATIONS,
     ENTRIES_MIGRATIONS,
     ROUTINES_MIGRATIONS,
-    AGENTS_MIGRATIONS,
+    ACCESS_MIGRATIONS,
     MESSENGER_MIGRATIONS,
     DEVICES_MIGRATIONS,
   ]);

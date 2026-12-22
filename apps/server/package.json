@@ -19,7 +19,7 @@
     "@trame/adapter-resend": "workspace:*",
     "@trame/adapter-telegram": "workspace:*",
     "@trame/adapter-web-push": "workspace:*",
-    "@trame/agents": "workspace:*",
+    "@trame/access": "workspace:*",
     "@trame/calendar": "workspace:*",
     "@trame/connector": "workspace:*",
     "@trame/contracts": "workspace:*",

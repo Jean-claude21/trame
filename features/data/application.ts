@@ -113,13 +113,13 @@ export async function exportArchive(
         changes: await q<{
           createdAt: Date;
           actor: string;
-          agent: string | null;
+          access: string | null;
           via: string;
           state: keyof (typeof TEXTS)['fr']['states'];
           said: string;
           ops: { op: string; values?: Record<string, unknown>; name?: string }[];
         }>(
-          `select created_at as "createdAt", actor, agent, via, state, said, ops
+          `select created_at as "createdAt", actor, access, via, state, said, ops
            from changes where space_id = $1 order by created_at desc, id limit 5000`,
         ),
       };
@@ -203,7 +203,7 @@ export async function exportArchive(
       const who = ch.actor || t.deleted;
       const said = ch.said ? ` — « ${ch.said} »` : '';
       return `- ${ch.createdAt.toISOString().slice(0, 16).replace('T', ' ')} · ${who}${
-        ch.agent ? ` (${ch.agent})` : ''
+        ch.access ? ` (${ch.access})` : ''
       } · ${ch.via} · ${t.states[ch.state]} · ${what}${said}`;
     });
     if (data.routines.length)

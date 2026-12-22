@@ -3,16 +3,16 @@ import { requireSession, sameOrigin, type AccountEnv } from '@trame/accounts';
 import { AppError, type Database } from '@trame/platform';
 import {
   answerRequest,
+  assistantOf,
   connectedAssistants,
   describeRequest,
   exchange,
-  personOf,
   registerClient,
   revokeAssistant,
   setAssistant,
   startAuthorization,
 } from './oauth.ts';
-import { agentOfKey, countCall, KEY_PREFIX } from '@trame/agents';
+import { countCall, holderOfKey, KEY_PREFIX } from '@trame/access';
 import { callTool, INSTRUCTIONS, TOOLS, type ConnectorDeps, type Person } from './tools.ts';
 import { screenResources } from './screens.ts';
 
@@ -33,6 +33,44 @@ function open(c: Context) {
   );
   c.header('access-control-allow-methods', 'GET, POST, OPTIONS');
   c.header('access-control-expose-headers', 'www-authenticate, mcp-session-id');
+}
+
+const refused = (text: string) => ({ content: [{ type: 'text', text }], isError: true });
+
+/** What a token opens: a program's key (spec 016) or an assistant's sign-in, counted the same way. */
+async function accessOf(
+  db: Database,
+  token: string,
+): Promise<{
+  person: Person;
+  table: 'access_keys' | 'oauth_grants';
+  id: string;
+  paused: boolean;
+  dailyLimit: number | null;
+} | null> {
+  if (token.startsWith(KEY_PREFIX)) {
+    const held = await holderOfKey(db, token);
+    if (!held) return null;
+    const { key, account } = held;
+    return {
+      person: {
+        ...account,
+        client: key.name,
+        access: 'edit',
+        rights: key.rights,
+        verify: key.verify,
+        key: { id: key.id, spaceId: key.spaceId },
+      },
+      table: 'access_keys',
+      id: key.id,
+      paused: key.paused,
+      dailyLimit: key.dailyLimit,
+    };
+  }
+  const found = token ? await assistantOf(db, token) : null;
+  if (!found) return null;
+  const { grant, paused, dailyLimit, ...person } = found;
+  return { person, table: 'oauth_grants', id: grant, paused, dailyLimit };
 }
 
 /** The connector: OAuth for the assistant, the MCP server, and the console's consent and list. */
@@ -109,20 +147,8 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
   app.get('/mcp', (c) => c.body(null, 405));
   app.post('/mcp', async (c) => {
     const token = (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '');
-    // An agent's key (spec 016) or an assistant's OAuth token.
-    const agent = token.startsWith(KEY_PREFIX) ? await agentOfKey(db, token) : null;
-    const person: Person | null = agent
-      ? {
-          id: agent.account.id,
-          email: agent.account.email,
-          client: agent.agent.name,
-          access: 'edit',
-          rights: agent.agent.rights,
-          agent: { id: agent.agent.id, spaceId: agent.agent.spaceId },
-        }
-      : token
-        ? await personOf(db, token)
-        : null;
+    const access = await accessOf(db, token);
+    const person = access?.person;
     if (!person) {
       c.header(
         'www-authenticate',
@@ -165,21 +191,11 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
       case 'tools/list':
         return answer({ tools: TOOLS });
       case 'tools/call':
-        if (agent?.agent.paused)
-          return answer({
-            content: [{ type: 'text', text: `${agent.agent.name} is paused in Trame.` }],
-            isError: true,
-          });
-        if (agent && !(await countCall(db, agent.agent)))
-          return answer({
-            content: [
-              {
-                type: 'text',
-                text: `${agent.agent.name} reached its limit of ${agent.agent.dailyLimit} calls today.`,
-              },
-            ],
-            isError: true,
-          });
+        if (access!.paused) return answer(refused(`${person.client} is paused in Trame.`));
+        if (!(await countCall(db, access!.table, access!.id)))
+          return answer(
+            refused(`${person.client} reached its limit of ${access!.dailyLimit} calls today.`),
+          );
         return answer(
           await callTool(
             withLinks,
@@ -225,17 +241,16 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
         lastUsedAt: a.lastUsedAt?.toISOString() ?? null,
         access: a.access,
         rights: a.rights,
+        verify: a.verify,
+        dailyLimit: a.dailyLimit,
+        usedToday: a.usedToday,
         paused: a.paused,
       })),
       url: `${base}/mcp`,
     });
   });
   app.post('/v1/assistants/:id', async (c) => {
-    const body = (await c.req.json().catch(() => ({}))) as {
-      access?: unknown;
-      paused?: unknown;
-      rights?: unknown;
-    };
+    const body: unknown = await c.req.json().catch(() => ({}));
     await setAssistant(db, c.get('account'), c.req.param('id'), body);
     return c.json({ ok: true });
   });

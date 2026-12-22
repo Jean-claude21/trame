@@ -19,7 +19,7 @@
     "@trame/structure": "workspace:*",
     "@trame/files": "workspace:*",
     "@trame/routines": "workspace:*",
-    "@trame/agents": "workspace:*"
+    "@trame/access": "workspace:*"
   },
   "devDependencies": {
     "@trame/testing": "workspace:*",

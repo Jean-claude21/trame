@@ -124,7 +124,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const r = await change({
       said: 'crée-moi un suivi des dépenses',
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
       ops: [
         { op: 'app.create', app: { name: 'Finances' } },
         {
@@ -148,7 +148,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     expect(made).toMatchObject({
       state: 'applied',
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
       said: 'crée-moi un suivi des dépenses',
       actor: 'ada@example.com',
     });
@@ -535,7 +535,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const first = all.at(-1)!;
     expect(first).toMatchObject({
       actor: 'ada@example.com',
-      agent: 'Claude',
+      access: 'Claude',
       via: 'chat',
       said: 'crée-moi un suivi des dépenses',
     });

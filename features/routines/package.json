@@ -2,7 +2,7 @@
   "name": "@trame/routines",
   "private": true,
   "type": "module",
-  "description": "Routines: reminders, deadlines, skills to follow and agents to wake, woken on the hour by a computed clock.",
+  "description": "Routines: reminders, deadlines, skills to follow and entries to write, woken on the hour by a computed clock.",
   "exports": {
     ".": "./index.ts"
   },

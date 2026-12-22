@@ -186,6 +186,25 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-041 · « Accès » remplace « Agent », un seul circuit de contrôle (spec 039, 22/12/2026)
+
+Décidé par l'auteur : Trame ne fait tourner aucune IA. Les tâches planifiées de ChatGPT et de Claude
+sont les agents ; Trame garde la compétence, la vue qui dit ce qui attend, et les droits.
+
+- **Accès** réunit les IA (OAuth) et les programmes (clé) : une liste, une fiche, les mêmes droits
+  (rien, lire, modifier), la même limite par jour, la même pause, le même journal.
+- **Un circuit** : ce qu'une IA ou un programme écrit est gardé tout de suite et marqué « à vérifier »
+  quand l'accès est « à relire » ou que la valeur est lue ou déduite. L'accueil liste ces entrées ;
+  seule une personne confirme. Le droit « proposer » des accès disparaît ; les accès qui l'avaient
+  deviennent « modifier », à relire.
+- **Ce qui attend encore un accord** : la structure demandée par une IA, et ce qu'écrit un membre
+  dont le rôle est « proposer » (une règle entre personnes, pas la relecture d'une machine).
+- **Le réveil d'agent est supprimé** : l'adresse, la table, l'action de routine. Une routine qui en
+  réveillait un est gardée, en pause, avec ses mots.
+- **Deux clés d'un espace ne portent jamais le même nom** : c'est leur nom qui signe.
+- Le guide d'une tâche planifiée ne dit que ce que l'aide des assistants écrit, lue le 22/12/2026.
+  Celle de ChatGPT ne dit pas si une tâche atteint un connecteur ajouté à la main : l'écran le dit.
+
 ## D-040 · Un rappel sonne, ou il n'est pas un rappel (038)
 
 Pris en autonomie, plan validé le 22/12/2026. Les rappels arrivent sur les appareils de la personne par les

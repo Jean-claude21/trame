@@ -834,7 +834,7 @@ export async function updateSkillIn(
   return { before, after };
 }
 
-/** Removes a skill; a routine or agent that points to it is refused at its next use. */
+/** Removes a skill; a routine that points to it is refused at its next use. */
 export async function deleteSkillIn(
   c: Scoped,
   account: Account,

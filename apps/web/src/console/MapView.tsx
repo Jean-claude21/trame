@@ -5,12 +5,12 @@ import { mapFindings, mapLinks, type Finding, type MapLink } from '@trame/contra
 import type { Routine, Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { layoutMap } from './mapLayout.ts';
-import type { PluggedAssistant } from './Plugged.tsx';
+import type { Access } from './access.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** What is plugged into the space, for the doors above the map. */
 export interface MapDoors {
-  assistants: PluggedAssistant[];
+  accesses: Access[];
   drive: boolean | null;
   calendar: boolean | null;
   messenger: boolean | null;
@@ -293,16 +293,16 @@ export function MapView({
 
   const doorList = (
     <div className="mdoors">
-      {doors.assistants.length ? (
-        doors.assistants.map((a) => (
+      {doors.accesses.length ? (
+        doors.accesses.map((a) => (
           <Link
             key={a.id}
             className={`door${a.paused ? ' off' : ''}`}
             to="/s/$space/settings"
             params={{ space: space.id }}
-            search={{ tab: 'ai' }}
+            search={{ tab: 'access' }}
           >
-            <Icon name={assistantLogo(a.name)} />
+            <Icon name={a.kind === 'assistant' ? assistantLogo(a.name) : 'i-code'} />
             {a.name}
             <small>{a.paused ? m.map_door_paused() : m.map_door_on()}</small>
           </Link>
@@ -312,7 +312,7 @@ export function MapView({
           className="door off"
           to="/s/$space/settings"
           params={{ space: space.id }}
-          search={{ tab: 'ai' }}
+          search={{ tab: 'access' }}
         >
           <Icon name="i-bot" />
           {m.plugged_no_ai()}

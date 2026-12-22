@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, canApply, canPropose, type Change, type Entry, type View } from './api.ts';
@@ -16,7 +17,7 @@ import { useWelcome, Welcome } from './Welcome.tsx';
 import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
-import { datedEntries, linkedIn, viewEntries } from './views.ts';
+import { datedEntries, linkedIn, toCheck, viewEntries } from './views.ts';
 import { formatWhen } from './format.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -53,6 +54,9 @@ export function Home({
   const capture = typeById(structure, space.captureTypeId);
   const notes = capture ? entries.filter((e) => e.typeId === capture.id) : [];
   const soon = comingUp(entries, structure);
+  // What an AI or a program read or deduced, not yet seen by a person (spec 039).
+  const checks = toCheck(entries, structure);
+  const [allChecks, setAllChecks] = useState(false);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
   const waiting = proposed.length;
@@ -90,13 +94,15 @@ export function Home({
             ? decides
               ? m.home_waiting({ count: waiting })
               : m.home_proposals_waiting({ count: waiting })
-            : m.home_nothing_waiting()}
+            : checks.length
+              ? m.home_checks({ count: checks.length })
+              : m.home_nothing_waiting()}
         </p>
         <Plugged {...plugged} />
 
         <div className="sec-h">
           <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
-          <span className="n">{waiting}</span>
+          <span className="n">{waiting + checks.length}</span>
         </div>
         <section className="blk">
           {proposed.map((change) => (
@@ -135,6 +141,34 @@ export function Home({
               </div>
             </div>
           ))}
+          {checks.slice(0, allChecks ? undefined : 5).map(({ entry, fields }) => (
+            <div className="dc" key={entry.id}>
+              <span className="av">
+                <Icon name="i-eye" />
+              </span>
+              <div className="body">
+                <b>{titleOf(entry)}</b>
+                <small>
+                  {typeById(structure, entry.typeId)?.name} ·{' '}
+                  {m.home_check({ fields: fields.map((f) => f.label).join(', ') })}
+                </small>
+              </div>
+              <div className="acts">
+                <Link
+                  className="btn sm"
+                  to="."
+                  search={(prev: Record<string, unknown>) => ({ ...prev, e: entry.id })}
+                >
+                  {m.home_check_open()}
+                </Link>
+              </div>
+            </div>
+          ))}
+          {!allChecks && checks.length > 5 ? (
+            <button className="btn sm ghost more" type="button" onClick={() => setAllChecks(true)}>
+              {m.home_check_more({ count: checks.length - 5 })}
+            </button>
+          ) : null}
           {notes.length ? (
             <div className="dc">
               <span className="av">
@@ -160,7 +194,9 @@ export function Home({
               </div>
             </div>
           ) : null}
-          {!waiting && !notes.length ? <div className="empty">{m.home_all_filed()}</div> : null}
+          {!waiting && !notes.length && !checks.length ? (
+            <div className="empty">{m.home_all_filed()}</div>
+          ) : null}
         </section>
 
         <div className="sec-h">

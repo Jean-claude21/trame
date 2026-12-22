@@ -8,7 +8,7 @@ import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
 import { createByRoutineIn, entriesRoutes, lockChanges, submitChange } from '@trame/entries';
-import { agentsRoutes } from '@trame/agents';
+import { accessRoutes } from '@trame/access';
 import { filesRoutes, type Originals } from '@trame/files';
 import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
@@ -182,7 +182,7 @@ const features = db
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
       structureRoutes({ db }),
       entriesRoutes({ db }),
-      agentsRoutes({
+      accessRoutes({
         db,
         submit: (account, space, input) =>
           submitChange(db, account, space, input, { internal: true }),

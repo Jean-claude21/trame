@@ -1,17 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Agent, type Invitation, type Member, type Routine } from '@/console/api.ts';
+import { read, type Invitation, type Member, type Routine } from '@/console/api.ts';
+import { readAccesses } from '@/console/access.ts';
 import { SETTINGS_TABS, SettingsView, type SettingsTab } from '@/console/SettingsView.tsx';
 
 export const Route = createFileRoute('/s/$space/settings')({
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } =>
-    SETTINGS_TABS.includes(search.tab as SettingsTab) ? { tab: search.tab as SettingsTab } : {},
+    SETTINGS_TABS.includes(search.tab as SettingsTab)
+      ? { tab: search.tab as SettingsTab }
+      : // Its name before spec 039, still in people's links.
+        search.tab === 'ai'
+        ? { tab: 'access' }
+        : {},
   loader: async ({ params }) => {
-    const [people, { routines }, { agents }] = await Promise.all([
+    const [people, { routines }, { accesses, url }] = await Promise.all([
       read<{ members: Member[]; invitations: Invitation[] }>(`/v1/spaces/${params.space}/members`),
       read<{ routines: Routine[] }>(`/v1/spaces/${params.space}/routines`),
-      read<{ agents: Agent[] }>(`/v1/spaces/${params.space}/agents`),
+      readAccesses(params.space),
     ]);
-    return { ...people, routines, agents };
+    return { ...people, routines, accesses, url };
   },
   component: () => {
     const data = Route.useLoaderData();
@@ -21,7 +27,8 @@ export const Route = createFileRoute('/s/$space/settings')({
         members={data.members}
         invitations={data.invitations}
         routines={data.routines}
-        agents={data.agents}
+        accesses={data.accesses}
+        url={data.url}
       />
     );
   },

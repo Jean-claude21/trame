@@ -48,7 +48,7 @@ import {
   updateRoutineIn,
   type Routine,
 } from '@trame/routines';
-import { agentIn, agentState, createAgentIn, updateAgentIn } from '@trame/agents';
+import { accessState, createKeyIn, keyIn, updateKeyIn } from '@trame/access';
 import {
   addFileIn,
   fileUsesIn,
@@ -91,7 +91,7 @@ export interface Change {
   state: ChangeState;
   createdAt: Date;
   actor: string;
-  agent: string | null;
+  access: string | null;
   via: string;
   said: string;
   ops: Operation[];
@@ -119,7 +119,7 @@ type ChangeRow = {
   state: ChangeState;
   created_at: Date;
   actor: string;
-  agent: string | null;
+  access: string | null;
   via: string;
   said: string;
   ops: Operation[];
@@ -128,13 +128,13 @@ type ChangeRow = {
   undone_at: Date | null;
 };
 const CHANGE_COLUMNS =
-  'id, state, created_at, actor, agent, via, said, ops, effects, decided_at, undone_at';
+  'id, state, created_at, actor, access, via, said, ops, effects, decided_at, undone_at';
 const toChange = (r: ChangeRow): Change => ({
   id: r.id,
   state: r.state,
   createdAt: r.created_at,
   actor: r.actor,
-  agent: r.agent,
+  access: r.access,
   via: r.via,
   said: r.said,
   ops: r.ops,
@@ -563,20 +563,20 @@ async function applyOp(
         id: op.routine,
         before: await deleteRoutineIn(c, account, spaceId, op.routine),
       };
-    case 'agent.create': {
-      const agent = await createAgentIn(c, account, spaceId, op.agent, {
+    case 'access.create': {
+      const key = await createKeyIn(c, account, spaceId, op.access, {
         hash: op.keyHash,
         tail: op.keyTail,
       });
-      return { kind: 'agent.created', id: agent.id, after: agentState(agent) };
+      return { kind: 'access.created', id: key.id, after: accessState(key) };
     }
-    case 'agent.update':
-    case 'agent.revoke': {
+    case 'access.update':
+    case 'access.revoke': {
       const { before, after } =
-        op.op === 'agent.revoke'
-          ? await updateAgentIn(c, account, spaceId, op.agent, {}, true)
-          : await updateAgentIn(c, account, spaceId, op.agent, op.values);
-      return { kind: 'agent.updated', id: op.agent, before, after };
+        op.op === 'access.revoke'
+          ? await updateKeyIn(c, account, spaceId, op.access, {}, true)
+          : await updateKeyIn(c, account, spaceId, op.access, op.values);
+      return { kind: 'access.updated', id: op.access, before, after };
     }
     case 'file.add':
       return { kind: 'file.added', id: await addFileIn(c, spaceId, op.upload) };
@@ -851,22 +851,22 @@ async function undoEffect(
       await restoreRoutineIn(c, account, spaceId, effect.before as Routine);
       return;
     }
-    case 'agent.created': {
-      const now = await agentIn(c, spaceId, effect.id);
-      if (!now || stable(agentState(now)) !== stable(effect.after))
-        throw changed('agent', effect.id);
-      await updateAgentIn(c, account, spaceId, effect.id, {}, true);
+    case 'access.created': {
+      const now = await keyIn(c, spaceId, effect.id);
+      if (!now || stable(accessState(now)) !== stable(effect.after))
+        throw changed('access', effect.id);
+      await updateKeyIn(c, account, spaceId, effect.id, {}, true);
       return;
     }
-    case 'agent.updated': {
-      const now = await agentIn(c, spaceId, effect.id);
-      if (!now || stable(agentState(now)) !== stable(effect.after))
-        throw changed('agent', effect.id);
+    case 'access.updated': {
+      const now = await keyIn(c, spaceId, effect.id);
+      if (!now || stable(accessState(now)) !== stable(effect.after))
+        throw changed('access', effect.id);
       const { revoked, ...values } = effect.before as { revoked: boolean } & Record<
         string,
         unknown
       >;
-      await updateAgentIn(c, account, spaceId, effect.id, values, revoked);
+      await updateKeyIn(c, account, spaceId, effect.id, values, revoked);
       return;
     }
     case 'file.added': {
@@ -930,11 +930,11 @@ export async function submitChange(
     });
   }
   const change = parsed.data;
-  // Agents are given from their own routes, which make the key (spec 016).
-  const agentOp = change.ops.findIndex((op) => op.op.startsWith('agent.'));
-  if (agentOp >= 0 && !options.internal)
-    throw new AppError('invalid_change', 400, { path: `ops.${agentOp}.op` });
-  if (agentOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
+  // Keys are given from their own routes, which make them (spec 016).
+  const accessOp = change.ops.findIndex((op) => op.op.startsWith('access.'));
+  if (accessOp >= 0 && !options.internal)
+    throw new AppError('invalid_change', 400, { path: `ops.${accessOp}.op` });
+  if (accessOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
   const applyNow = can(role, 'apply') && !change.propose;
   return withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow));
 }
@@ -998,14 +998,14 @@ async function writeChange(
   }
   const id = (
     await c.query<{ id: string }>(
-      `insert into changes (space_id, state, account_id, actor, agent, via, said, ops)
+      `insert into changes (space_id, state, account_id, actor, access, via, said, ops)
          values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
       [
         spaceId,
         applyNow ? 'applied' : 'proposed',
         account.id,
         account.name ?? account.email,
-        change.agent ?? null,
+        change.access ?? null,
         change.via,
         change.said,
         JSON.stringify(change.ops),
@@ -1028,7 +1028,7 @@ async function writeChange(
     space: spaceId,
     ops: change.ops.length,
     via: change.via,
-    ...(change.agent ? { agent: change.agent } : {}),
+    ...(change.access ? { access: change.access } : {}),
   });
   return toChange(
     (await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id]))
@@ -1115,10 +1115,12 @@ export async function listChanges(
   options: {
     state?: ChangeState;
     limit?: number;
-    /** Whose Changes (spec 011): the person, other members, AIs and agents, routines. */
+    /** Whose Changes (spec 011): the person, other members, accesses, routines. */
     who?: ChangeSource;
     /** Only Changes that touched this app, its types or their entries. */
     app?: string;
+    /** Only what one access wrote for this person, by the name it signs with. */
+    by?: string;
     /** Only Changes made before this time (« Voir plus »). */
     before?: string;
   } = {},
@@ -1129,9 +1131,9 @@ export async function listChanges(
       `select ${CHANGE_COLUMNS} from changes ch where space_id = $1 and ($2::text is null or state = $2)
        and ($4::timestamptz is null or created_at < $4)
        and (case $5::text
-         when 'me' then account_id = $6 and agent is null and via = 'console'
-         when 'members' then account_id is distinct from $6 and agent is null and via = 'console'
-         when 'ai' then agent is not null or via in ('chat', 'api')
+         when 'me' then account_id = $6 and access is null and via = 'console'
+         when 'members' then account_id is distinct from $6 and access is null and via = 'console'
+         when 'ai' then access is not null or via in ('chat', 'api')
          when 'routines' then via in ('routine', 'messenger')
          else true end)
        and ($7::uuid is null or exists (
@@ -1140,6 +1142,7 @@ export async function listChanges(
            or ef ->> 'id' in (select id::text from types where app_id = $7)
            or ef ->> 'id' in (select e.id::text from entries e join types t on t.id = e.type_id
                               where t.app_id = $7)))
+       and ($8::text is null or access = $8 and account_id = $6)
        order by created_at desc, id limit $3`,
       [
         spaceId,
@@ -1149,6 +1152,7 @@ export async function listChanges(
         options.who ?? null,
         account.id,
         options.app ?? null,
+        options.by ?? null,
       ],
     );
     return rows.rows.map(toChange);
@@ -1165,9 +1169,9 @@ export async function changeSources(
   return withAccount(db, account.id, async (c) => {
     const row = (
       await c.query<Record<ChangeSource, boolean>>(
-        `select bool_or(account_id = $2 and agent is null and via = 'console') as me,
-           bool_or(account_id is distinct from $2 and agent is null and via = 'console') as members,
-           bool_or(agent is not null or via in ('chat', 'api')) as ai,
+        `select bool_or(account_id = $2 and access is null and via = 'console') as me,
+           bool_or(account_id is distinct from $2 and access is null and via = 'console') as members,
+           bool_or(access is not null or via in ('chat', 'api')) as ai,
            bool_or(via in ('routine', 'messenger')) as routines
          from changes where space_id = $1`,
         [spaceId, account.id],

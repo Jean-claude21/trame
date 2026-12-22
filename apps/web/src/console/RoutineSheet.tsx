@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply, type Agent, type RoutineInput } from './api.ts';
+import { canApply, type RoutineInput } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import {
@@ -18,7 +18,7 @@ import * as m from '@/paraglide/messages.js';
 
 type When = 'daily' | 'weekly' | 'monthly' | 'deadline';
 type Where = 'email' | 'device' | 'messenger';
-type What = 'remind' | 'skill' | 'agent' | 'create';
+type What = 'remind' | 'skill' | 'create';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
 export function RoutineSheet() {
@@ -42,17 +42,6 @@ export function RoutineSheet() {
   const [days, setDays] = useState('30, 0');
   const [what, setWhat] = useState<What>('remind');
   const [skillId, setSkillId] = useState(structure.skills[0]?.id ?? '');
-  const [agents, setAgents] = useState<Agent[]>([]);
-  const [agentId, setAgentId] = useState('');
-  const [agentSkill, setAgentSkill] = useState(false);
-  useEffect(() => {
-    call<{ agents: Agent[] }>('GET', `/v1/spaces/${space.id}/agents`)
-      .then((r) => {
-        setAgents(r.agents);
-        setAgentId(r.agents[0]?.id ?? '');
-      })
-      .catch(() => null);
-  }, [space.id]);
   const [text, setText] = useState('');
   const devices = useDevices();
   const [chosen, setWhere] = useState<Where | null>(null);
@@ -103,27 +92,16 @@ export function RoutineSheet() {
     what:
       when !== 'deadline' && what === 'skill'
         ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
-        : when !== 'deadline' && what === 'agent'
-          ? {
-              kind: 'agent',
-              agent: agentId,
-              text: text.trim(),
-              ...(skillId && agentSkill ? { skill: skillId } : {}),
-            }
-          : writes
-            ? { kind: 'create', type: modelType, template: modelKey }
-            : { kind: 'remind', text: remindText },
+        : writes
+          ? { kind: 'create', type: modelType, template: modelKey }
+          : { kind: 'remind', text: remindText },
     // A skill is followed by the person's assistant: it goes to their chat.
     ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : where }),
     timeZone: myTimeZone(),
   };
   const ready =
     ((routine.what.kind === 'skill' && skillId !== '') ||
-      (routine.what.kind === 'agent'
-        ? agentId !== '' && text.trim() !== ''
-        : writes
-          ? model !== ''
-          : remindText.length > 0)) &&
+      (writes ? model !== '' : remindText.length > 0)) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
   async function save(event: React.FormEvent) {
@@ -261,11 +239,10 @@ export function RoutineSheet() {
                 <option value="remind">{m.routine_what_remind()}</option>
                 <option value="create">{m.routine_what_create()}</option>
                 <option value="skill">{m.routine_what_skill()}</option>
-                <option value="agent">{m.routine_what_agent()}</option>
               </select>
             </label>
           ) : null}
-          {when !== 'deadline' && (what === 'skill' || (what === 'agent' && agentSkill)) ? (
+          {when !== 'deadline' && what === 'skill' ? (
             structure.skills.length ? (
               <label className="field">
                 <span>{m.routine_skill()}</span>
@@ -284,36 +261,6 @@ export function RoutineSheet() {
             ) : (
               <p className="note">{m.routine_skill_none()}</p>
             )
-          ) : null}
-          {when !== 'deadline' && what === 'agent' ? (
-            agents.length ? (
-              <label className="field">
-                <span>{m.routine_agent()}</span>
-                <select
-                  className="finp"
-                  value={agentId}
-                  onChange={(e) => setAgentId(e.target.value)}
-                >
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className="note">{m.routine_agent_none()}</p>
-            )
-          ) : null}
-          {when !== 'deadline' && what === 'agent' && structure.skills.length ? (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={agentSkill}
-                onChange={(e) => setAgentSkill(e.target.checked)}
-              />
-              {m.routine_agent_with_skill()}
-            </label>
           ) : null}
           {writes ? (
             models.length ? (
@@ -334,11 +281,9 @@ export function RoutineSheet() {
           ) : (
             <label className="field">
               <span>
-                {what === 'agent' && when !== 'deadline'
-                  ? m.routine_agent_text()
-                  : what === 'skill' && when !== 'deadline'
-                    ? m.routine_skill_text()
-                    : m.routine_text()}
+                {what === 'skill' && when !== 'deadline'
+                  ? m.routine_skill_text()
+                  : m.routine_text()}
               </span>
               <input
                 className="finp"
@@ -354,7 +299,7 @@ export function RoutineSheet() {
               {m.routine_skill_explained()}
             </p>
           ) : null}
-          {writes || ((what === 'agent' || what === 'skill') && when !== 'deadline') ? null : (
+          {writes || (what === 'skill' && when !== 'deadline') ? null : (
             <label className="field">
               <span>{m.routine_where()}</span>
               <select
@@ -371,9 +316,7 @@ export function RoutineSheet() {
           {routine.where === 'device' ? <Arrives state={devices} /> : null}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
-              <b>
-                {routineSentence(routine, structure, (id) => agents.find((a) => a.id === id)?.name)}
-              </b>
+              <b>{routineSentence(routine, structure)}</b>
               <br />
               <span className="muted">
                 {m.routine_next({ when: formatMoment(previewNext(routine.when).toISOString()) })}
