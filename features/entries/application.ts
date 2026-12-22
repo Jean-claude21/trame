@@ -223,6 +223,7 @@ async function checkEntryValues(
     if (Number(found.rows[0]!.n) !== link.ids.length)
       throw new AppError('value_link_invalid', 400, { key: link.key });
   }
+  if (edit) await checkNoLoop(c, spaceId, type, written, edit.except);
   const files = [...new Set(fileTargets(type.fields, written))];
   if (files.length && (await liveFilesIn(c, spaceId, files)).size !== files.length)
     throw new AppError('value_file_invalid', 400);
@@ -235,6 +236,31 @@ async function checkEntryValues(
     );
     if (twin.rowCount)
       throw new AppError('value_not_unique', 409, { key: field.key, label: field.label });
+  }
+}
+
+/**
+ * In a tree (spec 045), an entry is held neither by itself nor by what it holds. Other links may turn
+ * back on themselves: two people may be friends.
+ */
+async function checkNoLoop(c: Scoped, spaceId: string, type: Type, written: Values, id: string) {
+  for (const field of type.fields) {
+    const above = written[field.key];
+    if (field.kind !== 'link' || field.target !== type.id || typeof above !== 'string') continue;
+    const loop = await c.query(
+      `with recursive up as (
+         select $4::text as id
+         union
+         select e.values ->> $3 from up join entries e on e.id::text = up.id and e.space_id = $1
+          where e.values ->> $3 is not null
+       )
+       select 1 from up where id = $5 and exists (
+         select 1 from views where space_id = $1 and layout -> 'tree' ->> 'type' = $2
+           and layout -> 'tree' ->> 'link' = $3)`,
+      [spaceId, type.id, field.key, above, id],
+    );
+    if (loop.rowCount)
+      throw new AppError('value_link_loop', 400, { key: field.key, label: field.label });
   }
 }
 

@@ -54,6 +54,7 @@ const MESSAGES: Record<string, () => string> = {
   value_unknown_field: m.error_value_unknown_field,
   value_not_unique: m.error_value_not_unique,
   value_link_invalid: m.error_value_link_invalid,
+  value_link_loop: m.error_value_link_loop,
   value_person_invalid: m.error_value_person_invalid,
   template_not_found: m.error_template_not_found,
   template_value: m.error_template_value,

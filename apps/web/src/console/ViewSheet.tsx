@@ -14,6 +14,7 @@ import { KIND_NAME } from './AppView.tsx';
 import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';
+import { startTree, TreeFields, treePlan } from './TreeFields.tsx';
 import { SpanFields } from './SpanFields.tsx';
 import { ChartFields, chartReady, firstChart } from './ChartFields.tsx';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
@@ -38,6 +39,8 @@ const SCOPE_NAME = {
   one: m.view_scope_one,
   some: m.view_scope_some,
 } as const;
+
+const HINT = { feed: m.feed_hint, timeline: m.timeline_hint, tree: m.tree_hint };
 
 export function ViewSheet({
   viewId,
@@ -71,6 +74,7 @@ export function ViewSheet({
   const [track, setTrack] = useState<TrackDraft | null>(
     holder ? startTrack(holder, structure, view?.layout.track) : null,
   );
+  const [tree, setTree] = useState(startTree(holder?.types ?? [], view?.layout.tree));
   const [spans, setSpans] = useState(view?.layout.spans ?? {});
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
   const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
@@ -99,6 +103,14 @@ export function ViewSheet({
         made = first.effects.find((e) => e.kind === 'type.created')?.id;
       }
       layout.track = plan.settings(made);
+    }
+    if (kind === 'tree') {
+      const plan = treePlan(tree, structure);
+      if (plan.ops.length) {
+        const first = await submit({ ops: plan.ops }, m.toast_saved());
+        if (first?.state !== 'applied') return setBusy(false);
+      }
+      layout.tree = plan.settings;
     }
     if (kind === 'timeline' && Object.keys(spans).length) layout.spans = spans;
     const change = view
@@ -209,10 +221,13 @@ export function ViewSheet({
           {kind === 'tracker' && track ? (
             <TrackFields draft={track} holder={holder} structure={structure} onChange={setTrack} />
           ) : null}
-          {kind === 'timeline' || kind === 'feed' ? (
+          {kind === 'timeline' || kind === 'feed' || kind === 'tree' ? (
             <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
-              {kind === 'feed' ? m.feed_hint() : m.timeline_hint()}
+              {HINT[kind]()}
             </p>
+          ) : null}
+          {kind === 'tree' ? (
+            <TreeFields draft={tree} types={holder.types} onChange={setTree} />
           ) : null}
           {kind === 'timeline' ? (
             <SpanFields types={holder.types} spans={spans} onChange={setSpans} />

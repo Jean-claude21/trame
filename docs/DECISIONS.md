@@ -186,6 +186,12 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-047 · Un arbre est un lien vers soi (spec 045, 22/12/2026)
+
+- **Pas de notion nouvelle** : une entrée dit par un lien ce qui la contient. Trame crée ce lien au besoin.
+- **Les boucles ne sont refusées que dans un arbre** : ailleurs, deux entrées ont le droit de se viser.
+- **Une boucle déjà écrite est coupée à la lecture**, jamais cachée : toute entrée reste visible.
+
 ## D-046 · Le fil et la frise se règlent seuls (spec 044, 22/12/2026)
 
 - **Trame lit les champs** : premier texte long, première adresse, première image ; de la première date qui n'est

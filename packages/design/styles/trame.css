@@ -1657,3 +1657,33 @@ a.tk-add{width:max-content}
   .tl-k small:nth-child(even){display:none}
   .tl-b{min-width:14px}
 }
+
+/* 045 tree */
+.tr{padding:8px 16px 24px;min-width:0}
+.tr ul{list-style:none;margin:0;padding:0}
+.tr li{min-width:0}
+.tr-l{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 4px 0 calc(var(--depth)*24px);border-radius:var(--r2);background-image:repeating-linear-gradient(90deg,transparent 0 13px,var(--b1) 13px 14px,transparent 14px 24px);background-size:calc(var(--depth)*24px) 100%;background-repeat:no-repeat}
+.tr-l:hover,.tr-l:focus-within{background-color:var(--hover,var(--sec))}
+.tr-l.on{box-shadow:inset 0 0 0 2px var(--acc-fill)}.tr-l.held{opacity:.5}
+.tr-o{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border-radius:var(--r1)}
+button.tr-o{cursor:pointer;color:var(--text-2)}button.tr-o:hover{background:var(--sec-h)}
+.tr-o .ico{width:14px;height:14px;transition:transform var(--dur-fast,120ms) var(--ease-standard)}.tr-o.on .ico{transform:rotate(90deg)}
+.tr-x{display:grid;place-items:center;flex:none;width:24px;height:28px}
+.tr-n{flex:0 1 auto;min-width:0;padding:4px 2px;font-size:13.5px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tr-n:hover{text-decoration:underline;text-decoration-color:var(--b2);text-underline-offset:3px}
+.tr-l small{flex:none;font-size:12px;color:var(--text-3);margin-left:6px}.tr-l small.full{color:var(--green)}
+.tr-l.over .tr-n{color:var(--text-3)}.tr-l.faint .tr-n{color:var(--text-3);font-style:italic}
+.tr-a{margin-left:auto;opacity:0}.tr-l:hover .tr-a,.tr-l:focus-within .tr-a{opacity:1}
+form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
+.tr-new{margin-top:8px}
+.tr-top{display:grid;place-items:center;min-height:40px;margin-bottom:6px;border:1px dashed var(--b2);border-radius:var(--r2);font-size:12.5px;color:var(--text-2)}
+.tr-top.on{border-color:var(--acc-fill);background:var(--acc-soft)}
+.tr.small{padding:0 4px 6px}
+@media (max-width:760px){
+  .tr{padding:4px 12px 24px}
+  .tr-l{min-height:46px;padding-left:calc(var(--depth)*16px);background-image:none;border-bottom:1px solid var(--b1);border-radius:0}
+  .tr-o{width:36px;height:44px}.tr-x{width:32px;height:44px}.tr-n{min-height:44px;white-space:normal}
+  .tr-a{opacity:1;width:44px;height:44px;flex:none}
+  form.tr-add{margin-left:calc(var(--depth,0)*16px + 12px)}
+  .tr-new{min-height:44px}
+}
