@@ -1530,3 +1530,78 @@ button.day-c:not(:disabled):hover{box-shadow:0 0 0 2px var(--text-2)}
 .dash-tools .iconbtn:disabled{opacity:.35;cursor:default}
 @media (max-width:1100px){.dash-b.w-s{grid-column:span 3}}
 @media (max-width:760px){.dash-g{grid-template-columns:minmax(0,1fr);gap:12px}.dash-b.w-s,.dash-b.w-m,.dash-b.w-l{grid-column:1}.dash-tools .iconbtn{width:44px;height:44px}.dash-top .finp{flex:1;height:44px}}
+
+/* 043 tracker */
+.tk{display:flex;flex-direction:column;min-width:0}
+.tk .cal-bar .iconbtn:disabled{opacity:.35;cursor:default}
+.tk-scroll{overflow-x:auto;overscroll-behavior-x:contain;border-top:1px solid var(--b1)}
+.tk-g{min-width:max-content}
+.tk-r{display:grid;grid-template-columns:minmax(150px,260px) repeat(var(--days),44px) minmax(76px,auto);align-items:center;border-bottom:1px solid var(--b1);width:max-content;min-width:100%}
+.tk.month .tk-r{grid-template-columns:minmax(130px,220px) repeat(var(--days),28px) minmax(48px,auto)}
+.tk-n{position:sticky;left:0;z-index:1;align-self:stretch;display:flex;align-items:center;min-width:0;padding:0 12px 0 16px;background:var(--panel);font-size:13px;font-weight:500}
+.tk-n button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;text-align:left;cursor:pointer}
+.tk-n button:hover{text-decoration:underline;text-decoration-color:var(--b2);text-underline-offset:3px}
+.tk-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:40px;font-size:12px;color:var(--text-3)}
+.tk-d small{font-size:11px}
+.tk-d b{font-weight:500;color:var(--text-2)}
+.tk-d.now b{color:var(--on-acc);background:var(--acc-fill);border-radius:var(--r1);padding:0 5px}
+.tk-c{display:grid;place-items:center;height:44px;padding:0;cursor:pointer}
+.tk-c i{display:grid;place-items:center;min-width:26px;height:26px;padding:0 3px;border-radius:var(--r2);border:1.5px solid var(--b2);font-style:normal;font-size:11.5px;transition:background-color var(--dur-fast,120ms) var(--ease-standard),border-color var(--dur-fast,120ms) var(--ease-standard)}
+.tk.month .tk-c{height:36px}.tk.month .tk-c i{min-width:20px;height:20px;font-size:10px;padding:0 2px}
+.tk-c .ico{width:14px;height:14px;stroke-width:2.4}
+.tk-c:not(:disabled):hover i{border-color:var(--acc-fill)}
+.tk-c.on i{background:var(--acc-fill);border-color:var(--acc-fill);color:var(--on-acc)}
+.tk-c.open i{border-style:dashed;border-color:var(--acc-fill)}
+.tk-c.sel i{outline:2px solid var(--focus);outline-offset:2px}
+.tk-c:disabled{cursor:default}.tk-c:disabled i{border-color:var(--b1)}
+.tk-c.on:disabled i{border-color:var(--acc-fill)}
+.tk-t{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:0 16px 0 8px;font-size:12px;color:var(--text-2);white-space:nowrap}
+.tk-t.full{color:var(--green)}.tk-t .ico{width:13px;height:13px}
+.tk-p{margin:14px 16px;max-width:460px;border:1px solid var(--b1);border-radius:var(--r3);background:var(--card);overflow:hidden}
+.tk-p form{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px}
+.tk-p label{display:flex;align-items:center;gap:8px;font-size:13px}
+.tk-p label .finp{width:96px}
+.tk-e{display:flex;align-items:center;gap:6px;padding:4px 10px;border-bottom:1px solid var(--b1);font-size:13px}
+.tk-e>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-add{display:flex;align-items:center;gap:8px;margin:10px 16px 24px;color:var(--text-3)}
+form.tk-add{max-width:460px;height:40px;padding:0 6px 0 10px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--card)}
+form.tk-add:focus-within{box-shadow:0 0 0 2px var(--focus)}
+form.tk-add input{flex:1;min-width:0;height:38px;color:var(--text)}form.tk-add input:focus-visible{box-shadow:none;outline:none}
+a.tk-add{width:max-content}
+.tk.small .tk-scroll{border-top:0}.tk.small .tk-r:last-child{border-bottom:0}
+.tk.small .tk-n{background:var(--card)}
+.tk.small .tk-r{grid-template-columns:minmax(110px,1fr) repeat(var(--days),36px) minmax(64px,auto)}
+@media (max-width:760px){
+  .tk .tk-r{grid-template-columns:repeat(var(--days),minmax(0,1fr));width:auto;padding:0 8px}
+  .tk.week .tk-g{min-width:0}
+  .tk.week .tk-n{grid-column:1/calc(-1 - 2);padding:8px 4px 0;position:static}
+  .tk.week .tk-t{grid-column:span 2/-1;grid-row:1;padding:8px 4px 0}
+  .tk.week .tk-c{grid-row:2;height:46px}.tk.week .tk-c i{min-width:30px;height:30px}
+  .tk.week .tk-h .tk-n,.tk.week .tk-h .tk-t{display:none}
+  .tk.month .tk-r{grid-template-columns:120px repeat(var(--days),44px) 48px;width:max-content;padding:0}
+  .tk.month .tk-c{height:44px}.tk.month .tk-n{padding-left:12px}
+  .tk-n button{min-height:32px}
+  form.tk-add{height:46px;max-width:none}
+}
+/* 043 to place, beside the calendar */
+.cal-with{min-width:0}
+.cal-with.aside{display:grid;grid-template-columns:minmax(0,1fr) 230px}
+.cal-main{min-width:0}
+.cal-with.placing .cal-adcell,.cal-with.placing .cal-col,.cal-with.placing .mc,.cal-with.placing .cal-hd{cursor:cell}
+.cal-with.placing .cal-adcell:hover,.cal-with.placing .mc:hover{background:var(--acc-soft)}
+.place{border-left:1px solid var(--b1);border-top:1px solid var(--b1);padding:10px;overflow-y:auto;max-height:max(480px,calc(100vh - 220px))}
+.place p{margin:0 2px 8px;font-size:12px}
+.place ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.place li button{display:block;width:100%;min-height:44px;padding:7px 10px;text-align:left;border:1px solid var(--b1);border-radius:var(--r2);background:var(--card);cursor:grab}
+.place li button:hover{border-color:var(--b2)}
+.place li button.on{border-color:var(--acc-fill);box-shadow:inset 0 0 0 1px var(--acc-fill)}
+.place b{display:block;font-size:12.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place small{font-size:12px;color:var(--text-3)}.place small.warnc{color:var(--orange)}
+.place-now{display:flex;align-items:center;gap:10px;padding:6px 16px;background:var(--acc-soft);font-size:13px}
+.place-now span{flex:1;min-width:0}
+.cal-bar .btn.on{background:var(--sec-h)}
+@media (max-width:760px){
+  .cal-with.aside{display:flex;flex-direction:column-reverse}
+  .place{border-left:0;max-height:216px}
+  .place-now{position:sticky;top:0;z-index:6}
+}

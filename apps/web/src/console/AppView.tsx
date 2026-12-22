@@ -30,6 +30,7 @@ import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } f
 import { filterEntries, linkedIn, viewEntries } from './views.ts';
 import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './Dashboard.tsx';
+import { TrackerView } from './TrackerView.tsx';
 import { KanbanView } from './KanbanView.tsx';
 import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
@@ -44,6 +45,7 @@ export const KIND_ICON: Record<ViewKind, IconName> = {
   table: 'i-table',
   kanban: 'i-kanban',
   calendar: 'i-cal',
+  tracker: 'i-check',
   gallery: 'i-gallery',
   chart: 'i-chart',
   overview: 'i-group',
@@ -52,6 +54,7 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   table: m.view_table,
   kanban: m.view_kanban,
   calendar: m.view_calendar,
+  tracker: m.view_tracker,
   gallery: m.view_gallery,
   chart: m.view_chart,
   overview: m.view_overview,
@@ -352,6 +355,16 @@ export function AppView({
         return <KanbanView {...props} tables={tables} tools={tools} onSettings={keepWhere} />;
       case 'calendar':
         return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
+      case 'tracker':
+        return (
+          <TrackerView
+            key={view.id}
+            view={view}
+            entries={read.entries}
+            held={holder.types.map((t) => t.id)}
+            rows={shown}
+          />
+        );
       case 'gallery':
         return <GalleryView {...props} />;
       case 'chart':
@@ -560,7 +573,7 @@ export function AppView({
             <b>{m.app_no_types()}</b>
             <p>{m.app_no_types_lead()}</p>
           </div>
-        ) : entries.length === 0 ? (
+        ) : entries.length === 0 && kind !== 'tracker' ? (
           <div className="empty big">
             <b>{m.app_empty()}</b>
             <p>{m.app_empty_lead()}</p>

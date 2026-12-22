@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '@trame/design';
 import {
+  doneOption,
   formulasProblem,
   isComplete,
   parseFormula,
@@ -55,6 +56,8 @@ export interface FieldDraft {
   display: NonNullable<Shown['display']>;
   unit: string;
   colors: Record<string, OptionColor>;
+  /** Choice: the option that means done, « - » for none, nothing while Trame guesses. */
+  done: string;
   /** What an entry may hold (spec 035); an empty text means « nothing said ». */
   required: boolean;
   unique: boolean;
@@ -87,6 +90,7 @@ export const EMPTY_DRAFT: FieldDraft = {
   display: 'short',
   unit: '',
   colors: {},
+  done: '',
   required: false,
   unique: false,
   multiple: false,
@@ -250,6 +254,11 @@ function kindField(draft: FieldDraft, key: string): Field {
         options,
         multiple: draft.multiple,
         ...(Object.keys(colors).length ? { colors } : {}),
+        ...(draft.done === '-'
+          ? { done: null }
+          : options.includes(draft.done)
+            ? { done: draft.done }
+            : {}),
       };
     }
     case 'date':
@@ -314,6 +323,7 @@ export function draftOf(field: Field): FieldDraft {
     unit: shown.unit ?? '',
     format: (field.kind === 'text' && field.format) || 'plain',
     colors: (field.kind === 'choice' && field.colors) || {},
+    done: field.kind === 'choice' && field.done !== undefined ? (field.done ?? '-') : '',
     required: isRequired(field),
     unique: field.kind === 'text' && field.unique,
     multiple: 'multiple' in field && field.multiple,
@@ -351,7 +361,7 @@ export function draftOf(field: Field): FieldDraft {
 
 /** Settings a draft may remove: absent from the rebuilt field means « back to default ». */
 const DROPPED = [
-  ...['decimals', 'style', 'max', 'signed', 'display', 'unit', 'format', 'colors'],
+  ...['decimals', 'style', 'max', 'signed', 'display', 'unit', 'format', 'colors', 'done'],
   ...['required', 'default', 'atLeast', 'atMost'],
 ];
 
@@ -918,6 +928,23 @@ function RuleSettings({
             {starts.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {kind === 'choice' && !draft.multiple && optionsOf(draft).length > 1 ? (
+        <label className="shown-item">
+          <span>{m.field_done()}</span>
+          <select
+            className="finp"
+            value={doneOption(kindField(draft, 'k')) ?? '-'}
+            onChange={(e) => onChange({ done: e.target.value })}
+          >
+            <option value="-">{m.field_done_none()}</option>
+            {optionsOf(draft).map((o) => (
+              <option key={o} value={o}>
+                {o}
               </option>
             ))}
           </select>

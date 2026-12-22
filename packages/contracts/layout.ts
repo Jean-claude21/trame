@@ -1,9 +1,18 @@
 import { z } from 'zod';
 import { ChartSettings } from './chart.ts';
+import { TrackSettings } from './track.ts';
 import { stageOf, type TableField } from './table.ts';
 
 /** The layouts of a saved view, in the order they are offered. */
-export const VIEW_KINDS = ['table', 'kanban', 'calendar', 'gallery', 'chart', 'overview'] as const;
+export const VIEW_KINDS = [
+  'table',
+  'kanban',
+  'calendar',
+  'tracker',
+  'gallery',
+  'chart',
+  'overview',
+] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
 /** How wide a block of a dashboard is: a third, a half, or the whole width. */
@@ -23,13 +32,16 @@ export const FIRST_BLOCKS: Block[] = OWN_BLOCKS.map((show) => ({ show, size: 'l'
 /** What a layout needs beyond filters and tables (spec 042), one key per layout that has settings. */
 export const ViewLayout = z.object({
   chart: ChartSettings.optional(),
+  /** What a tracker ticks (spec 043). */
+  track: TrackSettings.optional(),
   /** The blocks of a dashboard, in order. */
   blocks: z.array(Block).max(24).optional(),
 });
 export type ViewLayout = z.infer<typeof ViewLayout>;
 
 /**
- * The layouts these collections make possible: a table, a chart and an overview always; columns with
+ * The layouts these collections make possible: a table, a tracker, a chart and an overview always (what
+ * a tracker needs may be made for it); columns with
  * a single choice; a calendar with a date; a gallery with files.
  */
 export function viewKindsFor(types: { fields: TableField[] }[]): ViewKind[] {

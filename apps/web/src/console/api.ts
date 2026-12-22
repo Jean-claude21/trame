@@ -67,6 +67,7 @@ export type Field = FieldBase &
         multiple: boolean;
         colors?: Record<string, OptionColor>;
         default?: string;
+        done?: string | null;
       }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }

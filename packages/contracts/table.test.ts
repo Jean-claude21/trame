@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   doneOf,
+  doneOption,
   groupEntries,
   isDone,
   pruneSettings,
@@ -294,6 +295,21 @@ describe('what is linked, and stages (spec 034)', () => {
 });
 
 describe('done (spec 041)', () => {
+  it('is the option a choice says, else a last option that reads as done (spec 043)', () => {
+    const c = (options: string[], done?: string | null) => ({
+      key: 'k',
+      label: 'K',
+      kind: 'choice',
+      options,
+      ...(done === undefined ? {} : { done }),
+    });
+    expect(doneOption(c(['À faire', 'Terminé']))).toBe('Terminé');
+    expect(doneOption(c(['To do', 'Done']))).toBe('Done');
+    expect(doneOption(c(['Courses', 'Santé']))).toBeNull();
+    expect(doneOption(c(['Reçu', 'Payé', 'Archivé'], 'Payé'))).toBe('Payé');
+    expect(doneOption(c(['À faire', 'Fait'], null))).toBeNull();
+    expect(doneOf([c(['Courses', 'Santé']), { ...c(['Non', 'Fait']), key: 's' }])?.key).toBe('s');
+  });
   it('is the first box, else the last stage, else nothing', () => {
     expect(doneOf(F)?.key).toBe('ok');
     const stages = F.filter((f) => f.kind !== 'checkbox');

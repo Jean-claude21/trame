@@ -18,6 +18,8 @@ import {
   timed,
   valueAt,
 } from './time.ts';
+import { doneOf } from '@trame/contracts';
+import { ToPlaceList, placeable, type ToPlace } from './ToPlace.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** An event read from the person's own calendar: shown, never written (spec 017). */
@@ -196,6 +198,8 @@ export function Calendar({
   const [slice, setSlice] = useState(LIST_SLICE);
   const [anchor, setAnchor] = useState(today);
   const [pick, setPick] = useState<{ day: string; at: number | null } | null>(null);
+  const [placing, setPlacing] = useState<ToPlace | null>(null);
+  const [aside, setAside] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const scroller = useRef<HTMLDivElement>(null);
   // Where the dragged block was held, in minutes below its top: its top lands where it is dropped.
@@ -213,10 +217,12 @@ export function Calendar({
     if (opens) setMode(opens);
     else if (kept && MODES.includes(kept)) setMode(kept);
     else if (matchMedia('(max-width:760px)').matches) setMode('day');
+    setAside(localStorage.getItem('trame.calendar.aside') === '1');
     const tick = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(tick);
   }, [opens]);
   useEffect(() => onRange?.(from, to), [from, to, onRange]);
+  const toPlace = useMemo(() => placeable(entries, types, today), [entries, types, today]);
   const items = useMemo(
     () => itemsOf(entries, types, events, marks),
     [entries, types, events, marks],
@@ -262,6 +268,7 @@ export function Calendar({
 
   /** Adds an entry on a day (and at an hour): straight in the only dated collection, else asks. */
   function add(day: string, at: number | null) {
+    if (placing) return void place(placing, day, at);
     if (!writes || !dated.length) return;
     if (dated.length > 1) return setPick({ day, at });
     open(dated[0]!, day, at);
@@ -303,6 +310,8 @@ export function Calendar({
   async function drop(event: DragEvent, day: string, at: number | null) {
     event.preventDefault();
     const key = event.dataTransfer.getData('text/x-trame-item');
+    const waiting = toPlace.find((p) => key === `place:${p.entry.id}`);
+    if (waiting) return place(waiting, day, at);
     const item = items.find((i) => i.key === key);
     if (!item?.entry || !item.field) return;
     const value = String(item.entry.values[item.field.key]);
@@ -311,6 +320,32 @@ export function Calendar({
     await submit(
       { ops: [{ op: 'entry.update', entry: item.entry.id, values: { [item.field.key]: next } }] },
       m.cal_moved({ title: item.title }),
+    );
+  }
+  /** Gives a day (and an hour, where the field has one) to what waited for it. */
+  async function place({ entry, field }: ToPlace, day: string, at: number | null) {
+    setPlacing(null);
+    const old = entry.values[field.key];
+    const value =
+      typeof old === 'string' && old
+        ? moveValue(old, day, at ?? undefined)
+        : valueAt(field, day, at);
+    await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values: { [field.key]: value } }] },
+      m.place_done({ title: titleOf(entry) }),
+    );
+  }
+  /** An entry dragged back to the list loses its day. */
+  async function unplace(event: DragEvent) {
+    event.preventDefault();
+    const item = items.find((i) => i.key === event.dataTransfer.getData('text/x-trame-item'));
+    if (!item?.entry || !item.field) return;
+    // Only what can be done waits in the list: anything else would lose its day and show nowhere.
+    const type = types.find((t) => t.id === item.entry!.typeId);
+    if (!type || !doneOf(type.fields)) return;
+    await submit(
+      { ops: [{ op: 'entry.update', entry: item.entry.id, values: { [item.field.key]: null } }] },
+      m.place_removed({ title: item.title }),
     );
   }
   /** The minute under the pointer: to the quarter for a drop, to the half hour for a new entry. */
@@ -346,6 +381,8 @@ export function Calendar({
           grab.current = className === 'cal-ev' ? ((e.clientY - top) / HOUR) * 60 : 0;
         }}
         onClick={(e) => {
+          // While something waits for its day, the click is for the day under it.
+          if (placing) return;
           e.stopPropagation();
           show(item);
         }}
@@ -388,6 +425,7 @@ export function Calendar({
             type="button"
             className={d === today ? 'cal-hd now' : 'cal-hd'}
             onClick={() => {
+              if (placing) return void place(placing, d, null);
               setAnchor(d);
               choose('day');
             }}
@@ -461,6 +499,7 @@ export function Calendar({
             type="button"
             className="md"
             onClick={(e) => {
+              if (placing) return;
               e.stopPropagation();
               setAnchor(d);
               choose('day');
@@ -579,6 +618,21 @@ export function Calendar({
         </button>
         <b className="cal-when">{title}</b>
         <div className="sp" />
+        {writes && types.some((t) => dated.includes(t) && doneOf(t.fields)) ? (
+          <button
+            className={`btn sm${aside ? ' on' : ' ghost'}`}
+            type="button"
+            aria-expanded={aside}
+            onClick={() => {
+              setAside(!aside);
+              setPlacing(null);
+              localStorage.setItem('trame.calendar.aside', aside ? '0' : '1');
+            }}
+          >
+            <Icon name="i-inbox" />
+            {toPlace.length ? m.place_count({ count: toPlace.length }) : m.place_title()}
+          </button>
+        ) : null}
         <div className="seg" role="group" aria-label={m.agenda_mode()}>
           {MODES.map((k) => (
             <button
@@ -593,7 +647,30 @@ export function Calendar({
           ))}
         </div>
       </div>
-      {mode === 'month' ? month : mode === 'list' ? list : grid}
+      {placing ? (
+        <div className="place-now" role="status">
+          <span>{m.place_now({ title: titleOf(placing.entry) })}</span>
+          <button className="btn sm ghost" type="button" onClick={() => setPlacing(null)}>
+            {m.dash_cancel()}
+          </button>
+        </div>
+      ) : null}
+      <div className={`cal-with${aside && writes ? ' aside' : ''}${placing ? ' placing' : ''}`}>
+        <div className="cal-main">{mode === 'month' ? month : mode === 'list' ? list : grid}</div>
+        {aside && writes ? (
+          <ToPlaceList
+            items={toPlace}
+            types={types}
+            chosen={placing}
+            onChoose={(p) => {
+              // Several days to touch: one alone, or the list, has none to choose from.
+              if (mode === 'list' || mode === 'day') choose('week');
+              setPlacing(placing?.entry.id === p.entry.id ? null : p);
+            }}
+            onDrop={(e) => void unplace(e)}
+          />
+        ) : null}
+      </div>
       {pick ? (
         <div className="cal-pick" role="dialog" aria-label={m.cal_add_in()}>
           <b>{m.cal_add_in()}</b>

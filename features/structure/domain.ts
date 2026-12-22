@@ -112,6 +112,8 @@ export const Field = z.discriminatedUnion('kind', [
     colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
     /** One of the options. */
     default: z.string().trim().min(1).max(60).optional(),
+    /** The option that means done, or null when none does (spec 043). Left out, Trame guesses. */
+    done: z.string().trim().min(1).max(60).nullable().optional(),
   }),
   z.object({ ...base, kind: z.literal('checkbox'), default: z.boolean().optional() }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
@@ -294,7 +296,10 @@ export type FieldProblem =
   | { code: 'duplicate_key'; key: string }
   | { code: 'duplicate_option'; key: string; option: string }
   | { code: 'link_outside_space'; key: string }
-  | { code: 'rollup_link' | 'rollup_of' | 'rollup_where' | 'default' | 'bounds'; key: string }
+  | {
+      code: 'rollup_link' | 'rollup_of' | 'rollup_where' | 'default' | 'done' | 'bounds';
+      key: string;
+    }
   | (FormulaProblem & { key: string });
 
 /**
@@ -331,6 +336,8 @@ export function fieldsProblem(
     }
     if (field.kind === 'choice' && field.default && !field.options.includes(field.default))
       return { code: 'default', key: field.key };
+    if (field.kind === 'choice' && field.done && !field.options.includes(field.done))
+      return { code: 'done', key: field.key };
     if (field.kind === 'link' && !typesInSpace.has(field.target)) {
       return { code: 'link_outside_space', key: field.key };
     }

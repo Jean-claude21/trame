@@ -1264,6 +1264,100 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(saved.screen!.charts[0].points).toEqual(bars.screen!.charts[0].points);
   });
 
+  it('reads a tracker as its week, and ticks it (spec 043, C8)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+    };
+    const typeId = async (name: string) =>
+      (
+        await withSystem(db, (c) =>
+          c.query<{ id: string }>(`select id from types where name = $1`, [name]),
+        )
+      ).rows[0]!.id;
+    const title = { key: 'title', label: 'Nom', kind: 'text' };
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Gestes 043',
+          fields: [title, { key: 'week', label: 'Par semaine', kind: 'number' }],
+        },
+      },
+    ]);
+    const rows = await typeId('Gestes 043');
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Journal 043',
+          fields: [
+            title,
+            { key: 'what', label: 'Geste', kind: 'link', target: rows },
+            { key: 'day', label: 'Jour', kind: 'date' },
+            { key: 'min', label: 'Minutes', kind: 'number' },
+          ],
+        },
+      },
+    ]);
+    const log = await typeId('Journal 043');
+    const track = { type: log, row: 'what', date: 'day', amount: 'min', perWeek: 'week' };
+    await shape([
+      {
+        op: 'view.create',
+        view: { typeId: rows, name: 'Semaine 043', kind: 'tracker', layout: { track } },
+      },
+    ]);
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: rows, values: { title: 'Lire', week: 3 } }],
+    });
+    const first = (await call(ada, 'find', { space: 'Moi', view: 'Semaine 043' })).screen!;
+    expect(first).toMatchObject({ kind: 'tracker', canWrite: true, row: 'what' });
+    expect(first.rows).toMatchObject([{ title: 'Lire', perWeek: 3, count: 0 }]);
+    // What the screen sends when a box is touched.
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'entry.create',
+          type: first.type,
+          values: {
+            ...first.tick,
+            title: 'Lire',
+            [first.row]: first.rows[0].value,
+            [first.date]: first.today,
+            [first.amount.key]: 20,
+          },
+        },
+      ],
+    });
+    const then = await call(ada, 'find', { space: 'Moi', view: 'Semaine 043' });
+    expect(then.text).toMatch(/Lire \(.*\): 1 of 3 day\(s\), on \d{4}-\d\d-\d\d \(20\)/);
+    expect(then.screen!.rows[0].cells[then.screen!.days.indexOf(first.today)]).toEqual({
+      done: true,
+      planned: false,
+      amount: 20,
+    });
+    const wrong = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'view.create',
+          view: {
+            typeId: rows,
+            name: 'X',
+            kind: 'tracker',
+            layout: { track: { ...track, amount: 'day' } },
+          },
+        },
+      ],
+    });
+    expect(wrong.text).toMatch(/track_amount|invalid_layout/);
+  });
+
   it('schedules routines, and says what they left in the chat (spec 014)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');
