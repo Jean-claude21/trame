@@ -13,11 +13,24 @@ const REASON: Record<string, () => string> = {
   agent_unreachable: m.routine_failed_agent_unreachable,
   agent_not_found: m.routine_failed_agent_not_found,
   messenger_not_linked: m.routine_failed_messenger_not_linked,
+  no_device: m.routine_failed_no_device,
   template_not_found: m.routine_failed_template,
   type_not_found: m.routine_failed_type,
   forbidden: m.routine_failed_right,
   value_required: m.routine_failed_value,
   value_not_unique: m.routine_failed_value,
+};
+
+/** Where a routine speaks, as its line says it: to me, or to someone else. */
+const BY: Record<
+  NonNullable<Routine['where']>,
+  { mine: () => string; other: (who: { email: string }) => string }
+> = {
+  email: { mine: m.routine_by_email, other: m.routine_by_email_for },
+  device: { mine: m.routine_by_device, other: m.routine_by_device_for },
+  messenger: { mine: m.routine_by_messenger, other: m.routine_by_messenger_for },
+  chat: { mine: m.routine_by_chat, other: m.routine_by_chat_for },
+  space: { mine: m.routine_by_space, other: m.routine_by_space_for },
 };
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */
@@ -81,17 +94,9 @@ export function RoutinesSection({
             ? agents.find((a) => a.id === agent)?.paused
               ? m.agent_paused_routines()
               : ''
-            : r.where === 'space'
-              ? mine
-                ? m.routine_by_space()
-                : m.routine_by_space_for({ email: emailOf(r.accountId) })
-              : r.where === 'chat'
-                ? mine
-                  ? m.routine_by_chat()
-                  : m.routine_by_chat_for({ email: emailOf(r.accountId) })
-                : mine
-                  ? m.routine_by_email()
-                  : m.routine_by_email_for({ email: emailOf(r.accountId) });
+            : mine
+              ? BY[r.where ?? 'email'].mine()
+              : BY[r.where ?? 'email'].other({ email: emailOf(r.accountId) });
           const failed = r.lastState === 'failed';
           return (
             <div className={`tg rt${r.paused ? ' dim-row' : ''}`} key={r.id}>

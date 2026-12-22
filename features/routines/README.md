@@ -7,7 +7,8 @@ Routines (spec 014): the only part of Trame that acts by itself.
   d'une collection (champ date, N jours avant).
 - **Quoi** : un rappel dans les mots de la personne, une compétence à suivre, un agent à réveiller,
   ou une entrée créée depuis un modèle (sans IA, par un Changement signé « routine », annulable).
-- **Où** : un e-mail, la messagerie, ou le chat de la personne (son IA le dit au prochain `find`).
+- **Où** : un e-mail, les appareils de la personne (spec 038) ou sa messagerie. Le chat ne garde qu'une
+  compétence à suivre (son IA la lit au prochain `find`) : un rappel n'y arriverait à personne.
   Une entrée créée n'a pas de destination : elle est dans l'espace.
 
 Une routine s'écrit par un Changement (`routine.create`, `routine.update`, `routine.delete`) :

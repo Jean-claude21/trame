@@ -407,7 +407,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
           routine: {
             when: { kind: 'daily', hour: 0 },
             what: { kind: 'remind', text: 'minuit' },
-            where: 'chat',
+            where: 'email',
             timeZone: 'Pacific/Kiritimati',
           },
         },

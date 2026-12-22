@@ -26,6 +26,8 @@ export const Route = createRootRoute({
       },
       { rel: 'stylesheet', href: trameCss },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'apple-touch-icon', href: '/icons/apple-180.png' },
     ],
   }),
   component: () => (

@@ -186,6 +186,19 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-040 · Un rappel sonne, ou il n'est pas un rappel (038)
+
+Pris en autonomie, plan validé le 22/12/2026. Les rappels arrivent sur les appareils de la personne par les
+notifications de son navigateur : ni application à publier, ni compte tiers. Le contenu est chiffré pour
+chaque appareil. La clé d'envoi se déduit du secret de l'installation (`TRAME_SECRETS_KEY`) : rien à régler,
+mais changer ce secret oblige chacun à réactiver ses appareils.
+
+Un appareil est à la personne, pas à l'espace. Il se retire tout seul quand le navigateur ne répond plus, au
+moment d'un envoi : aucune tâche de fond. Se déconnecter le rend muet.
+
+Le chat ne garde que ce qu'une IA doit suivre, une compétence, et l'écran dit que rien ne sonne à cette heure.
+Un rappel n'y est plus accepté ; ceux qui y étaient partent par e-mail.
+
 ## D-039 · Un modèle est un réglage, une entrée qui revient est une routine (037)
 
 Pris en autonomie, plan validé le 22/12/2026. Un modèle n'a de sens que pour les champs de sa

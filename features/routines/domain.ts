@@ -69,13 +69,16 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
  */
 export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
   what.kind === 'skill' && where !== 'chat';
+/** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
+export const reminderInChat = (what: RoutineWhat, where: string) =>
+  what.kind === 'remind' && where === 'chat';
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
- * Where it goes: an e-mail, the person's chat (their AI says it on its next `find`), or their
- * linked phone (Telegram, spec 015). What a routine writes stays in the space: nothing is sent.
+ * Where it goes: an e-mail, the person's devices (spec 038), their linked phone (Telegram, spec 015)
+ * or, for a skill only, their chat (their assistant follows it on its next `find`). What a routine writes stays in the space: nothing is sent.
  */
-export const CHANNELS = ['email', 'chat', 'messenger', 'space'] as const;
+export const CHANNELS = ['email', 'device', 'messenger', 'chat', 'space'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 const TimeZone = z

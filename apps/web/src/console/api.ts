@@ -485,7 +485,7 @@ export interface RoutineInput {
   when: RoutineWhen;
   what: RoutineWhat;
   /** Left out only by a routine that writes: it stays in the space. */
-  where?: 'email' | 'chat' | 'messenger' | 'space';
+  where?: 'email' | 'device' | 'messenger' | 'chat' | 'space';
   timeZone: string;
   paused?: boolean;
 }

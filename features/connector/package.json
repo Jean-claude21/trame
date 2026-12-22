@@ -13,6 +13,7 @@
     "@trame/accounts": "workspace:*",
     "@trame/agents": "workspace:*",
     "@trame/contracts": "workspace:*",
+    "@trame/devices": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
     "@trame/i18n": "workspace:*",

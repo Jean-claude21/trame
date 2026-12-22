@@ -21,6 +21,7 @@ import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
+import { DEVICES_MIGRATIONS } from '@trame/devices';
 import { AGENTS_MIGRATIONS } from '@trame/agents';
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
 
@@ -136,6 +137,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
       AGENTS_MIGRATIONS,
+      DEVICES_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-connector-'));
@@ -1010,10 +1012,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       said: 'rappelle-moi chaque matin de boire de l’eau',
       when: { kind: 'daily', hour: 8 },
       what: { kind: 'remind', text: 'Boire de l’eau' },
-      where: 'chat',
       timeZone: 'Europe/Paris',
     });
     expect(made.text).toMatch(/^Applied/);
+    // Said nothing of where: by e-mail. The chat would reach nobody; a device must exist (spec 038).
+    const remind = { when: { kind: 'daily', hour: 9 }, what: { kind: 'remind', text: 'Lever' } };
+    expect(
+      (await call(ada, 'schedule', { space: 'Moi', ...remind, where: 'chat' })).text,
+    ).toContain('reminder_in_chat');
+    const onDevice = await call(ada, 'schedule', { space: 'Moi', ...remind, where: 'device' });
+    expect(onDevice.text).toMatch(/^Applied/);
+    expect(onDevice.text).toContain('No device receives reminders yet');
     // A skill (spec 024): written through shape (a structure change, so proposed), read with skill.
     expect((await call(ada, 'skill', { space: 'Moi' })).text).toContain('No skill in this space');
     const shaped = await call(ada, 'shape', {
@@ -1038,9 +1047,23 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     );
     const listed = await call(ada, 'schedule', { space: 'Moi' });
     expect(listed.text).toContain(
-      'every day at 08:00 (Europe/Paris): remind “Boire de l’eau”, by chat; next',
+      'every day at 08:00 (Europe/Paris): remind “Boire de l’eau”, by e-mail; next',
     );
-    const id = /id ([0-9a-f-]{36})/.exec(listed.text)![1]!;
+    expect(listed.text).toContain('remind “Lever”, on their devices; next');
+    const ids_ = [...listed.text.matchAll(/id ([0-9a-f-]{36})$/gm)].map((m) => m[1]!);
+    for (const routine of ids_)
+      await call(ada, 'schedule', { space: 'Moi', routine, remove: true });
+    const skill = /- Bilan: Le vendredi\. \(id ([0-9a-f-]{36})\)/.exec(
+      (await call(ada, 'find')).text,
+    )![1]!;
+    await call(ada, 'schedule', {
+      space: 'Moi',
+      when: { kind: 'daily', hour: 8 },
+      what: { kind: 'skill', skill },
+    });
+    const following = await call(ada, 'schedule', { space: 'Moi' });
+    expect(following.text).toContain(`follow the skill ${skill}, by chat`);
+    const id = /id ([0-9a-f-]{36})$/m.exec(following.text)![1]!;
     expect(
       (await call(ada, 'schedule', { space: 'Moi', when: { kind: 'daily', hour: 25 } })).text,
     ).toContain('Refused: invalid_change {"path":"ops.0.routine.when.hour"}');
@@ -1053,7 +1076,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const map = await call(ada, 'find');
     expect(
       map.text.startsWith(
-        '# From the person’s routines (tell them this first)\n[Moi] Boire de l’eau',
+        '# From the person’s routines (tell them this first)\n[Moi] C’est l’heure de la compétence « Bilan »',
       ),
     ).toBe(true);
     expect((await call(ada, 'find')).text).not.toContain('From the person’s routines');

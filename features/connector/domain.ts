@@ -14,7 +14,7 @@ export const INSTRUCTIONS = [
   'When the map starts with messages from the person’s routines, tell them to the person first, in their words.',
   'To take over data (files the person dropped, an export from another tool): list them with find {files:"unfiled"} and read every one with show {file} before anything else. Then propose the structure that fits what you read (apps, collections, fields), in the person’s words, with shape; once they agree, write the entries with remember, provenance read with from = the file’s name, and link each original in a file field when it is the entry’s document. No rule says how: you decide from what you read, the person validates.',
   'A skill says how to do one thing (a weekly look back, a way of filing): when the person asks for that thing, or a routine says it is time, read it with skill and follow it.',
-  'schedule lists, creates, pauses or removes routines (reminders, deadline warnings, a skill to follow, an agent to ask), sent by e-mail, phone or in this chat; times are an hour and a minute in the person’s time zone.',
+  'schedule lists, creates, pauses or removes routines (reminders, deadline warnings, a skill to follow, an agent to ask), sent by e-mail or to the person’s devices; times are an hour and a minute in the person’s time zone.',
   'decide accepts or refuses a waiting change only with the person’s explicit words in this chat.',
   'Answer in the person’s language.',
 ].join('\n');
@@ -181,7 +181,7 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": the person’s assistant follows it) | {kind:"agent", agent, text, skill?} | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline); where "email" | "chat" | "messenger"; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"agent", agent, text, skill?} | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), and "chat" only for a skill; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -316,7 +316,8 @@ const hh = (hour: number, minute = 0) =>
 const CHANNEL: Record<string, string> = {
   email: 'by e-mail',
   chat: 'by chat',
-  messenger: 'by phone',
+  device: 'on their devices',
+  messenger: 'by messenger',
   space: 'in the space',
 };
 

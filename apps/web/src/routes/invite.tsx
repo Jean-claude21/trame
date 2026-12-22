@@ -5,6 +5,7 @@ import { readInvitation } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+import { silenceHere } from '@/console/push.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/invite')({
@@ -57,6 +58,7 @@ function Invite() {
     else setError(errorText(await errorCode(response)));
   }
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out', {});
     window.location.reload();
   }

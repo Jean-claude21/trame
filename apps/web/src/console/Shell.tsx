@@ -7,6 +7,7 @@ import { LangSwitch } from '@/shell/Entry.tsx';
 import { Palette } from './Palette.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
+import { silenceHere } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The colour dot of an app (mockup `dot`). */
@@ -182,6 +183,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     setNewSpace(true);
   };
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out').catch(() => null);
     window.location.href = '/';
   }

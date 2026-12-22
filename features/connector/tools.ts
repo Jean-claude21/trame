@@ -44,6 +44,7 @@ import {
   routineLine,
   valueLine,
 } from './domain.ts';
+import { countDevices } from '@trame/devices';
 import { listRoutines, takeChatMessages } from '@trame/routines';
 import { atLeast, weakest, type Right } from '@trame/agents';
 
@@ -910,6 +911,7 @@ async function run(
 
     case 'schedule': {
       const space = await spaceOf(db, account, args.space, person);
+      const kind = (args.what as { kind?: string } | undefined)?.kind;
       const ops =
         typeof args.routine === 'string'
           ? args.remove === true
@@ -923,9 +925,9 @@ async function run(
                     when: args.when,
                     what: args.what,
                     // What a routine writes stays in the space: it says no channel.
-                    ...((args.what as { kind?: string } | undefined)?.kind === 'create'
+                    ...(kind === 'create'
                       ? {}
-                      : { where: args.where ?? 'chat' }),
+                      : { where: args.where ?? (kind === 'remind' ? 'email' : 'chat') }),
                     ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),
                   },
                 },
@@ -950,7 +952,14 @@ async function run(
         propose: person.access === 'propose',
         ops,
       });
-      return text(changeText(change, `${base}/s/${space.id}`));
+      const answer = changeText(change, `${base}/s/${space.id}`);
+      const where = args.where ?? (args.values as { where?: string } | undefined)?.where;
+      // It would reach nobody yet: the person must know now, not on the day.
+      if (where === 'device' && !(await countDevices(db, account)))
+        answer.push(
+          `No device receives reminders yet: the person turns it on from their phone or computer, in Settings › Account (${base}/s/${space.id}/settings?tab=account). Until then this routine reaches nobody.`,
+        );
+      return text(answer);
     }
 
     case 'skill': {
