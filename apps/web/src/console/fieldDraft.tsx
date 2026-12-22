@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '@trame/design';
-import { formulasProblem, parseFormula, type FormulaProblem } from '@trame/contracts';
+import {
+  formulasProblem,
+  isComplete,
+  parseFormula,
+  type FormulaProblem,
+  type Where,
+} from '@trame/contracts';
 import {
   isComputed,
   isRequired,
@@ -11,6 +17,7 @@ import {
   type Shown,
   type Structure,
 } from './api.ts';
+import { WherePanel } from './TableTools.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -34,6 +41,8 @@ export interface FieldDraft {
   /** Rollup (spec 029): where its entries come from, fwd:LINK (forward) or inv:TYPE:LINK (inverse). */
   source: string;
   op: RollupOp;
+  /** The linked entries a rollup keeps (spec 041). */
+  where: Where | undefined;
   of: string;
   /** Formula (spec 029). */
   expr: string;
@@ -68,6 +77,7 @@ export const EMPTY_DRAFT: FieldDraft = {
   source: '',
   op: 'sum',
   of: '',
+  where: undefined,
   expr: '',
   format: 'plain',
   decimals: '',
@@ -130,7 +140,7 @@ export const NEW_KINDS: Kind[] = [
 /** Kinds computed by Trame (spec 029): offered where the collection exists, in its structure. */
 export const COMPUTED_KINDS: Kind[] = ['rollup', 'formula'];
 export const OPTION_COLORS: OptionColor[] = ['gray', 'blue', 'green', 'orange', 'red', 'violet'];
-const ROLLUP_OPS: RollupOp[] = ['count', 'sum', 'avg', 'min', 'max'];
+const ROLLUP_OPS: RollupOp[] = ['count', 'share', 'sum', 'avg', 'min', 'max'];
 
 const optionsOf = (draft: FieldDraft) => [
   ...new Set(
@@ -160,13 +170,22 @@ export function rulesProblem(draft: FieldDraft): string | null {
   return start !== null && (start < least || start > most) ? m.error_field_default() : null;
 }
 
+/** The operations that count entries, without reading a field of theirs. */
+const alone = (op: RollupOp) => op === 'count' || op === 'share';
+const conditionsOf = (where: Where | undefined) =>
+  (where?.rules ?? []).flatMap((r) => ('rules' in r ? r.rules : [r]));
+
 /** Whether the draft says enough to become a field. */
 export const draftReady = (draft: FieldDraft) =>
   Boolean(draft.label.trim()) &&
   rulesProblem(draft) === null &&
   (draft.kind !== 'choice' || optionsOf(draft).length > 0) &&
   (draft.kind !== 'link' || Boolean(draft.target)) &&
-  (draft.kind !== 'rollup' || (Boolean(draft.source) && (draft.op === 'count' || !!draft.of))) &&
+  (draft.kind !== 'rollup' ||
+    (Boolean(draft.source) &&
+      (alone(draft.op) || !!draft.of) &&
+      conditionsOf(draft.where).every(isComplete) &&
+      (draft.op !== 'share' || conditionsOf(draft.where).length > 0))) &&
   (draft.kind !== 'formula' || Boolean(draft.expr.trim()));
 
 /** The display settings a draft gives, only those set, so a field stays as short as it was. */
@@ -178,7 +197,8 @@ function shownOf(draft: FieldDraft, kind: Kind): Shown {
     if (draft.style !== 'plain') out.style = draft.style;
     if (draft.style === 'bar' && Number(draft.max) > 0) out.max = Number(draft.max);
   }
-  if (kind === 'number' && draft.unit.trim()) out.unit = draft.unit.trim().slice(0, 12);
+  if ((kind === 'number' || kind === 'rollup' || kind === 'formula') && draft.unit.trim())
+    out.unit = draft.unit.trim().slice(0, 12);
   if ((kind === 'money' || kind === 'rollup' || kind === 'formula') && draft.signed)
     out.signed = true;
   if ((kind === 'date' || kind === 'rollup' || kind === 'formula') && draft.display !== 'short')
@@ -254,7 +274,8 @@ function kindField(draft: FieldDraft, key: string): Field {
         kind: 'rollup',
         from: way === 'inv' ? { type: a, link: b } : { link: a },
         op: draft.op,
-        ...(draft.op === 'count' ? {} : { of: draft.of }),
+        ...(alone(draft.op) ? {} : { of: draft.of }),
+        ...(draft.where?.rules.length ? { where: draft.where } : {}),
         ...shownOf(draft, 'rollup'),
       };
     }
@@ -315,6 +336,7 @@ export function draftOf(field: Field): FieldDraft {
         : '',
     op: field.kind === 'rollup' ? field.op : 'sum',
     of: (field.kind === 'rollup' && field.of) || '',
+    where: field.kind === 'rollup' ? field.where : undefined,
     expr: field.kind === 'formula' ? field.expr : '',
     label: field.label,
     kind: field.kind,
@@ -366,7 +388,7 @@ const readable = (op: RollupOp, f: Field) =>
 
 /** The kind a rollup gives: a count is a number, else the kind of the field it reads. */
 function rollupResult(draft: FieldDraft, structure: Structure, fields: Field[]): Kind | undefined {
-  if (draft.op === 'count') return 'number';
+  if (alone(draft.op)) return 'number';
   const [way, a = '', b = ''] = draft.source.split(':');
   const link = way === 'inv' ? b : a;
   const source =
@@ -535,6 +557,7 @@ function RollupSettings({
   const sources = [...inverse, ...forward];
   const source = sources.find((s) => s.value === draft.source);
   const ofs = (source?.type?.fields ?? []).filter((f) => readable(draft.op, f));
+  const storedFields = (source?.type?.fields ?? []).filter((f) => !isComputed(f));
   if (!sources.length) return <span className="muted fhint">{m.rollup_no_link()}</span>;
   return (
     <span className="rollup-pick">
@@ -542,7 +565,7 @@ function RollupSettings({
         className="finp"
         aria-label={m.rollup_source()}
         value={draft.source}
-        onChange={(e) => onChange({ source: e.target.value, of: '' })}
+        onChange={(e) => onChange({ source: e.target.value, of: '', where: undefined })}
       >
         <option value="">{m.rollup_source()}</option>
         {sources.map((s) => (
@@ -558,7 +581,12 @@ function RollupSettings({
         onChange={(e) => {
           const op = e.target.value as RollupOp;
           const keep = ofs.some((f) => f.key === draft.of && readable(op, f));
-          onChange({ op, ...(keep ? {} : { of: '' }) });
+          onChange({
+            op,
+            ...(keep ? {} : { of: '' }),
+            // A share reads best as a bar, without decimals; both can be changed below.
+            ...(op === 'share' && draft.style === 'plain' ? { style: 'bar', decimals: '0' } : {}),
+          });
         }}
       >
         {ROLLUP_OPS.map((op) => (
@@ -567,7 +595,7 @@ function RollupSettings({
           </option>
         ))}
       </select>
-      {draft.op === 'count' ? null : (
+      {alone(draft.op) ? null : (
         <select
           className="finp"
           aria-label={m.rollup_of()}
@@ -583,12 +611,27 @@ function RollupSettings({
           ))}
         </select>
       )}
+      {source?.type && storedFields.length ? (
+        <span className="rollup-where">
+          <span className="muted">{m.rollup_only()}</span>
+          <WherePanel
+            own
+            fields={storedFields}
+            where={draft.where}
+            onChange={(where) => onChange({ where })}
+          />
+          {draft.op === 'share' && !draft.where?.rules.length ? (
+            <span className="muted fhint">{m.rollup_share_needs()}</span>
+          ) : null}
+        </span>
+      ) : null}
     </span>
   );
 }
 
 export const ROLLUP_NAME: Record<RollupOp, () => string> = {
   count: m.rollup_op_count,
+  share: m.rollup_op_share,
   sum: m.rollup_op_sum,
   avg: m.rollup_op_avg,
   min: m.rollup_op_min,

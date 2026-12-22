@@ -855,7 +855,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     });
     const shown = (await call(ada, 'show', { entry: lot })).text;
     expect(shown).toContain('Coût total (cost): 2.60 EUR [computed]');
-    expect(shown).toMatch(/Pointing here from Pièces \(lot\): /);
+    expect(shown).toMatch(/Pointing here from Pièces \(lot\), \d+: /);
     const counted = (await call(ada, 'count', { space: 'Moi', type: parts, field: 'cost' })).text;
     expect(counted).toContain('Sum of Coût: 10.30 EUR.');
     // Writing a computed value is refused.
@@ -1128,6 +1128,31 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(field('Étapes')).toMatchObject({ kind: 'number', value: 2 });
     expect(field('Dernière')).toMatchObject({ kind: 'date' });
     expect(field('Plusieurs')).toMatchObject({ kind: 'checkbox', value: true });
+    // The entries pointing here, to tick and to add from the chat (spec 041, C7, C8).
+    expect(shown.text).toMatch(/Devis \S+ \(done\)/);
+    const [linked] = shown.screen!.linked;
+    expect(linked).toMatchObject({
+      type: step,
+      key: 'site',
+      multiple: false,
+      box: 'done',
+      canWrite: true,
+      total: 2,
+      counts: true,
+    });
+    expect(Object.fromEntries(linked.entries.map((e: Json) => [e.title, e.done]))).toEqual({
+      Pose: false,
+      Devis: true,
+    });
+    const added = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: step, values: { title: 'Peinture', site: kitchen } }],
+    });
+    expect(added.screen).toMatchObject({ state: 'applied', ids: [expect.any(String)] });
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.delete', entry: added.screen!.ids[0] }],
+    });
     // A view in columns comes by stage, a calendar by day, the undated last (C6); links by name (C3).
     const board = (await call(ada, 'find', { space: 'Moi', view: 'En colonnes' })).screen!;
     expect(board.rows.map((r: Json) => [r.title, r.group.value])).toEqual([

@@ -54,6 +54,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .zone input{position:absolute;width:1px;height:1px;opacity:0}
 label{font-size:12px;color:var(--text-3);display:grid;gap:4px}
 .res{font-size:13px;margin:6px 0 0;white-space:pre-wrap}.res.ok{color:var(--green)}.res.bad{color:var(--red)}
+.lk{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:13px}.lk b{font-weight:600}
+.steps{list-style:none;margin:0;padding:0;font-size:13px}.steps li{display:flex;align-items:center;gap:8px;min-height:34px;border-bottom:1px solid var(--b1)}.steps input{width:17px;height:17px;accent-color:var(--acc);margin:0}.steps .over button{color:var(--text-3);text-decoration:line-through}
+button.plain{flex:1;min-width:0;border:0;padding:0;background:none;text-align:left;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt{flex:1;min-width:0;height:34px;padding:0 10px;font:inherit;font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--b1);border-radius:3px}
 .files{margin:0;padding-left:18px;font-size:13px}
 @media (max-width:420px){dl{grid-template-columns:1fr}dt{margin-top:4px}}
 `;
@@ -91,6 +95,22 @@ request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'trame-${scr
 `;
 
 const showRender = `
+function linkedBox(d,g){
+  const box=el('div','sec');const count=el('small','mute');const h=el('p','lk');h.append(el('b',null,g.name),count);box.append(h);
+  const say=()=>{const n=g.entries.length;count.textContent=g.counts&&g.total===n?t('screen_done',{done:g.entries.filter((e)=>e.done).length,n}):String(g.total);};
+  const ul=el('ul','steps');
+  const write=async(op)=>{const r=await call('remember',{space:d.space,ops:[op]});result(box,r.ok?{ok:true,text:t(r.data.state==='proposed'?'screen_proposed':'screen_saved')}:r);return r;};
+  const row=(e)=>{const li=el('li');
+    if(g.box){const c=el('input');c.type='checkbox';c.checked=e.done;c.disabled=!g.canWrite;c.setAttribute('aria-label',e.title||t('screen_untitled'));
+      c.onchange=async()=>{c.disabled=true;const r=await write({op:'entry.update',entry:e.id,values:{[g.box]:c.checked}});if(r.ok&&r.data.state!=='proposed')e.done=c.checked;c.checked=e.done;c.disabled=false;li.className=e.done?'over':'';say();};li.append(c);}
+    if(e.done)li.className='over';
+    const b=el('button','plain',e.title||t('screen_untitled'));b.onclick=()=>open(e.link);li.append(b);return li;};
+  for(const e of g.entries.slice().reverse())ul.append(row(e));box.append(ul);say();
+  if(g.canWrite&&g.key){const f=el('form','acts');const i=el('input','txt');i.placeholder=t('screen_add_name');i.setAttribute('aria-label',t('screen_add_name'));const b=el('button',null,t('screen_add'));
+    f.append(i,b);f.onsubmit=async(ev)=>{ev.preventDefault();const title=i.value.trim();if(!title)return;b.disabled=true;
+      const r=await write({op:'entry.create',type:g.type,values:{title,[g.key]:g.multiple?[d.id]:d.id}});b.disabled=false;
+      if(r.ok){i.value='';if(r.data.state!=='proposed'){const e={id:r.data.ids[0],title,done:false,link:d.link.split('?')[0]+'?e='+r.data.ids[0]};g.entries.unshift(e);g.total++;ul.append(row(e));say();}}resize();};box.append(f);}
+  return box;}
 function render(d){
   const app=document.getElementById('app');
   if(d.kind==='entry'){
@@ -99,6 +119,7 @@ function render(d){
     if(d.fields.length){const dl=el('dl');for(const f of d.fields){const dd=el('dd',null,fmt(f));if(f.how){dd.append(el('span','how',t('screen_how_'+f.how)+(f.from?' · '+f.from:'')));}dl.append(el('dt',null,f.label),dd);}s.append(dl);}
     else s.append(el('p','mute',t('screen_empty')));
     app.append(s);
+    for(const g of d.linked||[])app.append(linkedBox(d,g));
     if(d.files&&d.files.length){const f=el('div','sec');f.append(el('p','mute',t('screen_files')));const ul=el('ul','files');for(const x of d.files)ul.append(el('li',null,x.name));f.append(ul);app.append(f);}
     const a=el('div','sec acts');if(d.deleted)a.append(el('p','mute',t('screen_deleted')));a.append(linkButton(d.link));app.append(a);
   } else {

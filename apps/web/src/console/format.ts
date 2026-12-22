@@ -142,7 +142,12 @@ export function formatValue(field: Field, value: Value | undefined, people: Pers
     case 'formula':
       // A computed value shows as the kind of its result (spec 029).
       if (isAmount(value)) return formatAmount(value, field);
-      if (typeof value === 'number') return formatNumber(value, field);
+      // A share is a percentage, whatever its display (spec 041).
+      if (typeof value === 'number')
+        return formatNumber(
+          value,
+          field.kind === 'rollup' && field.op === 'share' ? { ...field, style: 'percent' } : field,
+        );
       if (typeof value === 'boolean') return value ? m.value_yes() : m.value_no();
       if (typeof value === 'string' && DAY_VALUE.test(value))
         return formatDateShown(value, field.display);

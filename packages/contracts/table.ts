@@ -149,6 +149,35 @@ const canStage = (field: TableField) => field.kind === 'choice' && !field.multip
 export const stageOf = <F extends TableField>(fields: F[], stage?: string): F | null =>
   fields.find((f) => f.key === stage && canStage(f)) ?? fields.find(canStage) ?? null;
 
+/**
+ * What says an entry of a collection is done (spec 041): its first box; without one, the last of its
+ * stages. Null when nothing says it.
+ */
+export function doneOf<F extends TableField>(fields: F[]): F | null {
+  const box = fields.find((f) => f.kind === 'checkbox');
+  if (box) return box;
+  const stage = stageOf(fields);
+  return stage && (stage.options?.length ?? 0) > 1 ? stage : null;
+}
+/** Whether these values are done, by the field `doneOf` gives. */
+export const isDone = (field: TableField, values: Record<string, unknown>): boolean =>
+  field.kind === 'checkbox'
+    ? values[field.key] === true
+    : values[field.key] !== undefined && values[field.key] === field.options?.at(-1);
+
+/**
+ * What is wrong with the conditions of a rollup (spec 041): they read the stored fields of the linked
+ * entries, never further links, computed values or « me », which would differ by reader.
+ */
+export function rollupWhereProblem(fields: TableField[], where: Where): TableProblem | null {
+  const stored = fields.filter((f) => !COMPUTED.includes(f.kind));
+  const problem = tableProblem(stored, { where });
+  if (problem) return problem;
+  const rules = where.rules.flatMap((r) => ('rules' in r ? r.rules : [r]));
+  const mine = rules.find((c) => list(c.value).includes(ME));
+  return mine ? { code: 'condition_value', field: mine.field } : null;
+}
+
 /** The date that places the entries of a collection: its deadline, else its first date. */
 export const dateOf = <F extends TableField>(fields: F[]): F | null =>
   fields.find((f) => f.kind === 'date' && f.deadline) ??

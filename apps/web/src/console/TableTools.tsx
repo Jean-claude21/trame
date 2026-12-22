@@ -180,16 +180,18 @@ const starting = (field: Field, path = field.key): Condition => {
 /** The fields a condition may read: the collection's own, then those each link gives access to. */
 function PathPick({
   fields,
+  own,
   value,
   onChange,
 }: Readonly<{
   fields: Field[];
+  own: boolean;
   value: string;
   onChange: (path: string, field: Field) => void;
 }>) {
   const { structure } = useConsole();
   const beyond = fields.flatMap((link) =>
-    link.kind === 'link'
+    link.kind === 'link' && !own
       ? [{ link, fields: structure.types.find((t) => t.id === link.target)?.fields ?? [] }]
       : [],
   );
@@ -224,11 +226,13 @@ function PathPick({
 
 function ConditionRow({
   fields,
+  own,
   condition,
   onChange,
   onRemove,
 }: Readonly<{
   fields: Field[];
+  own: boolean;
   condition: Condition;
   onChange: (c: Condition) => void;
   onRemove: () => void;
@@ -257,6 +261,7 @@ function ConditionRow({
   return (
     <div className="tt-row">
       <PathPick
+        own={own}
         fields={fields}
         value={condition.field}
         onChange={(path, next) => onChange(starting(next, path))}
@@ -300,11 +305,18 @@ function Match({
   );
 }
 
-function WherePanel({
+export function WherePanel({
   fields,
+  own = false,
   where = { match: 'all', rules: [] },
   onChange,
-}: Readonly<{ fields: Field[]; where?: Where | undefined; onChange: (w: Where) => void }>) {
+}: Readonly<{
+  fields: Field[];
+  where?: Where | undefined;
+  /** Only the collection's own fields, not those its links reach. */
+  own?: boolean;
+  onChange: (w: Where) => void;
+}>) {
   const rules = (next: WhereRule[]) => onChange({ ...where, rules: next });
   const first = fields[0]!;
   return (
@@ -324,6 +336,7 @@ function WherePanel({
             </div>
             {r.rules.map((c, j) => (
               <ConditionRow
+                own={own}
                 key={j}
                 fields={fields}
                 condition={c}
@@ -353,6 +366,7 @@ function WherePanel({
           </div>
         ) : (
           <ConditionRow
+            own={own}
             key={i}
             fields={fields}
             condition={r}

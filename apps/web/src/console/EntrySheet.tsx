@@ -17,6 +17,7 @@ import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { LongText } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
+import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
 import { filled, TemplateForm, templateFrom } from './templates.tsx';
@@ -71,17 +72,11 @@ export function SheetHead({ title, children }: Readonly<{ title: string; childre
   );
 }
 
-/** The entries whose link points to this one (spec 029), per collection and link field. */
-interface LinkedHere {
-  typeId: string;
-  field: string;
-  entries: { id: string; title: string }[];
-}
 interface SheetData {
   entry: Entry;
   deleted: boolean;
   history: Change[];
-  linkedHere?: LinkedHere[];
+  linkedHere?: LinkedGroup[];
 }
 
 /** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
@@ -242,6 +237,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               ))}
           </>
         )}
+        <LinkedHere id={entry.id} typeId={entry.typeId} groups={linkedHere} writes={!deleted} />
         {type && !deleted && !editing && canPropose(space.role) ? (
           moving ? (
             <MoveForm
@@ -274,7 +270,6 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
             </div>
           )
         ) : null}
-        <LinkedHereList groups={linkedHere} />
         <Origin history={history} />
         <details className="hist-d">
           <summary>{m.changes_count({ count: history.length })}</summary>
@@ -501,6 +496,9 @@ export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string 
   const atValue = rest.join('=');
   if (atField?.kind === 'date' || (atField?.kind === 'choice' && atField.options.includes(atValue)))
     start[atField.key] = atValue;
+  // Added from the entry it points to (spec 041).
+  if (atField?.kind === 'link' && atValue)
+    start[atField.key] = atField.multiple ? [atValue] : atValue;
   if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
@@ -744,53 +742,6 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
         {m.origin_sorted({ who: whoOf(first, viewer), when: formatTime(first.createdAt) })}
         {first.said ? ` · « ${first.said} »` : ''}
       </small>
-    </section>
-  );
-}
-
-/**
- * What points to this entry (spec 029): the other side of each link, read without being stored, so a
- * group shows its lines, a person their tasks. Each entry opens in this sheet.
- */
-function LinkedHereList({ groups }: Readonly<{ groups: LinkedHere[] }>) {
-  const { structure } = useConsole();
-  const navigate = useNavigate();
-  const shown = groups.filter((g) => typeById(structure, g.typeId));
-  if (!shown.length) return null;
-  return (
-    <section className="linked-here" aria-label={m.linked_here_title()}>
-      <h4 className="sec-h">{m.linked_here_title()}</h4>
-      {shown.map((g) => {
-        const type = typeById(structure, g.typeId)!;
-        const field = type.fields.find((f) => f.key === g.field);
-        return (
-          <div className="lh-group" key={`${g.typeId}:${g.field}`}>
-            <span className="lh-from muted">
-              {m.linked_here_from({ type: type.name, field: field?.label ?? g.field })}
-              <b className="num">{g.entries.length}</b>
-            </span>
-            <ul>
-              {g.entries.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    className="lh-entry"
-                    onClick={() =>
-                      void navigate({
-                        to: '.',
-                        search: (prev: Record<string, unknown>) => ({ ...prev, e: e.id }),
-                      })
-                    }
-                  >
-                    {e.title || m.entry_untitled()}
-                    <Icon name="i-chev" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
     </section>
   );
 }

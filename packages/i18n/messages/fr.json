@@ -1832,5 +1832,22 @@
   "screen_op_skill_delete": "supprimer la compétence",
   "screen_op_access_create": "créer l’accès",
   "screen_op_access_update": "modifier l’accès",
-  "screen_op_access_revoke": "retirer l’accès"
+  "screen_op_access_revoke": "retirer l’accès",
+  "linked_done": "{done} sur {count}",
+  "linked_add": "Ajouter dans {type}",
+  "linked_add_hint": "Écris un nom, puis Entrée",
+  "linked_added": "« {title} » ajouté.",
+  "linked_more": "et {count} de plus",
+  "linked_tick": "{field} : {title}",
+  "rollup_only": "Seulement celles qui…",
+  "rollup_only_add": "Ajouter une condition",
+  "rollup_share_needs": "Une part compte les entrées qui remplissent une condition : ajoute-la.",
+  "rollup_op_share": "Part (%)",
+  "rollup_conditions": "sous condition",
+  "error_field_rollup_where": "Une condition de cet agrégat lit un champ ou une valeur qui n’existe pas dans la collection liée.",
+  "screen_done": "{done} sur {n}",
+  "screen_add": "Ajouter",
+  "screen_add_name": "Nom",
+  "screen_saved": "Enregistré.",
+  "screen_proposed": "Proposé : un membre qui peut modifier décide."
 }

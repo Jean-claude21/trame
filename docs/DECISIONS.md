@@ -186,6 +186,17 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-043 · Une étape est une entrée liée (spec 041, 22/12/2026)
+
+Pas de onzième notion : une étape, une séance ou un achat est une entrée d'une collection dont un lien vise
+la fiche. La fiche les ajoute et les coche sur place, avant ses boutons secondaires.
+
+- **Fait** se lit tout seul : la première case, sinon la dernière étape d'un choix simple.
+- **Un agrégat prend des conditions**, écrites comme les filtres. Elles ne lisent que les champs gardés des
+  entrées liées : ni valeur calculée, ni lien suivant, ni « moi », car la valeur doit être la même pour tous.
+- **« Part » est un pourcentage**, vide quand rien n'est lié. Une condition dont le champ a été retiré laisse
+  l'agrégat vide : un compte faux serait pire.
+
 ## D-042 · L'IA d'abord, et ses écrans suivent chaque ajout (spec 040, 22/12/2026)
 
 Décidé par l'auteur : le connecteur est la porte principale ; les écrans servent à voir, vérifier et
