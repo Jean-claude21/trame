@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canPropose, fileUrl, type Entry, type FileDetail } from './api.ts';
+import { ApiError, call, canPropose, fileUrl, type Entry, type FileDetail } from './api.ts';
 import { FilePreview } from './FilePreview.tsx';
 import { failure, useConsole } from './context.tsx';
 import { SheetHead } from './EntrySheet.tsx';
@@ -9,7 +9,8 @@ import { formatDate, formatSize, titleOf, typeById } from './format.ts';
 import { useDrop, whereOf } from './FilesView.tsx';
 import * as m from '@/paraglide/messages.js';
 import { holderOfType, HolderLink } from './holders.tsx';
-import { isMarkdown, Markdown } from './Markdown.tsx';
+import { isMarkdown } from './Markdown.tsx';
+import { LongText, TextEditor } from './TextEditor.tsx';
 
 /**
  * A file (mockup `fileSheet`): where its original is, its fingerprint, the records that use it,
@@ -20,6 +21,8 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
   const navigate = useNavigate();
   const known = files.find((f) => f.id === id);
   const [detail, setDetail] = useState<FileDetail | null>(null);
+  /** The text of a Markdown file being rewritten; null when it is only read. */
+  const [writing, setWriting] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
   const [candidates, setCandidates] = useState<Entry[] | null>(null);
   const [target, setTarget] = useState('');
@@ -38,18 +41,34 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
   const folderApp = structure.apps.find((a) => known && known.path.endsWith(` › ${a.name}`))?.id;
   const version = useDrop({
     app: folderApp,
-    onUpload: (upload, name) =>
-      void submit(
+    onUpload: async (upload, name) => {
+      const change = await submit(
         { ops: [{ op: 'file.version', file: id, upload }] },
         m.toast_file_versioned({ name }),
-      ),
-    onDuplicate: (_file, name) => toast(m.toast_file_known({ name })),
+      );
+      if (change) setWriting(null);
+    },
+    onDuplicate: (_file, name) => {
+      setWriting(null);
+      toast(m.toast_file_known({ name }));
+    },
   });
 
   if (!known) return <aside className="sheet" />;
   const file = detail?.file ?? known;
   const fileFields = (typeId: string | null) =>
     typeById(structure, typeId)?.fields.filter((f) => f.kind === 'file') ?? [];
+
+  /** The original is read whole: the text Trame keeps for search may be shorter. */
+  async function write() {
+    try {
+      const original = await fetch(fileUrl(space.id, file, true));
+      if (!original.ok) throw new ApiError('file_missing', original.status);
+      setWriting(await original.text());
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
 
   async function openLink() {
     setLinking(true);
@@ -229,11 +248,39 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
           )
         ) : null}
 
-        <div className="sh-sec">{m.files_text()}</div>
-        {detail?.text ? (
+        <div className="sh-sec">
+          {m.files_text()}
+          {writes && writing === null && !file.missingSince && isMarkdown(file.name, file.mime) ? (
+            <button className="btn sm ghost" type="button" onClick={() => void write()}>
+              <Icon name="i-pen" />
+              {m.files_write()}
+            </button>
+          ) : null}
+        </div>
+        {writing !== null ? (
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void version.send(new File([writing], file.name, { type: file.mime }));
+            }}
+          >
+            <TextEditor tall label={file.name} value={writing} onChange={setWriting} />
+            <p className="muted fnote">{m.files_write_note()}</p>
+            <div className="acts">
+              <button className="btn sm pri" type="submit" disabled={version.busy}>
+                <Icon name="i-check" />
+                {m.save()}
+              </button>
+              <button className="btn sm ghost" type="button" onClick={() => setWriting(null)}>
+                {m.cancel()}
+              </button>
+            </div>
+          </form>
+        ) : detail?.text ? (
           isMarkdown(file.name, file.mime) ? (
             <div className="longtxt">
-              <Markdown text={detail.text} />
+              <LongText text={detail.text} />
             </div>
           ) : (
             <p className="longtxt">{detail.text}</p>

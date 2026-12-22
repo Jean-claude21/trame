@@ -3,6 +3,7 @@ import { getLocale } from '@/paraglide/runtime.js';
 import { call, type Entry, type Field, type Value } from './api.ts';
 import { useConsole } from './context.tsx';
 import { titleOf } from './format.ts';
+import { TextEditor } from './TextEditor.tsx';
 import { iso, isoMoment } from './time.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -86,6 +87,9 @@ function LinkInput({
   );
 }
 
+/** The longest text the server keeps in a field. */
+const MAX_LONG = 20_000;
+
 const decimalMark = (amount: string) => (getLocale() === 'fr' ? amount.replace('.', ',') : amount);
 
 /** One input per field kind (mockup `inputFor`); files are attached with spec 008. */
@@ -93,10 +97,24 @@ export function FieldInput({
   field,
   value,
   onChange,
-}: Readonly<{ field: Field; value: unknown; onChange: (v: unknown) => void }>) {
+  plain = false,
+}: Readonly<{
+  field: Field;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  /** A bare box for a long text, where there is no room for the editor (a table's cell). */
+  plain?: boolean;
+}>) {
   switch (field.kind) {
     case 'text':
-      return field.long ? (
+      return field.long && !plain ? (
+        <TextEditor
+          label={field.label}
+          value={(value as string) ?? ''}
+          onChange={onChange}
+          max={MAX_LONG}
+        />
+      ) : field.long ? (
         <textarea
           className="finp"
           rows={5}

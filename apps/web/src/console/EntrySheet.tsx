@@ -16,7 +16,8 @@ import {
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
-import { Markdown } from './Markdown.tsx';
+import { LongText } from './TextEditor.tsx';
+import { tickLine } from './writing.ts';
 import { carried, FieldInput, toPatch, defaultsOf } from './FieldInput.tsx';
 import { ValueView } from './ValueView.tsx';
 import {
@@ -99,19 +100,23 @@ function EntryForm({
     <form className="form" onSubmit={send}>
       {fields
         .filter((f) => f.kind !== 'file')
-        .map((f) => (
-          <label className="field" key={f.key}>
-            <span>
-              {f.label}
-              {isRequired(f) ? <small className="muted"> · {m.field_required()}</small> : null}
-            </span>
-            <FieldInput
-              field={f}
-              value={draft[f.key]}
-              onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
-            />
-          </label>
-        ))}
+        .map((f) => {
+          // A label around an editor would press its first button: it names itself.
+          const Box = f.kind === 'text' && f.long ? 'div' : 'label';
+          return (
+            <Box className="field" key={f.key}>
+              <span>
+                {f.label}
+                {isRequired(f) ? <small className="muted"> · {m.field_required()}</small> : null}
+              </span>
+              <FieldInput
+                field={f}
+                value={draft[f.key]}
+                onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
+              />
+            </Box>
+          );
+        })}
       <div className="acts">
         <button className="btn sm pri" type="submit" disabled={busy}>
           <Icon name="i-check" />
@@ -176,6 +181,15 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   const shortFields = fields.filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file');
   const app = type?.appId ? structure.apps.find((a) => a.id === type.appId) : null;
   // Values read in a file or deduced wait for a person to check them (spec 026).
+  /** Ticks a step of a text without opening the form: a Change like any other. */
+  const tick = async (key: string, line: number) => {
+    const values = { [key]: tickLine(String(entry.values[key]), line) };
+    const change = await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values }] },
+      m.toast_entry_saved(),
+    );
+    if (change) setVersion((v) => v + 1);
+  };
   const known = (f: Field, how: string[]) =>
     entry.values[f.key] !== undefined && how.includes(entry.provenance[f.key]?.how ?? '');
   const unsure = fields.filter((f) => known(f, ['read', 'deduced']));
@@ -248,7 +262,12 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
                 <div key={f.key} className="long-block">
                   <div className="sh-sec">{f.label}</div>
                   <div className="longtxt">
-                    <Markdown text={String(entry.values[f.key])} />
+                    <LongText
+                      text={String(entry.values[f.key])}
+                      onTick={
+                        !deleted && canPropose(space.role) ? (line) => tick(f.key, line) : undefined
+                      }
+                    />
                   </div>
                 </div>
               ))}

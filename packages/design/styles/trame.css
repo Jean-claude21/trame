@@ -998,8 +998,6 @@ a.it{color:inherit;text-decoration:none}
 .skill-read{padding:14px 16px 16px}
 .skill-use{padding:10px 16px 14px;border-top:1px solid var(--b1);font-size:12px}
 .skill-form{padding:16px}
-.skill-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.skill-src{min-height:340px;resize:vertical;font:12.5px/1.55 var(--mono);padding:10px 12px}
 .skill-form .skill-read{border:1px solid var(--b1);border-radius:var(--r2);min-height:340px}
 .cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2);border-left:2px solid var(--acc-fill)}
 .unsure{margin-top:14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
@@ -1052,7 +1050,7 @@ a.it{color:inherit;text-decoration:none}
 .origin p{font-size:13px;white-space:pre-wrap}
 .capture-hint{margin:0;padding:10px 16px;font-size:12.5px;color:var(--text-2);border-bottom:1px solid var(--b1)}
 /* Audit 028: which routines follow a skill. */
-.used-by{margin-top:18px}
+.used-by{margin-top:18px;padding:0 16px 14px}
 .used-by .sec-h{margin:0 0 6px}
 .used-by ul{list-style:none;display:flex;flex-direction:column;gap:6px;padding:0}
 .used-by a{display:inline-flex;align-items:center;gap:7px;color:var(--text);text-decoration:none;font-size:13px}
@@ -1312,3 +1310,56 @@ a.it{color:inherit;text-decoration:none}
 .about-d{display:block;margin-bottom:3px;font-size:13.5px;color:var(--text)}
 .shown .check{margin:0;align-items:center;gap:6px}
 .toast.no .ico{color:var(--red)}
+
+/* The frame of the editor shows the focus, not the text inside it. */
+.mded .cm-editor .cm-content:focus,.mded .cm-editor .cm-content:focus-visible{outline:0}
+/* Writing a long text (spec 036) */
+.mded{display:flex;flex-direction:column;border:1px solid var(--b1);border-radius:var(--r2);background:var(--panel);min-width:0}
+.mded:focus-within{border-color:var(--acc-fill)}
+.mded-bar{display:flex;gap:1px;padding:3px;border-bottom:1px solid var(--b1);overflow-x:auto;scrollbar-width:none}
+.mded-b{flex:none;min-width:27px;height:27px;padding:0 5px;border:0;border-radius:var(--r1);background:none;color:var(--text-2);font-family:inherit;font-size:12.5px;font-weight:650;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mded-b:hover{background:var(--section);color:var(--text)}
+.mded-b:focus-visible{outline:2px solid var(--acc-fill);outline-offset:-2px}
+.mded-b.b-italic{font-style:italic}
+.mded-b .ico{width:15px;height:15px}
+.mded-b.grow{margin-left:auto}
+.mded>small{padding:4px 12px 8px}
+.mded-plain{min-height:170px;resize:vertical}
+.mded .cm-editor{font-size:13.5px;max-height:52vh}
+.mded .cm-editor.cm-focused{outline:none}
+.mded .cm-scroller{font-family:inherit;line-height:1.6;overflow:auto}
+.mded .cm-content{min-height:130px;padding:10px 0;caret-color:var(--text);color:var(--text)}
+.mded .cm-line{padding:0 12px}
+.mded .cm-cursor{border-left-color:var(--text)}
+.mded .cm-placeholder{color:var(--text-3)}
+.mded.tall .cm-content{min-height:320px}
+.mded.tall .cm-editor{max-height:64vh}
+.mded.wide{position:fixed;inset:12px;z-index:45;box-shadow:var(--sh-pop)}
+.mded.wide .mded-t{flex:1;min-height:0;display:flex}
+.mded.wide .cm-editor{flex:1;max-height:none;font-size:15px;min-width:0}
+.mded.wide .cm-content{max-width:760px;margin:0 auto;padding:28px 0}
+.cm-h1{font-size:1.4em;font-weight:650;line-height:1.35}
+.cm-h2{font-size:1.2em;font-weight:650}
+.cm-h3{font-weight:650}
+.cm-b{font-weight:650}.cm-i{font-style:italic}.cm-s{text-decoration:line-through}
+.cm-c{font-family:var(--mono);font-size:.9em;border-radius:var(--r1);background:var(--section)}
+.cm-a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
+.mded .cm-line.cm-quote{border-left:2px solid var(--b2);margin-left:12px;padding-left:10px;color:var(--text-2)}
+.mded .cm-line.cm-block,.mded .cm-line.cm-table{font-family:var(--mono);font-size:.9em;background:var(--section)}
+.cm-dot{display:inline-block;width:.6em;color:var(--text-3)}
+.cm-tick{margin:0 2px 0 0;vertical-align:-2px;accent-color:var(--acc-fill);cursor:pointer}
+.mded .cm-tooltip{border:1px solid var(--b1);border-radius:var(--r2);background:var(--popover);box-shadow:var(--sh-pop);overflow:hidden}
+.mded .cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul{font-family:inherit;font-size:13px;max-height:260px}
+.mded .cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li{padding:6px 10px;line-height:1.35;display:flex;gap:12px;align-items:center;color:var(--text)}
+.mded .cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--acc-fill);color:#fff}
+.mded .cm-completionDetail{margin-left:auto;font-style:normal;color:var(--text-3);font-size:12px}
+.mded li[aria-selected] .cm-completionDetail{color:inherit}
+.mdown-e{padding:0;border:0;background:none;font:inherit;color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.mdown li.tick input:not(:disabled){cursor:pointer}
+.mdown li.in1{margin-left:18px}.mdown li.in2{margin-left:36px}.mdown li.in3{margin-left:54px}.mdown li.in4{margin-left:72px}
+.mdown li.tick.in1{margin-left:0}.mdown li.tick.in2{margin-left:18px}.mdown li.tick.in3{margin-left:36px}.mdown li.tick.in4{margin-left:54px}
+.sh-sec .btn{margin-left:auto}
+.sh-sec:has(.btn){display:flex;align-items:center}
+@media (pointer:coarse){.mded-b{min-width:38px;height:38px}}
+/* 16px, or a phone zooms into the page when the text takes the focus. */
+@media (max-width:760px),(pointer:coarse){.mded .cm-editor,.mded.wide .cm-editor{font-size:16px}}
