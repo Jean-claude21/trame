@@ -46,6 +46,7 @@ const MESSAGES: Record<string, () => string> = {
   field_formula_cycle: m.error_field_formula_cycle,
   field_rollup_link: m.error_field_rollup_link,
   field_rollup_of: m.error_field_rollup_of,
+  field_rollup_where: m.error_field_rollup_where,
   value_computed: m.error_value_computed,
   kind_change_refused: m.error_kind_change_refused,
   value_bad_value: m.error_value_bad_value,

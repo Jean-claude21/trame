@@ -202,6 +202,7 @@ describe.skipIf(!adminUrl)(
           typeId: lines,
           field: 'group',
           entries: expect.arrayContaining([expect.objectContaining({ id: ids[0] })]),
+          total: 3,
         },
       ]);
       expect(read.linkedHere[0].entries).toHaveLength(3);
@@ -222,6 +223,114 @@ describe.skipIf(!adminUrl)(
       const list = (await json(await call('GET', `/v1/spaces/${space}/entries?type=${groups}`)))
         .entries as Json[];
       expect(list.find((e) => e.id === group)!.values.n).toBe(3);
+    });
+
+    it('reads only the linked entries that meet the conditions (spec 041, C5, C6)', async () => {
+      const step = [
+        { key: 'title', label: 'Titre', kind: 'text' },
+        { key: 'cost', label: 'Coût', kind: 'money' },
+        { key: 'ok', label: 'Fait', kind: 'checkbox' },
+      ];
+      const parent = (
+        await change([
+          {
+            op: 'type.create',
+            type: { name: 'Pères', fields: [{ key: 'title', label: 'Titre', kind: 'text' }] },
+          },
+        ])
+      ).effects[0].id;
+      const child = (
+        await change([
+          {
+            op: 'type.create',
+            type: {
+              name: 'Pas',
+              fields: [...step, { key: 'of', label: 'De', kind: 'link', target: parent }],
+            },
+          },
+        ])
+      ).effects[0].id;
+      const from = { type: child, link: 'of' };
+      const where = { match: 'all', rules: [{ field: 'ok', op: 'checked' }] };
+      const shape = (more: Json[]) => ({
+        ops: [
+          {
+            op: 'type.update',
+            type: parent,
+            values: { fields: [{ key: 'title', label: 'Titre', kind: 'text' }, ...more] },
+          },
+        ],
+      });
+      const read = { label: 'X', kind: 'rollup', from };
+      for (const bad of [
+        { key: 'x', ...read, op: 'share' },
+        {
+          key: 'x',
+          ...read,
+          op: 'count',
+          where: { match: 'all', rules: [{ field: 'no', op: 'checked' }] },
+        },
+        {
+          key: 'x',
+          ...read,
+          op: 'count',
+          where: { match: 'all', rules: [{ field: 'of.title', op: 'filled' }] },
+        },
+      ]) {
+        const r = await call('POST', `/v1/spaces/${space}/changes`, shape([bad]));
+        expect(r.status).toBe(400);
+        expect(JSON.stringify(await json(r))).toContain('rollup_where');
+      }
+      await change(
+        shape([
+          { key: 'done', label: 'Faits', kind: 'rollup', from, op: 'count', where },
+          { key: 'spent', label: 'Payé', kind: 'rollup', from, op: 'sum', of: 'cost', where },
+          { key: 'part', label: 'Avancement', kind: 'rollup', from, op: 'share', where },
+        ]).ops,
+      );
+      const top = (await change([{ op: 'entry.create', type: parent, values: { title: 'P' } }]))
+        .effects[0].id;
+      expect((await entry(top)).entry.values).toMatchObject({ done: 0 });
+      expect((await entry(top)).entry.values.part).toBeUndefined();
+      const made = await change(
+        [
+          ['10.10', true],
+          ['0.03', true],
+          ['5.00', false],
+          ['7.00', undefined],
+        ].map(([cost, ok], i) => ({
+          op: 'entry.create',
+          type: child,
+          values: { title: `S${i}`, cost, of: top, ...(ok === undefined ? {} : { ok }) },
+        })),
+      );
+      expect((await entry(top)).entry.values).toMatchObject({
+        done: 2,
+        spent: { amount: '10.13', currency: 'EUR' },
+        part: 50,
+      });
+      // A tick moves the share, its undo moves it back.
+      const tick = await change([
+        { op: 'entry.update', entry: made.effects[2].id, values: { ok: true } },
+      ]);
+      expect((await entry(top)).entry.values).toMatchObject({ done: 3, part: 75 });
+      await call('POST', `/v1/spaces/${space}/changes/${tick.id}/undo`);
+      expect((await entry(top)).entry.values).toMatchObject({ done: 2, part: 50 });
+      // The field the condition reads is removed: no value, never a false count.
+      await call('POST', `/v1/spaces/${space}/changes`, {
+        ops: [
+          {
+            op: 'type.update',
+            type: child,
+            values: {
+              fields: [step[0], step[1], { key: 'of', label: 'De', kind: 'link', target: parent }],
+            },
+          },
+        ],
+      });
+      const after = (await entry(top)).entry.values;
+      expect(after.done).toBeUndefined();
+      expect(after.part).toBeUndefined();
     });
 
     it('gives an empty group a zero sum and no latest date', async () => {

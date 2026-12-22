@@ -545,20 +545,22 @@ export function evaluate(
 
 // ---- Rollups ---------------------------------------------------------------------------------
 
-export const ROLLUP_OPS = ['count', 'sum', 'avg', 'min', 'max'] as const;
+export const ROLLUP_OPS = ['count', 'share', 'sum', 'avg', 'min', 'max'] as const;
 export type RollupOp = (typeof ROLLUP_OPS)[number];
 
 /**
  * A rollup over the linked entries' values (one item per linked entry, undefined when it has no
  * value). Count counts entries; sum and average need numbers or amounts of one currency; minimum
- * and maximum also take dates. A sum over nothing is zero, in `currency` for an amount.
+ * and maximum also take dates. A share is the percentage `items` are of `all` (spec 041). A sum over nothing is zero, in `currency` for an amount.
  */
 export function rollup(
   op: RollupOp,
   items: (Cv | undefined)[],
   zero: { kind: string; currency?: string },
+  all = items.length,
 ): Cv | undefined {
   if (op === 'count') return { t: 'num', v: items.length };
+  if (op === 'share') return all ? { t: 'num', v: (items.length / all) * 100 } : undefined;
   const list = items.filter((x): x is Cv => x !== undefined);
   if (op === 'min' || op === 'max') return extreme(list, op === 'max' ? 1 : -1);
   if (!list.length)

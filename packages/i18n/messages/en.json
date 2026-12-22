@@ -1832,5 +1832,22 @@
   "screen_op_skill_delete": "delete the skill",
   "screen_op_access_create": "create the access",
   "screen_op_access_update": "change the access",
-  "screen_op_access_revoke": "revoke the access"
+  "screen_op_access_revoke": "revoke the access",
+  "linked_done": "{done} of {count}",
+  "linked_add": "Add to {type}",
+  "linked_add_hint": "Type a name, then Enter",
+  "linked_added": "“{title}” added.",
+  "linked_more": "and {count} more",
+  "linked_tick": "{field}: {title}",
+  "rollup_only": "Only those that…",
+  "rollup_only_add": "Add a condition",
+  "rollup_share_needs": "A share counts the entries that meet a condition: add one.",
+  "rollup_op_share": "Share (%)",
+  "rollup_conditions": "with a condition",
+  "error_field_rollup_where": "A condition of this rollup reads a field or a value the linked collection does not have.",
+  "screen_done": "{done} of {n}",
+  "screen_add": "Add",
+  "screen_add_name": "Name",
+  "screen_saved": "Saved.",
+  "screen_proposed": "Proposed: a member who can edit decides."
 }

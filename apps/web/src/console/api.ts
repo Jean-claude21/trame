@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
-import type { Names, TableSettings } from '@trame/contracts';
+import type { Names, TableSettings, Where } from '@trame/contracts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */
 export type Role = 'read' | 'propose' | 'edit' | 'owner';
@@ -25,7 +25,7 @@ export interface Shown {
   unit?: string;
 }
 export type OptionColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'violet';
-export type RollupOp = 'count' | 'sum' | 'avg' | 'min' | 'max';
+export type RollupOp = 'count' | 'share' | 'sum' | 'avg' | 'min' | 'max';
 /** What a number or an amount may be (spec 035). */
 type Bounds = { atLeast?: number; atMost?: number };
 export type Field = FieldBase &
@@ -76,6 +76,7 @@ export type Field = FieldBase &
         from: { link: string; type?: string };
         op: RollupOp;
         of?: string;
+        where?: Where;
       } & Shown)
     | ({ kind: 'formula'; expr: string } & Shown)
   );

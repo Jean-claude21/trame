@@ -1,6 +1,8 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
 import {
   dateOf,
+  doneOf,
+  isDone,
   groupEntries,
   keptEntries,
   pruneSettings,
@@ -185,6 +187,11 @@ export function cellOf(field: Field, value: unknown, names: Record<string, strin
   const kind = cv ? RESULT_KIND[cv.t] : field.kind;
   const said = field as { unit?: string; decimals?: number; style?: string };
   const named = field.kind === 'link' || field.kind === 'person';
+  const percent =
+    kind === 'number' &&
+    (said.style === 'percent' || (field.kind === 'rollup' && field.op === 'share'));
+  // As in the console: a percentage is whole unless its field says otherwise.
+  const decimals = said.decimals ?? (percent ? 0 : undefined);
   return {
     kind,
     value: named
@@ -193,10 +200,8 @@ export function cellOf(field: Field, value: unknown, names: Record<string, strin
         )
       : (value ?? null),
     ...(kind === 'number' && said.unit ? { unit: said.unit } : {}),
-    ...(kind === 'number' && said.style === 'percent' ? { style: 'percent' } : {}),
-    ...((kind === 'number' || kind === 'money') && said.decimals !== undefined
-      ? { decimals: said.decimals }
-      : {}),
+    ...(percent ? { style: 'percent' } : {}),
+    ...((kind === 'number' || kind === 'money') && decimals !== undefined ? { decimals } : {}),
   };
 }
 
@@ -884,6 +889,35 @@ async function run(
         where: where(structure, entry),
         deleted,
         link: `${base}/s/${space.id}?e=${entry.id}`,
+        space: space.id,
+        id: entry.id,
+        // The entries that point here, to tick and to add (spec 041).
+        linked: linkedHere.flatMap((l) => {
+          const of = structure.types.find((t) => t.id === l.typeId);
+          if (!of || !readsType(person, structure, of.id)) return [];
+          const done = doneOf(of.fields);
+          const link = of.fields.find((f) => f.key === l.field);
+          return [
+            {
+              name: of.name,
+              type: of.id,
+              total: l.total,
+              canWrite:
+                !deleted &&
+                space.role !== 'read' &&
+                rightOnType(person, structure, of.id) === 'edit',
+              ...(link?.kind === 'link' ? { key: link.key, multiple: link.multiple } : {}),
+              ...(done?.kind === 'checkbox' ? { box: done.key } : {}),
+              counts: done !== null,
+              entries: l.entries.map((e) => ({
+                id: e.id,
+                title: e.title,
+                done: done ? isDone(done, e.values) : false,
+                link: `${base}/s/${space.id}?e=${e.id}`,
+              })),
+            },
+          ];
+        }),
         files: fileNames,
         fields: type.fields
           .filter(
@@ -914,12 +948,16 @@ async function run(
             }),
           ...linkedHere
             .filter((l) => readsType(person, structure, l.typeId))
-            .map(
-              (l) =>
-                `Pointing here from ${structure.types.find((t) => t.id === l.typeId)?.name ?? '?'} (${l.field}): ${l.entries
-                  .map((e) => `${e.title || '(untitled)'} ${e.id}`)
-                  .join(', ')}`,
-            ),
+            .map((l) => {
+              const of = structure.types.find((t) => t.id === l.typeId);
+              const done = of && doneOf(of.fields);
+              return `Pointing here from ${of?.name ?? '?'} (${l.field}), ${l.total}: ${l.entries
+                .map(
+                  (e) =>
+                    `${e.title || '(untitled)'} ${e.id}${done && isDone(done, e.values) ? ' (done)' : ''}`,
+                )
+                .join(', ')}`;
+            }),
           `History (${history.length}):`,
           ...history.map(
             (h) =>
@@ -985,7 +1023,10 @@ async function run(
         propose: name === 'shape',
         ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
       });
-      return text(changeText(change, `${base}/s/${space.id}`));
+      return withScreen(text(changeText(change, `${base}/s/${space.id}`)), {
+        state: change.state,
+        ids: change.effects.flatMap((e) => (e.kind === 'entry.created' ? [e.id] : [])),
+      });
     }
 
     case 'schedule': {

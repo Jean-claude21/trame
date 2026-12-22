@@ -194,7 +194,12 @@ describe.skipIf(!adminUrl)(
       ]);
       const seen = await json(await call('GET', `/v1/spaces/${space}/entries/${target}`));
       expect(seen.linkedHere).toEqual([
-        { typeId: notes, field: 'body', entries: [{ id: page.effects[0].id, title: 'Page' }] },
+        {
+          typeId: notes,
+          field: 'body',
+          entries: [expect.objectContaining({ id: page.effects[0].id, title: 'Page' })],
+          total: 1,
+        },
       ]);
     });
 

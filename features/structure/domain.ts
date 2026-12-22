@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { stageOf, TableSettings } from '@trame/contracts';
+import { rollupWhereProblem, stageOf, TableSettings, Where } from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
@@ -139,6 +139,8 @@ export const Field = z.discriminatedUnion('kind', [
     op: z.enum(ROLLUP_OPS),
     /** The field of the linked entries it reads; none to count them. */
     of: Key.optional(),
+    /** Reads only the linked entries that meet these conditions (spec 041). */
+    where: Where.optional(),
     ...shown,
   }),
   /** A value computed from the entry's own fields (spec 029), in Trame's small formula language. */
@@ -307,7 +309,7 @@ export type FieldProblem =
   | { code: 'duplicate_key'; key: string }
   | { code: 'duplicate_option'; key: string; option: string }
   | { code: 'link_outside_space'; key: string }
-  | { code: 'rollup_link' | 'rollup_of' | 'default' | 'bounds'; key: string }
+  | { code: 'rollup_link' | 'rollup_of' | 'rollup_where' | 'default' | 'bounds'; key: string }
   | (FormulaProblem & { key: string });
 
 /**
@@ -390,7 +392,7 @@ function rollupProblem(
   fields: Field[],
   others: ReadonlyMap<string, Field[]>,
   self: string | undefined,
-): 'rollup_link' | 'rollup_of' | null {
+): 'rollup_link' | 'rollup_of' | 'rollup_where' | null {
   let source: Field[] | undefined;
   if (field.from.type) {
     // Entries of another collection pointing here through their link.
@@ -402,7 +404,9 @@ function rollupProblem(
     if (!link || link.kind !== 'link') return 'rollup_link';
     source = link.target === self ? fields : others.get(link.target);
   }
-  if (field.op === 'count') return null;
+  if (field.op === 'share' && !field.where?.rules.length) return 'rollup_where';
+  if (field.where && rollupWhereProblem(source ?? [], field.where)) return 'rollup_where';
+  if (field.op === 'count' || field.op === 'share') return null;
   const of = source?.find((f) => f.key === field.of);
   if (!of) return 'rollup_of';
   if (of.kind === 'money' || of.kind === 'number') return null;

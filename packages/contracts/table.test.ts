@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  doneOf,
   groupEntries,
+  isDone,
   pruneSettings,
   stageOf,
   sortEntries,
@@ -288,5 +290,22 @@ describe('what is linked, and stages (spec 034)', () => {
     expect(stageOf(two, 'm')?.key).toBe('state');
     expect(stageOf(many)).toBeNull();
     expect(tableProblem(two, { stage: 'm' })?.code).toBe('stage');
+  });
+});
+
+describe('done (spec 041)', () => {
+  it('is the first box, else the last stage, else nothing', () => {
+    expect(doneOf(F)?.key).toBe('ok');
+    const stages = F.filter((f) => f.kind !== 'checkbox');
+    expect(doneOf(stages)?.key).toBe('state');
+    expect(doneOf(F.filter((f) => f.kind === 'text'))).toBeNull();
+    const state = doneOf(stages)!;
+    expect([{ state: 'over' }, { state: 'going' }, {}].map((v) => isDone(state, v))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(isDone(doneOf(F)!, { ok: true })).toBe(true);
+    expect(isDone(doneOf(F)!, {})).toBe(false);
   });
 });

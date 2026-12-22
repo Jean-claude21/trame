@@ -82,7 +82,9 @@ function kindSetting(field: Field, structure: Structure, own: Field[]): string {
     const fromId = field.from.type ?? (link?.kind === 'link' ? link.target : undefined);
     const from = structure.types.find((t) => t.id === fromId);
     const of = from?.fields.find((f) => f.key === field.of)?.label ?? field.of;
-    return `${ROLLUP_NAME[field.op]()}${of ? ` · ${of}` : ''}`;
+    return [ROLLUP_NAME[field.op](), of, field.where?.rules.length ? m.rollup_conditions() : '']
+      .filter(Boolean)
+      .join(' · ');
   }
   return '';
 }

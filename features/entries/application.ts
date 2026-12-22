@@ -1,4 +1,4 @@
-import { entryName, fillTemplate } from '@trame/contracts';
+import { entryName, fillTemplate, rollupWhereProblem, whereEntries } from '@trame/contracts';
 import {
   AppError,
   recordJournal,
@@ -1259,11 +1259,18 @@ async function withComputed(c: Scoped, spaceId: string, entries: Entry[]): Promi
         const link = fields.find((x) => x.key === f.from.link);
         sourceFields = link?.kind === 'link' ? (fieldsOf.get(link.target) ?? []) : [];
       }
+      const all = rows.length;
+      if (f.where?.rules.length) {
+        // A condition that lost its field gives no value: counting everything would be false.
+        if (rollupWhereProblem(sourceFields, f.where)) continue;
+        rows = whereEntries(rows, sourceFields, f.where, today);
+      }
       const of = sourceFields.find((x) => x.key === f.of);
       rollups[f.key] = rollup(
         f.op,
         rows.map((r) => (of ? cvOf(of, r.values[of.key]) : undefined)),
         of?.kind === 'money' ? { kind: 'money', currency: of.currency } : { kind: 'number' },
+        all,
       );
     }
     const computed = computeEntry(fields, e.values, rollups, today);
@@ -1277,8 +1284,14 @@ async function withComputed(c: Scoped, spaceId: string, entries: Entry[]): Promi
 export interface LinkedHere {
   typeId: string;
   field: string;
-  entries: { id: string; title: string }[];
+  /** The newest ones, with their values: a sheet ticks them and shows their dates (spec 041). */
+  entries: { id: string; title: string; values: Values }[];
+  /** How many there are in all. */
+  total: number;
 }
+
+/** The most linked entries a sheet reads per collection. */
+const MAX_LINKED = 200;
 
 async function linkedHereIn(
   c: Scoped,
@@ -1298,15 +1311,15 @@ async function linkedHereIn(
       const named = field.kind === 'text' && field.long;
       if (!named && (field.kind !== 'link' || field.target !== entry.typeId)) continue;
       const rows = (
-        await c.query<{ id: string; values: Values }>(
-          `select id, values from entries
+        await c.query<{ id: string; values: Values; total: number }>(
+          `select id, values, count(*) over ()::int as total from entries
            where space_id = $1 and type_id = $2 and deleted_at is null
            and ${
              named
                ? "strpos(lower(values ->> $3), '(trame:' || $4 || ')') > 0"
                : '(values -> $3 = to_jsonb($4::text) or values -> $3 @> jsonb_build_array($4::text))'
            }
-           order by created_at desc, id limit 50`,
+           order by created_at desc, id limit ${MAX_LINKED}`,
           [spaceId, type.id, field.key, entry.id],
         )
       ).rows;
@@ -1314,7 +1327,8 @@ async function linkedHereIn(
         out.push({
           typeId: type.id,
           field: field.key,
-          entries: rows.map((r) => ({ id: r.id, title: nameOf(r) })),
+          entries: rows.map((r) => ({ id: r.id, title: nameOf(r), values: r.values })),
+          total: rows[0]!.total,
         });
     }
   return out;
