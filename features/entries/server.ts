@@ -6,7 +6,8 @@ import {
   acceptChange,
   changeSources,
   listChanges,
-  linkedNames,
+  linkedEntries,
+  nameOf,
   listEntries,
   readEntry,
   refuseChange,
@@ -76,10 +77,15 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
       ...(type ? { type } : {}),
       limit,
     });
-    const linked = await linkedNames(db, c.get('account'), space(c), entries);
+    const linked = await linkedEntries(db, c.get('account'), space(c), entries);
+    const listed = new Set(entries.map((e) => e.id));
     return c.json({
       entries,
-      names: Object.fromEntries(Object.entries(linked).map(([id, l]) => [id, l.title])),
+      names: Object.fromEntries(linked.map((e) => [e.id, nameOf(e)])),
+      // What a filter reads of linked entries that are not in the list already (spec 034).
+      linked: Object.fromEntries(
+        linked.filter((e) => !listed.has(e.id)).map((e) => [e.id, e.values]),
+      ),
     });
   });
 

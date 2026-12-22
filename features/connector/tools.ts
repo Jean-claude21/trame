@@ -2,6 +2,7 @@ import { AppError, withAccount, type Database } from '@trame/platform';
 import {
   groupEntries,
   keptEntries,
+  pruneSettings,
   mapFindings,
   sortEntries,
   summarize,
@@ -19,7 +20,8 @@ import {
   acceptChange,
   countEntries,
   listChanges,
-  linkedNames,
+  linkedEntries,
+  nameOf as entryName,
   listEntries,
   MAX_ENTRIES,
   readEntry,
@@ -276,25 +278,33 @@ async function readTables(
   const words = searchWords(typeof args.query === 'string' ? args.query : '');
   const today = new Date().toISOString().slice(0, 10);
   const tables = [];
+  const fieldsOf = (id: string) => structure.types.find((t) => t.id === id)?.fields;
+  // Other collections are read only through this door's own right: a condition cannot guess them.
+  const readable = (id: string) => (readsType(person, structure, id) ? fieldsOf(id) : undefined);
   for (const type of types) {
-    const problem = tableProblem(type.fields, asked.data);
+    const problem = tableProblem(type.fields, asked.data, { fields: readable });
     if (problem) return { problem: `${problem.code}: field ${problem.field} of ${type.name}.` };
     const saved = view?.tables[type.id] ?? {};
     const settings: TableSettings = { ...saved, ...own };
+    // The view's own conditions hold too; one that no longer means anything is forgotten.
+    const saidWhere = pruneSettings(type.fields, saved, { fields: fieldsOf }).where;
+    if (saidWhere && tableProblem(type.fields, { where: saidWhere }, { fields: readable }))
+      return { problem: 'This view filters on a collection you may not read.' };
     const all = await listEntries(deps.db, account, space.id, {
       type: type.id,
       limit: MAX_ENTRIES,
     });
     // A linked entry this door may not read has no name here.
-    const names = Object.fromEntries(
-      Object.entries(await linkedNames(deps.db, account, space.id, all))
-        .filter(([, l]) => readsType(person, structure, l.typeId))
-        .map(([id, l]) => [id, l.title]),
+    const near = (await linkedEntries(deps.db, account, space.id, all)).filter((e) =>
+      readsType(person, structure, e.typeId),
     );
+    const names = Object.fromEntries(near.map((e) => [e.id, entryName(e)]));
+    const values = new Map(near.map((e) => [e.id, e.values]));
+    const linked = { fields: readable, values: (id: string) => values.get(id) };
     let kept = view ? keptEntries(all, [type], view.filter, today) : all;
-    // The view's own conditions hold, and what is asked comes on top.
-    if (saved.where) kept = whereEntries(kept, type.fields, saved.where, today);
-    if (asked.data.where) kept = whereEntries(kept, type.fields, asked.data.where, today);
+    // What is asked comes on top of the view's own conditions.
+    if (saidWhere) kept = whereEntries(kept, type.fields, saidWhere, today, linked);
+    if (asked.data.where) kept = whereEntries(kept, type.fields, asked.data.where, today, linked);
     if (words.length)
       kept = kept.filter((e) => {
         const hay = wordsIn(e.values);
@@ -442,7 +452,7 @@ async function mapOf(
         counts.get(type.id) ?? 0
       } entries, id ${type.id}${right === person.access && !person.agent ? '' : `, you may: ${right}`}.${
         type.description ? ` About: ${type.description}.` : ''
-      }${type.rules.stages ? ` Rules: ${JSON.stringify(type.rules)}.` : ''} Fields (whole definitions; computed ones are never written): [${type.fields
+      } Fields (whole definitions; computed ones are never written): [${type.fields
         .map((f) => fieldDefinition(f, nameOf))
         .join(', ')}]`;
     let shown = 0;

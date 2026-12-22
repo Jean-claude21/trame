@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type ViewFilter, type ViewKind } from './api.ts';
+import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './api.ts';
 import { useConsole } from './context.tsx';
 import { KIND_NAME } from './AppView.tsx';
+import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { viewKindsFor } from './views.ts';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
@@ -45,6 +46,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   const [name, setName] = useState(view?.name ?? '');
   const [kind, setKind] = useState<ViewKind>(view?.kind ?? kinds[0] ?? 'table');
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
+  const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
   const [pinned, setPinned] = useState(view?.pinned ?? false);
   // How many collections the view keeps (audit 028): one is a choice, not 12 boxes to untick.
   const kept = view?.filter.types?.length ?? 0;
@@ -61,7 +63,11 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
     setBusy(true);
     const change = view
       ? await submit(
-          { ops: [{ op: 'view.update', view: view.id, values: { name, kind, filter, pinned } }] },
+          {
+            ops: [
+              { op: 'view.update', view: view.id, values: { name, kind, filter, mode, pinned } },
+            ],
+          },
           m.toast_view_saved(),
         )
       : await submit(
@@ -69,7 +75,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
             ops: [
               {
                 op: 'view.create',
-                view: { ...viewScope(holder!), name, kind, filter, pinned },
+                view: { ...viewScope(holder!), name, kind, filter, mode, pinned },
               },
             ],
           },
@@ -131,6 +137,23 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
           <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
             {m.view_layout_hint()}
           </p>
+          {kind === 'calendar' ? (
+            <label className="field">
+              <span>{m.view_opens()}</span>
+              <select
+                className="finp"
+                value={mode ?? ''}
+                onChange={(e) => setMode((e.target.value || null) as CalendarMode | null)}
+              >
+                <option value="">{m.view_opens_last()}</option>
+                {MODES.map((k) => (
+                  <option key={k} value={k}>
+                    {MODE_NAME[k]()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {holder.types.length > 1 ? (
             <fieldset className="choice">
               <legend>{m.view_keep_types()}</legend>

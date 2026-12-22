@@ -68,9 +68,9 @@ export interface Type {
   aliases: string[];
   description: string;
   fields: Field[];
-  rules: { stages: boolean };
 }
-export type ViewKind = 'table' | 'kanban' | 'deadline' | 'calendar' | 'gallery' | 'overview';
+export type ViewKind = 'table' | 'kanban' | 'calendar' | 'gallery' | 'overview';
+export type CalendarMode = 'day' | 'week' | 'month' | 'list';
 /** What a view keeps, by field kind (spec 023). */
 export interface ViewFilter {
   types?: string[];
@@ -88,6 +88,8 @@ export interface View {
   filter: ViewFilter;
   /** How each collection is read, by its id (spec 033). */
   tables: Record<string, TableSettings>;
+  /** How a calendar opens; the person's last choice when null (spec 034). */
+  mode: CalendarMode | null;
   pinned: boolean;
 }
 /** How to do one thing, in Markdown (spec 024). */
@@ -148,7 +150,7 @@ export type Operation =
   | {
       op: 'type.update';
       type: string;
-      values: { name: string; appId?: string | null; fields: Field[]; rules?: Type['rules'] };
+      values: { name: string; appId?: string | null; fields: Field[] };
     }
   | {
       op: 'view.create';
@@ -158,13 +160,14 @@ export type Operation =
         name: string;
         kind: ViewKind;
         filter?: ViewFilter;
+        mode?: CalendarMode | null;
         pinned?: boolean;
       };
     }
   | {
       op: 'view.update';
       view: string;
-      values: Partial<{ name: string; kind: ViewKind; filter: ViewFilter; pinned: boolean }>;
+      values: Partial<Pick<View, 'name' | 'kind' | 'filter' | 'mode' | 'pinned'>>;
     }
   | { op: 'view.delete'; view: string }
   | { op: 'skill.create'; skill: { name: string; description?: string; body?: string } }
@@ -349,6 +352,8 @@ export const MAX_ENTRIES = 5000;
 export interface EntriesRead {
   entries: Entry[];
   names: Names;
+  /** The values of linked entries that are not in the list, by id (spec 034). */
+  linked: Record<string, Entry['values']>;
 }
 /** The entries of a space, or of one of its collections. */
 export const readEntries = (space: string, type?: string) =>

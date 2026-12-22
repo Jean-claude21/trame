@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { MAX_ENTRIES, readEntries } from '@/console/api.ts';
+import { readEntries } from '@/console/api.ts';
 import { AppView } from '@/console/AppView.tsx';
 import { useConsole } from '@/console/context.tsx';
 import { spaceHolder } from '@/console/holders.tsx';
@@ -14,13 +14,11 @@ export const Route = createFileRoute('/s/$space/all')({
 function Whole() {
   const { structure } = useConsole();
   const search = Route.useSearch();
-  const { entries: read, names } = Route.useLoaderData();
+  const read = Route.useLoaderData();
   return (
     <AppView
       holder={spaceHolder(structure, m.space_all())}
-      entries={read}
-      names={names}
-      partial={read.length === MAX_ENTRIES}
+      read={read}
       draft={search.set}
       selected={search.e}
       viewId={search.v}

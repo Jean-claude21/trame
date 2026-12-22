@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { stageField } from './views.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -44,7 +43,6 @@ export function useClose() {
         ...prev,
         e: undefined,
         add: undefined,
-        stage: undefined,
         f: undefined,
         at: undefined,
       }),
@@ -512,22 +510,18 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
 }
 
 /** The add form of a collection (mockup `addForm`). */
-export function AddSheet({
-  typeId,
-  stage,
-  at,
-}: Readonly<{ typeId: string; stage?: string; at?: string }>) {
+export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string }>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
   const type = typeById(structure, typeId);
-  // Added from a column of stages: the entry starts in that stage.
-  const stageKey = type && stage ? stageField(type)?.key : undefined;
-  const start: Record<string, Value> = stageKey && stage ? { [stageKey]: stage } : {};
-  // Added from a calendar slot: the date field starts on that slot.
-  const [atKey, ...atValue] = (at ?? '').split('=');
-  if (atKey && type?.fields.some((f) => f.key === atKey && f.kind === 'date'))
-    start[atKey] = atValue.join('=');
+  // Added from a calendar slot or a column of stages: that field starts there.
+  const start: Record<string, Value> = {};
+  const [atKey, ...rest] = (at ?? '').split('=');
+  const atField = type?.fields.find((f) => f.key === atKey);
+  const atValue = rest.join('=');
+  if (atField?.kind === 'date' || (atField?.kind === 'choice' && atField.options.includes(atValue)))
+    start[atField.key] = atValue;
   if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {

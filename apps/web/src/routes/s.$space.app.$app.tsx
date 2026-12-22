@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { MAX_ENTRIES, readEntries } from '@/console/api.ts';
+import { readEntries } from '@/console/api.ts';
 import { AppView } from '@/console/AppView.tsx';
 import { useConsole } from '@/console/context.tsx';
 import { holderOfApp } from '@/console/holders.tsx';
@@ -16,16 +16,12 @@ function App() {
   const app = structure.apps.find((a) => a.id === id);
   if (!app) throw notFound();
   const holder = holderOfApp(structure, app);
-  const types = new Set(holder.types.map((t) => t.id));
-  const { entries: read, names } = Route.useLoaderData();
-  const entries = read.filter((e) => types.has(e.typeId));
+  const read = Route.useLoaderData();
   return (
     <AppView
       key={holder.id}
       holder={holder}
-      entries={entries}
-      names={names}
-      partial={read.length === MAX_ENTRIES}
+      read={read}
       draft={search.set}
       selected={search.e}
       viewId={search.v}

@@ -16,7 +16,7 @@ import { useWelcome, Welcome } from './Welcome.tsx';
 import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
-import { datedEntries, viewEntries } from './views.ts';
+import { datedEntries, linkedIn, viewEntries } from './views.ts';
 import { formatWhen } from './format.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -224,7 +224,13 @@ function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
   const { space, structure, submit } = useConsole();
   const holder = holderOfView(structure, view, m.space_all());
   if (!holder) return null;
-  const kept = viewEntries(entries, holder.types, view.filter, view.tables);
+  const kept = viewEntries(
+    entries,
+    holder.types,
+    view.filter,
+    view.tables,
+    linkedIn(structure, entries),
+  );
   const dated = datedEntries(kept, holder.types);
   const order = [
     ...dated.map((d) => d.entry),

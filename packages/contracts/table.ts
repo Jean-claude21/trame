@@ -15,6 +15,8 @@ export interface TableField {
   options?: string[] | undefined;
   multiple?: boolean | undefined;
   currency?: string | undefined;
+  /** For a link: the collection it points to. */
+  target?: string | undefined;
 }
 export interface TableEntry {
   id: string;
@@ -55,7 +57,8 @@ export type ConditionOp = (typeof CONDITION_OPS)[number];
 
 const Key = z.string().min(1).max(60);
 export const Condition = z.object({
-  field: Key,
+  /** A field's key, or `link.key`: a field of the entries that link points to (spec 034). */
+  field: z.string().min(1).max(121),
   op: z.enum(CONDITION_OPS),
   /** A text, a number, a date (YYYY-MM-DD), a span for `during`, or a list for `any` and `none`. */
   value: z
@@ -108,11 +111,39 @@ export const TableSettings = z.object({
   summary: z.record(Key, z.enum(SUMMARY_OPS)).optional(),
   /** The columns shown, in order; the name comes first whatever this says. */
   columns: z.array(Key).max(80).optional(),
+  /** In columns: the single choice whose options are the stages; the first one when left out. */
+  stage: Key.optional(),
 });
 export type TableSettings = z.infer<typeof TableSettings>;
 
 const COMPUTED = ['rollup', 'formula'];
 const NUMERIC = ['money', 'number'];
+
+/** What a table knows beyond its own entries: the fields of other collections, linked values. */
+export interface Linked {
+  fields: (type: string) => TableField[] | undefined;
+  /** The values of a linked entry; none when it is gone, or may not be read. */
+  values?: (entry: string) => Record<string, unknown> | undefined;
+}
+
+/** The field a condition reads: its own, or one of the collection a link points to. */
+export function fieldAt(
+  fields: TableField[],
+  path: string,
+  linked?: Linked,
+): { field: TableField; link?: TableField } | null {
+  const own = fields.find((f) => f.key === path);
+  if (own) return { field: own };
+  const [key, ...rest] = path.split('.');
+  const link = fields.find((f) => f.key === key && f.kind === 'link' && f.target);
+  const field = link && linked?.fields(link.target!)?.find((f) => f.key === rest.join('.'));
+  return link && field ? { field, link } : null;
+}
+
+const canStage = (field: TableField) => field.kind === 'choice' && !field.multiple;
+/** The choice whose options are the stages of a collection: the one asked, else its first. */
+export const stageOf = <F extends TableField>(fields: F[], stage?: string): F | null =>
+  fields.find((f) => f.key === stage && canStage(f)) ?? fields.find(canStage) ?? null;
 
 /** The conditions a kind of field allows. A computed value is compared as the kind it comes out as. */
 export function conditionOps(field: Pick<TableField, 'kind'>): ConditionOp[] {
@@ -265,15 +296,24 @@ function holds(c: Condition, field: TableField, entry: TableEntry, today: string
   return c.op === 'is' ? same : c.op === 'is_not' ? !same : false;
 }
 
+/** What each « not » denies: across several linked entries, it holds when none of them is so. */
+const DENIED: Partial<Record<ConditionOp, ConditionOp>> = {
+  not_contains: 'contains',
+  is_not: 'is',
+  none: 'any',
+  unchecked: 'checked',
+  empty: 'filled',
+};
+
 /** The entries that meet the conditions. One on a field that is gone, or not finished, is left out. */
 export function whereEntries<E extends TableEntry>(
   entries: E[],
   fields: TableField[],
   where: Where | undefined,
   today: string,
+  linked?: Linked,
 ): E[] {
   if (!where?.rules.length) return entries;
-  const byKey = new Map(fields.map((f) => [f.key, f]));
   type Test = (e: TableEntry) => boolean;
   const join = (match: 'all' | 'any', tests: Test[]): Test | null =>
     !tests.length
@@ -282,9 +322,17 @@ export function whereEntries<E extends TableEntry>(
         ? (e) => tests.some((t) => t(e))
         : (e) => tests.every((t) => t(e));
   const one = (c: Condition): Test | null => {
-    const field = byKey.get(c.field);
-    if (!field || !isComplete(c) || !conditionOps(field).includes(c.op)) return null;
-    return (e) => holds(c, field, e, today);
+    const at = fieldAt(fields, c.field, linked);
+    if (!at || !isComplete(c) || !conditionOps(at.field).includes(c.op)) return null;
+    const { field, link } = at;
+    if (!link) return (e) => holds(c, field, e, today);
+    const denied = DENIED[c.op];
+    const asked = denied ? { ...c, op: denied } : c;
+    return (e) =>
+      list(e.values[link.key]).some((id) => {
+        const values = linked?.values?.(id);
+        return values !== undefined && holds(asked, field, { id, values }, today);
+      }) === !denied;
   };
   const some = (tests: (Test | null)[]) => tests.filter((t): t is Test => t !== null);
   const test = join(
@@ -471,16 +519,20 @@ export function summarize(
 }
 
 export type TableProblem = {
-  code: 'unknown_field' | 'condition' | 'condition_value' | 'group' | 'summary';
+  code: 'unknown_field' | 'condition' | 'condition_value' | 'group' | 'summary' | 'stage';
   field: string;
 };
 
 /** What a saved setting asks that these fields cannot give, or null. */
-export function tableProblem(fields: TableField[], settings: TableSettings): TableProblem | null {
+export function tableProblem(
+  fields: TableField[],
+  settings: TableSettings,
+  linked?: Linked,
+): TableProblem | null {
   const byKey = new Map(fields.map((f) => [f.key, f]));
   const conditions = (settings.where?.rules ?? []).flatMap((r) => ('rules' in r ? r.rules : [r]));
   for (const c of conditions) {
-    const field = byKey.get(c.field);
+    const field = fieldAt(fields, c.field, linked)?.field;
     if (!field) return { code: 'unknown_field', field: c.field };
     if (!conditionOps(field).includes(c.op)) return { code: 'condition', field: c.field };
     if (!isComplete(c)) return { code: 'condition_value', field: c.field };
@@ -499,6 +551,11 @@ export function tableProblem(fields: TableField[], settings: TableSettings): Tab
     const field = byKey.get(g.field);
     if (!field) return { code: 'unknown_field', field: g.field };
     if (!canGroup(field)) return { code: 'group', field: g.field };
+  }
+  if (settings.stage !== undefined) {
+    const field = byKey.get(settings.stage);
+    if (!field) return { code: 'unknown_field', field: settings.stage };
+    if (!canStage(field)) return { code: 'stage', field: settings.stage };
   }
   for (const [key, op] of Object.entries(settings.summary ?? {})) {
     const field = byKey.get(key);
@@ -559,10 +616,14 @@ export function keptEntries<E extends FiledEntry>(
 }
 
 /** The settings without what these fields no longer give: a field removed since is forgotten. */
-export function pruneSettings(fields: TableField[], s: TableSettings): TableSettings {
+export function pruneSettings(
+  fields: TableField[],
+  s: TableSettings,
+  linked?: Linked,
+): TableSettings {
   const has = (key: string) => fields.some((f) => f.key === key);
   const good = (c: Condition) =>
-    tableProblem(fields, { where: { match: 'all', rules: [c] } }) === null;
+    tableProblem(fields, { where: { match: 'all', rules: [c] } }, linked) === null;
   const rules = (s.where?.rules ?? []).flatMap((r): WhereRule[] => {
     if (!('rules' in r)) return good(r) ? [r] : [];
     const kept = r.rules.filter(good);
@@ -581,6 +642,7 @@ export function pruneSettings(fields: TableField[], s: TableSettings): TableSett
     ...(sort.length ? { sort } : {}),
     ...(group.length ? { group } : {}),
     ...(Object.keys(summary).length ? { summary } : {}),
+    ...(s.stage && tableProblem(fields, { stage: s.stage }) === null ? { stage: s.stage } : {}),
     ...(columns.length || s.columns?.length === 0 ? { columns } : {}),
   };
 }

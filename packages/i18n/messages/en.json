@@ -366,16 +366,6 @@
   "app_empty": "Nothing in this app yet",
   "app_empty_lead": "Add a first entry, or tell your assistant.",
   "app_no_types_lead": "Open Structure to say what an entry holds.",
-  "dated_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} dated entry",
-        "countPlural=other": "{count} dated entries"
-      }
-    }
-  ],
   "days_ago": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -426,26 +416,6 @@
       }
     }
   ],
-  "impact_rule_off": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Stops “{rule}” ({count} entry).",
-        "countPlural=other": "Stops “{rule}” ({count} entries)."
-      }
-    }
-  ],
-  "impact_rule_on": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Turns on “{rule}” ({count} entry).",
-        "countPlural=other": "Turns on “{rule}” ({count} entries)."
-      }
-    }
-  ],
   "kind_file": "file",
   "kind_link": "link",
   "no_file": "no file",
@@ -461,11 +431,6 @@
   "overview_to_look": "to look at",
   "pend_new": "new",
   "pend_removed": "removed",
-  "rule_stages": "Track stages",
-  "rule_stages_does": "Shows entries in columns, one per option of the first choice.",
-  "rule_stages_needs": "Stages need a Choice field (single choice).",
-  "rules_more": "Reminders, file reading and calendar come with their features.",
-  "rules_title": "What Trame does with this collection",
   "stage_none": "No stage",
   "structure": "Structure",
   "structure_apply": [
@@ -519,7 +484,6 @@
   "types": "Collections",
   "view_calendar": "Calendar",
   "view_create": "Create view",
-  "view_deadline": "By deadline",
   "view_delete": "Remove this view",
   "view_edit": "Edit view {name}",
   "view_gallery": "Gallery",
@@ -529,7 +493,6 @@
   "view_name": "Name",
   "view_name_example": "E.g. To pay, This month",
   "view_new": "New view",
-  "view_no_dates": "No dated entry.",
   "view_overview": "Overview",
   "view_table": "Table",
   "views_label": "App views",
@@ -541,8 +504,6 @@
   "change_field_added": "adds “{label}”",
   "change_field_renamed": "renames “{from}” to “{to}”",
   "change_field_removed": "removes “{label}”",
-  "change_rule_on": "turns on “{rule}”",
-  "change_rule_off": "stops “{rule}”",
   "nav_files": "Files",
   "files_lead": "Originals live in the Drive of whoever dropped them.",
   "files_all": "All",
@@ -897,7 +858,6 @@
   "agent_apps_set": "set for {count} app(s) or collection(s)",
   "agent_wake_placeholder": "https://",
   "agent_key_hidden": "trm_••••••••{tail}",
-  "view_stages": "Stages",
   "services_title": "Services",
   "messenger_linked": "linked",
   "messenger_not_linked": "not connected",
@@ -1624,5 +1584,33 @@
         "countPlural=other": "Show more ({count} lines)"
       }
     }
-  ]
+  ],
+  "stages_by": "Stages by",
+  "card_moved": "“{title}” moved to “{stage}”.",
+  "tool_linked": "Through {link}",
+  "cal_from": "From {date}",
+  "cal_until": "until {date}",
+  "cal_earlier": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Show {count} earlier date",
+        "countPlural=other": "Show {count} earlier dates"
+      }
+    }
+  ],
+  "cal_earlier_hide": "Hide earlier dates",
+  "cal_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Show more ({count} day)",
+        "countPlural=other": "Show more ({count} days)"
+      }
+    }
+  ],
+  "view_opens": "Opens as",
+  "view_opens_last": "As each person left it"
 }

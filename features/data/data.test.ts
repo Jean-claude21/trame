@@ -221,6 +221,19 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     );
     expect(made.state).toBe('applied');
 
+    const bails = made.effects[2].id as string;
+    const viewed = await json(
+      await change(P, {
+        ops: [
+          {
+            op: 'view.create',
+            view: { name: 'V', kind: 'table', tables: { [bails]: { summary: { rent: 'sum' } } } },
+          },
+        ],
+      }),
+    );
+    expect(viewed.state).toBe('applied');
+
     const r = await call('GET', '/v1/me/export');
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('application/zip');
@@ -257,6 +270,14 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect(kept.values.rent).toEqual({ amount: '850.00', currency: 'EUR' });
     expect(kept.provenance.rent).toEqual({ how: 'read', from: 'bail.txt' });
     expect(all.files[0]).toMatchObject({ name: 'bail.txt', place: 'Fichiers/bail.txt' });
+    // The settings of a view are part of it (spec 034).
+    expect(all.views).toContainEqual(
+      expect.objectContaining({
+        name: 'V',
+        mode: null,
+        tables: { [bails]: { summary: { rent: 'sum' } } },
+      }),
+    );
     expect(all.skills.map((k: { name: string }) => k.name)).toEqual(['Relance']);
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
     expect(

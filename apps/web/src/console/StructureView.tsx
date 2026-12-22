@@ -12,8 +12,8 @@ import {
   type Type,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
-import { keyFrom, stageField, viewKindsFor } from './views.ts';
+import { HolderLink, HolderMark, type Holder } from './holders.tsx';
+import { keyFrom } from './views.ts';
 import {
   buildField,
   changedField,
@@ -30,29 +30,21 @@ import {
 } from './fieldDraft.tsx';
 import * as m from '@/paraglide/messages.js';
 
-type Rule = 'stages';
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
 type Pending =
   | { op: 'add'; field: Field }
   | { op: 'edit'; key: string; field: Field }
-  | { op: 'remove'; key: string }
-  | { op: 'rule'; rule: Rule; on: boolean };
-
-const RULES: { rule: Rule; title: () => string; does: () => string; needs: () => string }[] = [
-  { rule: 'stages', title: m.rule_stages, does: m.rule_stages_does, needs: m.rule_stages_needs },
-];
+  | { op: 'remove'; key: string };
 
 /** The type as it will be once the waiting changes apply. */
-function nextOf(type: Type, pending: Pending[]): { fields: Field[]; rules: Type['rules'] } {
+function nextOf(type: Type, pending: Pending[]): { fields: Field[] } {
   let fields = type.fields.map((f) => {
     const edit = [...pending].reverse().find((p) => p.op === 'edit' && p.key === f.key);
     return edit && edit.op === 'edit' ? edit.field : f;
   });
   fields = fields.filter((f) => !pending.some((p) => p.op === 'remove' && p.key === f.key));
   fields = [...fields, ...pending.flatMap((p) => (p.op === 'add' ? [p.field] : []))];
-  const rules = { ...type.rules };
-  for (const p of pending) if (p.op === 'rule') rules[p.rule] = p.on;
-  return { fields, rules };
+  return { fields };
 }
 
 function setting(field: Field, structure: Structure, own: Field[]): string {
@@ -81,8 +73,7 @@ function setting(field: Field, structure: Structure, own: Field[]): string {
 }
 
 /**
- * An app's structure (mockup `V.structure`): its types, their fields and what Trame does with
- * them. Changes wait here with what they touch, then apply together as one Change (undoable).
+ * An app's structure (mockup `V.structure`): its types, their fields. Changes wait here with what they touch, then apply together as one Change (undoable).
  */
 export function StructureView({
   holder,
@@ -182,28 +173,7 @@ export function StructureView({
         type: t.id,
         values: { name: t.name, ...nextOf(t, pending[t.id]!) },
       }));
-    // Following stages gives the app its « Étapes » columns at once (mockup), in the same Change.
-    const after = types.map((t) =>
-      pending[t.id]?.length ? { ...t, ...nextOf(t, pending[t.id]!) } : t,
-    );
-    const kanban =
-      viewKindsFor(after).includes('kanban') &&
-      !viewKindsFor(types).includes('kanban') &&
-      !viewsOf(structure, holder).some((v) => v.kind === 'kanban');
-    const change = await submit(
-      {
-        ops: kanban
-          ? [
-              ...ops,
-              {
-                op: 'view.create',
-                view: { ...viewScope(holder), name: m.view_stages(), kind: 'kanban' },
-              },
-            ]
-          : ops,
-      },
-      m.toast_structure_applied({ count: waiting }),
-    );
+    const change = await submit({ ops }, m.toast_structure_applied({ count: waiting }));
     setBusy(false);
     if (change) setPending({});
   }
@@ -223,11 +193,6 @@ export function StructureView({
           label: p.field.label,
           count: n,
           type: t.name,
-        });
-      if (p.op === 'rule')
-        return (p.on ? m.impact_rule_on : m.impact_rule_off)({
-          rule: RULES.find((r) => r.rule === p.rule)!.title(),
-          count: n,
         });
       const field = t.fields.find((f) => f.key === p.key);
       if (p.op === 'edit')
@@ -557,38 +522,6 @@ export function StructureView({
                     )
                   ) : null}
                 </div>
-
-                <h3 className="sh" style={{ margin: '24px 0 10px' }}>
-                  {m.rules_title()}
-                </h3>
-                <div className="toggles">
-                  {RULES.map((r) => {
-                    const possible = Boolean(stageField({ ...type, fields: next!.fields }));
-                    const on = possible && next!.rules[r.rule];
-                    return (
-                      <div className={`tg${possible ? '' : ' dim-row'}`} key={r.rule}>
-                        <div className="body">
-                          <b>{r.title()}</b>
-                          <small>{possible ? r.does() : r.needs()}</small>
-                        </div>
-                        <span className="swl">
-                          <button
-                            className={`sw${on ? '' : ' off'}${possible && writes ? '' : ' dis'}`}
-                            type="button"
-                            role="switch"
-                            aria-checked={on}
-                            aria-label={r.title()}
-                            disabled={!possible || !writes}
-                            onClick={() => add(type.id, { op: 'rule', rule: r.rule, on: !on })}
-                          />
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="muted" style={{ fontSize: 12.5, marginTop: 12 }}>
-                  {m.rules_more()}
-                </p>
               </>
             ) : (
               <div className="empty">{m.app_no_types()}</div>

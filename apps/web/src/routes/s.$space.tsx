@@ -14,15 +14,14 @@ import * as m from '@/paraglide/messages.js';
 export interface SheetSearch {
   e?: string;
   add?: string;
-  /** The saved view shown in an app, the word filter, and the stage of a column's « Ajouter ». */
+  /** The saved view shown in an app, and the word filter. */
   v?: string;
   q?: string;
-  stage?: string;
   /** Table settings not saved yet, by collection (spec 033). */
   set?: Record<string, TableSettings>;
   /** The file whose sheet is open. */
   f?: string;
-  /** A value a new entry starts with, as `field=value` (a calendar slot, spec 023). */
+  /** A value a new entry starts with, as `field=value` (a calendar slot, a column of stages). */
   at?: string;
   /** One collection shown among several (audit 028). */
   t?: string;
@@ -48,7 +47,6 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'add'),
     ...text(search, 'v'),
     ...text(search, 'q'),
-    ...text(search, 'stage'),
     ...tables(search.set),
     ...text(search, 'f'),
     ...text(search, 'at'),
@@ -89,7 +87,7 @@ function Layout() {
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (
-    <AddSheet key={search.add} typeId={search.add} stage={search.stage} at={search.at} />
+    <AddSheet key={search.add} typeId={search.add} at={search.at} />
   ) : (
     <aside className="sheet" />
   );
