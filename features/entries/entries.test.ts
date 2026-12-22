@@ -637,6 +637,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       filter: {},
       tables: {},
       mode: null,
+      layout: {},
       pinned: false,
       name: 'Étapes',
       kind: 'kanban',
