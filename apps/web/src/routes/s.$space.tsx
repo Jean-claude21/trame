@@ -88,7 +88,11 @@ function Layout() {
   ) : search.add === 'scheduled' || search.add?.startsWith('scheduled:') ? (
     <ScheduledSheet key={search.add} skill={search.add.slice(10) || undefined} />
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
-    <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
+    <ViewSheet
+      key={search.add}
+      viewId={search.add === 'view' ? null : search.add.slice(5)}
+      start={search.at}
+    />
   ) : search.add ? (
     <AddSheet key={search.add} typeId={search.add} at={search.at} />
   ) : (

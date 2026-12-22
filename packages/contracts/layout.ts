@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { ChartSettings } from './chart.ts';
+import { stageOf, type TableField } from './table.ts';
+
+/** The layouts of a saved view, in the order they are offered. */
+export const VIEW_KINDS = ['table', 'kanban', 'calendar', 'gallery', 'chart', 'overview'] as const;
+export type ViewKind = (typeof VIEW_KINDS)[number];
+
+/** How wide a block of a dashboard is: a third, a half, or the whole width. */
+export const BLOCK_SIZES = ['s', 'm', 'l'] as const;
+export type BlockSize = (typeof BLOCK_SIZES)[number];
+/** What a dashboard shows by itself: its figures, its stages, what comes next. */
+export const OWN_BLOCKS = ['figures', 'stages', 'coming'] as const;
+export type OwnBlock = (typeof OWN_BLOCKS)[number];
+export const Block = z.union([
+  z.object({ show: z.enum(OWN_BLOCKS), size: z.enum(BLOCK_SIZES).default('l') }),
+  z.object({ view: z.uuid(), size: z.enum(BLOCK_SIZES).default('m') }),
+]);
+export type Block = z.infer<typeof Block>;
+/** A dashboard nobody arranged: what the overview always showed. */
+export const FIRST_BLOCKS: Block[] = OWN_BLOCKS.map((show) => ({ show, size: 'l' }));
+
+/** What a layout needs beyond filters and tables (spec 042), one key per layout that has settings. */
+export const ViewLayout = z.object({
+  chart: ChartSettings.optional(),
+  /** The blocks of a dashboard, in order. */
+  blocks: z.array(Block).max(24).optional(),
+});
+export type ViewLayout = z.infer<typeof ViewLayout>;
+
+/**
+ * The layouts these collections make possible: a table, a chart and an overview always; columns with
+ * a single choice; a calendar with a date; a gallery with files.
+ */
+export function viewKindsFor(types: { fields: TableField[] }[]): ViewKind[] {
+  const has = (kind: string) => types.some((t) => t.fields.some((f) => f.kind === kind));
+  return VIEW_KINDS.filter((k) => {
+    if (k === 'kanban') return types.some((t) => stageOf(t.fields));
+    if (k === 'calendar') return has('date');
+    if (k === 'gallery') return has('file');
+    return true;
+  });
+}

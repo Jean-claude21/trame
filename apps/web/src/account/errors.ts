@@ -63,6 +63,7 @@ const MESSAGES: Record<string, () => string> = {
   change_not_applied: m.error_change_not_applied,
   invalid_change: m.error_invalid_change,
   invalid_table: m.error_invalid_table,
+  invalid_layout: m.error_invalid_layout,
   capture_not_set: m.error_capture_not_set,
   entry_same_collection: m.error_entry_same_collection,
   drive_not_connected: m.error_drive_not_connected,

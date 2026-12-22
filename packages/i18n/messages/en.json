@@ -1849,5 +1849,112 @@
   "screen_add": "Add",
   "screen_add_name": "Name",
   "screen_saved": "Saved.",
-  "screen_proposed": "Proposed: a member who can edit decides."
+  "screen_proposed": "Proposed: a member who can edit decides.",
+  "view_chart": "Chart",
+  "view_dashboard_hint": "A dashboard: add and arrange its blocks in place.",
+  "chart_form": "Which chart",
+  "chart_figure": "Figure",
+  "chart_line": "Line",
+  "chart_columns": "Columns",
+  "chart_bars": "Ranked bars",
+  "chart_days": "Days grid",
+  "chart_progress": "Progress",
+  "chart_figure_for": "How much, right now?",
+  "chart_line_for": "Is it going up or down?",
+  "chart_columns_for": "Which period weighed most?",
+  "chart_bars_for": "Where does most of it go?",
+  "chart_days_for": "Am I regular?",
+  "chart_progress_for": "Will I get there?",
+  "chart_type": "Which collection",
+  "chart_measure": "What is measured",
+  "chart_count": "Number of entries",
+  "chart_measured": "{op} · {field}",
+  "chart_by": "Spread over",
+  "chart_step": "By",
+  "chart_no_date": "Every entry, no period",
+  "chart_split": "Split by",
+  "chart_no_split": "Nothing: a single series",
+  "chart_target": "Target to reach",
+  "chart_more": "More options",
+  "chart_others": "Others ({count})",
+  "chart_total": "Total",
+  "chart_share": "{share} of the total",
+  "chart_of": "of {target}",
+  "chart_reached": "Reached, and {over} more.",
+  "chart_ahead": "{gap} above the pace: {pace} by today.",
+  "chart_behind": "{gap} below the pace: {pace} by today.",
+  "chart_before_same": "{value} on {date}, the period before",
+  "chart_change": "{change} against {date}",
+  "chart_none_before": "Nothing the period before",
+  "chart_figures": "See the figures",
+  "chart_empty": "No entry to draw.",
+  "chart_currencies": "Several currencies ({list}): no total would be true. Filter to keep one.",
+  "chart_gone": "This chart reads a field that no longer exists.",
+  "chart_fix": "Set the chart up",
+  "chart_less": "Less",
+  "chart_more_of": "More",
+  "chart_pick_close": "Close the list",
+  "chart_open_entries": "{name}: see the entries",
+  "chart_label": "{name}. {form}, {measure}.",
+  "dash_arrange": "Arrange",
+  "dash_done": "Save",
+  "dash_cancel": "Cancel",
+  "dash_add": "Add a block",
+  "dash_new_chart": "A new chart…",
+  "dash_figures": "Key figures",
+  "dash_up": "Move “{name}” up",
+  "dash_down": "Move “{name}” down",
+  "dash_remove": "Remove “{name}”",
+  "dash_size": "Width of “{name}”",
+  "dash_s": "Third",
+  "dash_m": "Half",
+  "dash_l": "Full",
+  "dash_empty": "This dashboard is empty. Add a block.",
+  "dash_saved": "Dashboard saved.",
+  "error_invalid_layout": "This setting asks the chart or the dashboard for something the fields cannot give.",
+  "chart_undated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry without a date, left out",
+        "countPlural=other": "{count} entries without a date, left out"
+      }
+    }
+  ],
+  "chart_before": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} older entry, left out",
+        "countPlural=other": "{count} older entries, left out"
+      }
+    }
+  ],
+  "chart_days_active": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} active day in 26 weeks",
+        "countPlural=other": "{count} active days in 26 weeks"
+      }
+    }
+  ],
+  "open": "Open",
+  "screen_total": "Total",
+  "screen_others": "Others ({n})",
+  "screen_undated": "{n} without a date, left out",
+  "screen_earlier": "{n} older, left out",
+  "screen_target": "of {v}",
+  "screen_before": "{v} on the same date, the period before",
+  "screen_pace": "Expected pace today: {v}",
+  "screen_figures": "See the figures",
+  "screen_count_label": "Number of entries",
+  "screen_currencies": "Several currencies ({list}): no total.",
+  "screen_op_sum": "Sum",
+  "screen_op_avg": "Average",
+  "screen_op_min": "Minimum",
+  "screen_op_max": "Maximum"
 }

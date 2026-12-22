@@ -260,6 +260,63 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     expect(read.linked).toEqual({ [box]: { title: 'B', level: 'high' } });
   });
 
+  it('keeps a chart and a dashboard, refuses what the fields cannot give, undoes (spec 042)', async () => {
+    const made = await change([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Jars',
+          fields: [
+            { key: 'title', label: 'title', kind: 'text' },
+            { key: 'cost', label: 'cost', kind: 'money', currency: 'EUR' },
+            { key: 'on', label: 'on', kind: 'date' },
+          ],
+        },
+      },
+    ]);
+    const jars = made.effects[0].id as string;
+    const chart = {
+      type: jars,
+      form: 'columns',
+      measure: { op: 'sum', field: 'cost' },
+      by: { field: 'on', step: 'month' },
+    };
+    const create = (kind: string, layout: object) =>
+      change([{ op: 'view.create', view: { typeId: jars, name: kind, kind, layout } }]);
+    const drawn = await create('chart', { chart });
+    expect(drawn.state).toBe('applied');
+    const id = drawn.effects[0].id as string;
+    expect((await create('chart', {})).error).toMatchObject({
+      code: 'invalid_layout',
+      details: { code: 'chart_missing' },
+    });
+    expect(
+      (await create('chart', { chart: { ...chart, by: { field: 'gone' } } })).error,
+    ).toMatchObject({ code: 'invalid_layout', details: { code: 'unknown_field', field: 'gone' } });
+    const views = async () =>
+      (await json(await call('GET', `/v1/spaces/${space}/structure`))).views as Json[];
+    const saved = async (view: string) => (await views()).find((v) => v.id === view)!.layout;
+    const blocks = [
+      { show: 'figures', size: 'l' },
+      { view: id, size: 'm' },
+    ];
+    const board = (await create('overview', {})).effects[0].id as string;
+    expect(await saved(board)).toEqual({});
+    const arranged = await change([
+      { op: 'view.update', view: board, values: { layout: { blocks } } },
+    ]);
+    expect(await saved(board)).toEqual({ blocks });
+    await call('POST', `/v1/spaces/${space}/changes/${arranged.id}/undo`, {});
+    expect(await saved(board)).toEqual({});
+    // A chart removed leaves the dashboard readable, and comes back as it was.
+    await change([{ op: 'view.update', view: board, values: { layout: { blocks } } }]);
+    const gone = await change([{ op: 'view.delete', view: id }]);
+    expect(gone.state).toBe('applied');
+    expect(await saved(board)).toEqual({ blocks });
+    await call('POST', `/v1/spaces/${space}/changes/${gone.id}/undo`, {});
+    expect(await saved(id)).toMatchObject({ chart });
+  });
+
   it('refuses a filter it cannot read (C1)', async () => {
     const r = await call('POST', `/v1/spaces/${space}/changes`, {
       ops: [{ op: 'view.create', view: { name: 'Y', kind: 'table', filter: { when: 'someday' } } }],
