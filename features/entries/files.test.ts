@@ -248,6 +248,34 @@ describe.skipIf(!adminUrl)(
       expect(await files()).toEqual([]);
     });
 
+    it('serves a sound or a video in parts, and never runs what it serves (spec 035, C8)', async () => {
+      const up = await json(await drop('clip.mp4', 'video/mp4', '0123456789'));
+      const filed = await json(await change({ ops: [{ op: 'file.add', upload: up.upload }] }));
+      const id = filed.effects[0].id as string;
+      const get = (range?: string) =>
+        app.request(`/v1/spaces/${space}/files/${id}/content`, {
+          headers: { cookie: cookies.ada!, ...(range ? { range } : {}) },
+        });
+      const whole = await get();
+      expect(whole.status).toBe(200);
+      expect(whole.headers.get('content-type')).toBe('video/mp4');
+      expect(whole.headers.get('accept-ranges')).toBe('bytes');
+      expect(whole.headers.get('content-security-policy')).toContain('sandbox');
+      for (const [asked, text, said] of [
+        ['bytes=2-4', '234', 'bytes 2-4/10'],
+        ['bytes=7-', '789', 'bytes 7-9/10'],
+        ['bytes=-3', '789', 'bytes 7-9/10'],
+        ['bytes=5-99', '56789', 'bytes 5-9/10'],
+      ] as const) {
+        const part = await get(asked);
+        expect(part.status).toBe(206);
+        expect(part.headers.get('content-range')).toBe(said);
+        expect(await part.text()).toBe(text);
+      }
+      expect((await get('bytes=10-')).status).toBe(416);
+      await change({ ops: [{ op: 'file.forget', file: id }] });
+    });
+
     it('never duplicates a content, refuses unknown references and forgetting a used file (C4, C6, C9)', async () => {
       const up = await json(await drop('photo.png', 'image/png', 'PNG-bytes-1'));
       const filed = await json(await change({ ops: [{ op: 'file.add', upload: up.upload }] }));

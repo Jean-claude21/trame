@@ -39,7 +39,7 @@ export function MessengerSection() {
     try {
       setCode(await call<{ code: string; link: string }>('POST', '/v1/messenger/code'));
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function check() {
@@ -53,7 +53,7 @@ export function MessengerSection() {
       setStatus(await call<Status>('POST', '/v1/messenger', { space }));
       toast(m.messenger_space_set());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function unlink() {
@@ -61,7 +61,7 @@ export function MessengerSection() {
       setStatus(await call<Status>('DELETE', '/v1/messenger'));
       toast(m.messenger_unlinked());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   const writable = spaces.filter((s) => s.role !== 'read');

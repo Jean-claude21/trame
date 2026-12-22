@@ -71,9 +71,38 @@ const MESSAGES: Record<string, () => string> = {
   value_file_invalid: m.error_value_file_invalid,
   invalid_upload: m.error_invalid_upload,
   unreachable: m.error_unreachable,
+  field_default: m.error_field_default,
+  field_bounds: m.error_field_bounds,
 };
 
+/** A refusal about one field names it, and says the limit or the value (spec 035). */
+function fieldError(code: string, details: Record<string, unknown>): string | null {
+  const label = typeof details.label === 'string' ? details.label : null;
+  if (!label) return null;
+  const { atLeast, atMost } = details as { atLeast?: number; atMost?: number };
+  switch (code) {
+    case 'value_required':
+      return m.error_value_required_of({ label });
+    case 'value_bad_value':
+      return m.error_value_bad_of({ label });
+    case 'value_not_unique':
+      return m.error_value_twin_of({ label });
+    case 'field_has_twins':
+      return m.error_field_has_twins({ label, value: String(details.value ?? '') });
+    case 'value_out_of_bounds':
+      return atLeast !== undefined && atMost !== undefined
+        ? m.error_value_between({ label, from: atLeast, to: atMost })
+        : atLeast !== undefined
+          ? m.error_value_at_least({ label, from: atLeast })
+          : m.error_value_at_most({ label, to: atMost ?? 0 });
+    default:
+      return null;
+  }
+}
+
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */
-export function errorText(code: string): string {
+export function errorText(code: string, details: Record<string, unknown> = {}): string {
+  const about = fieldError(code, details);
+  if (about) return about;
   return (MESSAGES[code] ?? m.error_internal)();
 }

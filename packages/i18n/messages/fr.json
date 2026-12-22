@@ -1612,5 +1612,47 @@
     }
   ],
   "view_opens": "S’ouvre en",
-  "view_opens_last": "Comme chacun l’a laissé"
+  "view_opens_last": "Comme chacun l’a laissé",
+  "rules_group": "Saisie",
+  "rule_required": "Obligatoire",
+  "rule_unique": "Sans doublon",
+  "rule_multiple": "Plusieurs valeurs",
+  "rule_currency": "Devise",
+  "rule_start": "Valeur de départ",
+  "rule_start_none": "Aucune",
+  "rule_start_today": "Le jour même",
+  "rule_at_least": "Au moins",
+  "rule_at_most": "Au plus",
+  "rule_bad_currency": "Trois lettres pour la devise : EUR, USD, XOF…",
+  "rule_bad_number": "Écris un nombre, ou laisse vide.",
+  "field_unique": "sans doublon",
+  "error_field_bounds": "« Au moins » dépasse « Au plus ».",
+  "error_field_default": "La valeur de départ ne respecte pas les réglages du champ.",
+  "error_value_required_of": "Il manque « {label} ».",
+  "error_value_bad_of": "La valeur de « {label} » ne va pas avec son champ.",
+  "error_value_twin_of": "Cette valeur de « {label} » existe déjà.",
+  "error_field_has_twins": "« {label} » a déjà des doublons, par exemple « {value} » : corrige-les d’abord.",
+  "error_value_between": "« {label} » va de {from} à {to}.",
+  "error_value_at_least": "« {label} » : au moins {from}.",
+  "error_value_at_most": "« {label} » : au plus {to}.",
+  "impact_required": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "input label"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "« {label} » devient obligatoire : {count} entrée n’a pas encore de valeur, elle reste comme elle est.",
+        "countPlural=other": "« {label} » devient obligatoire : {count} entrées n’ont pas encore de valeur, elles restent comme elles sont."
+      }
+    }
+  ],
+  "type_aliases": "Autres noms, séparés par des virgules",
+  "type_aliases_hint": "Les mots que tu emploies aussi pour en parler",
+  "type_aliases_said": "Aussi : {names}",
+  "type_description": "À quoi elle sert",
+  "type_description_hint": "Une phrase : ton IA s’en sert pour savoir quoi ranger ici.",
+  "type_about_edit": "Modifier le nom et la description de {name}",
+  "toast_type_saved": "« {name} » enregistrée.",
+  "table_export": "Exporter",
+  "files_no_preview": "Ce navigateur ne sait pas le montrer : ouvre-le ci-dessous.",
+  "type_about_say": "Dire à quoi elle sert"
 }

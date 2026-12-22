@@ -66,7 +66,7 @@ export function Home({
       await refresh();
       toast(verb === 'accept' ? m.toast_accepted() : m.toast_refused());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
 

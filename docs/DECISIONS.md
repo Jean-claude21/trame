@@ -186,6 +186,17 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-037 · Une règle vaut pour ce qu'on écrit ensuite (035)
+
+Obligatoire, bornes et valeur de départ se vérifient à l'écriture, jamais sur ce qui existe : une
+ancienne entrée reste modifiable, et la structure dit combien d'entrées n'ont pas encore de valeur.
+Seul « sans doublon » exige que la collection soit déjà propre, car sinon la règle serait fausse dès le
+départ. La valeur de départ est posée par le serveur, donc aussi quand l'IA écrit ; `null` veut dire
+« laissé vide exprès ». Une valeur posée ainsi n'a pas de provenance : personne ne l'a dite.
+
+L'export CSV sort ce que l'écran montre (filtre, ordre, colonnes). La sauvegarde complète reste
+l'export de l'espace. L'import CSV est abandonné : l'IA lit le fichier.
+
 ## D-036 · Les étapes sont un regard, pas une règle
 
 Pris en autonomie, plan validé le 22/12/2026 (spec 034). La règle « Suivre les étapes » disparaît,

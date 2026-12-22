@@ -81,7 +81,7 @@ export function useDrop(handlers: {
           if ('duplicate' in dropped) await handlers.onDuplicate(dropped.duplicate, dropped.name);
           else await handlers.onUpload(dropped.upload, dropped.name);
         } catch (error) {
-          toast(failure(error));
+          toast(failure(error), { refused: true });
         } finally {
           setBusy(false);
         }

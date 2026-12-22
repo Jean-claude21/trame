@@ -1,7 +1,16 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '@trame/design';
 import { formulasProblem, parseFormula, type FormulaProblem } from '@trame/contracts';
-import type { Field, Kind, OptionColor, RollupOp, Shown, Structure } from './api.ts';
+import {
+  isComputed,
+  isRequired,
+  type Field,
+  type Kind,
+  type OptionColor,
+  type RollupOp,
+  type Shown,
+  type Structure,
+} from './api.ts';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -37,6 +46,14 @@ export interface FieldDraft {
   display: NonNullable<Shown['display']>;
   unit: string;
   colors: Record<string, OptionColor>;
+  /** What an entry may hold (spec 035); an empty text means « nothing said ». */
+  required: boolean;
+  unique: boolean;
+  multiple: boolean;
+  currency: string;
+  start: string;
+  atLeast: string;
+  atMost: string;
 }
 
 export const EMPTY_DRAFT: FieldDraft = {
@@ -60,6 +77,13 @@ export const EMPTY_DRAFT: FieldDraft = {
   display: 'short',
   unit: '',
   colors: {},
+  required: false,
+  unique: false,
+  multiple: false,
+  currency: 'EUR',
+  start: '',
+  atLeast: '',
+  atMost: '',
 };
 
 export const KIND_NAME: Record<Kind, () => string> = {
@@ -114,9 +138,29 @@ const optionsOf = (draft: FieldDraft) => [
   ),
 ];
 
+/** A number as typed, with either decimal mark; null when it is not one. */
+const typed = (text: string) => {
+  const n = Number(text.trim().replace(',', '.'));
+  return text.trim() && Number.isFinite(n) ? n : null;
+};
+const isAmount = (kind: Kind) => kind === 'number' || kind === 'money';
+/** What the rules of a draft say that cannot hold, in words; null when all is well. */
+export function rulesProblem(draft: FieldDraft): string | null {
+  if (draft.kind === 'money' && !/^[A-Z]{3}$/.test(draft.currency)) return m.rule_bad_currency();
+  if (!isAmount(draft.kind)) return null;
+  if ([draft.start, draft.atLeast, draft.atMost].some((t) => t.trim() && typed(t) === null))
+    return m.rule_bad_number();
+  const least = typed(draft.atLeast) ?? -Infinity;
+  const most = typed(draft.atMost) ?? Infinity;
+  const start = typed(draft.start);
+  if (least > most) return m.error_field_bounds();
+  return start !== null && (start < least || start > most) ? m.error_field_default() : null;
+}
+
 /** Whether the draft says enough to become a field. */
 export const draftReady = (draft: FieldDraft) =>
   Boolean(draft.label.trim()) &&
+  rulesProblem(draft) === null &&
   (draft.kind !== 'choice' || optionsOf(draft).length > 0) &&
   (draft.kind !== 'link' || Boolean(draft.target)) &&
   (draft.kind !== 'rollup' || (Boolean(draft.source) && (draft.op === 'count' || !!draft.of))) &&
@@ -139,8 +183,35 @@ function shownOf(draft: FieldDraft, kind: Kind): Shown {
   return out;
 }
 
+/** What an entry may hold (spec 035), only what is said, so a field stays as short as it was. */
+function rulesOf(draft: FieldDraft, key: string): object {
+  const { kind } = draft;
+  const out: Record<string, unknown> = {};
+  // Only the title is required without being told; a box always has its answer.
+  if (draft.required !== (key === 'title') && kind !== 'checkbox') out.required = draft.required;
+  const start = draft.start.trim();
+  if (isAmount(kind)) {
+    const n = typed(start);
+    if (n !== null) out.default = kind === 'money' ? n.toFixed(2) : n;
+    const least = typed(draft.atLeast);
+    const most = typed(draft.atMost);
+    if (least !== null) out.atLeast = least;
+    if (most !== null) out.atMost = most;
+  } else if (!start) return out;
+  else if (kind === 'checkbox') out.default = start === 'yes';
+  else if (kind === 'date') out.default = 'today';
+  else if (kind === 'text' && !draft.long) out.default = start;
+  else if (kind === 'choice' && optionsOf(draft).includes(start)) out.default = start;
+  return out;
+}
+
 /** The field a draft describes, under a key already chosen. */
 export function buildField(draft: FieldDraft, key: string): Field {
+  const field = kindField(draft, key);
+  return isComputed(field) ? field : ({ ...field, ...rulesOf(draft, key) } as Field);
+}
+
+function kindField(draft: FieldDraft, key: string): Field {
   const label = draft.label.trim();
   switch (draft.kind) {
     case 'choice': {
@@ -153,7 +224,7 @@ export function buildField(draft: FieldDraft, key: string): Field {
         label,
         kind: 'choice',
         options,
-        multiple: false,
+        multiple: draft.multiple,
         ...(Object.keys(colors).length ? { colors } : {}),
       };
     }
@@ -168,7 +239,7 @@ export function buildField(draft: FieldDraft, key: string): Field {
         ...shownOf(draft, 'date'),
       };
     case 'money':
-      return { key, label, kind: 'money', currency: 'EUR', ...shownOf(draft, 'money') };
+      return { key, label, kind: 'money', currency: draft.currency, ...shownOf(draft, 'money') };
     case 'number':
       return { key, label, kind: 'number', ...shownOf(draft, 'number') };
     case 'rollup': {
@@ -188,16 +259,16 @@ export function buildField(draft: FieldDraft, key: string): Field {
     case 'checkbox':
       return { key, label, kind: 'checkbox' };
     case 'file':
-      return { key, label, kind: 'file', multiple: true };
+      return { key, label, kind: 'file', multiple: draft.multiple };
     case 'link':
-      return { key, label, kind: 'link', target: draft.target, multiple: false };
+      return { key, label, kind: 'link', target: draft.target, multiple: draft.multiple };
     default:
       return {
         key,
         label,
         kind: 'text',
         long: draft.long,
-        unique: false,
+        unique: !draft.long && draft.unique,
         ...(!draft.long && draft.format !== 'plain' ? { format: draft.format } : {}),
       };
   }
@@ -216,6 +287,20 @@ export function draftOf(field: Field): FieldDraft {
     unit: shown.unit ?? '',
     format: (field.kind === 'text' && field.format) || 'plain',
     colors: (field.kind === 'choice' && field.colors) || {},
+    required: isRequired(field),
+    unique: field.kind === 'text' && field.unique,
+    multiple: 'multiple' in field && field.multiple,
+    currency: field.kind === 'money' ? field.currency : 'EUR',
+    start:
+      !('default' in field) || field.default === undefined
+        ? ''
+        : typeof field.default === 'boolean'
+          ? field.default
+            ? 'yes'
+            : 'no'
+          : String(field.default),
+    atLeast: 'atLeast' in field && field.atLeast !== undefined ? String(field.atLeast) : '',
+    atMost: 'atMost' in field && field.atMost !== undefined ? String(field.atMost) : '',
     source:
       field.kind === 'rollup'
         ? field.from.type
@@ -236,15 +321,17 @@ export function draftOf(field: Field): FieldDraft {
   };
 }
 
-/** Display settings a draft may remove: absent from the rebuilt field means « back to default ». */
-const SHOWN_KEYS = ['decimals', 'style', 'max', 'signed', 'display', 'unit', 'format', 'colors'];
+/** Settings a draft may remove: absent from the rebuilt field means « back to default ». */
+const DROPPED = [
+  ...['decimals', 'style', 'max', 'signed', 'display', 'unit', 'format', 'colors'],
+  ...['required', 'default', 'atLeast', 'atMost'],
+];
 
 /** A field changed by a draft: its key, kind and other settings stay. */
 export function changedField(field: Field, draft: FieldDraft): Field {
   const next = buildField({ ...draft, kind: field.kind }, field.key);
-  if (field.kind === 'link') return { ...field, label: next.label };
   const kept = Object.fromEntries(
-    Object.entries(field).filter(([k]) => !SHOWN_KEYS.includes(k)),
+    Object.entries(field).filter(([k]) => !DROPPED.includes(k)),
   ) as Field;
   return { ...kept, ...next } as Field;
 }
@@ -324,6 +411,7 @@ export function FieldSettings({
         onChange={onChange}
         result={draft.kind === 'rollup' ? rollupResult(draft, structure, fields) : undefined}
       />
+      <RuleSettings draft={draft} onChange={onChange} existing={existing} />
     </>
   );
 }
@@ -704,6 +792,89 @@ function ShownSettings({
     <div className="shown" role="group" aria-label={m.shown_title()}>
       <span className="shown-h">{m.shown_title()}</span>
       {parts}
+    </div>
+  );
+}
+
+/** What an entry may hold here (spec 035): offered by kind, never for what Trame computes. */
+function RuleSettings({
+  draft,
+  onChange,
+  existing,
+}: Readonly<{
+  draft: FieldDraft;
+  onChange: (patch: Partial<FieldDraft>) => void;
+  existing: boolean;
+}>) {
+  const { kind } = draft;
+  if (COMPUTED_KINDS.includes(kind)) return null;
+  const check = (key: 'required' | 'unique' | 'multiple', label: string) => (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={draft[key]}
+        onChange={(e) => onChange({ [key]: e.target.checked })}
+      />
+      {label}
+    </label>
+  );
+  const input = (key: 'start' | 'atLeast' | 'atMost' | 'currency', label: string) => (
+    <label className="shown-item">
+      <span>{label}</span>
+      <input
+        className={isAmount(kind) ? 'finp num' : 'finp'}
+        inputMode={isAmount(kind) && key !== 'currency' ? 'decimal' : undefined}
+        maxLength={key === 'currency' ? 3 : 200}
+        value={draft[key]}
+        onChange={(e) =>
+          onChange({ [key]: key === 'currency' ? e.target.value.toUpperCase() : e.target.value })
+        }
+      />
+    </label>
+  );
+  const starts: { value: string; name: string }[] =
+    kind === 'choice'
+      ? optionsOf(draft).map((o) => ({ value: o, name: o }))
+      : kind === 'checkbox'
+        ? [{ value: 'yes', name: m.value_yes() }]
+        : kind === 'date'
+          ? [{ value: 'today', name: m.rule_start_today() }]
+          : [];
+  const problem = rulesProblem(draft);
+  return (
+    <div className="shown" role="group" aria-label={m.rules_group()}>
+      <span className="shown-h">{m.rules_group()}</span>
+      {kind === 'checkbox' ? null : check('required', m.rule_required())}
+      {kind === 'text' && !draft.long ? check('unique', m.rule_unique()) : null}
+      {!existing && ['choice', 'link', 'file'].includes(kind)
+        ? check('multiple', m.rule_multiple())
+        : null}
+      {kind === 'money' ? input('currency', m.rule_currency()) : null}
+      {(kind === 'text' && !draft.long) || isAmount(kind) ? input('start', m.rule_start()) : null}
+      {starts.length ? (
+        <label className="shown-item">
+          <span>{m.rule_start()}</span>
+          <select
+            className="finp"
+            value={starts.some((s) => s.value === draft.start) ? draft.start : ''}
+            onChange={(e) => onChange({ start: e.target.value })}
+          >
+            <option value="">{m.rule_start_none()}</option>
+            {starts.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {isAmount(kind) ? input('atLeast', m.rule_at_least()) : null}
+      {isAmount(kind) ? input('atMost', m.rule_at_most()) : null}
+      {problem ? (
+        <small className="ferr" role="alert">
+          {problem}
+        </small>
+      ) : null}
     </div>
   );
 }

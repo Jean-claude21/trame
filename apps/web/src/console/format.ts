@@ -190,8 +190,8 @@ export const VIA_TEXT: Record<Change['via'], () => string> = {
 
 /** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
 /** What a type change does, against the type as it is now: « ajoute « Artisan », arrête les étapes ». */
-function typeChanges(type: Type | null, next: { fields: Field[] }): string {
-  if (!type) return '';
+function typeChanges(type: Type | null, next: { fields?: Field[] }): string {
+  if (!type || !next.fields) return '';
   const now = new Map(type.fields.map((f) => [f.key, f]));
   const keys = new Set(next.fields.map((f) => f.key));
   const said: string[] = [];
@@ -265,10 +265,9 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
       const kept = change.effects.find((e) => e.kind === 'type.updated' && e.id === op.type);
       const before = (kept?.before as Type | undefined) ?? typeById(structure, op.type);
       const detail = typeChanges(before, op.values);
+      const name = op.values.name ?? before?.name ?? '';
       parts.push(
-        detail
-          ? m.summary_type_update_detail({ name: op.values.name, detail })
-          : m.summary_type_update({ name: op.values.name }),
+        detail ? m.summary_type_update_detail({ name, detail }) : m.summary_type_update({ name }),
       );
     } else if (op.op === 'file.add')
       parts.push(op.name ? m.summary_file_add({ name: op.name }) : m.summary_file_add_unnamed());

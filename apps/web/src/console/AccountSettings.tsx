@@ -29,7 +29,7 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
       setEditing(false);
       toast(m.toast_saved());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function signOut() {

@@ -722,6 +722,29 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect((await call(ada, 'find', { space: 'Moi' })).text).toMatch(
       /\{"key":"cost","label":"Coût total","kind":"rollup"[^}]*\}[^}]*"computed":true\}/,
     );
+    // What an entry may hold reads in the map, and a refusal says why (spec 035).
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Règles',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            { key: 'n', label: 'Note', kind: 'number', default: 5, atLeast: 0, atMost: 10 },
+          ],
+        },
+        decision: { keepBoth: 'test' },
+      },
+    ]);
+    const ruled = await typeId('Règles');
+    expect((await call(ada, 'find', { space: 'Moi' })).text).toMatch(
+      /"key":"n","label":"Note","kind":"number","atLeast":0,"atMost":10,"default":5/,
+    );
+    const write = (values: Json) =>
+      call(ada, 'remember', { space: 'Moi', ops: [{ op: 'entry.create', type: ruled, values }] });
+    expect((await write({ title: 'x', n: 11 })).text).toMatch(/out_of_bounds.*"atMost":10/);
+    const kept = /entry\.created ([0-9a-f-]{36})/.exec((await write({ title: 'x' })).text)![1]!;
+    expect((await call(ada, 'show', { entry: kept })).text).toContain('5');
     const lot = /entry\.created ([0-9a-f-]{36})/.exec(
       (
         await call(ada, 'remember', {

@@ -5,14 +5,21 @@ import { z } from 'zod';
  * domain stays pure (it matches it field for field).
  */
 type Base = { key: string; label: string; required?: boolean | undefined };
+type Bounds = { atLeast?: number | undefined; atMost?: number | undefined };
 export type Field = Base &
   (
-    | { kind: 'text'; long: boolean; unique: boolean }
-    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
-    | { kind: 'checkbox' }
-    | { kind: 'money'; currency: string }
-    | { kind: 'number'; unit?: string | undefined }
-    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'text'; long: boolean; unique: boolean; default?: string | undefined }
+    | {
+        kind: 'date';
+        deadline: boolean;
+        time?: boolean;
+        end?: boolean;
+        default?: 'today' | undefined;
+      }
+    | { kind: 'checkbox'; default?: boolean | undefined }
+    | ({ kind: 'money'; currency: string; default?: string | undefined } & Bounds)
+    | ({ kind: 'number'; unit?: string | undefined; default?: number | undefined } & Bounds)
+    | { kind: 'choice'; options: string[]; multiple: boolean; default?: string | undefined }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
     /** Computed on each read (spec 029): never written, never stored. */
@@ -54,7 +61,13 @@ export type ValueProblem =
   | { code: 'unknown_field'; key: string }
   | { code: 'bad_value'; key: string; kind: string }
   | { code: 'required'; key: string }
-  | { code: 'computed'; key: string };
+  | { code: 'computed'; key: string }
+  | {
+      code: 'out_of_bounds';
+      key: string;
+      atLeast?: number | undefined;
+      atMost?: number | undefined;
+    };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MOMENT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
@@ -211,6 +224,12 @@ export function mergeValues(
     }
     const value = checkValue(field, raw);
     if (value === undefined) return { problem: { code: 'bad_value', key, kind: field.kind } };
+    if (field.kind === 'number' || field.kind === 'money') {
+      const n = Number(typeof value === 'object' ? (value as { amount: string }).amount : value);
+      const { atLeast, atMost } = field;
+      if (n < (atLeast ?? -Infinity) || n > (atMost ?? Infinity))
+        return { problem: { code: 'out_of_bounds', key, atLeast, atMost } };
+    }
     next[key] = value;
   }
   // Values of fields removed from the type since stay readable but are not required.
@@ -218,6 +237,28 @@ export function mergeValues(
     if (next[field.key] === undefined && (creating || field.key in patch))
       return { problem: { code: 'required', key: field.key } };
   return { values: next };
+}
+
+/**
+ * The values a new entry starts with (spec 035): the default of each field that was given nothing.
+ * A field given `null` was left empty on purpose, and stays so.
+ */
+export function withDefaults(
+  fields: Field[],
+  given: Record<string, unknown>,
+  today: string,
+): Record<string, unknown> {
+  const out = { ...given };
+  for (const field of fields) {
+    if (!('default' in field) || field.default === undefined || field.key in given) continue;
+    out[field.key] =
+      field.kind === 'date'
+        ? today
+        : field.kind === 'choice' && field.multiple
+          ? [field.default]
+          : field.default;
+  }
+  return out;
 }
 
 /** The keys of link values, by field, to check their targets in the space. */

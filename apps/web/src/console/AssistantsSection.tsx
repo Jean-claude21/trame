@@ -50,10 +50,10 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
       const done = await call<{ change: string }>('POST', `/v1/spaces/${space.id}/agents/${a.id}`, {
         paused: !a.paused,
       });
-      toast(a.paused ? m.toast_agent_resumed() : m.toast_agent_paused(), done.change);
+      toast(a.paused ? m.toast_agent_resumed() : m.toast_agent_paused(), { undo: done.change });
       await router.invalidate();
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
 
@@ -66,7 +66,7 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
     setUrl(r.url);
   }
   useEffect(() => {
-    load().catch((error: unknown) => toast(failure(error)));
+    load().catch((error: unknown) => toast(failure(error), { refused: true }));
   }, []);
 
   async function change(a: Assistant, body: { access?: Access; paused?: boolean }) {
@@ -75,7 +75,7 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
       await load();
       toast(m.toast_saved());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function disconnect(a: Assistant) {
@@ -84,7 +84,7 @@ export function AssistantsSection({ agents }: Readonly<{ agents: Agent[] }>) {
       await load();
       toast(m.assistant_disconnected({ name: a.name }));
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function copy() {
