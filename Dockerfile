@@ -9,18 +9,21 @@ ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NODE_OPTIONS=--dns-result-order=ip
 RUN apt-get -o Acquire::ForceIPv4=true update \
  && apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Everything belongs to the account that runs it from the start: changing the owner at the end wrote
+# every file a second time in the image, and filled the server's disk.
+RUN corepack enable && chown node:node /app
+USER node
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm once, with a time limit and three tries (a stalled download cut Nettio builds).
 RUN for try in 1 2 3; do timeout 120 corepack install && break; echo "pnpm download failed (try $try)"; sleep 10; done \
  && pnpm --version
-COPY . .
-RUN pnpm install --frozen-lockfile && pnpm --filter @trame/web build
-RUN chown -R node:node /app
+COPY --chown=node:node . .
+# The download cache goes in the same step: a later one would not make the image smaller.
+RUN pnpm install --frozen-lockfile && pnpm --filter @trame/web build \
+ && rm -rf "$(pnpm store path)" /home/node/.cache/pnpm
 # Coolify passes the commit it builds as SOURCE_COMMIT: /health answers it.
 ARG SOURCE_COMMIT=dev
 ENV NODE_ENV=production APP_VERSION=$SOURCE_COMMIT PORT=3000 NODE_OPTIONS=
-USER node
 EXPOSE 3000
 # /health never touches the database (REGLES §2).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
