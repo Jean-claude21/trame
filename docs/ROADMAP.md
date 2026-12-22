@@ -78,5 +78,5 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 041 steps        | entrées liées à ajouter et cocher dans la fiche ; compter sous condition | ✅   |
 | 042 charts       | six graphiques ; la vue d'ensemble devient un tableau de bord            | ✅   |
 | 043 tracker      | suivi à cocher ; « À placer » dans le calendrier                         | ✅   |
-| 044 reading      | fil de lecture ; frise                                                   | ⏳   |
+| 044 reading      | fil de lecture ; frise                                                   | ✅   |
 | 045 tree         | arbre                                                                    | ⏳   |

@@ -1945,7 +1945,7 @@
   "open": "Ouvrir",
   "screen_total": "Total",
   "screen_others": "Autres ({n})",
-  "screen_undated": "{n} sans date, laissées de côté",
+  "screen_undated": "{n} sans date",
   "screen_earlier": "{n} plus anciennes, laissées de côté",
   "screen_target": "sur {v}",
   "screen_before": "{v} à la même date, la période d’avant",
@@ -2009,5 +2009,41 @@
   "track_date": "Jour lu dans",
   "track_added_to": "Le journal sera la collection « {name} ».",
   "field_done": "Veut dire terminé",
-  "field_done_none": "Aucune option"
+  "field_done_none": "Aucune option",
+  "view_feed": "Fil de lecture",
+  "view_timeline": "Frise",
+  "feed_hint": "Les textes, l’un sous l’autre. Ce qui est fait quitte le fil.",
+  "feed_left": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} reste",
+        "countPlural=other": "{count} restent"
+      }
+    }
+  ],
+  "feed_hide": "Masquer ce qui est fait",
+  "feed_more": "Lire la suite",
+  "feed_less": "Replier",
+  "feed_next": "Afficher la suite ({count})",
+  "feed_all_done": "Tout est fait. Décoche « Masquer ce qui est fait » pour revoir le fil.",
+  "timeline_hint": "Chaque entrée va de sa date de début à sa date de fin.",
+  "timeline_scale": "Étendue",
+  "timeline_quarter": "3 mois",
+  "timeline_year": "Année",
+  "timeline_moved": "« {title} » : {when}",
+  "timeline_before": "{count} avant",
+  "timeline_after": "{count} après",
+  "timeline_undated": "{count} sans date",
+  "timeline_nothing": "Rien sur cette période.",
+  "timeline_late": "en retard",
+  "timeline_drag": "Glisse pour déplacer, ou les flèches puis Entrée. Maj + flèche change la fin.",
+  "timeline_start": "Commence le",
+  "timeline_end": "Finit le",
+  "timeline_no_end": "Pas de fin : un seul jour",
+  "screen_more": "Lire la suite",
+  "screen_less": "Replier",
+  "screen_done_now": "Enregistré",
+  "screen_late": "en retard"
 }

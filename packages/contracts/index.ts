@@ -94,4 +94,5 @@ export { wakesOn, type DayRule } from './schedule.ts';
 /** Charts (spec 042), trackers (spec 043), and what each layout of a view keeps. */
 export * from './chart.ts';
 export * from './track.ts';
+export * from './flow.ts';
 export * from './layout.ts';

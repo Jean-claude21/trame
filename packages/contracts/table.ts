@@ -19,6 +19,11 @@ export interface TableField {
   target?: string | undefined;
   /** For a date: it is a deadline. */
   deadline?: boolean | undefined;
+  /** For a date: it may have an end. */
+  end?: boolean | undefined;
+  /** For a text: it is long, or an address, an email… */
+  long?: boolean | undefined;
+  format?: string | undefined;
   /** For a choice: the option that means done; null when none does. */
   done?: string | null | undefined;
 }

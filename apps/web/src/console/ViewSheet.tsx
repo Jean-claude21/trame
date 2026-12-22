@@ -14,6 +14,7 @@ import { KIND_NAME } from './AppView.tsx';
 import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';
+import { SpanFields } from './SpanFields.tsx';
 import { ChartFields, chartReady, firstChart } from './ChartFields.tsx';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -70,6 +71,7 @@ export function ViewSheet({
   const [track, setTrack] = useState<TrackDraft | null>(
     holder ? startTrack(holder, structure, view?.layout.track) : null,
   );
+  const [spans, setSpans] = useState(view?.layout.spans ?? {});
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
   const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
   const [pinned, setPinned] = useState(view?.pinned ?? false);
@@ -98,6 +100,7 @@ export function ViewSheet({
       }
       layout.track = plan.settings(made);
     }
+    if (kind === 'timeline' && Object.keys(spans).length) layout.spans = spans;
     const change = view
       ? await submit(
           {
@@ -205,6 +208,14 @@ export function ViewSheet({
           ) : null}
           {kind === 'tracker' && track ? (
             <TrackFields draft={track} holder={holder} structure={structure} onChange={setTrack} />
+          ) : null}
+          {kind === 'timeline' || kind === 'feed' ? (
+            <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
+              {kind === 'feed' ? m.feed_hint() : m.timeline_hint()}
+            </p>
+          ) : null}
+          {kind === 'timeline' ? (
+            <SpanFields types={holder.types} spans={spans} onChange={setSpans} />
           ) : null}
           {kind === 'overview' ? (
             <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
