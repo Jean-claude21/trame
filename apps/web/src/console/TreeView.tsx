@@ -176,11 +176,6 @@ function Tree({
 
   return (
     <div className={compact ? 'tr small' : 'tr'}>
-      {dragging && !compact ? (
-        <div className={over === 'top' ? 'tr-top on' : 'tr-top'} {...target(null)}>
-          {m.tree_to_top()}
-        </div>
-      ) : null}
       <ul>
         {seen.map(({ branch, depth }) => {
           const { entry, children } = branch;
@@ -207,7 +202,8 @@ function Tree({
                 onDragStart={(e) => {
                   e.dataTransfer.setData(DRAG, entry.id);
                   e.dataTransfer.effectAllowed = 'move';
-                  setDragging(entry.id);
+                  // The page may not change while the browser takes the picture of what is dragged.
+                  setTimeout(() => setDragging(entry.id));
                 }}
                 onDragEnd={() => {
                   setDragging(null);
@@ -294,6 +290,11 @@ function Tree({
           {m.track_add({ type: type.name })}
         </button>
       )}
+      {dragging && !compact ? (
+        <div className={over === 'top' ? 'tr-top on' : 'tr-top'} {...target(null)}>
+          {m.tree_to_top()}
+        </div>
+      ) : null}
     </div>
   );
 }
