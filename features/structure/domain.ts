@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { rollupWhereProblem, stageOf, TableSettings, Where } from '@trame/contracts';
+import { rollupWhereProblem, TableSettings, VIEW_KINDS, ViewLayout, Where } from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
@@ -201,9 +201,7 @@ export const TypePatch = z.object({
   templates: Templates.optional(),
 });
 
-/** The layouts of a saved view (the mockup's `KINDS`). */
-export const VIEW_KINDS = ['table', 'kanban', 'calendar', 'gallery', 'overview'] as const;
-export type ViewKind = (typeof VIEW_KINDS)[number];
+export { VIEW_KINDS, viewKindsFor, type ViewKind, type ViewLayout } from '@trame/contracts';
 
 /** How a calendar view opens (spec 034); without one, each person's last choice. */
 export const CALENDAR_MODES = ['day', 'week', 'month', 'list'] as const;
@@ -245,6 +243,8 @@ export const ViewInput = z.object({
   filter: ViewFilter.default({}),
   tables: ViewTables.default({}),
   mode: z.enum(CALENDAR_MODES).nullable().default(null),
+  /** What its layout needs besides: a chart, the blocks of a dashboard (spec 042). */
+  layout: ViewLayout.default({}),
   pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
@@ -271,24 +271,9 @@ export const ViewPatch = z.object({
   /** Collections named here take these settings; the others keep theirs. */
   tables: ViewTables.optional(),
   mode: z.enum(CALENDAR_MODES).nullable().optional(),
+  layout: ViewLayout.optional(),
   pinned: z.boolean().optional(),
 });
-
-/**
- * The layouts an app's types make possible: a table and an overview always; columns with a single
- * choice; a calendar with a date; a gallery with files.
- */
-export function viewKindsFor(types: { fields: Field[] }[]): ViewKind[] {
-  const has = (kind: Kind) => types.some((t) => t.fields.some((f) => f.kind === kind));
-  return VIEW_KINDS.filter(
-    (k) =>
-      k === 'table' ||
-      k === 'overview' ||
-      (k === 'kanban' && types.some((t) => stageOf(t.fields))) ||
-      (k === 'calendar' && has('date')) ||
-      (k === 'gallery' && has('file')),
-  );
-}
 
 export const AppInput = z.object({
   name: Label,

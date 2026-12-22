@@ -1176,6 +1176,94 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
         expect(messages[locale]).toHaveProperty(`screen_how_${how}`);
   });
 
+  it('draws a chart on demand or a saved one, with the figures in words (spec 042, C10)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+    };
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Achat 042',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            { key: 'cost', label: 'Prix', kind: 'money', currency: 'EUR' },
+            { key: 'kind', label: 'Rayon', kind: 'choice', options: ['fruits', 'pain'] },
+          ],
+        },
+      },
+    ]);
+    const type = (
+      await withSystem(db, (c) =>
+        c.query<{ id: string }>(`select id from types where name = 'Achat 042'`),
+      )
+    ).rows[0]!.id;
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        ['a', '1.10', 'fruits'],
+        ['b', '2.20', 'fruits'],
+        ['c', '4', 'pain'],
+      ].map(([title, cost, kind]) => ({
+        op: 'entry.create',
+        type,
+        values: { title, cost, kind },
+      })),
+    });
+    const bars = await call(ada, 'find', {
+      space: 'Moi',
+      type: 'Achat 042',
+      chart: { form: 'bars', by: { field: 'kind' } },
+    });
+    expect(bars.text).toMatch(/pain: 4[.,]00 EUR/);
+    expect(bars.screen).toMatchObject({ kind: 'charts' });
+    expect(bars.screen!.charts[0].points.map((p: Json) => [p.label.value, p.n])).toEqual([
+      ['pain', 4],
+      ['fruits', 3.3],
+    ]);
+    // What the view keeps is what the chart draws (C7).
+    const kept = await call(ada, 'find', {
+      space: 'Moi',
+      type: 'Achat 042',
+      chart: { form: 'figure' },
+      where: { rules: [{ field: 'kind', op: 'any', value: ['fruits'] }] },
+    });
+    expect(kept.screen!.charts[0]).toMatchObject({
+      total: { kind: 'money', value: { amount: '3.30', currency: 'EUR' } },
+      count: 2,
+    });
+    const refused = await call(ada, 'find', {
+      space: 'Moi',
+      type: 'Achat 042',
+      chart: { form: 'line' },
+    });
+    expect(refused.text).toMatch(/chart_by/);
+    await shape([
+      {
+        op: 'view.create',
+        view: {
+          typeId: type,
+          name: 'Où va l’argent',
+          kind: 'chart',
+          layout: {
+            chart: {
+              type,
+              form: 'bars',
+              measure: { op: 'sum', field: 'cost' },
+              by: { field: 'kind' },
+            },
+          },
+        },
+      },
+    ]);
+    const saved = await call(ada, 'find', { space: 'Moi', view: 'Où va l’argent' });
+    expect(saved.screen).toMatchObject({ kind: 'charts', title: 'Où va l’argent' });
+    expect(saved.screen!.charts[0].points).toEqual(bars.screen!.charts[0].points);
+  });
+
   it('schedules routines, and says what they left in the chat (spec 014)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');

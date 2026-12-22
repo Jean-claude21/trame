@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
+import { FIRST_BLOCKS, viewKindsFor, type Block, type ChartSettings } from '@trame/contracts';
 import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './api.ts';
 import { useConsole } from './context.tsx';
 import { KIND_NAME } from './AppView.tsx';
 import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
-import { viewKindsFor } from './views.ts';
+import { ChartFields, chartReady, firstChart } from './ChartFields.tsx';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -30,7 +31,14 @@ const SCOPE_NAME = {
   some: m.view_scope_some,
 } as const;
 
-export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
+export function ViewSheet({
+  viewId,
+  start,
+}: Readonly<{
+  viewId: string | null;
+  /** `chart:<dashboard id>`: a new chart, put on that dashboard once made (spec 042). */
+  start?: string | undefined;
+}>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
@@ -43,8 +51,15 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
       ? holderById(structure, params.app ?? params.type)
       : spaceHolder(structure, m.space_all());
   const kinds = viewKindsFor(holder?.types ?? []);
+  const [asked, dashboardId] = (start ?? '').split(':');
+  const dashboard = structure.views.find((v) => v.id === dashboardId && v.kind === 'overview');
   const [name, setName] = useState(view?.name ?? '');
-  const [kind, setKind] = useState<ViewKind>(view?.kind ?? kinds[0] ?? 'table');
+  const [kind, setKind] = useState<ViewKind>(
+    view?.kind ?? kinds.find((k) => k === asked) ?? kinds[0] ?? 'table',
+  );
+  const [chart, setChart] = useState<ChartSettings | null>(
+    view?.layout.chart ?? firstChart(holder?.types ?? []),
+  );
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
   const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
   const [pinned, setPinned] = useState(view?.pinned ?? false);
@@ -61,11 +76,16 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
+    const layout = kind === 'chart' && chart ? { chart } : {};
     const change = view
       ? await submit(
           {
             ops: [
-              { op: 'view.update', view: view.id, values: { name, kind, filter, mode, pinned } },
+              {
+                op: 'view.update',
+                view: view.id,
+                values: { name, kind, filter, mode, layout, pinned },
+              },
             ],
           },
           m.toast_view_saved(),
@@ -75,7 +95,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
             ops: [
               {
                 op: 'view.create',
-                view: { ...viewScope(holder!), name, kind, filter, mode, pinned },
+                view: { ...viewScope(holder!), name, kind, filter, mode, layout, pinned },
               },
             ],
           },
@@ -84,9 +104,26 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
     setBusy(false);
     if (!change) return;
     const id = view?.id ?? change.effects.find((e) => e.kind === 'view.created')?.id;
+    if (dashboard && id && change.state === 'applied') {
+      const blocks: Block[] = [
+        ...(dashboard.layout.blocks ?? FIRST_BLOCKS),
+        { view: id, size: 'm' },
+      ];
+      await submit(
+        { ops: [{ op: 'view.update', view: dashboard.id, values: { layout: { blocks } } }] },
+        m.dash_saved(),
+      );
+      close();
+      return;
+    }
     void navigate({
       to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, add: undefined, v: id }),
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        add: undefined,
+        at: undefined,
+        v: id,
+      }),
     });
   }
 
@@ -137,6 +174,19 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
           <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
             {m.view_layout_hint()}
           </p>
+          {kind === 'chart' && chart ? (
+            <ChartFields
+              chart={chart}
+              types={holder.types}
+              structure={structure}
+              onChange={setChart}
+            />
+          ) : null}
+          {kind === 'overview' ? (
+            <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
+              {m.view_dashboard_hint()}
+            </p>
+          ) : null}
           {kind === 'calendar' ? (
             <label className="field">
               <span>{m.view_opens()}</span>
@@ -254,7 +304,13 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
             {m.view_pinned()}
           </label>
           <div className="acts">
-            <button className="btn pri" type="submit" disabled={busy || !name.trim()}>
+            <button
+              className="btn pri"
+              type="submit"
+              disabled={
+                busy || !name.trim() || (kind === 'chart' && !chartReady(chart, holder.types))
+              }
+            >
               <Icon name={view ? 'i-check' : 'i-plus'} />
               {view ? m.save() : canApply(space.role) ? m.view_create() : m.propose_submit()}
             </button>

@@ -800,6 +800,7 @@ async function undoEffect(
         filter: before.filter ?? {},
         tables: before.tables,
         mode: before.mode,
+        layout: before.layout,
         pinned: before.pinned ?? false,
       };
       await updateViewIn(c, account, spaceId, effect.id, back, true);
@@ -1192,6 +1193,7 @@ function currentView(view: View): View {
     ...view,
     tables: view.tables ?? {},
     mode: dated ? 'list' : (view.mode ?? null),
+    layout: view.layout ?? {},
     kind: dated ? 'calendar' : view.kind,
   };
 }

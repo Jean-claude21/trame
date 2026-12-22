@@ -186,6 +186,17 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-044 · Un graphique est une vue, le tableau de bord aussi (spec 042, 22/12/2026)
+
+Six formes, chacune répond à une question ; camembert, radar, jauge ronde, nuage et double échelle refusés.
+
+- **Un seul moteur**, dans `contracts`, sur les calculs du tableau : la console, le chat et le tableau donnent
+  le même chiffre. Ce qui n'est pas dessiné est toujours dit.
+- **`views.layout`** porte ce qu'une forme demande (`chart`, `blocks`) ; les formes suivantes y ajoutent leur clé.
+- **La comparaison s'arrête au même jour** de la période d'avant. Le rythme dit un écart, jamais « bien » ou
+  « mal » : Trame ne sait pas si l'objectif est un but ou un plafond.
+- **La vue d'ensemble garde ses trois blocs** tant qu'on ne l'arrange pas.
+
 ## D-043 · Une étape est une entrée liée (spec 041, 22/12/2026)
 
 Pas de onzième notion : une étape, une séance ou un achat est une entrée d'une collection dont un lien vise

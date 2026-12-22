@@ -1849,5 +1849,112 @@
   "screen_add": "Ajouter",
   "screen_add_name": "Nom",
   "screen_saved": "Enregistré.",
-  "screen_proposed": "Proposé : un membre qui peut modifier décide."
+  "screen_proposed": "Proposé : un membre qui peut modifier décide.",
+  "view_chart": "Graphique",
+  "view_dashboard_hint": "Un tableau de bord : ses blocs s’ajoutent et se rangent sur place.",
+  "chart_form": "Quel graphique",
+  "chart_figure": "Chiffre",
+  "chart_line": "Courbe",
+  "chart_columns": "Colonnes",
+  "chart_bars": "Barres classées",
+  "chart_days": "Grille de jours",
+  "chart_progress": "Progression",
+  "chart_figure_for": "Combien, là, maintenant ?",
+  "chart_line_for": "Ça monte ou ça descend ?",
+  "chart_columns_for": "Quelle période a pesé ?",
+  "chart_bars_for": "Où part l’essentiel ?",
+  "chart_days_for": "Suis-je régulier ?",
+  "chart_progress_for": "Vais-je y arriver ?",
+  "chart_type": "Quelle collection",
+  "chart_measure": "Ce qu’on mesure",
+  "chart_count": "Nombre d’entrées",
+  "chart_measured": "{op} · {field}",
+  "chart_by": "Réparti selon",
+  "chart_step": "Par",
+  "chart_no_date": "Toutes les entrées, sans période",
+  "chart_split": "Découpé selon",
+  "chart_no_split": "Rien : une seule série",
+  "chart_target": "Objectif à atteindre",
+  "chart_more": "Plus d’options",
+  "chart_others": "Autres ({count})",
+  "chart_total": "Total",
+  "chart_share": "{share} du total",
+  "chart_of": "sur {target}",
+  "chart_reached": "Atteint, et {over} de plus.",
+  "chart_ahead": "{gap} au-dessus du rythme : {pace} à ce jour.",
+  "chart_behind": "{gap} au-dessous du rythme : {pace} à ce jour.",
+  "chart_before_same": "{value} au {date}, la période d’avant",
+  "chart_change": "{change} par rapport au {date}",
+  "chart_none_before": "Rien la période d’avant",
+  "chart_figures": "Voir les chiffres",
+  "chart_empty": "Aucune entrée à dessiner.",
+  "chart_currencies": "Plusieurs monnaies ({list}) : aucun total ne serait juste. Filtre pour n’en garder qu’une.",
+  "chart_gone": "Ce graphique lit un champ qui n’existe plus.",
+  "chart_fix": "Régler le graphique",
+  "chart_less": "Moins",
+  "chart_more_of": "Plus",
+  "chart_pick_close": "Fermer la liste",
+  "chart_open_entries": "{name} : voir les entrées",
+  "chart_label": "{name}. {form}, {measure}.",
+  "dash_arrange": "Arranger",
+  "dash_done": "Enregistrer",
+  "dash_cancel": "Annuler",
+  "dash_add": "Ajouter un bloc",
+  "dash_new_chart": "Un nouveau graphique…",
+  "dash_figures": "Chiffres clés",
+  "dash_up": "Monter « {name} »",
+  "dash_down": "Descendre « {name} »",
+  "dash_remove": "Retirer « {name} »",
+  "dash_size": "Largeur de « {name} »",
+  "dash_s": "Tiers",
+  "dash_m": "Moitié",
+  "dash_l": "Entier",
+  "dash_empty": "Ce tableau de bord est vide. Ajoute un bloc.",
+  "dash_saved": "Tableau de bord enregistré.",
+  "error_invalid_layout": "Ce réglage demande au graphique ou au tableau de bord ce que les champs ne donnent pas.",
+  "chart_undated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée sans date, laissée de côté",
+        "countPlural=other": "{count} entrées sans date, laissées de côté"
+      }
+    }
+  ],
+  "chart_before": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entrée plus ancienne, laissée de côté",
+        "countPlural=other": "{count} entrées plus anciennes, laissées de côté"
+      }
+    }
+  ],
+  "chart_days_active": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} jour actif sur 26 semaines",
+        "countPlural=other": "{count} jours actifs sur 26 semaines"
+      }
+    }
+  ],
+  "open": "Ouvrir",
+  "screen_total": "Total",
+  "screen_others": "Autres ({n})",
+  "screen_undated": "{n} sans date, laissées de côté",
+  "screen_earlier": "{n} plus anciennes, laissées de côté",
+  "screen_target": "sur {v}",
+  "screen_before": "{v} à la même date, la période d’avant",
+  "screen_pace": "Rythme attendu aujourd’hui : {v}",
+  "screen_figures": "Voir les chiffres",
+  "screen_count_label": "Nombre d’entrées",
+  "screen_currencies": "Plusieurs monnaies ({list}) : pas de total.",
+  "screen_op_sum": "Somme",
+  "screen_op_avg": "Moyenne",
+  "screen_op_min": "Minimum",
+  "screen_op_max": "Maximum"
 }

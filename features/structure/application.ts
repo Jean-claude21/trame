@@ -8,7 +8,7 @@ import {
   type Scoped,
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { tableProblem } from '@trame/contracts';
+import { chartProblem, tableProblem, type ViewLayout } from '@trame/contracts';
 import { listPeople, requireRole, type Person } from '@trame/spaces';
 import {
   AppInput,
@@ -63,6 +63,8 @@ export interface View {
   tables: ViewTables;
   /** How a calendar opens (spec 034). */
   mode: CalendarMode | null;
+  /** What its layout needs besides: a chart's settings, a dashboard's blocks (spec 042). */
+  layout: ViewLayout;
   pinned: boolean;
 }
 
@@ -591,7 +593,7 @@ export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promis
 export { TITLE_KEY };
 
 const VIEW_COLUMNS =
-  'id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, pinned';
+  'id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, layout, pinned';
 
 /** A view of the space, or null. */
 export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promise<View | null> {
@@ -642,6 +644,36 @@ async function checkTables(c: Scoped, spaceId: string, scope: Scope, tables: Vie
   }
 }
 
+/**
+ * Checks what a layout needs (spec 042): a chart reads one of the view's collections and asks what its
+ * fields can give; a dashboard shows views of this space, never another dashboard.
+ */
+async function checkLayout(
+  c: Scoped,
+  spaceId: string,
+  scope: Scope,
+  kind: ViewKind,
+  layout: ViewLayout,
+) {
+  if (kind === 'chart' && !layout.chart)
+    throw new AppError('invalid_layout', 400, { code: 'chart_missing', field: 'chart' });
+  if (layout.chart) {
+    const type = (await scopeTypes(c, spaceId, scope)).find((t) => t.id === layout.chart!.type);
+    if (!type) throw new AppError('type_not_found', 404);
+    const problem = chartProblem(type.fields, layout.chart);
+    if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: type.id });
+  }
+  const views = (layout.blocks ?? []).flatMap((b) => ('view' in b ? [b.view] : []));
+  if (views.length) {
+    const found = await c.query<{ id: string }>(
+      `select id from views where space_id = $1 and id = any($2::uuid[]) and kind <> 'overview'`,
+      [spaceId, views],
+    );
+    const missing = views.find((v) => !found.rows.some((r) => r.id === v));
+    if (missing) throw new AppError('invalid_layout', 400, { code: 'block', field: missing });
+  }
+}
+
 /** Saves a view of an app inside a caller's transaction (the single pipe). */
 export async function createViewIn(
   c: Scoped,
@@ -652,10 +684,11 @@ export async function createViewIn(
   const view = parseOrThrow(ViewInput, input, 'invalid_view');
   await checkViewKind(c, spaceId, view, view.kind);
   await checkTables(c, spaceId, view, view.tables);
+  await checkLayout(c, spaceId, view, view.kind, view.layout);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, position)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, layout, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
          (select count(*) from views where space_id = $1 and app_id is not distinct from $2
             and type_id is not distinct from $3))
        returning ${VIEW_COLUMNS}`,
@@ -669,6 +702,7 @@ export async function createViewIn(
         view.tables,
         view.pinned,
         view.mode,
+        view.layout,
       ],
     )
   ).rows[0]!;
@@ -692,6 +726,7 @@ export async function updateViewIn(
   if (!before) throw new AppError('view_not_found', 404);
   // What the change leaves out stays as it is.
   const given = (input as { tables?: unknown }).tables ?? (exact ? before.tables : {});
+  const { layout } = input as { layout?: object };
   const next = parseOrThrow(
     ViewInput,
     {
@@ -702,18 +737,25 @@ export async function updateViewIn(
       pinned: before.pinned,
       ...(input as object),
       tables: exact ? given : { ...before.tables, ...(given as object) },
+      // Each layout keeps its own settings: changing a chart leaves the blocks as they were.
+      layout: exact && layout ? layout : { ...before.layout, ...layout },
       appId: before.appId,
       typeId: before.typeId,
     },
     'invalid_view',
   );
   if (next.kind !== before.kind) await checkViewKind(c, spaceId, before, next.kind);
-  if (!exact) await checkTables(c, spaceId, before, given as ViewTables);
+  if (!exact) {
+    await checkTables(c, spaceId, before, given as ViewTables);
+    if (layout || next.kind !== before.kind)
+      await checkLayout(c, spaceId, before, next.kind, next.layout);
+  }
   const after = (
     await c.query<View>(
-      `update views set name = $2, kind = $3, filter = $4, tables = $5, pinned = $6, mode = $7 where id = $1
+      `update views set name = $2, kind = $3, filter = $4, tables = $5, pinned = $6, mode = $7, layout = $8
+       where id = $1
        returning ${VIEW_COLUMNS}`,
-      [viewId, next.name, next.kind, next.filter, next.tables, next.pinned, next.mode],
+      [viewId, next.name, next.kind, next.filter, next.tables, next.pinned, next.mode, next.layout],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.view_updated', viewId, { space: spaceId, before, after });
@@ -755,8 +797,8 @@ export async function restoreViewIn(
     });
   }
   await c.query(
-    `insert into views (id, space_id, app_id, type_id, name, kind, filter, tables, pinned, mode)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    `insert into views (id, space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, layout)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
       view.id,
       spaceId,
@@ -768,6 +810,7 @@ export async function restoreViewIn(
       view.tables ?? {},
       view.pinned ?? false,
       view.mode ?? null,
+      view.layout ?? {},
     ],
   );
   await journal(c, account, 'structure.view_restored', view.id, { space: spaceId, after: view });

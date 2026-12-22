@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
-import type { Names, TableSettings, Where } from '@trame/contracts';
+import type { Names, TableSettings, ViewKind, ViewLayout, Where } from '@trame/contracts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */
 export type Role = 'read' | 'propose' | 'edit' | 'owner';
@@ -113,7 +113,7 @@ export interface Person {
   name: string;
   email: string;
 }
-export type ViewKind = 'table' | 'kanban' | 'calendar' | 'gallery' | 'overview';
+export type { ViewKind };
 export type CalendarMode = 'day' | 'week' | 'month' | 'list';
 /** What a view keeps, by field kind (spec 023). */
 export interface ViewFilter {
@@ -134,6 +134,8 @@ export interface View {
   tables: Record<string, TableSettings>;
   /** How a calendar opens; the person's last choice when null (spec 034). */
   mode: CalendarMode | null;
+  /** What its layout needs besides: a chart, a dashboard's blocks (spec 042). */
+  layout: ViewLayout;
   pinned: boolean;
 }
 /** How to do one thing, in Markdown (spec 024). */
@@ -220,13 +222,14 @@ export type Operation =
         kind: ViewKind;
         filter?: ViewFilter;
         mode?: CalendarMode | null;
+        layout?: ViewLayout;
         pinned?: boolean;
       };
     }
   | {
       op: 'view.update';
       view: string;
-      values: Partial<Pick<View, 'name' | 'kind' | 'filter' | 'mode' | 'pinned'>>;
+      values: Partial<Pick<View, 'name' | 'kind' | 'filter' | 'mode' | 'layout' | 'pinned'>>;
     }
   | { op: 'view.delete'; view: string }
   | { op: 'skill.create'; skill: { name: string; description?: string; body?: string } }

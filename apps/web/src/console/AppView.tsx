@@ -7,10 +7,9 @@ import {
   groupEntries,
   type Group,
   stageOf,
-  summarize,
   type Names,
-  type SummaryOp,
   type TableSettings,
+  viewKindsFor,
 } from '@trame/contracts';
 import {
   canApply,
@@ -26,12 +25,13 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatValue, relative, titleOf } from './format.ts';
+import { formatValue, titleOf } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
-import { datedEntries, filterEntries, linkedIn, viewEntries, viewKindsFor } from './views.ts';
+import { filterEntries, linkedIn, viewEntries } from './views.ts';
+import { ChartView } from './ChartView.tsx';
+import { Dashboard } from './Dashboard.tsx';
 import { KanbanView } from './KanbanView.tsx';
-import { openProps } from './press.ts';
-import { columnsOf, isNamed, linkText, omit, SUMMARY_NAME, summaryText } from './table.ts';
+import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
@@ -45,6 +45,7 @@ export const KIND_ICON: Record<ViewKind, IconName> = {
   kanban: 'i-kanban',
   calendar: 'i-cal',
   gallery: 'i-gallery',
+  chart: 'i-chart',
   overview: 'i-group',
 };
 export const KIND_NAME: Record<ViewKind, () => string> = {
@@ -52,6 +53,7 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   kanban: m.view_kanban,
   calendar: m.view_calendar,
   gallery: m.view_gallery,
+  chart: m.view_chart,
   overview: m.view_overview,
 };
 
@@ -64,6 +66,7 @@ const tableView = (holder: Holder): View => ({
   filter: {},
   tables: {},
   mode: null,
+  layout: {},
   pinned: false,
 });
 
@@ -177,137 +180,7 @@ function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entr
   );
 }
 
-function Kpi({ label, value, note }: Readonly<{ label: string; value: ReactNode; note: string }>) {
-  return (
-    <div>
-      <small>{label}</small>
-      <span className="v">{value}</span>
-      <div className="d">{note}</div>
-    </div>
-  );
-}
-
 type Choice = Extract<Field, { kind: 'choice' }>;
-/** The summaries worth a place in the overview: values, not counts of filled cells. */
-const FIGURES: SummaryOp[] = ['sum', 'avg', 'min', 'max'];
-
-/** The app at a glance (mockup `VK.summary`): counts, stages, sums, what comes next. */
-function OverviewView({
-  types,
-  entries,
-  tables,
-  staged,
-  stage,
-}: Readonly<{
-  types: Type[];
-  entries: Entry[];
-  /** The collection whose stages are counted, and the choice they follow (spec 034). */
-  staged: Type | undefined;
-  stage: Choice | null;
-  /** Where the figures to show were chosen: under the columns of a table (spec 033). */
-  tables: Record<string, TableSettings>;
-}>) {
-  const open = useOpen();
-  const dated = datedEntries(entries, types);
-  const ahead = dated.filter((x) => daysUntil(x.date) >= 0);
-  const soon = dated.filter(
-    (x) => x.field.deadline && daysUntil(x.date) >= 0 && daysUntil(x.date) <= 30,
-  );
-  const kpis: { label: string; value: ReactNode; note: string }[] = [
-    {
-      label: m.overview_entries(),
-      value: entries.length,
-      note: types
-        .map((t) => `${t.name} : ${entries.filter((e) => e.typeId === t.id).length}`)
-        .join(' · '),
-    },
-  ];
-  if (staged && stage) {
-    const last = stage.options[stage.options.length - 1];
-    const open = entries.filter((e) => e.typeId === staged.id && e.values[stage.key] !== last);
-    kpis.push({
-      label: m.overview_open(),
-      value: open.length,
-      note: m.overview_open_note({ stage: last ?? '' }),
-    });
-  }
-  for (const type of types)
-    for (const field of type.fields) {
-      const op = tables[type.id]?.summary?.[field.key];
-      if (!op || !FIGURES.includes(op)) continue;
-      const mine = entries.filter((e) => e.typeId === type.id);
-      kpis.push({
-        label: `${SUMMARY_NAME[op]()} · ${field.label}`,
-        value: summaryText(op, field, summarize(op, field, mine)),
-        note: types.length > 1 ? type.name : m.overview_sum_note(),
-      });
-    }
-  if (dated.some((x) => x.field.deadline))
-    kpis.push({
-      label: m.overview_deadlines(),
-      value: soon.length,
-      note: soon.length ? m.overview_to_look() : m.overview_nothing_urgent(),
-    });
-  const stageCounts = stage
-    ? stage.options.map((o) => ({
-        o,
-        n: entries.filter((e) => e.typeId === staged!.id && e.values[stage.key] === o).length,
-      }))
-    : [];
-  const most = Math.max(1, ...stageCounts.map((s) => s.n));
-  return (
-    <div className="pb" style={{ maxWidth: 980 }}>
-      <div className="kpis" style={{ '--n': kpis.length } as React.CSSProperties}>
-        {kpis.map((k) => (
-          <Kpi key={k.label} {...k} />
-        ))}
-      </div>
-      {stage ? (
-        <section className="blk" style={{ marginTop: 16 }}>
-          <div className="blk-h">
-            <h2>{m.overview_by_stage()}</h2>
-          </div>
-          <div className="bars">
-            {stageCounts.map(({ o, n }) => (
-              <div className="br" key={o}>
-                <span>{o}</span>
-                <span className="tr">
-                  <i style={{ width: n ? `${Math.max(2, (n / most) * 100)}%` : 0 }} />
-                </span>
-                <span className="num" style={{ textAlign: 'right' }}>
-                  {n}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-      <section className="blk" style={{ marginTop: 16 }}>
-        <div className="blk-h">
-          <h2>{m.overview_coming()}</h2>
-        </div>
-        {ahead.length ? (
-          ahead.slice(0, 4).map((x) => (
-            <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
-              <span className="t num">{formatDate(x.date).slice(0, 5)}</span>
-              <span className="body">
-                <b>{titleOf(x.entry)}</b>
-                <small>
-                  {x.field.label} · {relative(x.date)}
-                </small>
-              </span>
-              <span className="end">
-                <Icon name="i-chev" />
-              </span>
-            </div>
-          ))
-        ) : (
-          <div className="empty">{m.overview_nothing_ahead()}</div>
-        )}
-      </section>
-    </div>
-  );
-}
 
 /**
  * An app or a collection on its own (mockup `V.app`, spec 021): its saved views in tabs, a word
@@ -481,10 +354,31 @@ export function AppView({
         return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
       case 'gallery':
         return <GalleryView {...props} />;
+      case 'chart':
+        return (
+          <div className="pb">
+            <section className="blk ch-page">
+              <ChartView
+                key={view.id}
+                chart={view.layout.chart}
+                type={types.find((t) => t.id === view.layout.chart?.type)}
+                entries={shown}
+                names={names}
+                name={view.name}
+                viewId={view.id}
+              />
+            </section>
+          </div>
+        );
       case 'overview':
         return (
-          <OverviewView
+          <Dashboard
             {...props}
+            key={view.id}
+            view={view}
+            holder={holder}
+            all={read.entries}
+            names={names}
             tables={figures}
             staged={followed?.staged}
             stage={followed?.stage ?? null}

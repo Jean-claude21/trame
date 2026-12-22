@@ -1,37 +1,20 @@
 import {
   dateOf,
   keptEntries,
-  stageOf,
   whereEntries,
   type Linked,
   type Names,
   type TableSettings,
 } from '@trame/contracts';
-import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
+import type { Entry, Field, Structure, Type, ViewFilter } from './api.ts';
 import { formatValue, titleOf } from './format.ts';
 import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';
 
 type DateField = Extract<Field, { kind: 'date' }>;
 
-/** The layouts in the order of the mockup's `KINDS`. */
-export const VIEW_KINDS: ViewKind[] = ['table', 'kanban', 'calendar', 'gallery', 'overview'];
-
 /** The date that orders a type's entries: its deadline, else its first date. */
 export const dateField = (type: Type) => dateOf(type.fields) as DateField | null;
-
-/** The layouts an app's types make possible (same rule as the server's `viewKindsFor`). */
-export function viewKindsFor(types: Type[]): ViewKind[] {
-  const has = (kind: Field['kind']) => types.some((t) => t.fields.some((f) => f.kind === kind));
-  return VIEW_KINDS.filter(
-    (k) =>
-      k === 'table' ||
-      k === 'overview' ||
-      (k === 'kanban' && types.some((t) => stageOf(t.fields))) ||
-      (k === 'calendar' && has('date')) ||
-      (k === 'gallery' && has('file')),
-  );
-}
 
 /** Entries whose title or any shown value holds every word of the filter (case and accents aside). */
 export function filterEntries(

@@ -90,3 +90,7 @@ export * from './table.ts';
 export { entryName, firstWords } from './naming.ts';
 export { fillTemplate } from './template.ts';
 export { wakesOn, type DayRule } from './schedule.ts';
+
+/** Charts (spec 042), and what each layout of a view keeps. */
+export * from './chart.ts';
+export * from './layout.ts';
