@@ -318,7 +318,8 @@ export async function connectedAssistants(
   db: Database,
   accountId: string,
 ): Promise<ConnectedAssistant[]> {
-  return withAccount(db, accountId, async (c) => {
+  // As Trame itself: a client belongs to nobody, so its name is out of an account's reach.
+  return withSystem(db, async (c) => {
     const found = await c.query<{
       id: string;
       name: string;

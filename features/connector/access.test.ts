@@ -509,7 +509,7 @@ describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', ()
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
-    db = createDatabase(test.url);
+    db = createDatabase(test.ownerUrl);
     dir = await mkdtemp(join(tmpdir(), 'trame-before-'));
   });
   afterAll(async () => {

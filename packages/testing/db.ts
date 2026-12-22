@@ -2,8 +2,13 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 
 export interface TestDatabase {
-  /** Connection string of a fresh, empty database. */
+  /** Connection string of a fresh, empty database, as a role that obeys row level security. */
   url: string;
+  /**
+   * The same database as its owner, which bypasses row level security: only for what runs that way in
+   * production, the migrations of a base that already holds data.
+   */
+  ownerUrl: string;
   /**
    * A role that obeys row level security (not a superuser, no BYPASSRLS), with rights on the
    * public schema. Tests switch to it with `set local role` to prove the policies hold.
@@ -23,9 +28,9 @@ export async function createTestDatabase(adminUrl: string): Promise<TestDatabase
   await admin.query(`create role ${role} nologin nosuperuser nobypassrls`);
   await admin.end();
 
-  const url = new URL(adminUrl);
-  url.pathname = `/${name}`;
-  const inside = new pg.Client({ connectionString: url.toString() });
+  const adminInside = new URL(adminUrl);
+  adminInside.pathname = `/${name}`;
+  const inside = new pg.Client({ connectionString: adminInside.toString() });
   await inside.connect();
   await inside.query(`grant usage, create on schema public to ${role}`);
   await inside.query(
@@ -37,8 +42,14 @@ export async function createTestDatabase(adminUrl: string): Promise<TestDatabase
   await inside.query(`grant ${role} to current_user`);
   await inside.end();
 
+  // Every connection obeys the policies, as in production: a superuser would see every row, and a
+  // read the policies empty would pass the tests.
+  const url = new URL(adminInside);
+  url.searchParams.set('options', `-c role=${role}`);
+
   return {
     url: url.toString(),
+    ownerUrl: adminInside.toString(),
     restrictedRole: role,
     async drop() {
       const cleanup = new pg.Client({ connectionString: adminUrl });

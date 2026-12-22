@@ -18,7 +18,7 @@ describe.skipIf(!adminUrl)('the rules of a collection become settings of its vie
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
-    db = createDatabase(test.url);
+    db = createDatabase(test.ownerUrl);
     await runMigrations(db, [PLATFORM_MIGRATIONS, ACCOUNTS_MIGRATIONS, SPACES_MIGRATIONS]);
     // The database as it was before this spec: every earlier file, one by one.
     const earlier = readdirSync(STRUCTURE_MIGRATIONS.dir)
