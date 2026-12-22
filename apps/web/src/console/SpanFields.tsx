@@ -15,7 +15,9 @@ export function SpanFields({
   const set = types.flatMap((type) => {
     const dates = type.fields.filter((f) => f.kind === 'date');
     const span = spanDates(type.fields, spans[type.id]);
-    return dates.length > 1 && span ? [{ type, dates, span }] : [];
+    // A single date leaves nothing to choose.
+    if (!span || dates.length < 2) return [];
+    return [{ type, dates, span }];
   });
   if (!set.length) return null;
   return (
