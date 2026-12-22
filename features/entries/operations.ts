@@ -28,6 +28,11 @@ export const Operation = z.discriminatedUnion('op', [
     typeOp: Earlier,
     values: Patch,
     provenance: ProvenanceMap.default({}),
+    /**
+     * The key of a unique text field (spec 030): the entry that already holds this value there is
+     * updated instead, so writing the same thing twice never makes a twin.
+     */
+    match: z.string().min(1).max(60).optional(),
   }),
   z.object({
     op: z.literal('entry.update'),

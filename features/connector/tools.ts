@@ -24,7 +24,7 @@ import {
 } from '@trame/entries';
 import { dropFile, listFiles, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
 import {
-  dateFormat,
+  fieldDefinition,
   INSTRUCTIONS,
   STRUCTURE_OPS,
   TOOLS,
@@ -286,17 +286,15 @@ async function mapOf(
             : 'No collection receives quick notes here that you may read (the person chooses it in Settings › Space).',
       ].filter((line): line is string => line !== null),
     );
+    const nameOf = (id: string) => structure.types.find((t) => t.id === id)?.name;
     const typeLine = (type: Structure['types'][number], indent: string, right: Right) =>
       `${indent}- Collection ${type.name}${type.aliases.length ? ` (also: ${type.aliases.join(', ')})` : ''}, ${
         counts.get(type.id) ?? 0
-      } entries, id ${type.id}${right === person.access && !person.agent ? '' : `, you may: ${right}`}. Fields: ${type.fields
-        .map(
-          (f) =>
-            `${f.key} (${f.kind}${'currency' in f ? ` ${f.currency}` : ''}${dateFormat(f)}${
-              (f.required ?? f.key === 'title') ? ', required' : ''
-            }${isComputed(f) ? ', computed: never write it' : ''}) “${f.label}”`,
-        )
-        .join(', ')}`;
+      } entries, id ${type.id}${right === person.access && !person.agent ? '' : `, you may: ${right}`}.${
+        type.description ? ` About: ${type.description}.` : ''
+      }${type.rules.sum || type.rules.stages ? ` Rules: ${JSON.stringify(type.rules)}.` : ''} Fields (whole definitions; computed ones are never written): [${type.fields
+        .map((f) => fieldDefinition(f, nameOf))
+        .join(', ')}]`;
     let shown = 0;
     for (const app of structure.apps) {
       const right = rightFor(person, app.id);

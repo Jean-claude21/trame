@@ -225,6 +225,9 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     ).json()) as Json;
     expect(init.result.serverInfo.name).toBe('trame');
     expect(init.result.instructions).toContain('find without arguments');
+    // Spec 030, C3: where a new collection goes, and how to avoid twins.
+    expect(init.result.instructions).toContain('A new collection goes in the app it belongs to');
+    expect(init.result.instructions).toContain('write with match');
     const list = (await (await rpc(t.access_token, 'tools/list')).json()) as Json;
     expect(list.result.tools.map((x: Json) => x.name)).toEqual([
       'find',
@@ -284,7 +287,9 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(map.text).toContain('## Moi (personal, your role: owner');
     expect(map.text).toContain('## Maison (shared');
     expect(map.text).toContain('Collection Facture (also: Facturette), 0 entries');
-    expect(map.text).toContain('amount (money EUR) “Montant”');
+    expect(map.text).toContain(
+      '{"key":"amount","label":"Montant","kind":"money","currency":"EUR"}',
+    );
     const typeId = /Collection Facture .*?id ([0-9a-f-]{36})/.exec(map.text)![1]!;
 
     const wrote = await call(ada, 'remember', {
@@ -403,6 +408,90 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect((await call(ada, 'find', { space: 'Moi', files: 'all' })).text).toContain(id);
   });
 
+  it('gives whole field definitions, changes only what is sent, places collections, writes without twins (spec 030)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const made = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(made.text))
+        await call(ada, 'decide', { change: changeId(made.text), answer: 'accept' });
+      return made.text;
+    };
+    const find = async () => (await call(ada, 'find', { space: 'Moi' })).text;
+    const idOf = async (name: string) =>
+      new RegExp(`Collection ${name},.*?id ([0-9a-f-]{36})`).exec(await find())![1]!;
+    await shape([
+      { op: 'app.create', app: { name: 'Suivi' } },
+      {
+        op: 'type.create',
+        appOp: 0,
+        type: {
+          name: 'Sources',
+          description: 'Où chercher',
+          fields: [{ key: 'title', label: 'Nom', kind: 'text' }],
+        },
+      },
+    ]);
+    const sources = await idOf('Sources');
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Trouvailles',
+          fields: [
+            { key: 'title', label: 'Titre', kind: 'text' },
+            { key: 'print', label: 'Empreinte', kind: 'text', unique: true },
+            {
+              key: 'state',
+              label: 'État',
+              kind: 'choice',
+              options: ['neuf', 'vu'],
+              colors: { neuf: 'blue' },
+            },
+            { key: 'source', label: 'Source', kind: 'link', target: sources },
+            { key: 'score', label: 'Note', kind: 'number', unit: '/10', decimals: 1 },
+            { key: 'double', label: 'Double', kind: 'formula', expr: 'score * 2' },
+          ],
+        },
+      },
+    ]);
+    const found = await idOf('Trouvailles');
+    // C1: every setting, the link's target by name, the description.
+    const map = await find();
+    expect(map).toContain('About: Où chercher.');
+    expect(map).toContain(
+      '{"key":"state","label":"État","kind":"choice","colors":{"neuf":"blue"},"options":["neuf","vu"]}',
+    );
+    expect(map).toContain(`"target":"${sources}","targetName":"Sources"`);
+    expect(map).toContain('{"key":"print","label":"Empreinte","kind":"text","unique":true}');
+    expect(map).toContain('"expr":"score * 2","computed":true');
+    expect(map).toContain('"decimals":1,"unit":"/10"');
+    // C2: moving a collection into an app, or renaming it, keeps its fields.
+    const appId = /App Suivi \(id ([0-9a-f-]{36})\)/.exec(map)![1]!;
+    await shape([{ op: 'type.update', type: found, values: { appId } }]);
+    await shape([{ op: 'type.update', type: found, values: { name: 'Pistes' } }]);
+    const after = await find();
+    expect(after).toMatch(
+      new RegExp(`App Suivi[^\n]*\n(  - [^\n]*\n)*  - Collection Pistes, 0 entries, id ${found}`),
+    );
+    expect(after).toContain('"expr":"score * 2","computed":true');
+    expect(after).toContain('"colors":{"neuf":"blue"}');
+    // C4: the same print twice updates the first entry; a field that is not unique is refused.
+    const write = (values: Record<string, unknown>, match = 'print') =>
+      call(ada, 'remember', {
+        space: 'Moi',
+        ops: [{ op: 'entry.create', type: found, match, values }],
+      });
+    const first = await write({ title: 'Offre A', print: 'acme dev lyon', score: 6 });
+    expect(first.text).toMatch(/entry\.created ([0-9a-f-]{36})/);
+    const id = /entry\.created ([0-9a-f-]{36})/.exec(first.text)![1]!;
+    const again = await write({ title: 'Offre A (relayée)', print: '  ACME dev Lyon ', score: 8 });
+    expect(again.text).toContain(`entry.updated ${id}`);
+    const list = (await call(ada, 'find', { space: 'Moi', type: 'Pistes' })).text;
+    expect(list.match(/- entry /g)).toHaveLength(1);
+    expect(list).toContain('Offre A (relayée)');
+    expect((await write({ title: 'X', print: 'y' }, 'title')).text).toContain('match_not_unique');
+  });
+
   it('lets an assistant create a rollup and a formula, then read computed values (spec 029, C8)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const typeId = async (name: string) =>
@@ -458,8 +547,8 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       },
     ]);
     // The map says which fields are computed.
-    expect((await call(ada, 'find', { space: 'Moi' })).text).toContain(
-      'cost (rollup, computed: never write it)',
+    expect((await call(ada, 'find', { space: 'Moi' })).text).toMatch(
+      /\{"key":"cost","label":"Coût total","kind":"rollup"[^}]*\}[^}]*"computed":true\}/,
     );
     const lot = /entry\.created ([0-9a-f-]{36})/.exec(
       (

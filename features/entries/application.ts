@@ -245,6 +245,58 @@ function merged(
   return result.values;
 }
 
+/** Writes new values over one entry: the effect an update, or a create that matched, leaves. */
+async function updateRow(
+  c: Scoped,
+  spaceId: string,
+  row: EntryRow,
+  patch: Record<string, unknown>,
+  provenanceIn: Parameters<typeof mergeProvenance>[2],
+): Promise<Effect> {
+  const type = await typeOf(c, spaceId, row.type_id);
+  const values = merged(type, row.values, patch);
+  await checkEntryValues(c, spaceId, type, values, row.id);
+  const provenance = mergeProvenance(row.provenance, patch, provenanceIn);
+  await c.query(
+    'update entries set values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
+    [row.id, values, provenance],
+  );
+  return {
+    kind: 'entry.updated',
+    id: row.id,
+    before: { values: row.values, provenance: row.provenance },
+    after: { values, provenance },
+  };
+}
+
+/**
+ * The entry that already holds this value in a unique text field (spec 030), or null. The field
+ * must be a unique text, and the value must be given: otherwise the write is refused.
+ */
+async function twinOf(
+  c: Scoped,
+  spaceId: string,
+  type: Type,
+  key: string,
+  patch: Record<string, unknown>,
+): Promise<EntryRow | null> {
+  const field = type.fields.find((f) => f.key === key);
+  if (!field || field.kind !== 'text' || !field.unique)
+    throw new AppError('match_not_unique', 400, { key });
+  const value = patch[key];
+  if (typeof value !== 'string' || !value.trim())
+    throw new AppError('match_value_missing', 400, { key });
+  return (
+    (
+      await c.query<EntryRow>(
+        `select ${ENTRY_COLUMNS} from entries where space_id = $1 and type_id = $2
+         and deleted_at is null and lower(trim(values ->> $3)) = $4 limit 1 for update`,
+        [spaceId, type.id, key, uniqueKey(value)],
+      )
+    ).rows[0] ?? null
+  );
+}
+
 async function applyOp(
   c: Scoped,
   account: Account,
@@ -255,6 +307,8 @@ async function applyOp(
   switch (op.op) {
     case 'entry.create': {
       const type = await typeOf(c, spaceId, op.type ?? (await captureIn(c, spaceId)));
+      const twin = op.match ? await twinOf(c, spaceId, type, op.match, op.values) : null;
+      if (twin) return updateRow(c, spaceId, twin, op.values, op.provenance);
       const values = merged(type, {}, op.values, true);
       await checkEntryValues(c, spaceId, type, values);
       const provenance = mergeProvenance({}, op.values, op.provenance);
@@ -274,20 +328,7 @@ async function applyOp(
         )
       ).rows[0];
       if (!row) throw new AppError('entry_not_found', 404);
-      const type = await typeOf(c, spaceId, row.type_id);
-      const values = merged(type, row.values, op.values);
-      await checkEntryValues(c, spaceId, type, values, row.id);
-      const provenance = mergeProvenance(row.provenance, op.values, op.provenance);
-      await c.query(
-        'update entries set values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
-        [row.id, values, provenance],
-      );
-      return {
-        kind: 'entry.updated',
-        id: row.id,
-        before: { values: row.values, provenance: row.provenance },
-        after: { values, provenance },
-      };
+      return updateRow(c, spaceId, row, op.values, op.provenance);
     }
     case 'entry.confirm': {
       const row = (

@@ -150,13 +150,16 @@ export const TypeInput = z.object({
 });
 export type TypeInput = z.input<typeof TypeInput>;
 
-/** A type's change: what it leaves out stays as it is (no defaults here, unlike `TypeInput`). */
+/**
+ * A type's change: what it leaves out stays as it is (no defaults here, unlike `TypeInput`). A
+ * `fields` list, when sent, replaces the whole list (spec 030).
+ */
 export const TypePatch = z.object({
-  name: Label,
+  name: Label.optional(),
   aliases: z.array(Label).max(20).optional(),
   description: z.string().trim().max(400).optional(),
   appId: z.uuid().nullable().optional(),
-  fields: z.array(Field).max(80),
+  fields: z.array(Field).max(80).optional(),
   rules: TypeRules.optional(),
 });
 
