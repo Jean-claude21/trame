@@ -83,3 +83,6 @@ export * from './formula.ts';
 
 /** The map of a space (spec 031): links between collections and the points worth a look. */
 export * from './map.ts';
+
+/** Tables: conditions, order, groups, summaries (spec 033). */
+export * from './table.ts';

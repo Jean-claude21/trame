@@ -20,8 +20,8 @@ export type StoredValue = string | number | boolean | { amount: string; currency
 export interface FieldLike {
   key: string;
   kind: string;
-  currency?: string;
-  expr?: string;
+  currency?: string | undefined;
+  expr?: string | undefined;
 }
 
 type Node =
