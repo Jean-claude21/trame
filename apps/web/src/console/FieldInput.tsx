@@ -3,7 +3,27 @@ import { getLocale } from '@/paraglide/runtime.js';
 import { call, type Entry, type Field, type Value } from './api.ts';
 import { useConsole } from './context.tsx';
 import { titleOf } from './format.ts';
+import { iso, isoMoment } from './time.ts';
 import * as m from '@/paraglide/messages.js';
+
+/** The values a new entry starts with (spec 035): the default of each field that has one. */
+export function defaultsOf(fields: Field[]): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const f of fields) {
+    if (!('default' in f) || f.default === undefined) continue;
+    out[f.key] =
+      f.kind === 'date'
+        ? f.time
+          ? isoMoment(new Date())
+          : iso(new Date())
+        : f.kind === 'choice' && f.multiple
+          ? [f.default]
+          : f.kind === 'money'
+            ? { amount: f.default, currency: f.currency }
+            : f.default;
+  }
+  return out;
+}
 
 /** The values an entry keeps when it moves: same key and same kind in the other collection. */
 export function carried(from: Field[], to: Field[], values: Record<string, Value>) {
@@ -118,7 +138,11 @@ export function FieldInput({
             onChange={(e) => onChange(e.target.value)}
             placeholder="0,00"
           />
-          <span className="muted">{field.currency}</span>
+          <span className="muted">
+            {value && typeof value === 'object' && 'currency' in value
+              ? (value as { currency: string }).currency
+              : field.currency}
+          </span>
         </span>
       );
     }
@@ -230,7 +254,12 @@ export function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
       next = Number.isNaN(n) ? raw : n;
     }
     if (!empty && field.kind === 'money')
-      next = { amount: String(raw).replace(',', '.'), currency: field.currency };
+      next = {
+        amount: String(raw).replace(',', '.'),
+        // An amount keeps the currency it was written in.
+        currency:
+          (before[field.key] as { currency?: string } | undefined)?.currency ?? field.currency,
+      };
     const old = before[field.key];
     const same =
       (next === null && old === undefined) ||

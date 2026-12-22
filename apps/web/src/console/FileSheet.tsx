@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canPropose, fileUrl, isImage, type Entry, type FileDetail } from './api.ts';
+import { call, canPropose, fileUrl, type Entry, type FileDetail } from './api.ts';
+import { FilePreview } from './FilePreview.tsx';
 import { failure, useConsole } from './context.tsx';
 import { SheetHead } from './EntrySheet.tsx';
 import { formatDate, formatSize, titleOf, typeById } from './format.ts';
@@ -29,7 +30,7 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
   useEffect(() => {
     void call<FileDetail>('GET', `/v1/spaces/${space.id}/files/${id}`).then(setDetail, (error) => {
       setDetail(null);
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     });
   }, [space.id, id, known?.updatedAt, known?.uses, toast]);
 
@@ -105,16 +106,7 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
     <aside className="sheet on" aria-label={file.name}>
       <SheetHead title={file.name} />
       <div className="sh-b">
-        <div className="filepv">
-          {isImage(file.mime) && !file.missingSince ? (
-            <img className="filepv-img" src={fileUrl(space.id, file)} alt={file.name} />
-          ) : (
-            <>
-              <Icon name="i-file" />
-              <span>{file.name}</span>
-            </>
-          )}
-        </div>
+        <FilePreview file={file} />
         {file.missingSince ? (
           <div className="alert">
             <Icon name="l-drive" />

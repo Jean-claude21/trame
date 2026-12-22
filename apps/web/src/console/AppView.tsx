@@ -3,6 +3,9 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import {
   pruneSettings,
+  sortEntries,
+  groupEntries,
+  type Group,
   stageOf,
   summarize,
   type Names,
@@ -23,16 +26,18 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, relative, titleOf } from './format.ts';
+import { daysUntil, formatDate, formatValue, relative, titleOf } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { datedEntries, filterEntries, linkedIn, viewEntries, viewKindsFor } from './views.ts';
 import { KanbanView } from './KanbanView.tsx';
 import { openProps } from './press.ts';
-import { omit, SUMMARY_NAME, summaryText } from './table.ts';
+import { columnsOf, linkText, omit, SUMMARY_NAME, summaryText } from './table.ts';
+import { csvOf, saveText } from './csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
 import { TypeTable } from './Grid.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
+import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
 export const KIND_ICON: Record<ViewKind, IconName> = {
@@ -413,6 +418,24 @@ export function AppView({
     if (change?.state !== 'applied') return;
     search({ set: undefined, v: view.id || change.effects[0]?.id });
   }
+  /** The rows and columns on screen, as a file a spreadsheet opens (spec 035). */
+  const exportTable = (type: Type) => {
+    const mine = shown.filter((e) => e.typeId === type.id);
+    const reading = { names, locale: getLocale() };
+    const sorted = sortEntries(mine, type.fields, tables[type.id]?.sort, reading);
+    // Grouped, the rows go group after group, as on screen; one in several groups is written once.
+    const inside = (list: Group<Entry>[]): Entry[] =>
+      list.flatMap((g) => (g.groups.length ? inside(g.groups) : g.entries));
+    const groups = groupEntries(sorted, type.fields, tables[type.id]?.group, reading);
+    const rows = groups.length ? [...new Set(inside(groups))] : sorted;
+    const csv = csvOf(columnsOf(type, tables[type.id]?.columns), rows, {
+      french: getLocale() === 'fr',
+      yes: m.value_yes(),
+      no: m.value_no(),
+      text: (f, v) => (f.kind === 'link' ? linkText(f, v, names) : formatValue(f, v)),
+    });
+    saveText(`${type.name.replace(/[\\/:*?"<>|]/g, ' ').trim()}.csv`, 'text/csv', csv);
+  };
   const tools = (type: Type) =>
     barOpen ? (
       <TableTools
@@ -420,7 +443,12 @@ export function AppView({
         settings={asSet(type.id)}
         onChange={(next) => setTable(type.id, next)}
         onlyWhere={kind !== 'table'}
-      />
+      >
+        <button className="btn sm ghost" type="button" onClick={() => exportTable(type)}>
+          <Icon name="i-file" />
+          {m.table_export()}
+        </button>
+      </TableTools>
     ) : null;
   // The overview shows the figures chosen under a table's columns: this view's, else the first one's.
   const figures = types.some((t) => tables[t.id]?.summary)

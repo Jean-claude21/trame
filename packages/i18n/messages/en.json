@@ -1612,5 +1612,47 @@
     }
   ],
   "view_opens": "Opens as",
-  "view_opens_last": "As each person left it"
+  "view_opens_last": "As each person left it",
+  "rules_group": "Entry",
+  "rule_required": "Required",
+  "rule_unique": "No duplicates",
+  "rule_multiple": "Several values",
+  "rule_currency": "Currency",
+  "rule_start": "Starting value",
+  "rule_start_none": "None",
+  "rule_start_today": "The same day",
+  "rule_at_least": "At least",
+  "rule_at_most": "At most",
+  "rule_bad_currency": "Three letters for the currency: EUR, USD, XOF…",
+  "rule_bad_number": "Write a number, or leave it empty.",
+  "field_unique": "no duplicates",
+  "error_field_bounds": "“At least” is above “At most”.",
+  "error_field_default": "The starting value does not follow the field’s settings.",
+  "error_value_required_of": "“{label}” is missing.",
+  "error_value_bad_of": "The value of “{label}” does not fit its field.",
+  "error_value_twin_of": "This value of “{label}” already exists.",
+  "error_field_has_twins": "“{label}” already has duplicates, for example “{value}”: fix them first.",
+  "error_value_between": "“{label}” goes from {from} to {to}.",
+  "error_value_at_least": "“{label}”: at least {from}.",
+  "error_value_at_most": "“{label}”: at most {to}.",
+  "impact_required": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "input label"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "“{label}” becomes required: {count} entry has no value yet, it stays as it is.",
+        "countPlural=other": "“{label}” becomes required: {count} entries have no value yet, they stay as they are."
+      }
+    }
+  ],
+  "type_aliases": "Other names, separated by commas",
+  "type_aliases_hint": "The words you also use for it",
+  "type_aliases_said": "Also: {names}",
+  "type_description": "What it is for",
+  "type_description_hint": "One sentence: your AI uses it to know what to file here.",
+  "type_about_edit": "Edit the name and description of {name}",
+  "toast_type_saved": "“{name}” saved.",
+  "table_export": "Export",
+  "files_no_preview": "This browser cannot show it: open it below.",
+  "type_about_say": "Say what it is for"
 }

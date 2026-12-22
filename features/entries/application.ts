@@ -72,6 +72,7 @@ import {
   CHANGE_SOURCES,
   type ChangeSource,
   uniqueKey,
+  withDefaults,
   type ChangeState,
   type Effect,
   type Provenance,
@@ -211,7 +212,29 @@ async function checkEntryValues(
        and id is distinct from $3 and lower(trim(values ->> $4)) = $5 limit 1`,
       [spaceId, type.id, except ?? null, field.key, uniqueKey(values[field.key] as string)],
     );
-    if (twin.rowCount) throw new AppError('value_not_unique', 409, { key: field.key });
+    if (twin.rowCount)
+      throw new AppError('value_not_unique', 409, { key: field.key, label: field.label });
+  }
+}
+
+/** A field made unique must not hold the same value twice already (spec 035): it says which. */
+async function checkNewlyUnique(c: Scoped, before: Type, after: Type) {
+  const unique = (type: Type, key: string) =>
+    type.fields.some((f) => f.key === key && f.kind === 'text' && f.unique);
+  for (const field of after.fields) {
+    if (!unique(after, field.key) || unique(before, field.key)) continue;
+    const twin = await c.query<{ value: string }>(
+      `select min(values ->> $2) as value from entries where type_id = $1 and deleted_at is null
+       and jsonb_typeof(values -> $2) = 'string'
+       group by lower(trim(values ->> $2)) having count(*) > 1 limit 1`,
+      [after.id, field.key],
+    );
+    if (twin.rows[0])
+      throw new AppError('field_has_twins', 409, {
+        key: field.key,
+        label: field.label,
+        value: twin.rows[0].value.slice(0, 80),
+      });
   }
 }
 
@@ -241,7 +264,10 @@ function merged(
 ): Values {
   const result = mergeValues(type.fields, current, patch, creating);
   if ('problem' in result)
-    throw new AppError(`value_${result.problem.code}`, 400, { ...result.problem });
+    throw new AppError(`value_${result.problem.code}`, 400, {
+      ...result.problem,
+      label: type.fields.find((f) => f.key === result.problem.key)?.label,
+    });
   return result.values;
 }
 
@@ -309,8 +335,10 @@ async function applyOp(
       const type = await typeOf(c, spaceId, op.type ?? (await captureIn(c, spaceId)));
       const twin = op.match ? await twinOf(c, spaceId, type, op.match, op.values) : null;
       if (twin) return updateRow(c, spaceId, twin, op.values, op.provenance);
-      const values = merged(type, {}, op.values, true);
+      const today = new Date().toISOString().slice(0, 10);
+      const values = merged(type, {}, withDefaults(type.fields, op.values, today), true);
       await checkEntryValues(c, spaceId, type, values);
+      // A value Trame started with comes from nobody: it has no source.
       const provenance = mergeProvenance({}, op.values, op.provenance);
       const row = (
         await c.query<{ id: string }>(
@@ -407,6 +435,7 @@ async function applyOp(
     }
     case 'type.update': {
       const { before, after } = await updateTypeIn(c, account, spaceId, op.type, op.values);
+      await checkNewlyUnique(c, before, after);
       return { kind: 'type.updated', id: op.type, before, after };
     }
     case 'view.create':

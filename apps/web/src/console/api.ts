@@ -26,18 +26,47 @@ export interface Shown {
 }
 export type OptionColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'violet';
 export type RollupOp = 'count' | 'sum' | 'avg' | 'min' | 'max';
+/** What a number or an amount may be (spec 035). */
+type Bounds = { atLeast?: number; atMost?: number };
 export type Field = FieldBase &
   (
-    | { kind: 'text'; long: boolean; unique: boolean; format?: 'plain' | 'email' | 'phone' | 'url' }
-    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean; display?: Shown['display'] }
-    | { kind: 'checkbox' }
-    | { kind: 'money'; currency: string; decimals?: number; signed?: boolean }
-    | { kind: 'number'; unit?: string; decimals?: number; style?: Shown['style']; max?: number }
+    | {
+        kind: 'text';
+        long: boolean;
+        unique: boolean;
+        format?: 'plain' | 'email' | 'phone' | 'url';
+        default?: string;
+      }
+    | {
+        kind: 'date';
+        deadline: boolean;
+        time?: boolean;
+        end?: boolean;
+        display?: Shown['display'];
+        default?: 'today';
+      }
+    | { kind: 'checkbox'; default?: boolean }
+    | ({
+        kind: 'money';
+        currency: string;
+        decimals?: number;
+        signed?: boolean;
+        default?: string;
+      } & Bounds)
+    | ({
+        kind: 'number';
+        unit?: string;
+        decimals?: number;
+        style?: Shown['style'];
+        max?: number;
+        default?: number;
+      } & Bounds)
     | {
         kind: 'choice';
         options: string[];
         multiple: boolean;
         colors?: Record<string, OptionColor>;
+        default?: string;
       }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
@@ -150,7 +179,13 @@ export type Operation =
   | {
       op: 'type.update';
       type: string;
-      values: { name: string; appId?: string | null; fields: Field[] };
+      values: {
+        name?: string;
+        aliases?: string[];
+        description?: string;
+        appId?: string | null;
+        fields?: Field[];
+      };
     }
   | {
       op: 'view.create';

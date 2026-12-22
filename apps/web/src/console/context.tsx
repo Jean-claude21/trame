@@ -27,6 +27,7 @@ const TOAST_MS = 8000;
 interface Toast {
   text: string;
   undo?: string;
+  refused?: boolean;
 }
 
 export interface Console {
@@ -40,7 +41,8 @@ export interface Console {
   refresh: () => Promise<void>;
   /** Counts the reloads: a sheet that reads on its own follows a write or an undo. */
   revision: number;
-  toast: (text: string, undo?: string) => void;
+  /** Says what happened; `undo` offers to undo a Change, `refused` says it was not done. */
+  toast: (text: string, how?: Omit<Toast, 'text'>) => void;
   /**
    * Sends a batch through the single pipe and says what happened: applied (with « Annuler »), or
    * proposed and waiting. Returns the Change, or null when refused (the error is shown).
@@ -58,7 +60,7 @@ export function useConsole(): Console {
 
 /** The message of a refused call, in the person's language. */
 export function failure(error: unknown): string {
-  return errorText(error instanceof ApiError ? error.code : 'internal');
+  return error instanceof ApiError ? errorText(error.code, error.details) : errorText('internal');
 }
 
 export function ConsoleProvider({
@@ -85,8 +87,8 @@ export function ConsoleProvider({
     setRevision((r) => r + 1);
   }, [router]);
 
-  const show = useCallback((text: string, undo?: string) => {
-    setToast({ text, ...(undo ? { undo } : {}) });
+  const show = useCallback((text: string, how: Omit<Toast, 'text'> = {}) => {
+    setToast({ text, ...how });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), TOAST_MS);
   }, []);
@@ -119,11 +121,11 @@ export function ConsoleProvider({
           ...body,
         });
         await refresh();
-        if (change.state === 'applied') show(done ?? m.toast_saved(), change.id);
+        if (change.state === 'applied') show(done ?? m.toast_saved(), { undo: change.id });
         else show(m.toast_proposed());
         return change;
       } catch (error) {
-        show(failure(error));
+        show(failure(error), { refused: true });
         return null;
       }
     },
@@ -136,7 +138,7 @@ export function ConsoleProvider({
       await refresh();
       show(m.toast_undone());
     } catch (error) {
-      show(failure(error));
+      show(failure(error), { refused: true });
     }
   }
 
@@ -146,7 +148,7 @@ export function ConsoleProvider({
     >
       {children}
       <div
-        className={`toast${toast ? ' on' : ''}`}
+        className={`toast${toast ? ' on' : ''}${toast?.refused ? ' no' : ''}`}
         role="status"
         aria-live="polite"
         onMouseEnter={hold}
@@ -157,7 +159,7 @@ export function ConsoleProvider({
         {toast ? (
           <>
             <svg className="ico" aria-hidden="true">
-              <use href="#i-check" />
+              <use href={toast.refused ? '#i-alert' : '#i-check'} />
             </svg>
             <span>{toast.text}</span>
             {toast.undo && canApply(space.role) ? (

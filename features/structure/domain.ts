@@ -45,6 +45,16 @@ const shown = {
   unit: z.string().trim().max(12).optional(),
 };
 
+/** What a number or an amount may be (spec 035), limits included. */
+const bounds = {
+  atLeast: z.number().optional(),
+  atMost: z.number().optional(),
+};
+
+/**
+ * Each kind with its settings. `default` (spec 035) is the value a new entry starts with when none
+ * is given.
+ */
 export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
@@ -53,6 +63,7 @@ export const Field = z.discriminatedUnion('kind', [
     unique: z.boolean().default(false),
     /** Short text: shown as plain text, or as an e-mail, phone or web address to open. */
     format: z.enum(['plain', 'email', 'phone', 'url']).optional(),
+    default: z.string().trim().min(1).max(500).optional(),
   }),
   z.object({
     ...base,
@@ -63,6 +74,8 @@ export const Field = z.discriminatedUnion('kind', [
     /** The value has an end: `start/end`, as an ISO 8601 interval (spec 022). */
     end: z.boolean().default(false),
     display: shown.display,
+    /** The day the entry is made. */
+    default: z.literal('today').optional(),
   }),
   z.object({
     ...base,
@@ -73,6 +86,11 @@ export const Field = z.discriminatedUnion('kind', [
       .default('EUR'),
     decimals: shown.decimals,
     signed: shown.signed,
+    default: z
+      .string()
+      .regex(/^-?\d{1,12}(\.\d{1,2})?$/)
+      .optional(),
+    ...bounds,
   }),
   z.object({
     ...base,
@@ -81,6 +99,8 @@ export const Field = z.discriminatedUnion('kind', [
     decimals: shown.decimals,
     style: shown.style,
     max: shown.max,
+    default: z.number().optional(),
+    ...bounds,
   }),
   z.object({
     ...base,
@@ -89,8 +109,10 @@ export const Field = z.discriminatedUnion('kind', [
     multiple: z.boolean().default(false),
     /** A colour per option, by its text. */
     colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
+    /** One of the options. */
+    default: z.string().trim().min(1).max(60).optional(),
   }),
-  z.object({ ...base, kind: z.literal('checkbox') }),
+  z.object({ ...base, kind: z.literal('checkbox'), default: z.boolean().optional() }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
   z.object({
     ...base,
@@ -258,7 +280,7 @@ export type FieldProblem =
   | { code: 'duplicate_key'; key: string }
   | { code: 'duplicate_option'; key: string; option: string }
   | { code: 'link_outside_space'; key: string }
-  | { code: 'rollup_link' | 'rollup_of'; key: string }
+  | { code: 'rollup_link' | 'rollup_of' | 'default' | 'bounds'; key: string }
   | (FormulaProblem & { key: string });
 
 /**
@@ -286,6 +308,15 @@ export function fieldsProblem(
         options.add(n);
       }
     }
+    if (field.kind === 'number' || field.kind === 'money') {
+      const { atLeast = -Infinity, atMost = Infinity } = field;
+      if (atLeast > atMost) return { code: 'bounds', key: field.key };
+      const start = field.default === undefined ? undefined : Number(field.default);
+      if (start !== undefined && (start < atLeast || start > atMost))
+        return { code: 'default', key: field.key };
+    }
+    if (field.kind === 'choice' && field.default && !field.options.includes(field.default))
+      return { code: 'default', key: field.key };
     if (field.kind === 'link' && !typesInSpace.has(field.target)) {
       return { code: 'link_outside_space', key: field.key };
     }

@@ -17,7 +17,7 @@ import {
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { Markdown } from './Markdown.tsx';
-import { carried, FieldInput, toPatch } from './FieldInput.tsx';
+import { carried, FieldInput, toPatch, defaultsOf } from './FieldInput.tsx';
 import { ValueView } from './ValueView.tsx';
 import {
   formatTime,
@@ -516,7 +516,8 @@ export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string 
   const navigate = useNavigate();
   const type = typeById(structure, typeId);
   // Added from a calendar slot or a column of stages: that field starts there.
-  const start: Record<string, Value> = {};
+  const defaults = defaultsOf(fieldsOf(type));
+  const start: Record<string, Value> = { ...defaults };
   const [atKey, ...rest] = (at ?? '').split('=');
   const atField = type?.fields.find((f) => f.key === atKey);
   const atValue = rest.join('=');
@@ -525,7 +526,11 @@ export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string 
   if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
-    const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null));
+    const values: Record<string, unknown> = Object.fromEntries(
+      Object.entries(patch).filter(([, v]) => v !== null),
+    );
+    // A starting value the person cleared stays empty: the server would put it back otherwise.
+    for (const key of Object.keys(defaults)) if (!(key in values)) values[key] = null;
     const change = await submit(
       { ops: [{ op: 'entry.create', type: type!.id, values }] },
       m.toast_entry_added(),

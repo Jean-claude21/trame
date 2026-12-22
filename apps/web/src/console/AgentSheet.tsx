@@ -66,7 +66,7 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
         setAssistant(found);
         if (found) setRights(found.rights);
       }
-    })().catch((error: unknown) => toast(failure(error)));
+    })().catch((error: unknown) => toast(failure(error), { refused: true }));
   }, [id]);
 
   // An agent's app without a right sees nothing; an assistant's follows its general access.
@@ -119,7 +119,7 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
       }
       await router.invalidate();
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     } finally {
       setBusy(false);
     }
@@ -136,7 +136,7 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
       toast(m.agent_key_new_done());
       await router.invalidate();
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function revoke() {
@@ -147,7 +147,7 @@ export function AgentSheet({ id }: Readonly<{ id: string }>) {
       await router.invalidate();
       close();
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function copy(text: string, done: string) {

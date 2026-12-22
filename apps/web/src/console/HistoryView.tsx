@@ -52,7 +52,7 @@ export function HistoryView({
         setList(page.changes);
         setMore(page.changes.length === HISTORY_PAGE);
       },
-      (error: unknown) => toast(failure(error)),
+      (error: unknown) => toast(failure(error), { refused: true }),
     );
     return () => {
       live = false;
@@ -68,7 +68,7 @@ export function HistoryView({
       setList((now) => [...now, ...page.changes]);
       setMore(page.changes.length === HISTORY_PAGE);
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     } finally {
       setBusy(false);
     }
@@ -80,7 +80,7 @@ export function HistoryView({
       await refresh();
       toast(m.toast_undone());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
 

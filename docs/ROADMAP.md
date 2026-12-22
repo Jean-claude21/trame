@@ -64,7 +64,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 032 grid      | édition dans les tableaux, actions groupées, confirmation « Dans l'app »                    | ✅   |
 | 033 views-b1  | filtres, tris, groupes, résumés ; la règle « totaux » retirée                               | ✅   |
 | 034 views-b2  | étapes sur tout choix, filtre sur une entrée liée ; « Échéances » dans le calendrier        | ✅   |
-| 035 data      | obligatoire, défaut, unique, bornes, alias dans la console ; export CSV ; aperçus           | ⏳   |
+| 035 data      | obligatoire, défaut, unique, bornes, alias dans la console ; export CSV ; aperçus           | ✅   |
 | 036 markdown  | éditeur Markdown                                                                            | ⏳   |
 | 037 templates | modèles, champ personne, routine mensuelle, entrée depuis un modèle                         | ⏳   |
 | 038 reminders | rappels sur le téléphone ; canal « chat » réservé aux compétences                           | ⏳   |

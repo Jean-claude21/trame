@@ -49,7 +49,7 @@ export function RoutinesSection({
       );
       await router.invalidate();
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     } finally {
       setTrying(null);
     }

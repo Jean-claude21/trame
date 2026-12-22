@@ -386,7 +386,7 @@ function DriveSection() {
       setGone(true);
       toast(m.drive_disconnected());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   if (!drive) return null;
@@ -433,7 +433,9 @@ function DriveSection() {
             <button
               className="btn sm pri"
               type="button"
-              onClick={() => void connectDrive().catch((e: unknown) => toast(failure(e)))}
+              onClick={() =>
+                void connectDrive().catch((e: unknown) => toast(failure(e), { refused: true }))
+              }
             >
               {m.drive_connect()}
             </button>
@@ -463,7 +465,7 @@ function CalendarSection() {
       setState('off');
       toast(m.calendar_disconnected());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   if (!state) return null;
@@ -519,7 +521,9 @@ function CalendarSection() {
             <button
               className="btn sm pri"
               type="button"
-              onClick={() => void connectCalendar().catch((e: unknown) => toast(failure(e)))}
+              onClick={() =>
+                void connectCalendar().catch((e: unknown) => toast(failure(e), { refused: true }))
+              }
             >
               {state === 'broken' ? m.calendar_reconnect() : m.calendar_connect()}
             </button>
