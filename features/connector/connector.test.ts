@@ -1432,6 +1432,77 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(wrong.text).toMatch(/span_date|invalid_layout/);
   });
 
+  it('reads a tree, and refuses a loop in it (spec 045, C5, C7)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+    };
+    const fields = [
+      { key: 'title', label: 'Titre', kind: 'text' },
+      { key: 'ok', label: 'Fait', kind: 'checkbox' },
+    ];
+    await shape([{ op: 'type.create', type: { name: 'Parties 045', fields } }]);
+    const idOf = async (from: string, column: string, name: string) =>
+      (
+        await withSystem(db, (c) =>
+          c.query<{ id: string }>(`select id from ${from} where ${column} = $1`, [name]),
+        )
+      ).rows[0]!.id;
+    const type = await idOf('types', 'name', 'Parties 045');
+    const up = { key: 'up', label: 'Fait partie de', kind: 'link', target: type };
+    await shape([{ op: 'type.update', type, values: { fields: [...fields, up] } }]);
+    const send = (ops: unknown[]) => call(ada, 'remember', { space: 'Moi', ops });
+    const make = async (title: string, values = {}) => {
+      await send([{ op: 'entry.create', type, values: { title, ...values } }]);
+      return idOf('entries', `values ->> 'title'`, title);
+    };
+    const a = await make('Tout 045');
+    const b = await make('Partie 045', { up: a, ok: true });
+    const c = await make('Détail 045', { up: b });
+    const hold = (entry: string, above: string) =>
+      send([{ op: 'entry.update', entry, values: { up: above } }]);
+    // An ordinary link may turn back on itself: the entries are friends, not parts.
+    expect((await hold(a, c)).text).toMatch(/^Applied/);
+    await send([{ op: 'entry.update', entry: a, values: { up: null } }]);
+    const wrong = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'view.create',
+          view: { typeId: type, name: 'X', kind: 'tree', layout: { tree: { type, link: 'ok' } } },
+        },
+      ],
+    });
+    expect(wrong.text).toMatch(/tree_link|invalid_layout/);
+    await shape([
+      {
+        op: 'view.create',
+        view: {
+          typeId: type,
+          name: 'Arbre 045',
+          kind: 'tree',
+          layout: { tree: { type, link: 'up' } },
+        },
+      },
+    ]);
+    expect((await hold(a, c)).text).toMatch(/value_link_loop/);
+    expect((await hold(a, a)).text).toMatch(/value_link_loop/);
+    expect((await hold(c, a)).text).toMatch(/^Applied/);
+    await hold(c, b);
+    const seen = await call(ada, 'find', { space: 'Moi', view: 'Arbre 045' });
+    expect(seen.text).toMatch(
+      /- Tout 045 · 1 of 1 done.*\n {2}- Partie 045 · done · 0 of 1 done.*\n {4}- Détail 045 /,
+    );
+    expect(seen.screen).toMatchObject({
+      kind: 'tree',
+      total: 3,
+      box: { key: 'ok', label: 'Fait' },
+    });
+    expect(seen.screen!.rows.map((r: { depth: number }) => r.depth)).toEqual([0, 1, 2]);
+  });
+
   it('schedules routines, and says what they left in the chat (spec 014)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');

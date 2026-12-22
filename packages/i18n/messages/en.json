@@ -2045,5 +2045,20 @@
   "screen_more": "Read more",
   "screen_less": "Show less",
   "screen_done_now": "Saved",
-  "screen_late": "late"
+  "screen_late": "late",
+  "view_tree": "Tree",
+  "tree_hint": "Entries that hold others, like an outline or an organisation chart.",
+  "tree_what": "What nests",
+  "tree_field": "Part of",
+  "tree_existing": "{name}, by “{field}”",
+  "tree_new": "{name} (Trame adds the field “Part of”)",
+  "tree_gone": "The link that held this tree is gone. Choose another one in the view’s settings.",
+  "tree_open": "Open “{title}”",
+  "tree_fold": "Fold “{title}”",
+  "tree_add_under": "Add under “{title}”",
+  "tree_count": "{count} inside",
+  "tree_to_top": "Drop here to leave every branch",
+  "tree_moved": "“{title}” is now under “{to}”.",
+  "tree_freed": "“{title}” is no longer in a branch.",
+  "error_value_link_loop": "An entry cannot hold itself, nor be held by what it holds."
 }

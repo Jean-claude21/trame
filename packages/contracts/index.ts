@@ -95,4 +95,5 @@ export { wakesOn, type DayRule } from './schedule.ts';
 export * from './chart.ts';
 export * from './track.ts';
 export * from './flow.ts';
+export * from './tree.ts';
 export * from './layout.ts';

@@ -32,6 +32,7 @@ import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { FeedView } from './FeedView.tsx';
 import { TimelineView } from './TimelineView.tsx';
+import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { useOpenEntry } from './open.ts';
 import { KanbanView } from './KanbanView.tsx';
@@ -49,6 +50,7 @@ export const KIND_ICON: Record<ViewKind, IconName> = {
   kanban: 'i-kanban',
   calendar: 'i-cal',
   timeline: 'i-timeline',
+  tree: 'i-merge',
   tracker: 'i-check',
   feed: 'i-list',
   gallery: 'i-gallery',
@@ -60,6 +62,7 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   kanban: m.view_kanban,
   calendar: m.view_calendar,
   timeline: m.view_timeline,
+  tree: m.view_tree,
   tracker: m.view_tracker,
   feed: m.view_feed,
   gallery: m.view_gallery,
@@ -358,6 +361,11 @@ export function AppView({
           ),
         )
       : shown;
+  /** A branch reads in the order it was written, unless the collection is sorted. */
+  const treeOrder = () => {
+    const sorted = tables[view.layout.tree?.type ?? '']?.sort?.length;
+    return sorted ? inOrder() : [...shown].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  };
   const body = () => {
     const props = { types, entries: shown };
     switch (kind) {
@@ -367,6 +375,16 @@ export function AppView({
         return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
       case 'timeline':
         return <TimelineView key={view.id} {...props} spans={view.layout.spans} />;
+      case 'tree':
+        return (
+          <TreeView
+            key={view.id}
+            view={view}
+            type={types.find((t) => t.id === view.layout.tree?.type)}
+            all={entries}
+            shown={treeOrder()}
+          />
+        );
       case 'feed':
         return <FeedView key={view.id} types={types} entries={inOrder()} />;
       case 'tracker':
@@ -587,7 +605,7 @@ export function AppView({
             <b>{m.app_no_types()}</b>
             <p>{m.app_no_types_lead()}</p>
           </div>
-        ) : entries.length === 0 && kind !== 'tracker' ? (
+        ) : entries.length === 0 && kind !== 'tracker' && kind !== 'tree' ? (
           <div className="empty big">
             <b>{m.app_empty()}</b>
             <p>{m.app_empty_lead()}</p>

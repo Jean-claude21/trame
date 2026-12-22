@@ -79,4 +79,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 042 charts       | six graphiques ; la vue d'ensemble devient un tableau de bord            | ✅   |
 | 043 tracker      | suivi à cocher ; « À placer » dans le calendrier                         | ✅   |
 | 044 reading      | fil de lecture ; frise                                                   | ✅   |
-| 045 tree         | arbre                                                                    | ⏳   |
+| 045 tree         | arbre                                                                    | ✅   |

@@ -2045,5 +2045,20 @@
   "screen_more": "Lire la suite",
   "screen_less": "Replier",
   "screen_done_now": "Enregistré",
-  "screen_late": "en retard"
+  "screen_late": "en retard",
+  "view_tree": "Arbre",
+  "tree_hint": "Des entrées qui en contiennent d’autres, comme un plan ou un organigramme.",
+  "tree_what": "Ce qui s’emboîte",
+  "tree_field": "Fait partie de",
+  "tree_existing": "{name}, par « {field} »",
+  "tree_new": "{name} (Trame ajoute le champ « Fait partie de »)",
+  "tree_gone": "Le lien qui tenait cet arbre n’existe plus. Choisis-en un autre dans les réglages de la vue.",
+  "tree_open": "Ouvrir « {title} »",
+  "tree_fold": "Replier « {title} »",
+  "tree_add_under": "Ajouter sous « {title} »",
+  "tree_count": "{count} dedans",
+  "tree_to_top": "Déposer ici pour sortir de toute branche",
+  "tree_moved": "« {title} » est maintenant sous « {to} ».",
+  "tree_freed": "« {title} » n’est plus dans une branche.",
+  "error_value_link_loop": "Une entrée ne peut pas se contenir elle-même, ni être contenue par ce qu’elle contient."
 }

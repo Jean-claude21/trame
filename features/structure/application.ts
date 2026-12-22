@@ -13,6 +13,7 @@ import {
   spanProblem,
   tableProblem,
   trackProblem,
+  treeProblem,
   type ViewLayout,
 } from '@trame/contracts';
 import { listPeople, requireRole, type Person } from '@trame/spaces';
@@ -682,6 +683,14 @@ async function checkLayout(
       throw new AppError('type_not_found', 404);
     const problem = trackProblem(layout.track, log.fields, rows?.fields);
     if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: log.id });
+  }
+  if (kind === 'tree' && !layout.tree)
+    throw new AppError('invalid_layout', 400, { code: 'tree_missing', field: 'tree' });
+  if (layout.tree) {
+    const type = (await scopeTypes(c, spaceId, scope)).find((t) => t.id === layout.tree!.type);
+    if (!type) throw new AppError('type_not_found', 404);
+    const problem = treeProblem(layout.tree, type);
+    if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: type.id });
   }
   if (layout.spans) {
     const mine = await scopeTypes(c, spaceId, scope);

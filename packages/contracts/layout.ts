@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ChartSettings } from './chart.ts';
 import { TrackSettings } from './track.ts';
 import { feedFields, Spans } from './flow.ts';
+import { TreeSettings } from './tree.ts';
 import { stageOf, type TableField } from './table.ts';
 
 /** The layouts of a saved view, in the order they are offered. */
@@ -10,6 +11,7 @@ export const VIEW_KINDS = [
   'kanban',
   'calendar',
   'timeline',
+  'tree',
   'tracker',
   'feed',
   'gallery',
@@ -39,13 +41,15 @@ export const ViewLayout = z.object({
   track: TrackSettings.optional(),
   /** The dates a timeline lays its entries by, per collection; found by Trame when left out (spec 044). */
   spans: Spans.optional(),
+  /** The link that holds a tree (spec 045). */
+  tree: TreeSettings.optional(),
   /** The blocks of a dashboard, in order. */
   blocks: z.array(Block).max(24).optional(),
 });
 export type ViewLayout = z.infer<typeof ViewLayout>;
 
 /**
- * The layouts these collections make possible: a table, a tracker, a chart and an overview always (what
+ * The layouts these collections make possible: a table, a tracker, a tree, a chart and an overview always (what
  * a tracker needs may be made for it); columns with
  * a single choice; a calendar or a timeline with a date; a feed with a long text; a gallery with files.
  */

@@ -3,6 +3,7 @@ import type { Names } from '@trame/contracts';
 import { canPropose, type Entry, type View } from './api.ts';
 import { ChartView } from './ChartView.tsx';
 import { TimelineView } from './TimelineView.tsx';
+import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { useConsole } from './context.tsx';
 import { formatWhen, titleOf, typeById } from './format.ts';
@@ -62,6 +63,16 @@ export function ViewBlock({
     );
   if (view.kind === 'tracker')
     return <TrackerView view={view} entries={entries} held={held} rows={kept} compact />;
+  if (view.kind === 'tree')
+    return (
+      <TreeView
+        view={view}
+        type={typeById(structure, view.layout.tree?.type ?? '') ?? undefined}
+        all={entries}
+        shown={[...kept].sort((a, b) => a.createdAt.localeCompare(b.createdAt))}
+        compact
+      />
+    );
   if (view.kind === 'timeline')
     return <TimelineView types={holder.types} entries={kept} spans={view.layout.spans} compact />;
   const dated = datedEntries(kept, holder.types);
