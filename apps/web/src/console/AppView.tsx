@@ -30,7 +30,10 @@ import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } f
 import { filterEntries, linkedIn, viewEntries } from './views.ts';
 import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './Dashboard.tsx';
+import { FeedView } from './FeedView.tsx';
+import { TimelineView } from './TimelineView.tsx';
 import { TrackerView } from './TrackerView.tsx';
+import { useOpenEntry } from './open.ts';
 import { KanbanView } from './KanbanView.tsx';
 import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
@@ -45,7 +48,9 @@ export const KIND_ICON: Record<ViewKind, IconName> = {
   table: 'i-table',
   kanban: 'i-kanban',
   calendar: 'i-cal',
+  timeline: 'i-timeline',
   tracker: 'i-check',
+  feed: 'i-list',
   gallery: 'i-gallery',
   chart: 'i-chart',
   overview: 'i-group',
@@ -54,7 +59,9 @@ export const KIND_NAME: Record<ViewKind, () => string> = {
   table: m.view_table,
   kanban: m.view_kanban,
   calendar: m.view_calendar,
+  timeline: m.view_timeline,
   tracker: m.view_tracker,
+  feed: m.view_feed,
   gallery: m.view_gallery,
   chart: m.view_chart,
   overview: m.view_overview,
@@ -72,15 +79,6 @@ const tableView = (holder: Holder): View => ({
   layout: {},
   pinned: false,
 });
-
-function useOpen() {
-  const navigate = useNavigate();
-  return (id: string) =>
-    void navigate({
-      to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, e: id, add: undefined }),
-    });
-}
 
 function TableView({
   types,
@@ -141,7 +139,7 @@ function TableView({
 
 /** Cards with each entry's files (mockup `VK.gallery`): the first image shows, from the Drive. */
 function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const open = useOpen();
+  const open = useOpenEntry();
   const { space, files: known } = useConsole();
   const refs = (entry: Entry) => {
     const type = types.find((t) => t.id === entry.typeId);
@@ -348,6 +346,18 @@ export function AppView({
     const { where } = asSet(type);
     setTable(type, where ? { ...rest, where } : rest);
   };
+  /** Collection after collection as each is sorted; sorted by nothing, the newest of all first. */
+  const inOrder = () =>
+    types.some((t) => tables[t.id]?.sort?.length)
+      ? types.flatMap((t) =>
+          sortEntries(
+            shown.filter((e) => e.typeId === t.id),
+            t.fields,
+            tables[t.id]?.sort,
+            { names, locale: getLocale() },
+          ),
+        )
+      : shown;
   const body = () => {
     const props = { types, entries: shown };
     switch (kind) {
@@ -355,6 +365,10 @@ export function AppView({
         return <KanbanView {...props} tables={tables} tools={tools} onSettings={keepWhere} />;
       case 'calendar':
         return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
+      case 'timeline':
+        return <TimelineView key={view.id} {...props} spans={view.layout.spans} />;
+      case 'feed':
+        return <FeedView key={view.id} types={types} entries={inOrder()} />;
       case 'tracker':
         return (
           <TrackerView

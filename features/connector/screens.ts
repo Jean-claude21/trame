@@ -67,6 +67,11 @@ button.plain{flex:1;min-width:0;border:0;padding:0;background:none;text-align:le
 .bars{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;gap:9px 12px;align-items:center;font-size:13px}.bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .tr i{display:block;height:12px;min-width:2px;border-radius:0 3px 3px 0;background:var(--c1)}
 .dg{display:grid;grid-template-rows:repeat(7,auto);grid-template-columns:repeat(26,minmax(0,1fr));grid-auto-flow:column;gap:3px;max-width:480px}.dc{aspect-ratio:1;border-radius:2px;background:var(--b1)}.dc.gone{visibility:hidden}
 .dc.l1{background:color-mix(in oklab,var(--c1) 30%,var(--panel))}.dc.l2{background:color-mix(in oklab,var(--c1) 52%,var(--panel))}.dc.l3{background:color-mix(in oklab,var(--c1) 76%,var(--panel))}.dc.l4{background:var(--c1)}
+.fh,.fh:hover{display:block;width:100%;min-height:32px;height:auto;padding:0;border:0;background:none;text-align:left;font-size:16px;font-weight:600;color:var(--text);white-space:normal}.lk,.lk:hover{display:inline;min-height:0;height:auto;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline}
+.ft{max-height:7.6em;overflow:hidden;line-height:1.55;margin:4px 0 8px}.ft.cut{-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.ft.all{max-height:none;-webkit-mask-image:none;mask-image:none}.ft p{margin:0 0 .6em;white-space:pre-line}.fd.over .fh,.fd.over .ft{opacity:.6}
+.tlr,.tlr:hover{display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:center;width:100%;min-height:44px;height:auto;padding:4px 0;border:0;border-top:1px solid var(--b1);background:none;text-align:left;border-radius:0}.tlr:first-child{border-top:0}
+.tln{min-width:0}.tln b,.tln small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tln b{font-weight:500;font-size:13.5px}.tln small{font-size:12px;color:var(--text-3)}.tln small.late{color:var(--text)}
+.tlt{position:relative;height:28px}.tlt i{position:absolute;display:block}.tlt .now{top:0;bottom:0;width:1px;background:var(--text-3)}.tlt .bar{top:8px;height:12px;min-width:5px;border-radius:3px;background:var(--acc)}.tlt .bar.over{opacity:.4}.tlt .bar.late{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px var(--acc)}
 .tr0{display:grid;grid-template-columns:minmax(80px,1fr) repeat(7,38px) minmax(50px,auto);align-items:center;border-top:1px solid var(--b1)}.tr0:first-child{border-top:0}
 .tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.tt{text-align:right;font-size:12.5px;color:var(--text-2);white-space:nowrap}
 .td0{display:grid;justify-items:center;font-size:11px;color:var(--text-3)}.td0 b{font-weight:500}.td0.now b{background:var(--acc);color:var(--on-acc);border-radius:2px;padding:0 4px}
@@ -185,8 +190,27 @@ function tracker(d){
       draw();line.append(b);});
     line.append(tt);say();g.append(line);}
   box.append(g);return box;}
+function feed(d,app){
+  for(const c of d.cards){const s=el('div','sec fd');const m0=el('p','mute',(c.of?c.of+' · ':'')+day(c.day));
+    if(/^https?:\\/\\//i.test(c.source)){let h='';try{h=new URL(c.source).hostname.replace(/^www\\./,'');}catch{}if(h){const a=el('button','lk',h);a.onclick=()=>open(c.source);m0.append(' · ',a);}}
+    s.append(m0);const h2=el('button','fh',c.title||t('screen_untitled'));h2.onclick=()=>open(c.link);s.append(h2);
+    const p=el('div','ft');for(const x of c.text.split(/\\n{2,}/)){const y=x.replace(/^#{1,6}\\s+/gm,'').replace(/\\*\\*(.+?)\\*\\*/g,'$1').replace(/\\[([^\\]]+)\\]\\([^)]+\\)/g,'$1').trim();if(y)p.append(el('p',null,y));}
+    if(c.text)s.append(p);const acts=el('div','acts');s.append(acts);
+    if(c.tick){const b=el('button',null,'✓ '+c.tick.label);b.onclick=async()=>{b.disabled=true;const r=await call('remember',{space:d.space,ops:[{op:'entry.update',entry:c.id,values:{[c.tick.key]:c.tick.value}}]});const waits=r.ok&&r.data.state==='proposed';if(!r.ok)b.disabled=false;else if(!waits)s.classList.add('over');result(s,r.ok?{ok:true,text:t(waits?'screen_proposed':'screen_done_now')}:r);};acts.append(b);}
+    app.append(s);
+    if(p.scrollHeight>p.clientHeight+4){p.classList.add('cut');const b=el('button',null,t('screen_more'));b.onclick=()=>{const on=p.classList.toggle('all');b.textContent=t(on?'screen_less':'screen_more');resize();};acts.prepend(b);}
+    if(!acts.childNodes.length)acts.remove();}
+}
+function timeline(d,app){
+  const s=el('div','sec tl');const pc=(x)=>(x*100).toFixed(3)+'%';const total=(Date.parse(d.range.to)-Date.parse(d.range.from))/864e5+1;
+  const short=(x)=>new Date(x+'T00:00:00Z').toLocaleDateString(lang,{day:'numeric',month:'short',timeZone:'UTC'});
+  for(const b of d.bars){const r=el('button','tlr');const n=el('span','tln');n.append(el('b',null,b.title||t('screen_untitled')),el('small',b.late?'late':null,(b.from===b.to?short(b.from):short(b.from)+' – '+short(b.to))+(b.late?' · '+t('screen_late'):'')));
+    const k=el('span','tlt');const w=el('i','now');w.style.left=pc(d.now);const x=el('i','bar'+(b.over?' over':b.late?' late':''));x.style.left=pc(b.left);x.style.width=pc(Math.max(b.width,1/total));k.append(w,x);r.append(n,k);r.onclick=()=>open(b.link);s.append(r);}
+  const f=el('p','mute',short(d.range.from)+' – '+day(d.range.to)+(d.undated?' · '+t('screen_undated',{n:d.undated}):''));s.append(f);app.append(s);
+}
 function render(d){
   const app=document.getElementById('app');
+  if(d.kind==='feed'||d.kind==='timeline'){app.replaceChildren(head(d.title,t('screen_count',{n:d.total})));if(d.total)(d.kind==='feed'?feed:timeline)(d,app);else{const s=el('div','sec');s.append(el('p','mute',t('screen_empty')));app.append(s);}const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
   if(d.kind==='tracker'){app.replaceChildren(head(d.title,t('screen_week_of',{d:day(d.days[0])})));app.append(tracker(d));const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
   if(d.kind==='charts'){app.replaceChildren(head(d.title));for(const c of d.charts)app.append(chart(c,d.charts.length===1));const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
   if(d.kind==='entry'){

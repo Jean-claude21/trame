@@ -186,6 +186,14 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-046 · Le fil et la frise se règlent seuls (spec 044, 22/12/2026)
+
+- **Trame lit les champs** : premier texte long, première adresse, première image ; de la première date qui n'est
+  pas une échéance à la suivante. On ne règle que ce qui est faux.
+- **Ce qui est coché dans le fil reste à sa place** jusqu'au changement de page : la lecture ne saute pas.
+- **Une frise dit ce qu'elle ne montre pas** : avant, après, sans date.
+- **Au doigt, une barre s'ouvre et ne se glisse pas** : glisser ferait perdre le défilement.
+
 ## D-045 · Cocher crée une entrée, et un choix dit ce qui est terminé (spec 043, 22/12/2026)
 
 - **Une case cochée est une entrée d'un journal**, pas un état caché : elle se compte, se dessine, s'ouvre et

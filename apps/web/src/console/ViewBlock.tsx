@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Names } from '@trame/contracts';
 import { canPropose, type Entry, type View } from './api.ts';
 import { ChartView } from './ChartView.tsx';
+import { TimelineView } from './TimelineView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { useConsole } from './context.tsx';
 import { formatWhen, titleOf, typeById } from './format.ts';
@@ -61,6 +62,8 @@ export function ViewBlock({
     );
   if (view.kind === 'tracker')
     return <TrackerView view={view} entries={entries} held={held} rows={kept} compact />;
+  if (view.kind === 'timeline')
+    return <TimelineView types={holder.types} entries={kept} spans={view.layout.spans} compact />;
   const dated = datedEntries(kept, holder.types);
   const order = [
     ...dated.map((d) => d.entry),

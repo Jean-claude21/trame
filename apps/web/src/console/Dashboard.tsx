@@ -239,7 +239,7 @@ function SavedBlock({
         <h2>{view.name}</h2>
         <span className="sp" />
         <HolderLink space={space.id} holder={holder} search={{ v: view.id }}>
-          {view.kind === 'chart' || view.kind === 'tracker'
+          {['chart', 'tracker', 'timeline'].includes(view.kind)
             ? m.open()
             : m.home_pinned_all({ count: kept.length })}
         </HolderLink>

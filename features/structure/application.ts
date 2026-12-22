@@ -8,7 +8,13 @@ import {
   type Scoped,
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { chartProblem, tableProblem, trackProblem, type ViewLayout } from '@trame/contracts';
+import {
+  chartProblem,
+  spanProblem,
+  tableProblem,
+  trackProblem,
+  type ViewLayout,
+} from '@trame/contracts';
 import { listPeople, requireRole, type Person } from '@trame/spaces';
 import {
   AppInput,
@@ -676,6 +682,15 @@ async function checkLayout(
       throw new AppError('type_not_found', 404);
     const problem = trackProblem(layout.track, log.fields, rows?.fields);
     if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: log.id });
+  }
+  if (layout.spans) {
+    const mine = await scopeTypes(c, spaceId, scope);
+    for (const [id, span] of Object.entries(layout.spans)) {
+      const type = mine.find((t) => t.id === id);
+      if (!type) throw new AppError('type_not_found', 404);
+      const problem = spanProblem(type.fields, span);
+      if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: id });
+    }
   }
   const views = (layout.blocks ?? []).flatMap((b) => ('view' in b ? [b.view] : []));
   if (views.length) {

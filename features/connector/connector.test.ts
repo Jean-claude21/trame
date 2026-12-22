@@ -1358,6 +1358,80 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(wrong.text).toMatch(/track_amount|invalid_layout/);
   });
 
+  it('reads a feed and a timeline, and ticks what was read (spec 044, C6, C7)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+    };
+    await shape([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Lectures 044',
+          fields: [
+            { key: 'title', label: 'Titre', kind: 'text' },
+            { key: 'body', label: 'Texte', kind: 'text', long: true },
+            { key: 'src', label: 'Source', kind: 'text', format: 'url' },
+            { key: 'read', label: 'Lu', kind: 'checkbox' },
+            { key: 'from', label: 'Du', kind: 'date' },
+            { key: 'to', label: 'Au', kind: 'date' },
+          ],
+        },
+      },
+    ]);
+    const type = (
+      await withSystem(db, (c) =>
+        c.query<{ id: string }>(`select id from types where name = 'Lectures 044'`),
+      )
+    ).rows[0]!.id;
+    const view = (name: string, kind: string, layout = {}) => ({
+      op: 'view.create',
+      view: { typeId: type, name, kind, layout },
+    });
+    await shape([view('À lire 044', 'feed')]);
+    await shape([view('Frise 044', 'timeline')]);
+    const make = (title: string, values: object) => ({
+      op: 'entry.create',
+      type,
+      values: { title, ...values },
+    });
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        make('Un', { body: '# Tout\n\nLe texte entier.', src: 'https://exemple.org/un' }),
+        make('Deux', { body: 'Autre', read: true, from: '2026-03-02', to: '2026-03-09' }),
+      ],
+    });
+    const find = (name: string) => call(ada, 'find', { space: 'Moi', view: name });
+    const feed = await find('À lire 044');
+    expect(feed.text).toMatch(/1 left to read of 2/);
+    expect(feed.text).toContain('Le texte entier.');
+    expect(feed.screen).toMatchObject({ kind: 'feed', total: 1 });
+    const card = feed.screen!.cards[0];
+    expect(card).toMatchObject({
+      title: 'Un',
+      source: 'https://exemple.org/un',
+      tick: { key: 'read', label: 'Lu', value: true },
+    });
+    // What the screen sends when « Lu » is touched.
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.update', entry: card.id, values: { [card.tick.key]: card.tick.value } }],
+    });
+    expect((await find('À lire 044')).screen).toMatchObject({ total: 0, cards: [] });
+    const line = await find('Frise 044');
+    expect(line.text).toMatch(/1 over time, 1 without a date/);
+    expect(line.text).toMatch(/Deux · 2026-03-02 to 2026-03-09 · done/);
+    expect(line.screen!.bars[0]).toMatchObject({ from: '2026-03-02', to: '2026-03-09', left: 0 });
+    const wrong = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [view('X', 'timeline', { spans: { [type]: { start: 'body' } } })],
+    });
+    expect(wrong.text).toMatch(/span_date|invalid_layout/);
+  });
+
   it('schedules routines, and says what they left in the chat (spec 014)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('No routine in Moi');

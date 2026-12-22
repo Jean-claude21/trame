@@ -1945,7 +1945,7 @@
   "open": "Open",
   "screen_total": "Total",
   "screen_others": "Others ({n})",
-  "screen_undated": "{n} without a date, left out",
+  "screen_undated": "{n} without a date",
   "screen_earlier": "{n} older, left out",
   "screen_target": "of {v}",
   "screen_before": "{v} on the same date, the period before",
@@ -2009,5 +2009,41 @@
   "track_date": "Day read from",
   "track_added_to": "The log will be the collection “{name}”.",
   "field_done": "Means done",
-  "field_done_none": "No option"
+  "field_done_none": "No option",
+  "view_feed": "Reading feed",
+  "view_timeline": "Timeline",
+  "feed_hint": "The texts, one under the other. What is done leaves the feed.",
+  "feed_left": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} left",
+        "countPlural=other": "{count} left"
+      }
+    }
+  ],
+  "feed_hide": "Hide what is done",
+  "feed_more": "Read more",
+  "feed_less": "Show less",
+  "feed_next": "Show more ({count})",
+  "feed_all_done": "All done. Untick “Hide what is done” to see the feed again.",
+  "timeline_hint": "Each entry runs from its start date to its end date.",
+  "timeline_scale": "Span",
+  "timeline_quarter": "3 months",
+  "timeline_year": "Year",
+  "timeline_moved": "“{title}”: {when}",
+  "timeline_before": "{count} before",
+  "timeline_after": "{count} after",
+  "timeline_undated": "{count} without a date",
+  "timeline_nothing": "Nothing in this period.",
+  "timeline_late": "late",
+  "timeline_drag": "Drag to move, or use the arrow keys then Enter. Shift + arrow changes the end.",
+  "timeline_start": "Starts on",
+  "timeline_end": "Ends on",
+  "timeline_no_end": "No end: a single day",
+  "screen_more": "Read more",
+  "screen_less": "Show less",
+  "screen_done_now": "Saved",
+  "screen_late": "late"
 }
