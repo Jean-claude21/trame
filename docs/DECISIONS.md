@@ -186,6 +186,18 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-039 · Un modèle est un réglage, une entrée qui revient est une routine (037)
+
+Pris en autonomie, plan validé le 22/12/2026. Un modèle n'a de sens que pour les champs de sa
+collection : il vit dedans, pas dans une notion de plus, et oublie ce que la structure retire. Une entrée
+qui revient n'est pas un réglage de l'entrée : c'est une routine dont l'action est « créer une entrée
+depuis un modèle », car le « quand » existe déjà. Elle écrit par le même Changement que tout le monde,
+signé « routine » et annulable, dans la même transaction que son prochain réveil : jamais deux fois.
+
+Une personne est un membre de l'espace, gardé par son identifiant. « Moi » se garde tel quel dans un
+filtre et vaut pour qui regarde ; dans une entrée il devient la personne qui écrit. Un membre parti reste
+lisible là où il était nommé.
+
 ## D-038 · Le texte gardé est celui qui est tapé (036)
 
 Pris en autonomie, plan validé le 22/12/2026. L'éditeur montre la forme en cachant les signes, il ne

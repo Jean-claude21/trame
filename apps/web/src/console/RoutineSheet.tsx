@@ -4,10 +4,18 @@ import { Icon } from '@trame/design';
 import { call, canApply, type Agent, type RoutineInput } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
-import { formatMoment, myTimeZone, previewNext, routineSentence, WEEKDAY } from './routines.ts';
+import {
+  formatMoment,
+  monthName,
+  myTimeZone,
+  previewNext,
+  routineSentence,
+  WEEKDAY,
+} from './routines.ts';
 import * as m from '@/paraglide/messages.js';
 
-type When = 'daily' | 'weekly' | 'deadline';
+type When = 'daily' | 'weekly' | 'monthly' | 'deadline';
+type What = 'remind' | 'skill' | 'agent' | 'create';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
 export function RoutineSheet() {
@@ -19,11 +27,17 @@ export function RoutineSheet() {
   );
   const [when, setWhen] = useState<When>('daily');
   const [day, setDay] = useState(0);
+  const [monthDay, setMonthDay] = useState(1);
+  const [months, setMonths] = useState<number[]>([]);
+  const models = structure.types.flatMap((t) =>
+    t.templates.map((template) => ({ type: t, template, id: `${t.id}:${template.key}` })),
+  );
+  const [model, setModel] = useState(models[0]?.id ?? '');
   const [time, setTime] = useState('07:00');
   const [hour = 7, minute = 0] = time.split(':').map(Number);
   const [target, setTarget] = useState(dated[0] ? `${dated[0].type.id}:${dated[0].field.key}` : '');
   const [days, setDays] = useState('30, 0');
-  const [what, setWhat] = useState<'remind' | 'skill' | 'agent'>('remind');
+  const [what, setWhat] = useState<What>('remind');
   const [skillId, setSkillId] = useState(structure.skills[0]?.id ?? '');
   const [agents, setAgents] = useState<Agent[]>([]);
   const [agentId, setAgentId] = useState('');
@@ -56,20 +70,30 @@ export function RoutineSheet() {
           type: structure.types.find((t) => t.id === typeId)?.name ?? '',
         })
       : '');
+  const writes = when !== 'deadline' && what === 'create';
+  const [modelType = '', modelKey = ''] = model.split(':');
   const routine: RoutineInput = {
     when:
       when === 'daily'
         ? { kind: 'daily', hour, minute }
         : when === 'weekly'
           ? { kind: 'weekly', day, hour, minute }
-          : {
-              kind: 'deadline',
-              type: typeId ?? '',
-              field: field ?? '',
-              days: dayList,
-              hour,
-              minute,
-            },
+          : when === 'monthly'
+            ? {
+                kind: 'monthly',
+                day: monthDay,
+                ...(months.length ? { months } : {}),
+                hour,
+                minute,
+              }
+            : {
+                kind: 'deadline',
+                type: typeId ?? '',
+                field: field ?? '',
+                days: dayList,
+                hour,
+                minute,
+              },
     what:
       when !== 'deadline' && what === 'skill'
         ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
@@ -80,16 +104,20 @@ export function RoutineSheet() {
               text: text.trim(),
               ...(skillId && agentSkill ? { skill: skillId } : {}),
             }
-          : { kind: 'remind', text: remindText },
+          : writes
+            ? { kind: 'create', type: modelType, template: modelKey }
+            : { kind: 'remind', text: remindText },
     // A skill is followed by the person's assistant: it goes to their chat.
-    where: when !== 'deadline' && what === 'skill' ? 'chat' : where,
+    ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : where }),
     timeZone: myTimeZone(),
   };
   const ready =
     ((routine.what.kind === 'skill' && skillId !== '') ||
       (routine.what.kind === 'agent'
         ? agentId !== '' && text.trim() !== ''
-        : remindText.length > 0)) &&
+        : writes
+          ? model !== ''
+          : remindText.length > 0)) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
   async function save(event: React.FormEvent) {
@@ -116,6 +144,7 @@ export function RoutineSheet() {
             <select className="finp" value={when} onChange={(e) => setWhen(e.target.value as When)}>
               <option value="daily">{m.routine_when_daily()}</option>
               <option value="weekly">{m.routine_when_weekly()}</option>
+              <option value="monthly">{m.routine_when_monthly()}</option>
               <option value="deadline">{m.routine_when_deadline()}</option>
             </select>
           </label>
@@ -130,6 +159,45 @@ export function RoutineSheet() {
                 ))}
               </select>
             </label>
+          ) : null}
+          {when === 'monthly' ? (
+            <>
+              <label className="field">
+                <span>{m.routine_month_day()}</span>
+                <select
+                  className="finp"
+                  value={monthDay}
+                  onChange={(e) => setMonthDay(Number(e.target.value))}
+                  style={{ maxWidth: 140 }}
+                >
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+                {monthDay > 28 ? <small className="muted">{m.routine_month_short()}</small> : null}
+              </label>
+              <div className="field">
+                <span>{m.routine_months()}</span>
+                <span className="choices months" role="group" aria-label={m.routine_months()}>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                    <label className="check" key={n}>
+                      <input
+                        type="checkbox"
+                        checked={months.includes(n)}
+                        onChange={(e) =>
+                          setMonths(
+                            e.target.checked ? [...months, n] : months.filter((x) => x !== n),
+                          )
+                        }
+                      />
+                      {monthName(n)}
+                    </label>
+                  ))}
+                </span>
+              </div>
+            </>
           ) : null}
           {when === 'deadline' ? (
             dated.length ? (
@@ -182,9 +250,10 @@ export function RoutineSheet() {
               <select
                 className="finp"
                 value={what}
-                onChange={(e) => setWhat(e.target.value as 'remind' | 'skill' | 'agent')}
+                onChange={(e) => setWhat(e.target.value as What)}
               >
                 <option value="remind">{m.routine_what_remind()}</option>
+                <option value="create">{m.routine_what_create()}</option>
                 <option value="skill">{m.routine_what_skill()}</option>
                 <option value="agent">{m.routine_what_agent()}</option>
               </select>
@@ -240,28 +309,46 @@ export function RoutineSheet() {
               {m.routine_agent_with_skill()}
             </label>
           ) : null}
-          <label className="field">
-            <span>
-              {what === 'agent' && when !== 'deadline'
-                ? m.routine_agent_text()
-                : what === 'skill' && when !== 'deadline'
-                  ? m.routine_skill_text()
-                  : m.routine_text()}
-            </span>
-            <input
-              className="finp"
-              maxLength={400}
-              value={text}
-              placeholder={when === 'deadline' ? remindText : ''}
-              onChange={(e) => setText(e.target.value)}
-            />
-          </label>
+          {writes ? (
+            models.length ? (
+              <label className="field">
+                <span>{m.routine_model()}</span>
+                <select className="finp" value={model} onChange={(e) => setModel(e.target.value)}>
+                  {models.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.type.name} · {x.template.name}
+                    </option>
+                  ))}
+                </select>
+                <small className="muted">{m.routine_model_what()}</small>
+              </label>
+            ) : (
+              <p className="note">{m.routine_model_none()}</p>
+            )
+          ) : (
+            <label className="field">
+              <span>
+                {what === 'agent' && when !== 'deadline'
+                  ? m.routine_agent_text()
+                  : what === 'skill' && when !== 'deadline'
+                    ? m.routine_skill_text()
+                    : m.routine_text()}
+              </span>
+              <input
+                className="finp"
+                maxLength={400}
+                value={text}
+                placeholder={when === 'deadline' ? remindText : ''}
+                onChange={(e) => setText(e.target.value)}
+              />
+            </label>
+          )}
           {what === 'skill' && when !== 'deadline' ? (
             <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
               {m.routine_skill_explained()}
             </p>
           ) : null}
-          {(what === 'agent' || what === 'skill') && when !== 'deadline' ? null : (
+          {writes || ((what === 'agent' || what === 'skill') && when !== 'deadline') ? null : (
             <label className="field">
               <span>{m.routine_where()}</span>
               <select

@@ -45,6 +45,30 @@ describe('the routine clock (spec 014)', () => {
     );
   });
 
+  it('wakes on a day of the month, the last one of a shorter month (spec 037)', () => {
+    const next = (when: object, from: string) =>
+      nextRun(
+        { kind: 'monthly', hour: 8, ...when } as Parameters<typeof nextRun>[0],
+        'Europe/Paris',
+        new Date(from),
+      ).toISOString();
+    expect(next({ day: 31 }, '2027-01-31T08:00:00Z')).toBe('2027-02-28T07:00:00.000Z');
+    expect(next({ day: 31 }, '2027-02-28T08:00:00Z')).toBe('2027-03-31T06:00:00.000Z');
+    expect(next({ day: 31 }, '2028-02-01T08:00:00Z')).toBe('2028-02-29T07:00:00.000Z');
+    expect(next({ day: 5, months: [3, 9] }, '2027-03-05T09:00:00Z')).toBe(
+      '2027-09-05T06:00:00.000Z',
+    );
+    // Once a year: just after it ran, the next one is a year away.
+    expect(next({ day: 1, months: [1] }, '2027-01-01T07:00:00Z')).toBe('2028-01-01T07:00:00.000Z');
+    expect(
+      RoutineInput.safeParse({
+        when: { kind: 'monthly', day: 32, hour: 8 },
+        what: { kind: 'remind', text: 'x' },
+        where: 'email',
+      }).success,
+    ).toBe(false);
+  });
+
   it('finds the right weekday', () => {
     // Sunday 20:00; 20 Dec 2026 is a Sunday.
     const weekly = { kind: 'weekly', day: 6, hour: 20 } as const;

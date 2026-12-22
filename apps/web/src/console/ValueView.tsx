@@ -1,4 +1,5 @@
 import type { Field, Value } from './api.ts';
+import { useConsole } from './context.tsx';
 import { formatValue, isNumeric } from './format.ts';
 
 const isAmount = (v: unknown): v is { amount: string } =>
@@ -25,7 +26,7 @@ function hrefOf(format: string | undefined, text: string): string | null {
  * to open, a bar, a coloured sign, coloured options. The stored value is never changed.
  */
 export function ValueView({ field, value }: Readonly<{ field: Field; value: Value | undefined }>) {
-  const text = formatValue(field, value);
+  const text = formatValue(field, value, useConsole().structure.people);
   if (field.kind === 'text' && !field.long && typeof value === 'string') {
     const href = hrefOf(field.format, value);
     if (href)

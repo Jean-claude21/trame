@@ -42,16 +42,18 @@ async function journal(c: Scoped, account: Account, kind: string, spaceId: strin
 }
 
 /** The account's role in a space, or null when it is not a member. */
-export async function roleIn(
-  db: Database,
+export const roleIn = (db: Database, accountId: string, spaceId: string): Promise<Role | null> =>
+  withSystem(db, (c) => memberRoleIn(c, accountId, spaceId));
+
+/** `roleIn` inside a caller's transaction. */
+export async function memberRoleIn(
+  c: Scoped,
   accountId: string,
   spaceId: string,
 ): Promise<Role | null> {
-  const result = await withSystem(db, (c) =>
-    c.query<{ role: Role }>('select role from members where space_id = $1 and account_id = $2', [
-      spaceId,
-      accountId,
-    ]),
+  const result = await c.query<{ role: Role }>(
+    'select role from members where space_id = $1 and account_id = $2',
+    [spaceId, accountId],
   );
   return result.rows[0]?.role ?? null;
 }
@@ -236,6 +238,25 @@ export interface PendingInvitation {
   createdAt: Date;
   expiresAt: Date;
 }
+
+/** A member as entries name them: their name, else their e-mail (spec 037). */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** The members inside a caller's transaction; the caller has checked the right to read. */
+export async function peopleIn(c: Scoped, spaceId: string): Promise<Person[]> {
+  const rows = await c.query<Person>(
+    `select a.id, coalesce(nullif(trim(a.name), ''), a.email) as name, a.email from members m
+     join accounts a on a.id = m.account_id where m.space_id = $1 order by m.joined_at`,
+    [spaceId],
+  );
+  return rows.rows;
+}
+export const listPeople = (db: Database, spaceId: string): Promise<Person[]> =>
+  withSystem(db, (c) => peopleIn(c, spaceId));
 
 /** The members of a space for any member; its pending invitations for its owners only. */
 export async function listMembers(

@@ -5,6 +5,8 @@ export * from './operations.ts';
 export {
   acceptChange,
   changeSources,
+  createByRoutineIn,
+  lockChanges,
   listChanges,
   countEntries,
   linkedEntries,

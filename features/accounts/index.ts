@@ -6,6 +6,7 @@ export { resetMail } from './mail.ts';
 export {
   acceptTerms,
   accountById,
+  accountIn,
   hashPassword,
   hashToken,
   requestReset,

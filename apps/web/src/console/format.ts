@@ -1,7 +1,17 @@
 import { entryName } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Change, Entry, Field, FileItem, Shown, Structure, Type, Value } from './api.ts';
+import type {
+  Change,
+  Entry,
+  Field,
+  FileItem,
+  Person,
+  Shown,
+  Structure,
+  Type,
+  Value,
+} from './api.ts';
 import { routineSentence } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
@@ -107,7 +117,7 @@ export function formatDateShown(value: string, display: Shown['display']): strin
 export const shownOf = (field: Field): Shown => field as Shown;
 
 /** A value as text; links and files are shown by their own components. */
-export function formatValue(field: Field, value: Value | undefined): string {
+export function formatValue(field: Field, value: Value | undefined, people: Person[] = []): string {
   // A box never ticked reads « no », like one unticked: never a blank.
   if (field.kind === 'checkbox') return value === true ? m.value_yes() : m.value_no();
   if (value === undefined) return '';
@@ -124,6 +134,10 @@ export function formatValue(field: Field, value: Value | undefined): string {
       return m.value_files({ count: (value as unknown[]).length });
     case 'link':
       return m.value_links({ count: Array.isArray(value) ? value.length : 1 });
+    case 'person':
+      return (Array.isArray(value) ? (value as string[]) : [String(value)])
+        .map((id) => people.find((p) => p.id === id)?.name ?? m.person_former())
+        .join(', ');
     case 'rollup':
     case 'formula':
       // A computed value shows as the kind of its result (spec 029).
@@ -163,10 +177,11 @@ export const typeById = (structure: Structure, id: string | null): Type | null =
   (id && structure.types.find((t) => t.id === id)) || null;
 
 /** Who did it, as the screen says it: « Toi » for the person, else the agent then the account. */
-export function whoOf(change: Change, myEmail: string): string {
+export function whoOf(change: Change, me: { email: string; name?: string | null }): string {
   if (change.agent) return change.agent;
   if (!change.actor) return m.who_deleted();
-  return change.actor === myEmail ? m.who_you() : change.actor;
+  // A change is signed with the name its author had then, or their e-mail without one.
+  return change.actor === me.email || change.actor === me.name ? m.who_you() : change.actor;
 }
 
 /** The avatar letter of who made a Change: the agent, or the person's address. */
@@ -252,6 +267,7 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           name: op.values.name ?? structure.apps.find((a) => a.id === op.app)?.name ?? '',
         }),
       );
+    else if (op.op === 'type.copy') parts.push(m.summary_type_copy({ name: op.name }));
     else if (op.op === 'type.create') parts.push(m.summary_type_create({ name: op.type.name }));
     else if (op.op === 'type.update') {
       // Applied, the change keeps the type as it was; waiting, the type as it is now is the before.

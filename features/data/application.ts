@@ -2,6 +2,7 @@ import { entryName } from '@trame/contracts';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
+import { listPeople } from '@trame/spaces';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
 import {
   entryMarkdown,
@@ -71,8 +72,9 @@ export async function exportArchive(
           aliases: string[];
           description: string;
           fields: Field[];
+          templates: unknown;
         }>(
-          `select id, app_id as "appId", name, aliases, description, fields
+          `select id, app_id as "appId", name, aliases, description, fields, templates
            from types where space_id = $1 order by created_at, id`,
         ),
         views: await q<{ id: string }>(
@@ -148,6 +150,7 @@ export async function exportArchive(
         `# ${t.missing}\n\n${missing.map((n) => `- ${n}`).join('\n')}\n`,
       );
 
+    const people = new Map((await listPeople(db, space.id)).map((p) => [p.id, p.name]));
     const titles = new Map(data.entries.map((e) => [e.id, entryName(e.values)]));
     const appName = new Map(data.apps.map((a) => [a.id, a.name]));
     const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
@@ -179,6 +182,7 @@ export async function exportArchive(
           {
             bool: (v) => (v ? t.yes : t.no),
             entryTitle: (id) => titles.get(id),
+            personName: (id) => people.get(id),
             filePath: (id) => {
               const place = filePlace.get(id);
               return place ? `${back}${place}` : undefined;

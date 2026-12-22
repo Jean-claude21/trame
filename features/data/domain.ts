@@ -87,6 +87,8 @@ export function uniqueNames(): (name: string) => string {
 export interface Lookups {
   /** Title of an entry by id, for links. */
   entryTitle: (id: string) => string | undefined;
+  /** A member's name (spec 037). */
+  personName: (id: string) => string | undefined;
   /** Path of a file inside the export, from the entry's folder, for file fields. */
   filePath: (id: string) => string | undefined;
   /** A checkbox in the reader's words. */
@@ -113,6 +115,7 @@ export function valueText(field: Field | undefined, value: unknown, look: Lookup
     return JSON.stringify(value);
   }
   if (typeof value === 'boolean') return look.bool ? look.bool(value) : String(value);
+  if (field?.kind === 'person' && typeof value === 'string') return look.personName(value) ?? value;
   if (field?.kind === 'link' && typeof value === 'string') return look.entryTitle(value) ?? '';
   return String(value);
 }

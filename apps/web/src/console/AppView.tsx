@@ -31,7 +31,7 @@ import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } f
 import { datedEntries, filterEntries, linkedIn, viewEntries, viewKindsFor } from './views.ts';
 import { KanbanView } from './KanbanView.tsx';
 import { openProps } from './press.ts';
-import { columnsOf, linkText, omit, SUMMARY_NAME, summaryText } from './table.ts';
+import { columnsOf, isNamed, linkText, omit, SUMMARY_NAME, summaryText } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
@@ -334,7 +334,7 @@ export function AppView({
   /** Settings not saved yet, by collection, from `?set=` (spec 033). */
   draft?: Record<string, TableSettings> | undefined;
 }>) {
-  const { space, structure, submit } = useConsole();
+  const { viewer, space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const [filterOpen, setFilterOpen] = useState(Boolean(query));
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -352,11 +352,14 @@ export function AppView({
   // A view made for some collections shows those, unless one is picked.
   const kept = holder.types.filter((t) => view.filter.types?.includes(t.id));
   const types = chosen ? [chosen] : kept.length ? kept : holder.types;
-  const { names } = read;
+  const names = {
+    ...read.names,
+    ...Object.fromEntries(structure.people.map((p) => [p.id, p.name])),
+  };
   // As many entries were read as can be: there may be more.
   const partial = read.entries.length === MAX_ENTRIES;
   const entries = read.entries.filter((e) => types.some((t) => t.id === e.typeId));
-  const linked = linkedIn(structure, read.entries, read.linked);
+  const linked = linkedIn(structure, read.entries, read.linked, viewer.id);
   const kind = viewKindsFor(types).includes(view.kind) ? view.kind : 'table';
   // What is set on the screen takes the place of what the view keeps, collection by collection.
   const tables = Object.fromEntries(
@@ -432,7 +435,7 @@ export function AppView({
       french: getLocale() === 'fr',
       yes: m.value_yes(),
       no: m.value_no(),
-      text: (f, v) => (f.kind === 'link' ? linkText(f, v, names) : formatValue(f, v)),
+      text: (f, v) => (isNamed(f) ? linkText(f, v, names) : formatValue(f, v)),
     });
     saveText(`${type.name.replace(/[\\/:*?"<>|]/g, ' ').trim()}.csv`, 'text/csv', csv);
   };

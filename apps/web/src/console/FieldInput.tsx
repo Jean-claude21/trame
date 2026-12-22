@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
+import { ME } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import { call, type Entry, type Field, type Value } from './api.ts';
 import { useConsole } from './context.tsx';
+import { DayInput } from './DayInput.tsx';
 import { titleOf } from './format.ts';
 import { TextEditor } from './TextEditor.tsx';
 import { iso, isoMoment } from './time.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The values a new entry starts with (spec 035): the default of each field that has one. */
-export function defaultsOf(fields: Field[]): Record<string, Value> {
+export function defaultsOf(fields: Field[], me: string): Record<string, Value> {
   const out: Record<string, Value> = {};
   for (const f of fields) {
     if (!('default' in f) || f.default === undefined) continue;
@@ -21,7 +23,11 @@ export function defaultsOf(fields: Field[]): Record<string, Value> {
           ? [f.default]
           : f.kind === 'money'
             ? { amount: f.default, currency: f.currency }
-            : f.default;
+            : f.kind === 'person'
+              ? f.multiple
+                ? [me]
+                : me
+              : f.default;
   }
   return out;
 }
@@ -87,6 +93,62 @@ function LinkInput({
   );
 }
 
+/**
+ * The people of a person field (spec 037): one in a list, or several to tick. Someone who left
+ * stays shown until they are taken out. `relative` offers « me », worked out by whoever uses it.
+ */
+function PersonInput({
+  field,
+  value,
+  onChange,
+  relative,
+}: Readonly<{
+  field: Extract<Field, { kind: 'person' }>;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  relative: boolean;
+}>) {
+  const { people } = useConsole().structure;
+  const current = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
+  const known = [...(relative ? [{ id: ME, name: m.person_me() }] : []), ...people];
+  const options = [
+    ...known,
+    ...current
+      .filter((id) => !known.some((p) => p.id === id))
+      .map((id) => ({ id, name: m.person_former() })),
+  ];
+  return field.multiple ? (
+    <span className="choices" role="group" aria-label={field.label}>
+      {options.map((p) => (
+        <label key={p.id} className="check">
+          <input
+            type="checkbox"
+            checked={current.includes(p.id)}
+            onChange={(e) =>
+              onChange(e.target.checked ? [...current, p.id] : current.filter((x) => x !== p.id))
+            }
+          />
+          {p.name}
+        </label>
+      ))}
+    </span>
+  ) : (
+    <select
+      className="finp"
+      aria-label={field.label}
+      value={current[0] ?? ''}
+      onChange={(e) => onChange(e.target.value || null)}
+    >
+      <option value="">—</option>
+      {options.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** The longest text the server keeps in a field. */
 const MAX_LONG = 20_000;
 
@@ -98,12 +160,15 @@ export function FieldInput({
   value,
   onChange,
   plain = false,
+  relative = false,
 }: Readonly<{
   field: Field;
   value: unknown;
   onChange: (v: unknown) => void;
   /** A bare box for a long text, where there is no room for the editor (a table's cell). */
   plain?: boolean;
+  /** For a template or a filter: « me », and dates said from the day it is used (spec 037). */
+  relative?: boolean;
 }>) {
   switch (field.kind) {
     case 'text':
@@ -128,7 +193,11 @@ export function FieldInput({
           onChange={(e) => onChange(e.target.value)}
         />
       );
+    case 'person':
+      return <PersonInput field={field} value={value} onChange={onChange} relative={relative} />;
     case 'date':
+      if (relative)
+        return <DayInput field={field} value={(value as string) ?? ''} onChange={onChange} />;
       return <DateInput field={field} value={(value as string) ?? ''} onChange={onChange} />;
     case 'checkbox':
       return (
@@ -271,7 +340,8 @@ export function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
       // What is not a number goes as typed, so the server refuses it instead of clearing the value.
       next = Number.isNaN(n) ? raw : n;
     }
-    if (!empty && field.kind === 'money')
+    // An amount nobody touched is still the stored one, not what was typed.
+    if (!empty && field.kind === 'money' && typeof raw !== 'object')
       next = {
         amount: String(raw).replace(',', '.'),
         // An amount keeps the currency it was written in.

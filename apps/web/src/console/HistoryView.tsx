@@ -141,7 +141,7 @@ export function HistoryView({
                 >
                   <ActorAvatar change={change} />
                   <div>
-                    <b>{whoOf(change, viewer.email)}</b> ·{' '}
+                    <b>{whoOf(change, viewer)}</b> ·{' '}
                     <span className="dim">{summaryOf(change, structure, files)}</span>
                   </div>
                   <div className="right">

@@ -1,4 +1,4 @@
-import { entryName } from '@trame/contracts';
+import { entryName, fillTemplate } from '@trame/contracts';
 import {
   AppError,
   recordJournal,
@@ -7,10 +7,12 @@ import {
   type Database,
   type Scoped,
 } from '@trame/platform';
-import type { Account } from '@trame/accounts';
-import { can, requireRole } from '@trame/spaces';
+import type { z } from 'zod';
+import { accountIn, type Account } from '@trame/accounts';
+import { can, memberRoleIn, peopleIn, requireRole } from '@trame/spaces';
 import {
   createAppIn,
+  copyTypeIn,
   createTypeIn,
   deleteTypeIn,
   restoreTypeIn,
@@ -69,6 +71,10 @@ import {
   mergeProvenance,
   confirmProvenance,
   mergeValues,
+  namePeople,
+  personTargets,
+  prunedTemplates,
+  templateProblem,
   searchWords,
   CHANGE_SOURCES,
   type ChangeSource,
@@ -193,9 +199,23 @@ async function checkEntryValues(
   spaceId: string,
   type: Type,
   values: Values,
-  except?: string,
+  /** The entry changed, and the keys written: what it held before is not checked again. */
+  edit?: { except: string; keys: string[] },
 ) {
-  for (const link of linkTargets(type.fields, values)) {
+  const written = edit
+    ? Object.fromEntries(Object.entries(values).filter(([k]) => edit.keys.includes(k)))
+    : values;
+  const people = personTargets(type.fields, written);
+  if (people.length) {
+    const members = new Set((await peopleIn(c, spaceId)).map((p) => p.id));
+    for (const { key, ids } of people)
+      if (!ids.every((id) => members.has(id)))
+        throw new AppError('value_person_invalid', 400, {
+          key,
+          label: type.fields.find((f) => f.key === key)?.label,
+        });
+  }
+  for (const link of linkTargets(type.fields, written)) {
     const found = await c.query<{ n: string }>(
       'select count(*) as n from entries where id = any($1) and space_id = $2 and type_id = $3 and deleted_at is null',
       [link.ids, spaceId, link.target],
@@ -203,7 +223,7 @@ async function checkEntryValues(
     if (Number(found.rows[0]!.n) !== link.ids.length)
       throw new AppError('value_link_invalid', 400, { key: link.key });
   }
-  const files = [...new Set(fileTargets(type.fields, values))];
+  const files = [...new Set(fileTargets(type.fields, written))];
   if (files.length && (await liveFilesIn(c, spaceId, files)).size !== files.length)
     throw new AppError('value_file_invalid', 400);
   for (const field of type.fields) {
@@ -211,7 +231,7 @@ async function checkEntryValues(
     const twin = await c.query(
       `select 1 from entries where space_id = $1 and type_id = $2 and deleted_at is null
        and id is distinct from $3 and lower(trim(values ->> $4)) = $5 limit 1`,
-      [spaceId, type.id, except ?? null, field.key, uniqueKey(values[field.key] as string)],
+      [spaceId, type.id, edit?.except ?? null, field.key, uniqueKey(values[field.key] as string)],
     );
     if (twin.rowCount)
       throw new AppError('value_not_unique', 409, { key: field.key, label: field.label });
@@ -272,17 +292,53 @@ function merged(
   return result.values;
 }
 
+/** The person fields of a write, with « me » and e-mails turned into members. */
+async function withPeople(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  type: Type,
+  values: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  return personTargets(type.fields, values).length
+    ? namePeople(type.fields, values, await peopleIn(c, spaceId), account.id)
+    : values;
+}
+
+/**
+ * The templates a structure change leaves (spec 037): those it gives are checked, naming what is
+ * wrong; those already there forget what the new fields no longer take.
+ */
+function templatesFor(
+  fields: StructureField[],
+  given: { name: string; values: Record<string, unknown> }[] | undefined,
+  kept: Type['templates'],
+) {
+  for (const template of given ?? []) {
+    const problem = templateProblem(fields, template.values);
+    if (problem)
+      throw new AppError('template_value', 400, {
+        key: problem.key,
+        label: fields.find((f) => f.key === problem.key)?.label ?? problem.key,
+        template: template.name,
+      });
+  }
+  return given ? {} : { templates: prunedTemplates(fields, kept) };
+}
+
 /** Writes new values over one entry: the effect an update, or a create that matched, leaves. */
 async function updateRow(
   c: Scoped,
+  account: Account,
   spaceId: string,
   row: EntryRow,
-  patch: Record<string, unknown>,
+  given: Record<string, unknown>,
   provenanceIn: Parameters<typeof mergeProvenance>[2],
 ): Promise<Effect> {
   const type = await typeOf(c, spaceId, row.type_id);
+  const patch = await withPeople(c, account, spaceId, type, given);
   const values = merged(type, row.values, patch);
-  await checkEntryValues(c, spaceId, type, values, row.id);
+  await checkEntryValues(c, spaceId, type, values, { except: row.id, keys: Object.keys(patch) });
   const provenance = mergeProvenance(row.provenance, patch, provenanceIn);
   await c.query(
     'update entries set values = $2, provenance = $3, version = version + 1, updated_at = now() where id = $1',
@@ -334,12 +390,22 @@ async function applyOp(
   switch (op.op) {
     case 'entry.create': {
       const type = await typeOf(c, spaceId, op.type ?? (await captureIn(c, spaceId)));
-      const twin = op.match ? await twinOf(c, spaceId, type, op.match, op.values) : null;
-      if (twin) return updateRow(c, spaceId, twin, op.values, op.provenance);
-      const today = new Date().toISOString().slice(0, 10);
-      const values = merged(type, {}, withDefaults(type.fields, op.values, today), true);
+      const today = op.today ?? new Date().toISOString().slice(0, 10);
+      const template = type.templates.find((t) => t.key === op.template);
+      if (op.template !== undefined && !template)
+        throw new AppError('template_not_found', 404, { template: op.template });
+      const given = {
+        ...(template
+          ? fillTemplate(type.fields, template.values, { today, locale: account.locale })
+          : {}),
+        ...op.values,
+      };
+      const twin = op.match ? await twinOf(c, spaceId, type, op.match, given) : null;
+      if (twin) return updateRow(c, account, spaceId, twin, op.values, op.provenance);
+      const start = withDefaults(type.fields, given, today);
+      const values = merged(type, {}, await withPeople(c, account, spaceId, type, start), true);
       await checkEntryValues(c, spaceId, type, values);
-      // A value Trame started with comes from nobody: it has no source.
+      // A value Trame started with, or a template gave, comes from nobody: it has no source.
       const provenance = mergeProvenance({}, op.values, op.provenance);
       const row = (
         await c.query<{ id: string }>(
@@ -357,7 +423,7 @@ async function applyOp(
         )
       ).rows[0];
       if (!row) throw new AppError('entry_not_found', 404);
-      return updateRow(c, spaceId, row, op.values, op.provenance);
+      return updateRow(c, account, spaceId, row, op.values, op.provenance);
     }
     case 'entry.confirm': {
       const row = (
@@ -404,8 +470,12 @@ async function applyOp(
       if (!row) throw new AppError('entry_not_found', 404);
       const type = await typeOf(c, spaceId, op.type);
       if (type.id === row.type_id) throw new AppError('entry_same_collection', 409);
-      const values = merged(type, {}, op.values, true);
-      await checkEntryValues(c, spaceId, type, values, row.id);
+      const patch = await withPeople(c, account, spaceId, type, op.values);
+      const values = merged(type, {}, patch, true);
+      await checkEntryValues(c, spaceId, type, values, {
+        except: row.id,
+        keys: Object.keys(patch),
+      });
       const provenance = mergeProvenance({}, op.values, op.provenance);
       await c.query(
         'update entries set type_id = $2, values = $3, provenance = $4, version = version + 1, updated_at = now() where id = $1',
@@ -429,16 +499,26 @@ async function applyOp(
     case 'type.create': {
       const before =
         op.decision && 'use' in op.decision ? await typeIn(c, spaceId, op.decision.use) : null;
+      templatesFor(op.type.fields, op.type.templates, []);
       const result = await createTypeIn(c, account, spaceId, op.type, op.decision);
       if ('aliased' in result)
         return { kind: 'type.aliased', id: result.aliased.id, before, after: result.aliased };
       return { kind: 'type.created', id: result.created.id };
     }
     case 'type.update': {
-      const { before, after } = await updateTypeIn(c, account, spaceId, op.type, op.values);
+      const current = await typeOf(c, spaceId, op.type);
+      const { before, after } = await updateTypeIn(c, account, spaceId, op.type, {
+        ...op.values,
+        ...templatesFor(op.values.fields ?? current.fields, op.values.templates, current.templates),
+      });
       await checkNewlyUnique(c, before, after);
       return { kind: 'type.updated', id: op.type, before, after };
     }
+    case 'type.copy':
+      return {
+        kind: 'type.created',
+        id: (await copyTypeIn(c, account, spaceId, op.type, op.name)).id,
+      };
     case 'view.create':
       return { kind: 'view.created', id: (await createViewIn(c, account, spaceId, op.view)).id };
     case 'view.update': {
@@ -693,8 +773,13 @@ async function undoEffect(
     case 'type.aliased':
     case 'type.updated': {
       const now = await typeIn(c, spaceId, effect.id);
-      // A change made before the rules went away (specs 033, 034) still carries them.
-      const after = { ...(effect.after as Type), rules: undefined };
+      // A change made before the rules went away (specs 033, 034) still carries them; one made
+      // before templates (spec 037) has none.
+      const after = {
+        ...(effect.after as Type),
+        templates: (effect.after as Partial<Type>).templates ?? [],
+        rules: undefined,
+      };
       if (!now || stable(now) !== stable(after)) throw changed('type', effect.id);
       await restoreTypeIn(c, account, spaceId, effect.before as Type);
       return;
@@ -851,72 +936,104 @@ export async function submitChange(
     throw new AppError('invalid_change', 400, { path: `ops.${agentOp}.op` });
   if (agentOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
   const applyNow = can(role, 'apply') && !change.propose;
-  return withSystem(db, async (c) => {
-    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
-    // A file op carries the upload's name: the proposal and the history say which file it is.
-    const names = await uploadNamesIn(
-      c,
-      spaceId,
-      change.ops.flatMap((op) =>
-        op.op === 'file.add' || op.op === 'file.version' ? [op.upload] : [],
-      ),
-    );
-    const gone = await fileNamesIn(
-      c,
-      spaceId,
-      change.ops.flatMap((op) => (op.op === 'file.forget' ? [op.file] : [])),
-    );
-    for (const op of change.ops) {
-      const name =
-        op.op === 'file.add' || op.op === 'file.version'
-          ? names.get(op.upload)
-          : op.op === 'file.forget'
-            ? gone.get(op.file)
-            : undefined;
-      if (op.op === 'file.add' || op.op === 'file.version' || op.op === 'file.forget') {
-        if (name) op.name = name;
-        else delete op.name;
-      }
-    }
-    const id = (
-      await c.query<{ id: string }>(
-        `insert into changes (space_id, state, account_id, actor, agent, via, said, ops)
-         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-        [
-          spaceId,
-          applyNow ? 'applied' : 'proposed',
-          account.id,
-          account.name ?? account.email,
-          change.agent ?? null,
-          change.via,
-          change.said,
-          JSON.stringify(change.ops),
-        ],
-      )
-    ).rows[0]!.id;
-    if (applyNow) {
-      const effects = await applyOps(c, account, spaceId, id, change.ops);
-      await c.query(
-        'update changes set effects = $2, decided_by = $3, decided_at = now() where id = $1',
-        [id, JSON.stringify(effects), account.id],
-      );
-    } else {
-      // A proposal is checked in full now, then nothing of it is kept until it is accepted.
-      await c.query('savepoint proposal');
-      await applyOps(c, account, spaceId, id, change.ops);
-      await c.query('rollback to savepoint proposal');
-    }
-    await journal(c, account, applyNow ? 'change.applied' : 'change.proposed', id, {
-      space: spaceId,
-      ops: change.ops.length,
-      via: change.via,
-      ...(change.agent ? { agent: change.agent } : {}),
-    });
-    return toChange(
-      (await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id]))
-        .rows[0]!,
-    );
+  return withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow));
+}
+
+/** Holds the space's writes until the transaction ends: one Change at a time. */
+export const lockChanges = (c: Scoped, spaceId: string) =>
+  c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+
+/**
+ * What a routine writes (spec 037): one entry from a template, by the person it belongs to, through
+ * the same pipe, inside the routine's own transaction so it is written once.
+ */
+export async function createByRoutineIn(
+  c: Scoped,
+  ask: { accountId: string; spaceId: string; type: string; template: string; today: string },
+): Promise<void> {
+  const account = await accountIn(c, ask.accountId);
+  const role = account && (await memberRoleIn(c, account.id, ask.spaceId));
+  if (!account || !role || !can(role, 'apply')) throw new AppError('forbidden', 403);
+  const { type, template, today } = ask;
+  const change = ChangeInput.parse({
+    via: 'routine',
+    ops: [{ op: 'entry.create', type, template, today, values: {} }],
   });
+  await writeChange(c, account, ask.spaceId, change, true);
+}
+
+/** Writes a checked Change inside the caller's transaction: applied, or kept as a proposal. */
+async function writeChange(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  change: z.output<typeof ChangeInput>,
+  applyNow: boolean,
+): Promise<Change> {
+  await lockChanges(c, spaceId);
+  // A file op carries the upload's name: the proposal and the history say which file it is.
+  const names = await uploadNamesIn(
+    c,
+    spaceId,
+    change.ops.flatMap((op) =>
+      op.op === 'file.add' || op.op === 'file.version' ? [op.upload] : [],
+    ),
+  );
+  const gone = await fileNamesIn(
+    c,
+    spaceId,
+    change.ops.flatMap((op) => (op.op === 'file.forget' ? [op.file] : [])),
+  );
+  for (const op of change.ops) {
+    const name =
+      op.op === 'file.add' || op.op === 'file.version'
+        ? names.get(op.upload)
+        : op.op === 'file.forget'
+          ? gone.get(op.file)
+          : undefined;
+    if (op.op === 'file.add' || op.op === 'file.version' || op.op === 'file.forget') {
+      if (name) op.name = name;
+      else delete op.name;
+    }
+  }
+  const id = (
+    await c.query<{ id: string }>(
+      `insert into changes (space_id, state, account_id, actor, agent, via, said, ops)
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+      [
+        spaceId,
+        applyNow ? 'applied' : 'proposed',
+        account.id,
+        account.name ?? account.email,
+        change.agent ?? null,
+        change.via,
+        change.said,
+        JSON.stringify(change.ops),
+      ],
+    )
+  ).rows[0]!.id;
+  if (applyNow) {
+    const effects = await applyOps(c, account, spaceId, id, change.ops);
+    await c.query(
+      'update changes set effects = $2, decided_by = $3, decided_at = now() where id = $1',
+      [id, JSON.stringify(effects), account.id],
+    );
+  } else {
+    // A proposal is checked in full now, then nothing of it is kept until it is accepted.
+    await c.query('savepoint proposal');
+    await applyOps(c, account, spaceId, id, change.ops);
+    await c.query('rollback to savepoint proposal');
+  }
+  await journal(c, account, applyNow ? 'change.applied' : 'change.proposed', id, {
+    space: spaceId,
+    ops: change.ops.length,
+    via: change.via,
+    ...(change.agent ? { agent: change.agent } : {}),
+  });
+  return toChange(
+    (await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id]))
+      .rows[0]!,
+  );
 }
 
 /** Accepts a proposal: checked again against the space as it is now, then applied. */
@@ -928,7 +1045,7 @@ export async function acceptChange(
 ): Promise<Change> {
   await requireRole(db, account.id, spaceId, 'apply');
   return withSystem(db, async (c) => {
-    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'proposed') throw new AppError('change_not_proposed', 409);
     const effects = await applyOps(c, account, spaceId, changeId, row.ops);
@@ -975,7 +1092,7 @@ export async function undoChange(
 ): Promise<Change> {
   await requireRole(db, account.id, spaceId, 'apply');
   return withSystem(db, async (c) => {
-    await c.query('select pg_advisory_xact_lock(hashtext($1))', [`changes:${spaceId}`]);
+    await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'applied') throw new AppError('change_not_applied', 409);
     for (const effect of [...row.effects].reverse()) await undoEffect(c, account, spaceId, effect);

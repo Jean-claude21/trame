@@ -25,6 +25,7 @@ const KIND: Record<string, () => string> = {
   checkbox: m.kind_checkbox,
   file: m.kind_file,
   link: m.kind_link,
+  person: m.kind_person,
   rollup: m.kind_rollup,
   formula: m.kind_formula,
 };

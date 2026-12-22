@@ -1670,5 +1670,74 @@
   "write_narrow": "Back to normal size",
   "write_length": "{count} characters out of {max}",
   "files_write": "Edit the text",
-  "files_write_note": "Saving makes a new version; the old one stays in the list."
+  "files_write_note": "Saving makes a new version; the old one stays in the list.",
+  "kind_person": "person",
+  "person_me": "Me",
+  "person_former": "former member",
+  "rule_start_me": "Whoever adds it",
+  "day_same": "The same day",
+  "day_after": "Days later",
+  "day_before": "Days before",
+  "day_fixed": "A fixed date",
+  "day_count": "Number of days",
+  "day_after_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} day later",
+        "countPlural=other": "{count} days later"
+      }
+    }
+  ],
+  "day_before_n": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} day before",
+        "countPlural=other": "{count} days before"
+      }
+    }
+  ],
+  "templates": "Templates",
+  "templates_what": "Entries already filled in part: start from one when you add, and a routine can create them by itself.",
+  "template_one": "Template",
+  "template_make": "Make it a template",
+  "template_name": "Template name",
+  "template_hint": "Dates count from the day the template is used. In a text, \\{month\\}, \\{year\\} and \\{date\\} are written that day.",
+  "template_save": "Save the template",
+  "template_edit": "Edit the template {name}",
+  "template_remove": "Remove the template {name}",
+  "template_empty": "No value",
+  "template_start_from": "Start from",
+  "template_none": "An empty entry",
+  "toast_template_saved": "Template “{name}” saved",
+  "toast_template_removed": "Template “{name}” removed",
+  "type_copy": "Duplicate",
+  "type_copy_name": "{name} (copy)",
+  "type_copy_ask": "Same fields and templates as “{name}”, without the entries. Its name:",
+  "summary_type_copy": "duplicates a collection as “{name}”",
+  "error_value_person_invalid": "This person is not a member of the space.",
+  "error_template_not_found": "This template no longer exists.",
+  "error_template_value": "A value of the template does not fit its field.",
+  "error_template_value_of": "In the template “{name}”, the value of “{label}” does not fit its field.",
+  "routine_when_monthly": "Every month, or some months",
+  "routine_month_day": "Day of the month",
+  "routine_month_short": "In a shorter month, it will be the last day.",
+  "routine_months": "Only in (none ticked: every month)",
+  "routine_s_monthly": "On day {day} of every month at {hour}",
+  "routine_s_months": "On day {day} at {hour}, in {months}",
+  "routine_what_create": "Create an entry from a template",
+  "routine_s_create": "create “{name}” in {type}",
+  "routine_model": "Template",
+  "routine_model_what": "The entry is added by itself, with no AI. It shows in the history and can be undone.",
+  "routine_model_none": "No template yet: add one in a collection’s structure, or from an entry with “Make it a template”.",
+  "routine_by_space": "in the space",
+  "routine_by_space_for": "in the space, in the name of {email}",
+  "routine_tried_created": "Entry created",
+  "routine_failed_template": "its template no longer exists",
+  "routine_failed_type": "its collection no longer exists",
+  "routine_failed_right": "the person it belongs to can no longer write here",
+  "routine_failed_value": "the template does not fill all the collection asks for"
 }

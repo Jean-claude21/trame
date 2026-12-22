@@ -88,3 +88,5 @@ export * from './map.ts';
 export * from './table.ts';
 
 export { entryName, firstWords } from './naming.ts';
+export { fillTemplate } from './template.ts';
+export { wakesOn, type DayRule } from './schedule.ts';

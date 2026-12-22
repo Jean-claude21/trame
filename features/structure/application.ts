@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   AppError,
   recordJournal,
@@ -8,11 +9,12 @@ import {
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { tableProblem } from '@trame/contracts';
-import { requireRole } from '@trame/spaces';
+import { listPeople, requireRole, type Person } from '@trame/spaces';
 import {
   AppInput,
   Field,
   fieldsProblem,
+  copiedFields,
   guardType,
   kindChangeAllowed,
   TITLE_KEY,
@@ -24,6 +26,7 @@ import {
   type CalendarMode,
   type GuardResult,
   type KnownType,
+  type Template,
   type ViewFilter,
   type ViewKind,
   type ViewTables,
@@ -44,6 +47,8 @@ export interface Type {
   description: string;
   fields: Field[];
   keptReason: string | null;
+  /** What an entry may start from (spec 037). */
+  templates: Template[];
 }
 
 /** A view of an app's collections, or of one collection on its own (`typeId`). */
@@ -77,6 +82,8 @@ export interface Structure {
   views: View[];
   /** Every name and other name taken in the space, for the AI's own check of meaning. */
   names: { name: string; typeId: string }[];
+  /** The members, for the fields that hold a person (spec 037). */
+  people: Person[];
 }
 
 type TypeRow = {
@@ -87,6 +94,7 @@ type TypeRow = {
   description: string;
   fields: Field[];
   kept_reason: string | null;
+  templates: Template[];
 };
 
 const toType = (row: TypeRow): Type => ({
@@ -97,6 +105,7 @@ const toType = (row: TypeRow): Type => ({
   description: row.description,
   fields: row.fields,
   keptReason: row.kept_reason,
+  templates: row.templates,
 });
 
 async function journal(
@@ -111,7 +120,7 @@ async function journal(
 
 async function typesOf(c: Scoped, spaceId: string): Promise<Type[]> {
   const result = await c.query<TypeRow>(
-    'select id, app_id, name, aliases, description, fields, kept_reason from types where space_id = $1 order by created_at, id',
+    'select id, app_id, name, aliases, description, fields, kept_reason, templates from types where space_id = $1 order by created_at, id',
     [spaceId],
   );
   return result.rows.map(toType);
@@ -124,6 +133,7 @@ export async function readStructure(
   spaceId: string,
 ): Promise<Structure> {
   await requireRole(db, account.id, spaceId, 'read');
+  const people = await listPeople(db, spaceId);
   return withAccount(db, account.id, async (c) => {
     const apps = await c.query<App>(
       'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
@@ -144,6 +154,7 @@ export async function readStructure(
       types,
       views: views.rows,
       names: types.flatMap((t) => [t.name, ...t.aliases].map((name) => ({ name, typeId: t.id }))),
+      people,
     };
   });
 }
@@ -289,6 +300,72 @@ export async function createType(
 }
 
 /** `createType` inside a caller's transaction (the single pipe); the role is checked by the caller. */
+async function insertType(
+  c: Scoped,
+  spaceId: string,
+  id: string,
+  type: Pick<Type, 'appId' | 'name' | 'aliases' | 'description' | 'fields' | 'templates'>,
+  keptReason: string | null,
+): Promise<TypeRow> {
+  return (
+    await c.query<TypeRow>(
+      `insert into types (id, space_id, app_id, name, aliases, description, fields, templates, kept_reason)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id, app_id, name, aliases, description, fields, kept_reason, templates`,
+      [
+        id,
+        spaceId,
+        type.appId,
+        type.name,
+        type.aliases,
+        type.description,
+        JSON.stringify(type.fields),
+        JSON.stringify(type.templates),
+        keptReason,
+      ],
+    )
+  ).rows[0]!;
+}
+
+/**
+ * Makes a collection like another one (spec 037): its fields and templates under a new name, never
+ * its entries. The person asked for a copy, so the guard only refuses a name already taken.
+ */
+export async function copyTypeIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  typeId: string,
+  name: string,
+): Promise<Type> {
+  await c.query('select pg_advisory_xact_lock(hashtext($1))', [`types:${spaceId}`]);
+  const types = await typesOf(c, spaceId);
+  const source = types.find((t) => t.id === typeId);
+  if (!source) throw new AppError('type_not_found', 404);
+  const guard = guardType({ name, fields: [] }, known(types));
+  if (guard.verdict === 'taken')
+    throw new AppError('type_taken', 409, {
+      typeId: guard.type.id,
+      type: guard.type.name,
+      name: guard.name,
+    });
+  const id = randomUUID();
+  const fields = copiedFields(
+    source.fields,
+    source.id,
+    id,
+    new Set(types.map((t) => t.id)),
+    new Map(types.map((t) => [t.id, t.fields])),
+  );
+  const copy = { ...source, name, aliases: [], fields };
+  const created = toType(await insertType(c, spaceId, id, copy, source.name));
+  await journal(c, account, 'structure.type_created', id, {
+    space: spaceId,
+    after: created,
+    copyOf: typeId,
+  });
+  return created;
+}
+
 export async function createTypeIn(
   c: Scoped,
   account: Account,
@@ -331,7 +408,7 @@ export async function createTypeIn(
         const aliases = [...existing.aliases, type.name, ...type.aliases];
         const row = (
           await c.query<TypeRow>(
-            'update types set aliases = $2, updated_at = now() where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason',
+            'update types set aliases = $2, updated_at = now() where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason, templates',
             [existing.id, aliases],
           )
         ).rows[0]!;
@@ -349,21 +426,7 @@ export async function createTypeIn(
       guard.verdict === 'close' && decision && 'keepBoth' in decision
         ? decision.keepBoth.trim()
         : null;
-    const row = (
-      await c.query<TypeRow>(
-        `insert into types (space_id, app_id, name, aliases, description, fields, kept_reason)
-         values ($1, $2, $3, $4, $5, $6, $7) returning id, app_id, name, aliases, description, fields, kept_reason`,
-        [
-          spaceId,
-          type.appId,
-          type.name,
-          type.aliases,
-          type.description,
-          JSON.stringify(type.fields),
-          kept,
-        ],
-      )
-    ).rows[0]!;
+    const row = await insertType(c, spaceId, randomUUID(), type, kept);
     const created = toType(row);
     await journal(c, account, 'structure.type_created', created.id, {
       space: spaceId,
@@ -409,6 +472,7 @@ export async function updateTypeIn(
       appId: before.appId,
       aliases: before.aliases,
       description: before.description,
+      templates: before.templates,
     };
     const next = parseOrThrow(
       TypeInput,
@@ -447,8 +511,8 @@ export async function updateTypeIn(
     }
     const row = (
       await c.query<TypeRow>(
-        `update types set name = $2, aliases = $3, description = $4, app_id = $5, fields = $6, updated_at = now()
-         where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason`,
+        `update types set name = $2, aliases = $3, description = $4, app_id = $5, fields = $6, templates = $7, updated_at = now()
+         where id = $1 returning id, app_id, name, aliases, description, fields, kept_reason, templates`,
         [
           typeId,
           next.name,
@@ -456,6 +520,7 @@ export async function updateTypeIn(
           next.description,
           next.appId,
           JSON.stringify(next.fields),
+          JSON.stringify(next.templates),
         ],
       )
     ).rows[0]!;
@@ -474,7 +539,7 @@ export async function deleteTypeIn(
 ): Promise<Type> {
   const row = (
     await c.query<TypeRow>(
-      'delete from types where id = $1 and space_id = $2 returning id, app_id, name, aliases, description, fields, kept_reason',
+      'delete from types where id = $1 and space_id = $2 returning id, app_id, name, aliases, description, fields, kept_reason, templates',
       [typeId, spaceId],
     )
   ).rows[0];
@@ -494,7 +559,7 @@ export async function restoreTypeIn(
   type: Type,
 ): Promise<void> {
   await c.query(
-    `update types set name = $3, aliases = $4, description = $5, app_id = $6, fields = $7, kept_reason = $8, updated_at = now()
+    `update types set name = $3, aliases = $4, description = $5, app_id = $6, fields = $7, kept_reason = $8, templates = $9, updated_at = now()
      where id = $1 and space_id = $2`,
     [
       type.id,
@@ -505,6 +570,8 @@ export async function restoreTypeIn(
       type.appId,
       JSON.stringify(type.fields),
       type.keptReason,
+      // A change made before templates existed has none.
+      JSON.stringify(type.templates ?? []),
     ],
   );
   await journal(c, account, 'structure.type_restored', type.id, { space: spaceId, after: type });
@@ -514,7 +581,7 @@ export async function restoreTypeIn(
 export async function typeIn(c: Scoped, spaceId: string, typeId: string): Promise<Type | null> {
   const row = (
     await c.query<TypeRow>(
-      'select id, app_id, name, aliases, description, fields, kept_reason from types where id = $1 and space_id = $2',
+      'select id, app_id, name, aliases, description, fields, kept_reason, templates from types where id = $1 and space_id = $2',
       [typeId, spaceId],
     )
   ).rows[0];

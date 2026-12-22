@@ -104,7 +104,7 @@ export function Home({
               <ActorAvatar change={change} />
               <div className="body">
                 <b>
-                  {whoOf(change, viewer.email)} · {summaryOf(change, structure, files)}
+                  {whoOf(change, viewer)} · {summaryOf(change, structure, files)}
                 </b>
                 <small>
                   {VIA_TEXT[change.via]()}
@@ -221,7 +221,7 @@ export function Home({
  * left unticked is ticked from here in one Change.
  */
 function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
-  const { space, structure, submit } = useConsole();
+  const { viewer, space, structure, submit } = useConsole();
   const holder = holderOfView(structure, view, m.space_all());
   if (!holder) return null;
   const kept = viewEntries(
@@ -229,7 +229,7 @@ function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
     holder.types,
     view.filter,
     view.tables,
-    linkedIn(structure, entries),
+    linkedIn(structure, entries, {}, viewer.id),
   );
   const dated = datedEntries(kept, holder.types);
   const order = [

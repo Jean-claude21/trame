@@ -31,6 +31,7 @@ export const STRUCTURE_OPS = [
   'app.create',
   'app.update',
   'type.create',
+  'type.copy',
   'type.update',
   'view.create',
   'view.update',
@@ -58,7 +59,7 @@ const view = { type: 'string', description: 'A saved view’s id or name, from t
 const where = {
   type: 'object',
   description:
-    '{match:"all"|"any", rules:[{field:<key>, op, value?} | {match, rules:[…]}]}. field may be <link key>.<key> to read a field of the linked entries. Ops: text contains, not_contains, is, is_not; amount or number is, is_not, gt, gte, lt, lte; date the same with YYYY-MM-DD, or during "past"|"today"|"next7"|"future"|"week"|"month"|"last_month"|"year"; choice or link any, none with a list of options or entry ids; box checked, unchecked; every kind but a box empty, filled.',
+    '{match:"all"|"any", rules:[{field:<key>, op, value?} | {match, rules:[…]}]}. field may be <link key>.<key> to read a field of the linked entries. Ops: text contains, not_contains, is, is_not; amount or number is, is_not, gt, gte, lt, lte; date the same with YYYY-MM-DD, or during "past"|"today"|"next7"|"future"|"week"|"month"|"last_month"|"year"; choice, link or person any, none with a list of options, entry ids or members’ ids ("me" for the person); box checked, unchecked; every kind but a box empty, filled.',
 };
 const sort = {
   type: 'array',
@@ -135,7 +136,7 @@ export const TOOLS = [
     name: 'remember',
     title: 'Remember',
     description:
-      'Writes entries as one Change. note: a quick note, kept in the collection the space names for quick notes. ops: {op:"entry.create", type:<collection id>, values:{<field key>: value}, provenance:{<key>:{how:"said"|"read"|"deduced", from?, quote?}}, match?:<key of a unique text field>} (with match, the entry already holding that value is updated instead: write the same thing twice, no twin); {op:"entry.update", entry, values}; {op:"entry.delete", entry}; {op:"entry.confirm", entry, keys:[field keys]} when the person says values read or deduced are right (they become confirmed, their source kept; to correct one, entry.update it); {op:"entry.move", entry, type:<collection id>, values} moves an entry to another collection with its new values (same id, undoable): this is how quick notes are sorted. Money: {amount:"12.50", currency:"EUR"} or a number; date: "YYYY-MM-DD", with time:true "YYYY-MM-DDTHH:MM", with end:true "start/end"; file field: [{file:<file id>}]; link: entry id.',
+      'Writes entries as one Change. note: a quick note, kept in the collection the space names for quick notes. ops: {op:"entry.create", type:<collection id>, values:{<field key>: value}, provenance:{<key>:{how:"said"|"read"|"deduced", from?, quote?}}, match?:<key of a unique text field>, template?:<key of a template the map lists>, today?:"YYYY-MM-DD"} (with match, the entry already holding that value is updated instead: write the same thing twice, no twin; with template, its values are the start, those you give win, and today is the person’s day); {op:"entry.update", entry, values}; {op:"entry.delete", entry}; {op:"entry.confirm", entry, keys:[field keys]} when the person says values read or deduced are right (they become confirmed, their source kept; to correct one, entry.update it); {op:"entry.move", entry, type:<collection id>, values} moves an entry to another collection with its new values (same id, undoable): this is how quick notes are sorted. Money: {amount:"12.50", currency:"EUR"} or a number; date: "YYYY-MM-DD", with time:true "YYYY-MM-DDTHH:MM", with end:true "start/end"; file field: [{file:<file id>}]; link: entry id; person: a member’s id or e-mail, or "me".',
     inputSchema: {
       type: 'object',
       properties: {
@@ -169,7 +170,7 @@ export const TOOLS = [
     name: 'shape',
     title: 'Shape',
     description:
-      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"rollup"|"formula", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name?, aliases?, description?, appId? (an app id, or null: on its own), fields?}}: what values leave out stays as it is; fields, when sent, replaces the whole list, so copy every definition from the map and change only what must change; {op:"view.create", view:{name, kind:"table"|"kanban" (columns by stage)|"calendar"|"gallery"|"overview", appId? or typeId? (neither: the whole space), filter?, tables?, mode?:"day"|"week"|"month"|"list" (how a calendar opens), pinned?}, appOp?}; {op:"view.update", view, values:{name?, kind?, filter?, tables?, mode?, pinned?}}; {op:"view.delete", view}; tables is by collection id: {<type id>:{where?, sort?, group?, summary?, columns?:[field keys in order], stage?:<key of a single choice, for columns>}}, as find and count take them, and a collection left out keeps its settings; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept. A new collection goes in the app it belongs to (appId, or appOp for an app created in the same list); it stays on its own only when it belongs to no app. Computed fields are never written, Trame computes them on each read: rollup {from:{link:<this type\'s link key>} (entries it points to) | {type:<type id>, link:<that type\'s link key pointing here>} (entries pointing here), op:"count"|"sum"|"avg"|"min"|"max", of:<a money, number or date field of those entries; none to count>}; formula {expr} over this type\'s field keys: + - * /, = != < <= > >=, and or not, today(), days(date) or days(from, to), round(x, n), min, max, abs, if(cond, a, b), empty(x); amounts stay exact. Display settings (never change the value): text format "plain"|"email"|"phone"|"url"; number decimals, unit, style "plain"|"percent"|"bar" with max; money decimals, signed:true; date display "short"|"long"|"relative"; choice colors {option: "gray"|"blue"|"green"|"orange"|"red"|"violet"}; rollups and formulas take those of their result. What an entry may hold: required:true on any field written; unique:true on a short text; default, the value a new entry starts with when you give none (text, number, money "12.50", choice option, checkbox true or false, date "today"; give null to leave it empty); atLeast and atMost on a number or an amount.',
+      'Changes how the person files things, as one Change. ops: {op:"app.create", app:{name, description?}}; {op:"type.create", type:{name, aliases?, description?, appId?, fields:[{key,label,kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"person"|"rollup"|"formula", ...}]}, appOp?: index of an app.create in this list, decision?:{use:<type id>}|{keepBoth:"why"}}; {op:"type.update", type, values:{name?, aliases?, description?, appId? (an app id, or null: on its own), fields?}}: what values leave out stays as it is; fields, when sent, replaces the whole list, so copy every definition from the map and change only what must change; {op:"view.create", view:{name, kind:"table"|"kanban" (columns by stage)|"calendar"|"gallery"|"overview", appId? or typeId? (neither: the whole space), filter?, tables?, mode?:"day"|"week"|"month"|"list" (how a calendar opens), pinned?}, appOp?}; {op:"view.update", view, values:{name?, kind?, filter?, tables?, mode?, pinned?}}; {op:"view.delete", view}; tables is by collection id: {<type id>:{where?, sort?, group?, summary?, columns?:[field keys in order], stage?:<key of a single choice, for columns>}}, as find and count take them, and a collection left out keeps its settings; {op:"skill.create", skill:{name, description: when to use it, body: Markdown steps}}; {op:"skill.update", skill, values:{name?, description?, body?}}; {op:"skill.delete", skill}. Check the map first: a type that already exists under another name is refused unless decision says why both are kept. Templates: what an entry may start from, in type.create or type.update as templates:[{key, name, values:{<field key>: value}}] (the whole list when sent, as fields): in a date "today", "today+7" or "today-1" (with a time "todayT09:00"), in a text {date}, {month} or {year}, in a person "me", worked out the day it is used. {op:"type.copy", type, name}: a new collection with the same fields and templates, without the entries. Person field: kind "person" (a member of the space), multiple?, default "me". A new collection goes in the app it belongs to (appId, or appOp for an app created in the same list); it stays on its own only when it belongs to no app. Computed fields are never written, Trame computes them on each read: rollup {from:{link:<this type\'s link key>} (entries it points to) | {type:<type id>, link:<that type\'s link key pointing here>} (entries pointing here), op:"count"|"sum"|"avg"|"min"|"max", of:<a money, number or date field of those entries; none to count>}; formula {expr} over this type\'s field keys: + - * /, = != < <= > >=, and or not, today(), days(date) or days(from, to), round(x, n), min, max, abs, if(cond, a, b), empty(x); amounts stay exact. Display settings (never change the value): text format "plain"|"email"|"phone"|"url"; number decimals, unit, style "plain"|"percent"|"bar" with max; money decimals, signed:true; date display "short"|"long"|"relative"; choice colors {option: "gray"|"blue"|"green"|"orange"|"red"|"violet"}; rollups and formulas take those of their result. What an entry may hold: required:true on any field written; unique:true on a short text; default, the value a new entry starts with when you give none (text, number, money "12.50", choice option, checkbox true or false, date "today"; give null to leave it empty); atLeast and atMost on a number or an amount.',
     inputSchema: {
       type: 'object',
       properties: { space, ops: ops('Structure operations.'), said },
@@ -180,7 +181,7 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": the person’s assistant follows it) | {kind:"agent", agent, text, skill?}; where "email" | "chat" | "messenger"; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": the person’s assistant follows it) | {kind:"agent", agent, text, skill?} | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline); where "email" | "chat" | "messenger"; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -284,8 +285,16 @@ export function findingLine(
 }
 
 /** One value as plain text for the assistant. */
-export function valueLine(field: FieldLike, value: unknown): string {
+export function valueLine(
+  field: FieldLike,
+  value: unknown,
+  people: { id: string; name: string }[] = [],
+): string {
   if (value == null) return '';
+  if (field.kind === 'person')
+    return (Array.isArray(value) ? value : [value])
+      .map((id) => people.find((p) => p.id === id)?.name ?? 'a former member')
+      .join(', ');
   // An amount, stored or computed (spec 029).
   if (typeof value === 'object' && !Array.isArray(value) && 'amount' in value)
     return `${String((value as { amount: unknown }).amount)} ${String(
@@ -304,6 +313,13 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const hh = (hour: number, minute = 0) =>
   `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 
+const CHANNEL: Record<string, string> = {
+  email: 'by e-mail',
+  chat: 'by chat',
+  messenger: 'by phone',
+  space: 'in the space',
+};
+
 /** A routine as one line for the assistant (structural, so the domain imports nothing). */
 export function routineLine(
   r: {
@@ -316,8 +332,15 @@ export function routineLine(
       days?: number[];
       type?: string;
       field?: string;
+      months?: number[] | undefined;
     };
-    what: { kind: string; text?: string | undefined; skill?: string | undefined };
+    what: {
+      kind: string;
+      text?: string | undefined;
+      skill?: string | undefined;
+      type?: string;
+      template?: string;
+    };
     where: string;
     timeZone: string;
     paused: boolean;
@@ -332,20 +355,24 @@ export function routineLine(
       ? `every day at ${hh(r.when.hour, r.when.minute)}`
       : r.when.kind === 'weekly'
         ? `every ${DAYS[r.when.day ?? 0]} at ${hh(r.when.hour, r.when.minute)}`
-        : `each day at ${hh(r.when.hour, r.when.minute)}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
-            r.when.days ?? []
-          ).join(' and ')} days ahead`;
+        : r.when.kind === 'monthly'
+          ? `on day ${r.when.day} of ${r.when.months ? `months ${r.when.months.join(', ')}` : 'every month'} at ${hh(r.when.hour, r.when.minute)}`
+          : `each day at ${hh(r.when.hour, r.when.minute)}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
+              r.when.days ?? []
+            ).join(' and ')} days ahead`;
   const what =
     r.what.kind === 'skill'
       ? `follow the skill ${r.what.skill}${r.what.text ? ` “${r.what.text}”` : ''}`
-      : r.what.kind === 'agent'
-        ? `ask an agent “${r.what.text ?? ''}”${r.what.skill ? ` with the skill ${r.what.skill}` : ''}`
-        : `remind “${r.what.text ?? ''}”`;
+      : r.what.kind === 'create'
+        ? `write an entry in ${typeName(r.what.type ?? '') ?? 'a type'} from the template ${r.what.template}`
+        : r.what.kind === 'agent'
+          ? `ask an agent “${r.what.text ?? ''}”${r.what.skill ? ` with the skill ${r.what.skill}` : ''}`
+          : `remind “${r.what.text ?? ''}”`;
   const state = r.paused
     ? 'paused'
     : `next ${r.nextRunAt ? new Date(r.nextRunAt).toISOString().slice(0, 16).replace('T', ' ') : '—'} UTC`;
   const last = r.lastState
     ? `; last: ${r.lastState}${r.lastDetail ? ` (${r.lastDetail})` : ''}`
     : '';
-  return `- ${when} (${r.timeZone}): ${what}, by ${r.where === 'chat' ? 'chat' : r.where === 'messenger' ? 'phone' : 'e-mail'}; ${state}${last}. id ${r.id}`;
+  return `- ${when} (${r.timeZone}): ${what}, ${CHANNEL[r.where] ?? r.where}; ${state}${last}. id ${r.id}`;
 }

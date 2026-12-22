@@ -8,7 +8,7 @@ import {
 } from '@trame/contracts';
 import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
 import { formatValue, titleOf } from './format.ts';
-import { linkText } from './table.ts';
+import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';
 
 /** The layouts in the order of the mockup's `KINDS`. */
@@ -51,7 +51,7 @@ export function filterEntries(
         ...(type?.fields ?? []).map((f) =>
           entry.values[f.key] === undefined
             ? ''
-            : f.kind === 'link'
+            : isNamed(f)
               ? linkText(f, entry.values[f.key], names)
               : formatValue(f, entry.values[f.key]),
         ),
@@ -94,16 +94,18 @@ export function keyFrom(label: string, taken: Set<string>): string {
 export const keptBy = (entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] =>
   keptEntries(entries, types, filter, iso(new Date()));
 
-/** What a filter reads beyond its collection: the others' fields, the linked entries' values. */
+/** What a filter reads beyond its collection: the others' fields, linked values, who reads. */
 export function linkedIn(
   structure: Structure,
   entries: Entry[],
   more: Record<string, Entry['values']> = {},
+  me?: string,
 ): Linked {
   const values = new Map(entries.map((e) => [e.id, e.values]));
   return {
     fields: (type) => structure.types.find((t) => t.id === type)?.fields,
     values: (id) => values.get(id) ?? more[id],
+    me,
   };
 }
 

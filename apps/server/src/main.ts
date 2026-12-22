@@ -7,7 +7,7 @@ import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
-import { entriesRoutes, submitChange } from '@trame/entries';
+import { createByRoutineIn, entriesRoutes, lockChanges, submitChange } from '@trame/entries';
 import { agentsRoutes } from '@trame/agents';
 import { filesRoutes, type Originals } from '@trame/files';
 import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
@@ -133,6 +133,7 @@ if (localBot)
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
+  entries: { lock: lockChanges, create: createByRoutineIn },
   ...(db && messenger
     ? {
         say: async (accountId: string, text: string) => {

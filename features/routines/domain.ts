@@ -1,3 +1,4 @@
+import { wakesOn } from '@trame/contracts';
 import { z } from 'zod';
 
 /** Days of the week, Monday first (0) as in the console. */
@@ -14,6 +15,14 @@ const Minute = z.int().min(0).max(59).default(0);
 export const RoutineWhen = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('daily'), hour: Hour, minute: Minute }),
   z.object({ kind: z.literal('weekly'), day: z.int().min(0).max(6), hour: Hour, minute: Minute }),
+  /** Each month on `day`, the last one of a shorter month; `months` keeps some months only. */
+  z.object({
+    kind: z.literal('monthly'),
+    day: z.int().min(1).max(31),
+    months: z.array(z.int().min(1).max(12)).min(1).max(12).optional(),
+    hour: Hour,
+    minute: Minute,
+  }),
   /** Each day at `hour`, the entries of `type` whose date `field` falls `days` days ahead. */
   z.object({
     kind: z.literal('deadline'),
@@ -30,7 +39,8 @@ export type RoutineWhenInput = z.input<typeof RoutineWhen>;
 
 /**
  * What it does: a reminder in the person's words; a skill of the space, which the person's
- * assistant reads and follows (spec 024); or an agent asked to act, with a skill if one says how.
+ * assistant reads and follows (spec 024); an agent asked to act, with a skill if one says how; or
+ * an entry written from a template of its collection (spec 037), with no assistant at all.
  */
 export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('remind'), text: z.string().trim().min(1).max(400) }),
@@ -46,6 +56,11 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     text: z.string().trim().min(1).max(400),
     skill: z.uuid().optional(),
   }),
+  z.object({
+    kind: z.literal('create'),
+    type: z.uuid(),
+    template: z.string().min(1).max(40),
+  }),
 ]);
 
 /**
@@ -58,9 +73,9 @@ export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
  * Where it goes: an e-mail, the person's chat (their AI says it on its next `find`), or their
- * linked phone (Telegram, spec 015).
+ * linked phone (Telegram, spec 015). What a routine writes stays in the space: nothing is sent.
  */
-export const CHANNELS = ['email', 'chat', 'messenger'] as const;
+export const CHANNELS = ['email', 'chat', 'messenger', 'space'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 const TimeZone = z
@@ -72,7 +87,8 @@ const TimeZone = z
 export const RoutineInput = z.object({
   when: RoutineWhen,
   what: RoutineWhat,
-  where: z.enum(CHANNELS),
+  /** Left out only when the routine writes in the space. */
+  where: z.enum(CHANNELS).optional(),
   timeZone: TimeZone.default('Europe/Paris'),
   paused: z.boolean().default(false),
 });
@@ -91,6 +107,12 @@ export const RoutinePatch = z
     paused: z.boolean(),
   })
   .partial();
+
+/** Where a routine speaks: in the space when it writes there, and only then; null when it is wrong. */
+export function channelOf(what: RoutineWhat, where: Channel | undefined): Channel | null {
+  if (what.kind === 'create') return 'space';
+  return where && where !== 'space' ? where : null;
+}
 
 export function validTimeZone(zone: string): boolean {
   try {
@@ -162,13 +184,14 @@ export const isoDate = (date: { year: number; month: number; day: number }) =>
 /** The first time the routine wakes strictly after `after`. */
 export function nextRun(when: RoutineWhenInput, timeZone: string, after: Date): Date {
   const today = wallClock(after, timeZone);
-  for (let ahead = 0; ahead <= 8; ahead += 1) {
+  // One month of the year is at most a year and a day away.
+  for (let ahead = 0; ahead <= 367; ahead += 1) {
     const date = addDays(today, ahead);
-    if (when.kind === 'weekly' && weekdayOf(date) !== when.day) continue;
+    if (!wakesOn(when, isoDate(date))) continue;
     const at = instantOf(date, when.hour, timeZone, when.minute ?? 0);
     if (at.getTime() > after.getTime()) return at;
   }
-  throw new Error('no next run within eight days');
+  throw new Error('no next run within a year');
 }
 
 /** The dates a deadline routine looks for when it runs on `today` (its local date). */
