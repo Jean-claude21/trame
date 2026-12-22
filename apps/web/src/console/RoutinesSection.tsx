@@ -1,17 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply, type Agent, type Member, type Routine } from './api.ts';
+import { call, canApply, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
 import * as m from '@/paraglide/messages.js';
 
 const REASON: Record<string, () => string> = {
   not_a_member: m.routine_failed_not_a_member,
-  agent_paused: m.routine_failed_agent_paused,
-  agent_no_wake_url: m.routine_failed_agent_no_wake_url,
-  agent_unreachable: m.routine_failed_agent_unreachable,
-  agent_not_found: m.routine_failed_agent_not_found,
   messenger_not_linked: m.routine_failed_messenger_not_linked,
   no_device: m.routine_failed_no_device,
   template_not_found: m.routine_failed_template,
@@ -37,8 +33,7 @@ const BY: Record<
 export function RoutinesSection({
   routines,
   members,
-  agents,
-}: Readonly<{ routines: Routine[]; members: Member[]; agents: Agent[] }>) {
+}: Readonly<{ routines: Routine[]; members: Member[] }>) {
   const { viewer, space, structure, submit, toast } = useConsole();
   const navigate = useNavigate();
   const router = useRouter();
@@ -83,27 +78,18 @@ export function RoutinesSection({
       </div>
       <section className="blk" id="routines">
         {routines.map((r) => {
-          const sentence = routineSentence(
-            r,
-            structure,
-            (id) => agents.find((a) => a.id === id)?.name,
-          );
-          const agent = r.what.kind === 'agent' ? r.what.agent : null;
+          const sentence = routineSentence(r, structure);
           const mine = r.accountId === viewer.id;
-          const where = agent
-            ? agents.find((a) => a.id === agent)?.paused
-              ? m.agent_paused_routines()
-              : ''
-            : mine
-              ? BY[r.where ?? 'email'].mine()
-              : BY[r.where ?? 'email'].other({ email: emailOf(r.accountId) });
+          const where = mine
+            ? BY[r.where ?? 'email'].mine()
+            : BY[r.where ?? 'email'].other({ email: emailOf(r.accountId) });
           const failed = r.lastState === 'failed';
           return (
             <div className={`tg rt${r.paused ? ' dim-row' : ''}`} key={r.id}>
               <div className="body">
                 <b>{sentence}</b>
                 <small>
-                  {where ? `${where} · ` : ''}
+                  {`${where} · `}
                   {r.paused || !r.nextRunAt
                     ? m.routine_paused()
                     : m.routine_next({ when: formatMoment(r.nextRunAt) })}
@@ -180,6 +166,25 @@ export function RoutinesSection({
         </button>
       ) : null}
       <p className="muted fnote">{m.routines_rule({ zone: myTimeZone() })}</p>
+
+      <div className="sec-h">
+        <h3>{m.sched_title()}</h3>
+      </div>
+      <p className="muted fnote">{m.sched_lead()}</p>
+      <button
+        className="btn sm"
+        type="button"
+        style={{ alignSelf: 'flex-start', marginTop: 10 }}
+        onClick={() =>
+          void navigate({
+            to: '.',
+            search: (prev: Record<string, unknown>) => ({ ...prev, add: 'scheduled' }),
+          })
+        }
+      >
+        <Icon name="i-repeat" />
+        {m.sched_open_guide()}
+      </button>
     </>
   );
 }

@@ -46,7 +46,7 @@ import {
 } from './domain.ts';
 import { countDevices } from '@trame/devices';
 import { listRoutines, takeChatMessages } from '@trame/routines';
-import { atLeast, weakest, type Right } from '@trame/agents';
+import { atLeast, weakest, type Right } from '@trame/access';
 
 export { INSTRUCTIONS, TOOLS };
 
@@ -62,24 +62,26 @@ export interface Person {
   id: string;
   email: string;
   client: string;
-  /** What the person allowed this assistant: edit, propose or read (never beyond their role). */
-  access: 'edit' | 'propose' | 'read';
+  /** What the person allowed this assistant: edit or read (never beyond their role). */
+  access: 'edit' | 'read';
+  /** What it writes arrives to check (spec 039); it never confirms its own values. */
+  verify?: boolean;
   /**
    * Rights by app or by collection on its own (specs 016, 021); one missing falls back to
-   * `access`, or to none for an agent.
+   * `access`, or to none for a program.
    */
   rights?: Record<string, Right>;
-  /** Set when an agent's key opened the door: it sees one space. */
-  agent?: { id: string; spaceId: string };
+  /** Set when a program's key opened the door: it sees one space. */
+  key?: { id: string; spaceId: string };
 }
 
 /** Where rights are given for a collection: its app, or the collection itself when on its own. */
 export const holderOf = (type: { id: string; appId: string | null }) => type.appId ?? type.id;
 
-/** What this assistant or agent may do in one app or collection on its own. */
+/** What this access may do in one app or collection on its own. */
 export function rightFor(person: Person, holder: string | null): Right {
-  if (!holder) return person.agent ? 'none' : person.access;
-  return person.rights?.[holder] ?? (person.agent ? 'none' : person.access);
+  if (!holder) return person.key ? 'none' : person.access;
+  return person.rights?.[holder] ?? (person.key ? 'none' : person.access);
 }
 
 /** The right over a collection, by id. */
@@ -111,9 +113,8 @@ async function typesOfEntries(db: Database, account: Account, ids: string[]) {
 }
 
 /**
- * The weakest right among the apps a write touches: none or read refuses it, propose makes it
- * wait, edit applies it. Files kept as they are (version, forget) stay with the general access;
- * an agent never touches them.
+ * The weakest right among the apps a write touches: only edit lets it through. Files kept as they
+ * are (version, forget) stay with the general access; a program never touches them.
  */
 async function writeRight(
   db: Database,
@@ -142,7 +143,7 @@ async function writeRight(
         // Moving takes the entry out of one collection and puts it in another: both count.
         return [on(typeOfEntry.get(String(o.entry))), on(o.type)];
       default:
-        return [person.agent ? 'none' : person.access];
+        return [person.key ? 'none' : person.access];
     }
   });
   return weakest(rights);
@@ -187,11 +188,33 @@ function opLabel(op: Record<string, unknown>): string {
   return typeof label === 'string' ? label.slice(0, 80) : '';
 }
 
-/** How a write is signed: an assistant's via chat, an agent's via api (spec 016). */
+/** How a write is signed: an assistant's via chat, a program's via api (spec 016). */
 const signed = (person: Person) => ({
-  via: person.agent ? ('api' as const) : ('chat' as const),
-  agent: person.client.slice(0, 60),
+  via: person.key ? ('api' as const) : ('chat' as const),
+  access: person.client.slice(0, 60),
 });
+
+/**
+ * A write to check (spec 039): every value it sets is marked read or deduced, whatever it says, so
+ * the person finds it among what waits for their eyes. Without a source, the access is the source.
+ */
+function toCheck<T>(op: T, client: string): T {
+  const { values, provenance } = op as {
+    values?: Record<string, unknown>;
+    provenance?: Record<string, { how?: string }>;
+  };
+  if (!values || typeof values !== 'object') return op;
+  const marks = Object.fromEntries(
+    Object.entries(values)
+      .filter(([, value]) => value !== null)
+      .map(([key]) => {
+        const given = provenance?.[key];
+        const known = given?.how === 'read' || given?.how === 'deduced';
+        return [key, known ? given : { how: 'read', from: client.slice(0, 80) }];
+      }),
+  );
+  return { ...op, provenance: marks };
+}
 
 const text = (lines: (string | false | null | undefined)[]): ToolResult => ({
   content: [{ type: 'text', text: lines.filter((l) => l !== false && l != null).join('\n') }],
@@ -206,7 +229,7 @@ async function spaceOf(
   person?: Person,
 ): Promise<Space> {
   const spaces = (await listSpaces(db, account)).filter(
-    (s) => !person?.agent || s.id === person.agent.spaceId,
+    (s) => !person?.key || s.id === person.key.spaceId,
   );
   if (typeof wanted === 'string' && wanted.trim()) {
     const w = wanted.trim().toLowerCase();
@@ -422,7 +445,7 @@ async function mapOf(
   const spaces = only
     ? [only]
     : (await listSpaces(deps.db, account)).filter(
-        (s) => !person.agent || s.id === person.agent.spaceId,
+        (s) => !person.key || s.id === person.key.spaceId,
       );
   const lines: string[] = [];
   for (const space of spaces) {
@@ -439,14 +462,14 @@ async function mapOf(
     lines.push(
       ...[
         `## ${space.name} (${space.kind}, your role: ${space.role}, id ${space.id})`,
-        person.agent
-          ? `You are the agent ${person.client}: you see only the collections below.`
+        person.key
+          ? `You are the program ${person.client}: you see only the collections below.`
           : `Changes waiting for a decision: ${waiting.length}.`,
         capture
           ? `Quick notes land in the collection ${capture.name} (id ${capture.id}): ${
               counts.get(capture.id) ?? 0
             } there now. To sort them, read them with find {type: "${capture.name}"}, then remember with {op:"entry.move", entry, type, values} for each one.`
-          : person.agent
+          : person.key
             ? null
             : 'No collection receives quick notes here that you may read (the person chooses it in Settings › Space).',
         // Who a person field may name, only when a collection this door reads has one.
@@ -462,7 +485,7 @@ async function mapOf(
     const typeLine = (type: Structure['types'][number], indent: string, right: Right) =>
       `${indent}- Collection ${type.name}${type.aliases.length ? ` (also: ${type.aliases.join(', ')})` : ''}, ${
         counts.get(type.id) ?? 0
-      } entries, id ${type.id}${right === person.access && !person.agent ? '' : `, you may: ${right}`}.${
+      } entries, id ${type.id}${right === person.access && !person.key ? '' : `, you may: ${right}`}.${
         type.description ? ` About: ${type.description}.` : ''
       } Fields (whole definitions; computed ones are never written): [${type.fields
         .map((f) => fieldDefinition(f, nameOf))
@@ -475,7 +498,7 @@ async function mapOf(
       if (!atLeast(right, 'read')) continue;
       shown++;
       lines.push(
-        `- App ${app.name} (id ${app.id})${right === person.access && !person.agent ? '' : `, you may: ${right}`}`,
+        `- App ${app.name} (id ${app.id})${right === person.access && !person.key ? '' : `, you may: ${right}`}`,
       );
       for (const type of structure.types.filter((t) => t.appId === app.id))
         lines.push(typeLine(type, '  ', right));
@@ -510,7 +533,7 @@ async function mapOf(
         }),
       );
     // Files no entry uses yet: dropped to be filed, or a takeover waiting to be read.
-    if (!person.agent && atLeast(rightFor(person, null), 'read')) {
+    if (!person.key && atLeast(rightFor(person, null), 'read')) {
       const unfiled = (await listFiles(deps.db, account, space.id)).filter((f) => !f.uses).length;
       if (unfiled)
         lines.push(
@@ -526,7 +549,7 @@ async function mapOf(
         ),
       );
     // The points worth a look (spec 031), over what this door may read; the person decides.
-    if (!person.agent) {
+    if (!person.key) {
       const readable = structure.types.filter((t) =>
         atLeast(rightFor(person, holderOf(t)), 'read'),
       );
@@ -591,21 +614,17 @@ async function run(
 ): Promise<ToolResult> {
   const { db } = deps;
   const base = deps.publicUrl;
-  // An agent files entries in the apps it was given: never structure, routines or decisions.
-  if (person.agent && ['shape', 'schedule', 'decide'].includes(name))
+  // A program files entries in the apps it was given: never structure, routines or decisions.
+  if (person.key && ['shape', 'schedule', 'decide'].includes(name))
     return fail(
-      `${person.client} is an agent: it may read and write entries in its apps, never ${name}.`,
+      `${person.client} has a key: it may read and write entries in its apps, never ${name}.`,
     );
   // remember and upload are checked app by app below.
   const writes = ['shape', 'decide', 'schedule'];
   if (writes.includes(name) && person.access === 'read')
     return fail(
-      `${person.client} may only read in Trame. The person can change this in Settings › AIs and agents.`,
+      `${person.client} may only read in Trame. The person can change this in Settings › Access.`,
     );
-  if (name === 'decide' && args.change && person.access !== 'edit')
-    return fail(`${person.client} may propose, not decide. The person decides in the console.`);
-  // Proposing assistants and every structure change wait for a person's OK (D-012).
-  const propose = person.access === 'propose' || name === 'shape';
   switch (name) {
     case 'find': {
       // The files of a space, to read them one by one (a takeover reads them all, spec 027).
@@ -628,7 +647,7 @@ async function run(
       const query = typeof args.query === 'string' ? args.query.trim() : '';
       if (!query && !args.type && !args.view) {
         const only = args.space ? await spaceOf(db, account, args.space, person) : undefined;
-        const said = person.agent ? [] : await takeChatMessages(db, account.id);
+        const said = person.key ? [] : await takeChatMessages(db, account.id);
         const names = new Map((await listSpaces(db, account)).map((s) => [s.id, s.name]));
         return text([
           ...(said.length
@@ -752,7 +771,7 @@ async function run(
       const space = await spaceOf(db, account, args.space, person);
       if (typeof args.file === 'string') {
         const { file, text: read, usedBy } = await readFile(db, account, space.id, args.file);
-        if (person.agent || person.rights) {
+        if (person.key || person.rights) {
           const structure = await readStructure(db, account, space.id);
           const types = await typesOfEntries(
             db,
@@ -844,7 +863,7 @@ async function run(
           `History (${history.length}):`,
           ...history.map(
             (h) =>
-              `- ${h.createdAt.toISOString().slice(0, 16)} ${h.agent ?? (h.actor || 'deleted account')} via ${h.via}: ${h.state}${h.said ? ` — “${h.said}”` : ''}`,
+              `- ${h.createdAt.toISOString().slice(0, 16)} ${h.access ?? (h.actor || 'deleted account')} via ${h.via}: ${h.state}${h.said ? ` — “${h.said}”` : ''}`,
           ),
         ]),
         screen,
@@ -881,10 +900,10 @@ async function run(
             name === 'remember' ? 'structure goes through shape' : 'entries go through remember'
           }.`,
         );
-      // Confirming is a person checking what was read or deduced: an agent never confirms.
-      if (person.agent && ops.some((o) => o?.op === 'entry.confirm'))
-        return fail(`${person.client} is an agent: only a person confirms values.`);
-      let wait = propose;
+      // Confirming is a person checking what was read or deduced: a program never does, nor an
+      // assistant whose writes are to verify.
+      if ((person.key || person.verify) && ops.some((o) => o?.op === 'entry.confirm'))
+        return fail(`${person.client} may not confirm values: the person checks them in Trame.`);
       if (name === 'remember') {
         const structure = await readStructure(db, account, space.id);
         const right = await writeRight(
@@ -894,17 +913,17 @@ async function run(
           structure,
           ops as Record<string, unknown>[],
         );
-        if (!atLeast(right, 'propose'))
+        if (right !== 'edit')
           return fail(
-            `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}. The person can change this in Settings › AIs and agents.`,
+            `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}. The person can change this in Settings › Access.`,
           );
-        wait = right === 'propose';
       }
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        propose: wait,
-        ops,
+        // Every structure change waits for a person's OK (D-012).
+        propose: name === 'shape',
+        ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
       });
       return text(changeText(change, `${base}/s/${space.id}`));
     }
@@ -949,7 +968,6 @@ async function run(
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        propose: person.access === 'propose',
         ops,
       });
       const answer = changeText(change, `${base}/s/${space.id}`);
@@ -999,7 +1017,7 @@ async function run(
             screen: 'drop',
             space: { id: space.id, name: space.name },
             apps: structure.apps
-              .filter((a) => atLeast(rightFor(person, a.id), 'propose'))
+              .filter((a) => atLeast(rightFor(person, a.id), 'edit'))
               .map((a) => ({ id: a.id, name: a.name })),
             max: MAX_FILE_BYTES,
           },
@@ -1021,9 +1039,9 @@ async function run(
             )
           : undefined;
       const right = rightFor(person, app?.id ?? null);
-      if (!atLeast(right, 'propose'))
+      if (right !== 'edit')
         return fail(
-          person.agent
+          person.key
             ? `${person.client} drops files only into an app it may write: give app.`
             : `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}.`,
         );
@@ -1043,7 +1061,6 @@ async function run(
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        propose: propose || right === 'propose',
         ops: [{ op: 'file.add', upload: dropped.upload }],
       });
       return withScreen(
@@ -1067,7 +1084,7 @@ async function run(
             `${waiting.length} change(s) waiting in ${space.name}:`,
             ...waiting.map(
               (w) =>
-                `- change ${w.id} by ${w.agent ?? (w.actor || 'deleted account')}: ${w.ops
+                `- change ${w.id} by ${w.access ?? (w.actor || 'deleted account')}: ${w.ops
                   .map((o) => o.op)
                   .join(', ')}${w.said ? ` — “${w.said}”` : ''}`,
             ),
@@ -1079,7 +1096,7 @@ async function run(
               person.access === 'edit' && (space.role === 'edit' || space.role === 'owner'),
             changes: waiting.map((w) => ({
               id: w.id,
-              who: w.agent ?? (w.actor || ''),
+              who: w.access ?? (w.actor || ''),
               said: w.said,
               ops: w.ops.map((o) => ({ op: o.op, label: opLabel(o as Record<string, unknown>) })),
             })),

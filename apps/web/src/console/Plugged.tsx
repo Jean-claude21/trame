@@ -1,29 +1,23 @@
 import { Link } from '@tanstack/react-router';
 import { assistantLogo, Icon } from '@trame/design';
-import type { Agent, Routine } from './api.ts';
+import type { Access } from './access.ts';
+import type { Routine } from './api.ts';
 import { useConsole } from './context.tsx';
 import * as m from '@/paraglide/messages.js';
 
-export interface PluggedAssistant {
-  id: string;
-  name: string;
-  paused: boolean;
-}
-
 /**
- * What works for the person right now (audit 028): the AIs plugged in, the routines on, the agents
- * on. Each part opens its own settings tab; nothing plugged says how to plug.
+ * What works for the person right now (audit 028): the AIs plugged in, the routines on, the
+ * programs with a key. Each part opens its own settings tab; nothing plugged says how to plug.
  */
 export function Plugged({
-  assistants,
+  accesses,
   routines,
-  agents,
-}: Readonly<{ assistants: PluggedAssistant[]; routines: Routine[]; agents: Agent[] }>) {
+}: Readonly<{ accesses: Access[]; routines: Routine[] }>) {
   const { space } = useConsole();
-  const ais = assistants.filter((a) => !a.paused);
+  const ais = accesses.filter((a) => a.kind === 'assistant' && !a.paused);
   const on = routines.filter((r) => !r.paused).length;
-  const keys = agents.filter((a) => !a.paused).length;
-  const to = (tab: 'ai' | 'routines') => ({
+  const keys = accesses.filter((a) => a.kind === 'program' && !a.paused).length;
+  const to = (tab: 'access' | 'routines') => ({
     to: '/s/$space/settings' as const,
     params: { space: space.id },
     search: { tab },
@@ -33,13 +27,13 @@ export function Plugged({
       <span className="plugged-k">{m.plugged_title()}</span>
       {ais.length ? (
         ais.map((a) => (
-          <Link key={a.id} className="plugged-i" {...to('ai')}>
+          <Link key={a.id} className="plugged-i" {...to('access')}>
             <Icon name={assistantLogo(a.name)} />
             {a.name}
           </Link>
         ))
       ) : (
-        <Link className="plugged-i warn" {...to('ai')}>
+        <Link className="plugged-i warn" {...to('access')}>
           {m.plugged_no_ai()}
         </Link>
       )}
@@ -47,10 +41,12 @@ export function Plugged({
         <Icon name="i-repeat" />
         {m.plugged_routines({ count: on })}
       </Link>
-      <Link className="plugged-i" {...to('ai')}>
-        <Icon name="i-bot" />
-        {m.plugged_agents({ count: keys })}
-      </Link>
+      {keys ? (
+        <Link className="plugged-i" {...to('access')}>
+          <Icon name="i-code" />
+          {m.plugged_programs({ count: keys })}
+        </Link>
+      ) : null}
     </p>
   );
 }

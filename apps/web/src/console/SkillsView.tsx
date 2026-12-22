@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canPropose, type Agent, type Routine, type Skill } from './api.ts';
+import { canPropose, type Routine, type Skill } from './api.ts';
 import { useConsole } from './context.tsx';
 import { LongText, TextEditor } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
@@ -29,14 +29,13 @@ const fileName = (name: string) =>
   }.SKILL.md`;
 
 /**
- * Compétences (spec 024): how to do one thing, written once in Markdown. Routines and agents point
+ * Compétences (spec 024): how to do one thing, written once in Markdown. Routines point
  * to them; every assistant reads them through the connector. A SKILL.md comes in and goes out as is.
  */
 export function SkillsView({
   selected,
   routines,
-  agents,
-}: Readonly<{ selected?: string | undefined; routines: Routine[]; agents: Agent[] }>) {
+}: Readonly<{ selected?: string | undefined; routines: Routine[] }>) {
   const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const skills = structure.skills;
@@ -248,7 +247,7 @@ export function SkillsView({
                   <p className="muted">{m.skills_body_empty()}</p>
                 )}
               </div>
-              <UsedBy skill={shown.id} routines={routines} agents={agents} />
+              <UsedBy skill={shown.id} routines={routines} />
               <p className="skill-use muted">{m.skills_use()}</p>
             </article>
           ) : (
@@ -265,19 +264,11 @@ export function SkillsView({
 }
 
 /**
- * Who follows the skill (audit 028): each routine that runs it, said as its sentence, with the
- * agent it wakes if any; a skill nobody follows says it is read only on demand.
+ * Who follows the skill (audit 028): each routine that runs it, said as its sentence; a skill nobody follows says it is read only on demand.
  */
-function UsedBy({
-  skill,
-  routines,
-  agents,
-}: Readonly<{ skill: string; routines: Routine[]; agents: Agent[] }>) {
+function UsedBy({ skill, routines }: Readonly<{ skill: string; routines: Routine[] }>) {
   const { space, structure } = useConsole();
-  const using = routines.filter(
-    (r) => (r.what.kind === 'skill' || r.what.kind === 'agent') && r.what.skill === skill,
-  );
-  const agentName = (id: string) => agents.find((a) => a.id === id)?.name;
+  const using = routines.filter((r) => r.what.kind === 'skill' && r.what.skill === skill);
   return (
     <section className="used-by">
       <div className="sec-h">
@@ -293,8 +284,8 @@ function UsedBy({
                 params={{ space: space.id }}
                 search={{ tab: 'routines' }}
               >
-                <Icon name={r.what.kind === 'agent' ? 'i-bot' : 'i-repeat'} />
-                {routineSentence(r, structure, agentName)}
+                <Icon name="i-repeat" />
+                {routineSentence(r, structure)}
               </Link>
               {r.paused ? <small className="muted"> · {m.assistant_paused()}</small> : null}
             </li>
@@ -303,6 +294,14 @@ function UsedBy({
       ) : (
         <p className="muted">{m.skill_used_by_none()}</p>
       )}
+      <Link
+        className="btn sm"
+        to="."
+        search={(prev: Record<string, unknown>) => ({ ...prev, add: `scheduled:${skill}` })}
+      >
+        <Icon name="i-repeat" />
+        {m.sched_open_guide()}
+      </Link>
     </section>
   );
 }

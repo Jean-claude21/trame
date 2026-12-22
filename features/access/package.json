@@ -1,8 +1,8 @@
 {
-  "name": "@trame/agents",
+  "name": "@trame/access",
   "private": true,
   "type": "module",
-  "description": "Agents: outside programs with a limited key of one space, rights app by app, a daily limit, a pause and a wake address.",
+  "description": "Access: keys given to programs (rights app by app, a daily limit, verify, a pause), and the rights shared with the assistants.",
   "exports": {
     ".": "./index.ts"
   },

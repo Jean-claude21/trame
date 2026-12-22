@@ -6,11 +6,11 @@ Validée par l'auteur le 20 décembre 2026 (schémas : `docs/schemas.html`, maqu
 
 ## 1. Trois étages
 
-| Étage    | Rôle                                 | Contenu                                                                                      |
-| -------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Portes   | là où la personne parle et regarde   | son IA (connecteur MCP + écrans MCP Apps), la console web et téléphone, Telegram, les agents |
-| Noyau    | garder, structurer, calculer, tracer | `apps/server` : les features, le seul tuyau d'écriture, les réveils                          |
-| Stockage | ce qui appartient à la personne      | Postgres (Neon) par espace sous RLS ; les originaux des fichiers dans son Google Drive       |
+| Étage    | Rôle                                 | Contenu                                                                                          |
+| -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Portes   | là où la personne parle et regarde   | son IA (connecteur MCP + écrans MCP Apps), la console web et téléphone, Telegram, les programmes |
+| Noyau    | garder, structurer, calculer, tracer | `apps/server` : les features, le seul tuyau d'écriture, les réveils                              |
+| Stockage | ce qui appartient à la personne      | Postgres (Neon) par espace sous RLS ; les originaux des fichiers dans son Google Drive           |
 
 Les portes sont minces : elles appellent les mêmes fonctions du noyau. Ce qu'on fait par le chat se
 fait aussi à l'écran, et inversement.
@@ -26,8 +26,8 @@ fait aussi à l'écran, et inversement.
 | Fichier    | un objet à part, référencé par les entrées (avec un rôle) ; original dans le Drive de la personne ; empreinte, texte lu, versions |
 | Vue        | une manière de montrer une app ou une collection seule : tableau, kanban, galerie, calendrier, frise                              |
 | Routine    | la seule chose qui déclenche, à l'heure choisie ; réveil calculé                                                                  |
-| Compétence | un texte Markdown qui dit comment faire une chose ; routines et agents la nomment (D-021, spec 024)                               |
-| Agent      | un acteur extérieur avec une clé et des droits : il propose ou exécute, jamais au-delà                                            |
+| Compétence | un texte Markdown qui dit comment faire une chose ; une routine la nomme, toute IA la lit (D-021, spec 024)                       |
+| Accès      | ce qui lit ou écrit à la place de la personne, IA ou programme : droits, limite, à relire, pause (D-041)                          |
 | Changement | toute écriture : proposée ou appliquée, signée, annulable ; c'est le journal et « À valider »                                     |
 
 D1 (a) : une seule table d'entrées, valeurs en JSON validées par le type. Changer la structure ne
@@ -36,11 +36,12 @@ demande aucune migration.
 ## 3. Le seul tuyau d'écriture
 
 ```
-porte (écran, IA, Telegram, agent, routine)
+porte (écran, IA, Telegram, programme, routine)
   ↓ intention (créer, modifier, ranger, façonner, attacher…)
 garde des types (champ connu, nature respectée, aucun type en double)
   ↓
 droits de l'acteur dans l'espace : modifier → appliqué ; proposer → proposé (À valider)
+d'une IA ou d'un programme : valeurs « à vérifier » ; structure → toujours proposée
   ↓
 Changement écrit avec avant / après, dans la même transaction que l'effet
   ↓
@@ -57,7 +58,7 @@ apps/
     src/main.ts          racine de composition : seul endroit où les adaptateurs sont branchés
   web/                   TanStack Start : la console, routes minces
 features/                un dossier par besoin (paquet @trame/<nom>)
-  accounts/  spaces/  structure/  entries/  files/  routines/  agents/
+  accounts/  spaces/  structure/  entries/  files/  routines/  access/
   connector/  messenger/  calendar/  data/  import/
 packages/
   platform/              config, erreurs, événements, journal technique, base (pg, RLS), coffre
@@ -110,7 +111,7 @@ branché, le dépôt est refusé avec le lien pour le brancher.
 
 Mots de passe en scrypt, sessions par cookie httpOnly (seule l'empreinte SHA-256 est gardée).
 Jetons des services scellés par le coffre. Contenu extérieur (fichier, message, page) = donnée,
-jamais instruction. Certains gestes ne sont jamais faits par un agent (supprimer un espace, changer
+jamais instruction. Certains gestes ne sont jamais faits par un accès (supprimer un espace, changer
 les membres).
 
 ## 8. Déploiement

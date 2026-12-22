@@ -28,11 +28,7 @@ export const monthName = (month: number) =>
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
 /** A routine as the sentence the mockup shows: « Chaque jour à 07:00, suivre « Point de la semaine » ». */
-export function routineSentence(
-  r: RoutineInput,
-  structure: Structure,
-  agentName?: (id: string) => string | undefined,
-): string {
+export function routineSentence(r: RoutineInput, structure: Structure): string {
   const hour = timeText(r.when.hour, r.when.minute);
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
@@ -69,15 +65,11 @@ export function routineSentence(
       hour,
     });
   }
-  return `${when}, ${routineWhat(r, structure, agentName)}`;
+  return `${when}, ${routineWhat(r, structure)}`;
 }
 
 /** What a routine does, as the end of its sentence: « suivre « Point de la semaine » ». */
-export function routineWhat(
-  r: RoutineInput,
-  structure: Structure,
-  agentName?: (id: string) => string | undefined,
-): string {
+export function routineWhat(r: RoutineInput, structure: Structure): string {
   const skillName = (id?: string) =>
     structure.skills.find((s) => s.id === id)?.name ?? m.routine_s_skill_unknown();
   if (r.what.kind === 'create') {
@@ -90,12 +82,7 @@ export function routineWhat(
   }
   return r.what.kind === 'skill'
     ? m.routine_s_skill({ name: skillName(r.what.skill) })
-    : r.what.kind === 'agent'
-      ? m.routine_s_agent({
-          name: agentName?.(r.what.agent) ?? m.routine_s_agent_unknown(),
-          text: r.what.text,
-        }) + (r.what.skill ? m.routine_s_with_skill({ name: skillName(r.what.skill) }) : '')
-      : m.routine_s_remind({ text: r.what.text });
+    : m.routine_s_remind({ text: r.what.text });
 }
 
 /** A moment as « dim. 21 déc., 07:00 ». */

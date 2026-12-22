@@ -22,7 +22,7 @@ import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
-import { AGENTS_MIGRATIONS } from '@trame/agents';
+import { ACCESS_MIGRATIONS } from '@trame/access';
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -136,7 +136,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
-      AGENTS_MIGRATIONS,
+      ACCESS_MIGRATIONS,
       DEVICES_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
     ]);
@@ -873,21 +873,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const capped = await call(pia, 'remember', { space: 'Maison', note: 'acheter des ampoules' });
     expect(capped.text).toMatch(/^Proposed/);
 
-    // An assistant allowed to propose only: its writes wait, it cannot decide.
-    const { access_token: proposer } = await connect('ada', 'propose', 'Codex');
-    expect((await call(proposer, 'remember', { note: 'idée' })).text).toMatch(/^Proposed/);
+    // Read only: every write refused with the way to change it.
+    const { access_token: reader } = await connect('ada', 'read', 'Lecteur');
     expect(
       (
-        await call(proposer, 'decide', {
+        await call(reader, 'decide', {
           change: changeId(capped.text),
           space: 'Maison',
           answer: 'accept',
         })
       ).error,
     ).toBe(true);
-
-    // Read only: every write refused with the way to change it.
-    const { access_token: reader } = await connect('ada', 'read', 'Lecteur');
     const refused = await call(reader, 'remember', { note: 'non' });
     expect(refused).toMatchObject({ error: true });
     expect(refused.text).toContain('may only read');
@@ -901,7 +897,10 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const lecteur = listed.assistants.find((a: Json) => a.name === 'Lecteur');
     expect(lecteur).toMatchObject({ access: 'read', paused: false });
     await json(`/v1/assistants/${lecteur.id}`, { paused: true }, console_('ada'));
-    expect((await rpc(reader, 'ping')).status).toBe(401);
+    expect(await call(reader, 'find')).toMatchObject({
+      error: true,
+      text: 'Lecteur is paused in Trame.',
+    });
     await json(`/v1/assistants/${lecteur.id}`, { paused: false, access: 'edit' }, console_('ada'));
     expect((await call(reader, 'remember', { note: 'maintenant oui' })).text).toMatch(/^Applied/);
     expect(
@@ -1081,15 +1080,11 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     ).toBe(true);
     expect((await call(ada, 'find')).text).not.toContain('From the person’s routines');
 
-    // Pause, then remove; a proposing assistant only proposes.
+    // Pause, then remove.
     expect(
       (await call(ada, 'schedule', { space: 'Moi', routine: id, values: { paused: true } })).text,
     ).toMatch(/^Applied/);
     expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain('; paused');
-    const { access_token: careful } = await connect('ada', 'propose', 'Mistral');
-    expect(
-      (await call(careful, 'schedule', { space: 'Moi', routine: id, remove: true })).text,
-    ).toMatch(/^Proposed/);
     expect((await call(ada, 'schedule', { space: 'Moi', routine: id, remove: true })).text).toMatch(
       /^Applied/,
     );
@@ -1118,15 +1113,8 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(refused.text).toContain('Gemini may only read there');
     // Notes stay with the general access.
     expect((await call(ada, 'remember', { space: 'Moi', note: 'idée' })).text).toMatch(/^Applied/);
-    await set({ [appId]: 'propose' });
-    expect(
-      (
-        await call(ada, 'remember', {
-          space: 'Moi',
-          ops: [{ op: 'entry.create', type: typeId, values: { title: 'Gaz' } }],
-        })
-      ).text,
-    ).toMatch(/^Proposed/);
+    // « Propose » is no longer a right (spec 039, C5).
+    expect((await set({ [appId]: 'propose' })).status).toBe(400);
     await set({ [appId]: 'none' });
     expect((await call(ada, 'find', { space: 'Moi' })).text).not.toContain('Collection Facture');
     expect((await call(ada, 'count', { space: 'Moi', type: 'Facture' })).error).toBe(true);

@@ -238,9 +238,9 @@ export type Operation =
   | { op: 'routine.create'; routine: RoutineInput }
   | { op: 'routine.update'; routine: string; values: Partial<RoutineInput> }
   | { op: 'routine.delete'; routine: string }
-  | { op: 'agent.create'; agent: AgentSettings }
-  | { op: 'agent.update'; agent: string; values: Partial<AgentSettings> & { paused?: boolean } }
-  | { op: 'agent.revoke'; agent: string }
+  | { op: 'access.create'; access: { name: string } }
+  | { op: 'access.update'; access: string; values: { paused?: boolean } & Record<string, unknown> }
+  | { op: 'access.revoke'; access: string }
   | { op: 'file.add'; upload: string; name?: string }
   | { op: 'file.version'; file: string; upload: string; name?: string }
   | { op: 'file.forget'; file: string; name?: string };
@@ -341,7 +341,8 @@ export interface Change {
   state: 'proposed' | 'applied' | 'refused' | 'undone';
   createdAt: string;
   actor: string;
-  agent: string | null;
+  /** The assistant or program that acted for the person, by its name. */
+  access: string | null;
   via: 'console' | 'chat' | 'messenger' | 'api' | 'routine';
   said: string;
   ops: Operation[];
@@ -460,26 +461,7 @@ export type RoutineWhen =
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }
-  | { kind: 'agent'; agent: string; text: string; skill?: string }
   | { kind: 'create'; type: string; template: string };
-
-/** What an agent or an assistant may do in one app (spec 016). */
-export type Right = 'none' | 'read' | 'propose' | 'edit';
-export interface AgentSettings {
-  name: string;
-  rights: Record<string, Right>;
-  dailyLimit: number;
-  wakeUrl: string | null;
-}
-export interface Agent extends AgentSettings {
-  id: string;
-  keyTail: string;
-  paused: boolean;
-  createdAt: string;
-  usedToday: number;
-  routines: { id: string; text: string }[];
-  recent: { id: string; createdAt: string; state: string; said: string; ops: number }[];
-}
 
 export interface RoutineInput {
   when: RoutineWhen;

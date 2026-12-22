@@ -61,9 +61,9 @@ function day(caps: Capabilities): Moment[] {
     },
     {
       hour: '19:40',
-      icon: 'i-bot',
-      text: m.land_day_agent(),
-      state: m.land_state_decide(),
+      icon: 'i-code',
+      text: m.land_day_program(),
+      state: m.land_state_check(),
       tone: 'acc',
     },
     {
@@ -227,8 +227,8 @@ export function Landing({ caps }: Readonly<{ caps: Capabilities }>) {
             <Door icon={<Icon name="i-globe" />} title={m.land_door_web()}>
               {m.land_door_web_text()}
             </Door>
-            <Door icon={<Icon name="i-bot" />} title={m.land_door_agents()}>
-              {m.land_door_agents_text()}
+            <Door icon={<Icon name="i-code" />} title={m.land_door_programs()}>
+              {m.land_door_programs_text()}
             </Door>
           </ul>
         </section>

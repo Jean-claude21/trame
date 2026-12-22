@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,13 +14,13 @@ import {
   withSystem,
   type Database,
 } from '@trame/platform';
-import { ACCOUNTS_MIGRATIONS, accountsRoutes, accountById } from '@trame/accounts';
+import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
-import { ROUTINES_MIGRATIONS, routinesRoutes, runDue } from '@trame/routines';
+import { ROUTINES_MIGRATIONS, routinesRoutes } from '@trame/routines';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
-import { ENTRIES_MIGRATIONS, entriesRoutes, submitChange } from '@trame/entries';
+import { ENTRIES_MIGRATIONS, entriesRoutes, submitChange, undoChange } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
-import { AGENTS_MIGRATIONS, agentsRoutes } from '@trame/agents';
+import { ACCESS_MIGRATIONS, accessRoutes, holderOfKey, listKeys } from '@trame/access';
 import { localFiles } from '@trame/adapter-local-files';
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
 
@@ -29,7 +30,7 @@ const PASSWORD = 'un-mot-de-passe-long';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)', () => {
+describe.skipIf(!adminUrl)('keys: limited access through the MCP door (specs 016, 039)', () => {
   let test: TestDatabase;
   let db: Database;
   let dir: string;
@@ -39,8 +40,6 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
   const spaces: Record<string, string> = {};
   const apps: Record<string, string> = {};
   const types: Record<string, string> = {};
-  const woken: { url: string; body: { wake: string; read: string } }[] = [];
-  let wakeAnswer = true;
 
   const req = (method: string, path: string, who?: string, body?: unknown, headers = {}) =>
     app.request(path, {
@@ -89,10 +88,10 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
-      AGENTS_MIGRATIONS,
+      ACCESS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
     ]);
-    dir = await mkdtemp(join(tmpdir(), 'trame-agents-'));
+    dir = await mkdtemp(join(tmpdir(), 'trame-access-'));
     const originals = { kind: 'local' as const, local: localFiles(dir) };
     app = new Hono();
     app.route(
@@ -108,7 +107,7 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     app.route('/', entriesRoutes({ db }));
     app.route(
       '/',
-      agentsRoutes({
+      accessRoutes({
         db,
         submit: async (account, space, input) =>
           submitChange(db, account, space, input, { internal: true }),
@@ -204,29 +203,26 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
   });
 
   let key = '';
-  let agent = '';
+  let id = '';
 
   it('gives a key once, only to who may edit, as an undoable Change (C1, C6)', async () => {
     const body = {
       name: 'Service Atelier',
-      rights: { [apps.Candidatures!]: 'propose' },
+      rights: { [apps.Candidatures!]: 'edit' },
       dailyLimit: 50,
-      wakeUrl: 'https://atelier.example/wake',
     };
-    expect((await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'bob', body)).status).toBe(
-      403,
-    );
+    expect((await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'bob', body)).status).toBe(403);
     expect(
       (
-        await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', {
+        await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', {
           ...body,
-          wakeUrl: 'http://x',
+          dailyLimit: 0,
         })
       ).status,
     ).toBe(400);
     expect(
       (
-        await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', {
+        await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', {
           ...body,
           rights: { [apps.Courses!]: 'edit' },
         })
@@ -238,29 +234,29 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
         spaces.atelier,
       ]),
     );
-    const lone = await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', {
+    const lone = await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', {
       ...body,
       name: 'Tri',
       rights: { [capture.rows[0]!.id]: 'read' },
     });
-    const loneAgent = await ok(lone);
+    const loneKey = await ok(lone);
     await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${loneAgent.id}/revoke`, 'ada', {}),
+      await req('POST', `/v1/spaces/${spaces.atelier}/keys/${loneKey.id}/revoke`, 'ada', {}),
     );
-    // The pipe refuses agent operations sent from anywhere else.
+    // The pipe refuses access operations sent from anywhere else.
     expect(
       (
         await req('POST', `/v1/spaces/${spaces.atelier}/changes`, 'ada', {
-          ops: [{ op: 'agent.revoke', agent: '00000000-0000-4000-8000-000000000000' }],
+          ops: [{ op: 'access.revoke', access: '00000000-0000-4000-8000-000000000000' }],
         })
       ).status,
     ).toBe(400);
-    const made = await ok(await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', body));
+    const made = await ok(await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', body));
     key = made.key;
-    agent = made.id;
+    id = made.id;
     expect(key).toMatch(/^trm_[\w-]{32}$/);
-    const listed = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/agents`, 'cleo')))
-      .agents as Json[];
+    const listed = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/keys`, 'cleo')))
+      .keys as Json[];
     expect(listed).toHaveLength(1);
     expect(listed[0]).toMatchObject({
       name: 'Service Atelier',
@@ -268,17 +264,21 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
       dailyLimit: 50,
       paused: false,
       usedToday: 0,
+      // A program does not hear the person: to verify unless they say otherwise.
+      verify: true,
     });
     expect(JSON.stringify(listed)).not.toContain(key);
     await withSystem(db, async (c) => {
-      const stored = await c.query('select key_hash from agents');
+      const stored = await c.query('select key_hash from access_keys');
       expect(JSON.stringify(stored.rows)).not.toContain(key);
-      const change = await c.query("select ops from changes where ops::text like '%agent.create%'");
+      const change = await c.query(
+        "select ops from changes where ops::text like '%access.create%'",
+      );
       expect(JSON.stringify(change.rows)).not.toContain(key);
     });
     // Undo removes it; undoing the undo is not offered, so give it again.
     const created = (await changes('ada', spaces.atelier!)).find((c) =>
-      c.ops.some((o: Json) => o.op === 'agent.create'),
+      c.ops.some((o: Json) => o.op === 'access.create'),
     )!;
     await ok(await req('POST', `/v1/spaces/${spaces.atelier}/changes/${created.id}/undo`, 'ada'));
     expect(
@@ -294,9 +294,12 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
         )
       ).status,
     ).toBe(401);
-    const again = await ok(await req('POST', `/v1/spaces/${spaces.atelier}/agents`, 'ada', body));
+    const again = await ok(await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', body));
     key = again.key;
-    agent = again.id;
+    // Its name signs what it writes: never twice in a space, whatever the case.
+    const twin = { ...body, name: body.name.toUpperCase() };
+    expect((await req('POST', `/v1/spaces/${spaces.atelier}/keys`, 'ada', twin)).status).toBe(409);
+    id = again.id;
   });
 
   it('sees one space, only its apps and collections (C2; spec 021 C7)', async () => {
@@ -304,7 +307,7 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     expect(map.text).toContain('## Atelier');
     expect(map.text).not.toContain('## Maison');
     expect(map.text).toContain('App Candidatures');
-    expect(map.text).toContain('you may: propose');
+    expect(map.text).toContain('you may: edit');
     expect(map.text).not.toContain('Comptes');
     expect(map.text).not.toContain('Quick notes land');
     expect((await call(key, 'find', { query: 'Loyer' })).text).toContain('Nothing found');
@@ -318,12 +321,33 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     expect((await call(key, 'show', { entry: secret.id })).text).toMatch(/not found/);
   });
 
-  it('writes only where allowed, proposes when it may only propose (C3)', async () => {
-    const proposed = await call(key, 'remember', {
+  it('writes only where allowed; what it writes is to check (spec 039, C4)', async () => {
+    const written = await call(key, 'remember', {
       said: 'nouvelle offre trouvée',
-      ops: [{ op: 'entry.create', type: types.Candidatures, values: { title: 'Offre Nantes' } }],
+      ops: [
+        {
+          op: 'entry.create',
+          type: types.Candidatures,
+          values: { title: 'Offre Nantes', note: 'CDI' },
+          provenance: { title: { how: 'said' }, note: { how: 'deduced' } },
+        },
+      ],
     });
-    expect(proposed.text).toMatch(/^Proposed/);
+    expect(written.text).toMatch(/^Applied/);
+    const offer = /entry\.created ([0-9a-f-]{36})/.exec(written.text)![1]!;
+    const entry = async () =>
+      (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/entries/${offer}`, 'ada'))).entry;
+    // Whatever it says, the person did not say it: the access is the source.
+    expect((await entry()).provenance).toEqual({
+      title: { how: 'read', from: 'Service Atelier' },
+      note: { how: 'deduced' },
+    });
+    expect((await changes('ada', spaces.atelier!))[0]).toMatchObject({
+      state: 'applied',
+      via: 'api',
+      access: 'Service Atelier',
+      said: 'nouvelle offre trouvée',
+    });
     expect(
       (
         await call(key, 'remember', {
@@ -333,37 +357,66 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     ).toContain('may not write there');
     expect((await call(key, 'remember', { note: 'une note' })).text).toContain('may not write');
     for (const gesture of ['shape', 'schedule', 'decide'])
-      expect((await call(key, gesture, {})).text).toContain('is an agent');
-    const waiting = (await changes('ada', spaces.atelier!)).find((c) => c.state === 'proposed')!;
-    expect(waiting).toMatchObject({
-      via: 'api',
-      agent: 'Service Atelier',
-      said: 'nouvelle offre trouvée',
-    });
+      expect((await call(key, gesture, {})).text).toContain('has a key');
+    // Only a person confirms, on the screen; the entry leaves what is to check.
+    const confirm = { op: 'entry.confirm', entry: offer, keys: ['title', 'note'] };
+    expect((await call(key, 'remember', { ops: [confirm] })).text).toContain('may not confirm');
+    await ok(await req('POST', `/v1/spaces/${spaces.atelier}/changes`, 'ada', { ops: [confirm] }));
+    expect((await entry()).provenance.title).toMatchObject({ how: 'confirmed' });
 
-    // Given edit, it applies; the Change is signed with its name.
+    // Verify off: what it says of each value is kept.
     await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', {
-        rights: { [apps.Candidatures!]: 'edit' },
-      }),
+      await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}`, 'ada', { verify: false }),
     );
-    const applied = await call(key, 'remember', {
-      ops: [{ op: 'entry.create', type: types.Candidatures, values: { title: 'Offre Brest' } }],
+    const plain = await call(key, 'remember', {
+      ops: [{ op: 'entry.update', entry: offer, values: { note: 'CDD' } }],
     });
-    expect(applied.text).toMatch(/^Applied/);
-    // Only a person confirms what was read or deduced (spec 026): an agent never does.
-    const offer = /entry\.created ([0-9a-f-]{36})/.exec(applied.text)![1]!;
-    expect(
+    expect(plain.text).toMatch(/^Applied/);
+    expect((await entry()).provenance.note).toEqual({ how: 'said' });
+    // The history of one access, for its sheet.
+    const own = (
+      await ok(await req('GET', `/v1/spaces/${spaces.atelier}/changes?by=Service%20Atelier`, 'ada'))
+    ).changes as Json[];
+    expect(own.length).toBeGreaterThanOrEqual(2);
+    expect(own.every((c) => c.access === 'Service Atelier')).toBe(true);
+  });
+
+  it('reads a saved view as the screen does, within its rights (spec 039, C9)', async () => {
+    const view = async (name: string, app: string, type: string) =>
       (
-        await call(key, 'remember', {
-          ops: [{ op: 'entry.confirm', entry: offer, keys: ['title'] }],
-        })
-      ).text,
-    ).toContain('only a person confirms values');
+        await ok(
+          await req('POST', `/v1/spaces/${spaces.atelier}/changes`, 'ada', {
+            ops: [
+              {
+                op: 'view.create',
+                view: {
+                  appId: apps[app],
+                  name,
+                  kind: 'table',
+                  filter: { types: [types[type]], unsure: true },
+                },
+              },
+            ],
+          }),
+        )
+      ).effects[0].id as string;
+    const waiting = await view('À traiter', 'Candidatures', 'Candidatures');
+    const secret = await view('Privé', 'Comptes', 'Comptes');
+    await ok(await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}`, 'ada', { verify: true }));
+    await call(key, 'remember', {
+      ops: [{ op: 'entry.create', type: types.Candidatures, values: { title: 'Offre Metz' } }],
+    });
+    const map = await call(key, 'find');
+    expect(map.text).toContain('À traiter');
+    expect(map.text).not.toContain('Privé');
+    const read = await call(key, 'find', { view: waiting });
+    expect(read.text).toContain('Offre Metz');
+    expect(read.text).not.toContain('Offre Nantes');
+    expect((await call(key, 'find', { view: secret })).error).toBe(true);
   });
 
   it('never goes beyond the role of who gave the key', async () => {
-    // Ada becomes a proposer: the agent's edits now wait too.
+    // Ada becomes a proposer: what the key writes now waits too.
     await withSystem(db, (c) =>
       c.query("update members set role = 'propose' where space_id = $1 and account_id = $2", [
         spaces.atelier,
@@ -383,12 +436,12 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
   });
 
   it('stops at its daily limit and says so; the console shows the use (C4)', async () => {
-    const listed = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/agents`, 'ada')))
-      .agents as Json[];
+    const listed = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/keys`, 'ada')))
+      .keys as Json[];
     const used = listed[0]!.usedToday as number;
     expect(used).toBeGreaterThan(0);
     await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', {
+      await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}`, 'ada', {
         dailyLimit: used + 1,
       }),
     );
@@ -397,14 +450,12 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     expect(over.error).toBe(true);
     expect(over.text).toContain(`reached its limit of ${used + 1} calls today`);
     await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', { dailyLimit: 100 }),
+      await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}`, 'ada', { dailyLimit: 100 }),
     );
   });
 
   it('pauses in one gesture, takes a new key, is removed; all in the history (C5, C6)', async () => {
-    await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', { paused: true }),
-    );
+    await ok(await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}`, 'ada', { paused: true }));
     const paused = await call(key, 'find');
     expect(paused).toMatchObject({ error: true, text: 'Service Atelier is paused in Trame.' });
     const pause = (await changes('ada', spaces.atelier!))[0]!;
@@ -412,7 +463,7 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     expect((await call(key, 'find')).error).toBe(false);
 
     const rotated = await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}/key`, 'ada'),
+      await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}/key`, 'ada'),
     );
     expect(rotated.key).not.toBe(key);
     expect(
@@ -434,99 +485,136 @@ describe.skipIf(!adminUrl)('agents: limited keys through the MCP door (spec 016)
     const kinds = (await changes('ada', spaces.atelier!)).flatMap((c) =>
       c.effects.map((e: Json) => e.kind),
     );
-    expect(kinds.filter((k: string) => k.startsWith('agent.')).length).toBeGreaterThanOrEqual(4);
+    expect(kinds.filter((k: string) => k.startsWith('access.')).length).toBeGreaterThanOrEqual(4);
   });
 
-  it('is woken by a routine, which reads its words with its key (C7)', async () => {
-    const deps = {
-      mailer: { send: async () => {} },
-      publicUrl: PUBLIC,
-      wake: async (url: string, body: { wake: string; read: string }) => {
-        woken.push({ url, body });
-        return wakeAnswer;
-      },
-    };
-    const ada = (await accountById(db, ids.ada!))!;
-    const routine = await submitChange(db, ada, spaces.atelier!, {
-      ops: [
-        {
-          op: 'routine.create',
-          routine: {
-            when: { kind: 'daily', hour: 7 },
-            what: { kind: 'agent', agent, text: 'Cherche les offres du jour' },
-            where: 'chat',
-          },
-        },
-      ],
-    });
-    expect(routine.state).toBe('applied');
-    await withSystem(db, (c) =>
-      c.query("update routines set next_run_at = now() - interval '1 minute'"),
+  it('is removed: the key opens nothing', async () => {
+    await ok(await req('POST', `/v1/spaces/${spaces.atelier}/keys/${id}/revoke`, 'ada'));
+    const ping = await req(
+      'POST',
+      '/mcp',
+      undefined,
+      { jsonrpc: '2.0', id: 1, method: 'ping' },
+      { authorization: `Bearer ${key}` },
     );
-    expect(await runDue(db, deps)).toBe(1);
-    expect(woken).toHaveLength(1);
-    expect(woken[0]!.url).toBe('https://atelier.example/wake');
-    expect(JSON.stringify(woken[0]!.body)).not.toContain('Cherche');
-    const read = await req('GET', new URL(woken[0]!.body.read).pathname, undefined, undefined, {
-      authorization: `Bearer ${key}`,
-    });
-    expect(await ok(read)).toMatchObject({
-      text: 'Cherche les offres du jour',
-      space: spaces.atelier,
-    });
-    expect(
-      (
-        await req('GET', new URL(woken[0]!.body.read).pathname, undefined, undefined, {
-          authorization: 'Bearer trm_faux',
-        })
-      ).status,
-    ).toBe(401);
+    expect(ping.status).toBe(401);
+  });
+});
 
-    // Its sheet lists the routine; paused or unreachable, the routine says why.
-    const listed = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/agents`, 'ada')))
-      .agents as Json[];
-    expect(listed[0]!.routines).toEqual([
-      expect.objectContaining({ text: 'Cherche les offres du jour' }),
-    ]);
-    expect(listed[0]!.recent.length).toBeGreaterThan(0);
-    await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', { paused: true }),
+describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', () => {
+  const NEW = ['0005_no_wake.sql', '0003_access.sql', '0004_access.sql'];
+  let test: TestDatabase;
+  let db: Database;
+  let dir: string;
+
+  beforeAll(async () => {
+    test = await createTestDatabase(adminUrl!);
+    db = createDatabase(test.url);
+    dir = await mkdtemp(join(tmpdir(), 'trame-before-'));
+  });
+  afterAll(async () => {
+    await db?.end();
+    await test?.drop();
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('carries keys, rights, history and routines over', async () => {
+    const all = [
+      PLATFORM_MIGRATIONS,
+      ACCOUNTS_MIGRATIONS,
+      SPACES_MIGRATIONS,
+      STRUCTURE_MIGRATIONS,
+      FILES_MIGRATIONS,
+      CONNECTOR_MIGRATIONS,
+      ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
+      ACCESS_MIGRATIONS,
+    ];
+    // The database as it was before 039.
+    const before = await Promise.all(
+      all.map(async ({ scope, dir: from }) => {
+        const to = join(dir, scope);
+        await cp(from, to, { recursive: true, filter: (f) => !NEW.some((n) => f.endsWith(n)) });
+        return { scope, dir: to };
+      }),
     );
-    const state = async () => {
-      await withSystem(db, (c) =>
-        c.query("update routines set next_run_at = now() - interval '1 minute'"),
+    await runMigrations(db, before);
+    const app = '11111111-1111-4111-8111-111111111111';
+    const { person, space } = await withSystem(db, async (c) => {
+      const one = async (sql: string, args: unknown[] = []) =>
+        (await c.query<{ id: string }>(sql, args)).rows[0]!.id;
+      const person = await one(
+        `insert into accounts (email, password_hash, terms_version, terms_accepted_at)
+         values ('avant@example.com', 'x', '1', now()) returning id`,
       );
-      await runDue(db, deps);
-      const r = (await ok(await req('GET', `/v1/spaces/${spaces.atelier}/routines`, 'ada')))
-        .routines as Json[];
-      return [r[0]!.lastState, r[0]!.lastDetail];
-    };
-    expect(await state()).toEqual(['failed', 'agent_paused']);
-    await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', { paused: false }),
-    );
-    wakeAnswer = false;
-    expect(await state()).toEqual(['failed', 'agent_unreachable']);
-    await ok(
-      await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}`, 'ada', { wakeUrl: null }),
-    );
-    expect(await state()).toEqual(['failed', 'agent_no_wake_url']);
+      const space = await one(
+        "insert into spaces (name, kind, created_by) values ('Avant', 'shared', $1) returning id",
+        [person],
+      );
+      await c.query("insert into members (space_id, account_id, role) values ($1, $2, 'owner')", [
+        space,
+        person,
+      ]);
+      const agent = await one(
+        `insert into agents (space_id, account_id, name, key_hash, key_tail, rights, wake_url)
+         values ($1, $2, 'Ancien', $3, 'abcd', $4, 'https://x.example/wake') returning id`,
+        [
+          space,
+          person,
+          createHash('sha256').update('trm_ancienne').digest('hex'),
+          JSON.stringify({ [app]: 'propose' }),
+        ],
+      );
+      await c.query('insert into agent_usage (agent_id, day, calls) values ($1, current_date, 7)', [
+        agent,
+      ]);
+      const state = {
+        name: 'Ancien',
+        rights: { [app]: 'propose' },
+        dailyLimit: 100,
+        wakeUrl: 'https://x.example/wake',
+        paused: false,
+        revoked: false,
+      };
+      await c.query(
+        `insert into changes (space_id, state, account_id, actor, agent, via, ops, effects) values
+         ($1, 'applied', $2, 'avant', null, 'console', $3, $4), ($1, 'applied', $2, 'avant', 'Ancien', 'api', '[]', '[]')`,
+        [
+          space,
+          person,
+          JSON.stringify([{ op: 'agent.create', agent: state, keyTail: 'abcd' }]),
+          JSON.stringify([{ kind: 'agent.created', id: agent, after: state }]),
+        ],
+      );
+      const when = JSON.stringify({ kind: 'daily', hour: 7, minute: 0 });
+      await c.query(
+        `insert into routines (space_id, account_id, schedule, action, channel, time_zone, next_run_at)
+         values ($1, $2, $3, $4, 'chat', 'Europe/Paris', now())`,
+        [space, person, when, JSON.stringify({ kind: 'agent', agent, text: 'Cherche les offres' })],
+      );
+      return { person, space };
+    });
 
-    // Removed: the key no longer opens anything.
-    await ok(await req('POST', `/v1/spaces/${spaces.atelier}/agents/${agent}/revoke`, 'ada'));
-    expect(
-      (
-        await req(
-          'POST',
-          '/mcp',
-          undefined,
-          { jsonrpc: '2.0', id: 1, method: 'ping' },
-          {
-            authorization: `Bearer ${key}`,
-          },
-        )
-      ).status,
-    ).toBe(401);
-    expect(await state()).toEqual(['failed', 'agent_not_found']);
+    await runMigrations(db, all);
+    const held = await holderOfKey(db, 'trm_ancienne');
+    expect(held?.key).toMatchObject({ rights: { [app]: 'edit' }, verify: true, dailyLimit: 100 });
+    const account = { id: person, email: 'avant@example.com' } as never;
+    expect((await listKeys(db, account, space))[0]).toMatchObject({ usedToday: 7 });
+    const { routine, given, wakes } = await withSystem(db, async (c) => ({
+      routine: (await c.query('select action, channel, paused, next_run_at from routines')).rows[0],
+      given: (await c.query("select id, ops from changes where via = 'console'")).rows[0],
+      wakes: (await c.query("select to_regclass('agent_wakes') as t")).rows[0].t,
+    }));
+    expect(routine).toEqual({
+      action: { kind: 'remind', text: 'Cherche les offres' },
+      channel: 'email',
+      paused: true,
+      next_run_at: null,
+    });
+    expect(wakes).toBeNull();
+    expect(given.ops[0]).toMatchObject({ op: 'access.create', access: { name: 'Ancien' } });
+    // The former gesture still undoes: the key stops.
+    expect((await undoChange(db, account, space, given.id)).state).toBe('undone');
+    expect(await holderOfKey(db, 'trm_ancienne')).toBeNull();
   });
 });

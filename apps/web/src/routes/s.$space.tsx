@@ -8,7 +8,8 @@ import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
 import { RoutineSheet } from '@/console/RoutineSheet.tsx';
-import { AgentSheet } from '@/console/AgentSheet.tsx';
+import { AccessSheet } from '@/console/AccessSheet.tsx';
+import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -80,10 +81,12 @@ function Layout() {
     <FileSheet key={search.f} id={search.f} />
   ) : search.add === 'routine' ? (
     <RoutineSheet />
-  ) : search.add === 'agent' ||
-    search.add?.startsWith('agent:') ||
+  ) : search.add === 'program' ||
+    search.add?.startsWith('program:') ||
     search.add?.startsWith('assistant:') ? (
-    <AgentSheet key={search.add} id={search.add} />
+    <AccessSheet key={search.add} id={search.add} />
+  ) : search.add === 'scheduled' || search.add?.startsWith('scheduled:') ? (
+    <ScheduledSheet key={search.add} skill={search.add.slice(10) || undefined} />
   ) : search.add === 'view' || search.add?.startsWith('view:') ? (
     <ViewSheet key={search.add} viewId={search.add === 'view' ? null : search.add.slice(5)} />
   ) : search.add ? (

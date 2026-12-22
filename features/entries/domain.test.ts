@@ -104,9 +104,9 @@ describe('entries domain', () => {
       ops: [{ op: 'entry.delete', entry: uuid }],
       said: 'supprime ça',
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
     });
-    expect(parsed).toMatchObject({ via: 'chat', agent: 'Claude', propose: false });
+    expect(parsed).toMatchObject({ via: 'chat', access: 'Claude', propose: false });
   });
 });
 

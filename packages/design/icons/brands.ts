@@ -19,3 +19,15 @@ export function assistantLogo(name: string): IconName {
     return BRANDS.chatgpt!.icon;
   return 'i-bot';
 }
+
+/** Where an assistant keeps its scheduled tasks, and its own help about them (read on 2026-12-22). */
+export const SCHEDULERS_AT = {
+  chatgpt: {
+    url: 'https://chatgpt.com/',
+    help: 'https://help.openai.com/en/articles/10291617',
+  },
+  claude: {
+    url: 'https://claude.ai/code/routines',
+    help: 'https://code.claude.com/docs/en/routines',
+  },
+};

@@ -1,7 +1,7 @@
 /**
  * Computed fields (spec 029), pure: the formula language, the rollup operations, and the values an
  * entry shows. Nothing computed is stored: Trame computes it on each read, the same way for the
- * console, the assistants and the agents. Money is counted in cents, never in floating sums.
+ * console, the assistants and the programs. Money is counted in cents, never in floating sums.
  */
 
 /** A computed value while it is worked on. */

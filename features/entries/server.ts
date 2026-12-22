@@ -20,13 +20,20 @@ import { CHANGE_SOURCES, type ChangeSource, type ChangeState } from './domain.ts
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The history filters of a query (spec 011); anything malformed is ignored. */
-function history(c: Context): { who?: ChangeSource; app?: string; before?: string } {
+function history(c: Context): {
+  who?: ChangeSource;
+  app?: string;
+  by?: string;
+  before?: string;
+} {
+  const by = c.req.query('by');
   const who = c.req.query('who') as ChangeSource | undefined;
   const app = c.req.query('app');
   const before = c.req.query('before');
   return {
     ...(who && CHANGE_SOURCES.includes(who) ? { who } : {}),
     ...(app && UUID.test(app) ? { app } : {}),
+    ...(by ? { by: by.slice(0, 60) } : {}),
     ...(before && !Number.isNaN(Date.parse(before)) ? { before } : {}),
   };
 }

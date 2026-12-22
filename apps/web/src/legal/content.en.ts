@@ -99,7 +99,7 @@ export const legalEn: LegalPages = {
 <li><strong>The AIs you connect</strong> (Claude, ChatGPT…): their name, the right you give them, when they were connected and last used, and fingerprints of their tokens (one hour for access, thirty days for renewal). What an AI reads in Trame then goes through that AI’s service, under your own account there and its terms.</li>
 <li><strong>The link with Telegram</strong>, if you link it: the number of your conversation with Trame’s bot and the space your messages arrive in; the link code is kept only as a fingerprint, ten minutes at most; the number of each message received, seven days, so it is never counted twice. What you send to the bot (text, photo, document) becomes a note in your space.</li>
 <li><strong>Your devices</strong>, if you receive your reminders there: their name (browser and system), the sending address and keys the browser gives, the date of the last message. A device you remove, or that no longer exists, is erased.</li>
-<li><strong>The agents you create:</strong> their name, their rights, their daily limit, their key’s fingerprint (never the key itself), the wake address you give them and the count of their writes per day.</li>
+<li><strong>The accesses you give</strong> (your AIs and your programs): their name, their rights, their daily limit, their key’s fingerprint (never the key itself) and the count of their calls of the day.</li>
 </ul>`,
       },
       {

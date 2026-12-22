@@ -132,3 +132,21 @@ export function viewEntries(
   }
   return hidden.size ? kept.filter((e) => !hidden.has(e.id)) : kept;
 }
+
+/** Entries holding a value read or deduced that no person confirmed, with the fields concerned. */
+export function toCheck(
+  entries: Entry[],
+  structure: Structure,
+): { entry: Entry; fields: Field[] }[] {
+  const byId = new Map(structure.types.map((t) => [t.id, t.fields]));
+  return entries
+    .map((entry) => ({
+      entry,
+      fields: (byId.get(entry.typeId ?? '') ?? []).filter(
+        (f) =>
+          entry.values[f.key] !== undefined &&
+          ['read', 'deduced'].includes(entry.provenance[f.key]?.how ?? ''),
+      ),
+    }))
+    .filter((row) => row.fields.length > 0);
+}

@@ -1,10 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
-import { RIGHTS, type Right } from '@trame/agents';
-
-/** Rights app by app for an assistant; an app missing falls back to its general access. */
-const AssistantRights = z.record(z.uuid(), z.enum(RIGHTS));
+import { DailyLimit, Rights, USED_TODAY, type Right } from '@trame/access';
 
 /**
  * OAuth 2.1 for the person's assistant (spec 012): dynamic registration, authorization code with
@@ -17,7 +14,7 @@ const CODE_SECONDS = 600;
 const REFRESH_DAYS = 30;
 
 /** What a connected assistant may do (D-012); never beyond the person's role in a space. */
-export const ACCESSES = ['edit', 'propose', 'read'] as const;
+export const ACCESSES = ['edit', 'read'] as const;
 export type Access = (typeof ACCESSES)[number];
 const isAccess = (v: unknown): v is Access => ACCESSES.includes(v as Access);
 
@@ -255,8 +252,8 @@ export async function exchange(db: Database, form: Record<string, string>): Prom
   throw new AppError('unsupported_grant_type', 400);
 }
 
-/** The person behind an access token, or `null` (expired, revoked, unknown). */
-export async function personOf(
+/** The assistant behind an access token and the person it acts for; `null` when it opens nothing. */
+export async function assistantOf(
   db: Database,
   token: string,
 ): Promise<{
@@ -265,6 +262,10 @@ export async function personOf(
   client: string;
   access: Access;
   rights: Record<string, Right>;
+  verify: boolean;
+  paused: boolean;
+  dailyLimit: number | null;
+  grant: string;
 } | null> {
   if (!token.startsWith('trame-at-')) return null;
   return withSystem(db, async (c) => {
@@ -274,10 +275,15 @@ export async function personOf(
       client: string;
       access: Access;
       rights: Record<string, Right>;
+      verify: boolean;
+      paused: boolean;
+      dailyLimit: number | null;
       grant: string;
     }>(
-      `select a.id, a.email, cl.name as client, g.access, g.rights, g.id as grant from oauth_tokens t
-       join oauth_grants g on g.id = t.grant_id and g.revoked_at is null and g.paused_at is null
+      `select a.id, a.email, cl.name as client, g.access, g.rights, g.verify,
+         g.paused_at is not null as paused, g.daily_limit as "dailyLimit", g.id as grant
+       from oauth_tokens t
+       join oauth_grants g on g.id = t.grant_id and g.revoked_at is null
        join oauth_clients cl on cl.id = g.client_id
        join accounts a on a.id = t.account_id
        where t.token_hash = $1 and t.expires_at > now()`,
@@ -291,13 +297,7 @@ export async function personOf(
        where id = $1 and (last_used_at is null or last_used_at < now() - interval '5 minutes')`,
       [row.grant],
     );
-    return {
-      id: row.id,
-      email: row.email,
-      client: row.client,
-      access: row.access,
-      rights: row.rights,
-    };
+    return row;
   });
 }
 
@@ -308,6 +308,9 @@ export interface ConnectedAssistant {
   lastUsedAt: Date | null;
   access: Access;
   rights: Record<string, Right>;
+  verify: boolean;
+  dailyLimit: number | null;
+  usedToday: number;
   paused: boolean;
 }
 
@@ -323,9 +326,13 @@ export async function connectedAssistants(
       last_used_at: Date | null;
       access: Access;
       rights: Record<string, Right>;
+      verify: boolean;
+      daily_limit: number | null;
+      used_today: number;
       paused_at: Date | null;
     }>(
-      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.rights, g.paused_at from oauth_grants g
+      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.rights, g.verify,
+         g.daily_limit, ${USED_TODAY} as used_today, g.paused_at from oauth_grants g
        join oauth_clients c on c.id = g.client_id
        where g.account_id = $1 and g.revoked_at is null order by g.created_at desc`,
       [accountId],
@@ -337,6 +344,9 @@ export async function connectedAssistants(
       lastUsedAt: r.last_used_at,
       access: r.access,
       rights: r.rights,
+      verify: r.verify,
+      dailyLimit: r.daily_limit,
+      usedToday: r.used_today,
       paused: r.paused_at !== null,
     }));
   });
@@ -365,34 +375,49 @@ export async function revokeAssistant(
   });
 }
 
-/** Changes what a connected assistant may do, or pauses it (its tokens stop until resumed). */
+const AssistantPatch = z
+  .object({
+    access: z.enum(ACCESSES),
+    rights: Rights,
+    verify: z.boolean(),
+    dailyLimit: DailyLimit,
+    paused: z.boolean(),
+  })
+  .partial();
+
+/** Changes what a connected assistant may do, or pauses it (its calls are refused, saying so). */
 export async function setAssistant(
   db: Database,
   person: { id: string; email: string },
   grantId: string,
-  input: { access?: unknown; paused?: unknown; rights?: unknown },
+  input: unknown,
 ): Promise<void> {
   if (!/^[0-9a-f-]{36}$/.test(grantId)) throw new AppError('not_found', 404);
-  const rights = input.rights === undefined ? null : AssistantRights.safeParse(input.rights);
-  if (rights && !rights.success) throw new AppError('invalid_access', 400);
-  if (input.access !== undefined && !isAccess(input.access))
-    throw new AppError('invalid_access', 400);
-  if (input.paused !== undefined && typeof input.paused !== 'boolean')
-    throw new AppError('invalid_access', 400);
+  const parsed = AssistantPatch.safeParse(input);
+  if (!parsed.success)
+    throw new AppError('invalid_access', 400, {
+      path: parsed.error.issues[0]?.path.map(String).join('.') ?? '',
+    });
+  const { access, rights, verify, dailyLimit, paused } = parsed.data;
   await withAccount(db, person.id, async (c) => {
     const done = await c.query(
       `update oauth_grants set
          access = coalesce($3, access),
-         rights = coalesce($5::jsonb, rights),
-         paused_at = case when $4::boolean is null then paused_at
-                          when $4 then coalesce(paused_at, now()) else null end
+         rights = coalesce($4::jsonb, rights),
+         verify = coalesce($5, verify),
+         daily_limit = case when $6 then $7 else daily_limit end,
+         paused_at = case when $8::boolean is null then paused_at
+                          when $8 then coalesce(paused_at, now()) else null end
        where id = $1 and account_id = $2 and revoked_at is null`,
       [
         grantId,
         person.id,
-        input.access ?? null,
-        input.paused ?? null,
-        rights ? JSON.stringify(rights.data) : null,
+        access ?? null,
+        rights ? JSON.stringify(rights) : null,
+        verify ?? null,
+        dailyLimit !== undefined,
+        dailyLimit ?? null,
+        paused ?? null,
       ],
     );
     if (!done.rowCount) throw new AppError('not_found', 404);

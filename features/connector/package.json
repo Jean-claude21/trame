@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@trame/accounts": "workspace:*",
-    "@trame/agents": "workspace:*",
+    "@trame/access": "workspace:*",
     "@trame/contracts": "workspace:*",
     "@trame/devices": "workspace:*",
     "@trame/entries": "workspace:*",

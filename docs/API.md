@@ -7,9 +7,9 @@ droits, les mêmes Changements et la même annulation.
 
 ## 1. La clé
 
-Réglages › IA et agents › « Donner une clé ». La clé commence par `trm_` et n'est montrée qu'une
-fois. Elle porte des droits app par app (rien, lire, proposer, modifier), une limite d'appels par
-jour, et peut être mise en pause ou remplacée en un geste.
+Réglages › Accès › « Donner une clé ». La clé commence par `trm_` et n'est montrée qu'une
+fois. Elle porte des droits app par app (rien, lire, modifier), une limite d'appels par
+jour, un réglage « à relire », et peut être mise en pause ou remplacée en un geste.
 
 ## 2. L'appel
 
@@ -49,5 +49,5 @@ aux assistants ; leur description est la référence.
 | Clé absente ou inconnue               | HTTP 401                                                                                                     |
 | Méthode inconnue                      | `error.code: -32601`                                                                                         |
 
-Un programme qui n'a que « proposer » crée des Changements en attente : une personne les accepte
-ou les refuse.
+Une clé « à relire » écrit tout de suite, et chaque valeur arrive marquée « à vérifier » : une personne
+la confirme depuis l'accueil ou la fiche. Une clé ne peut jamais confirmer elle-même.
