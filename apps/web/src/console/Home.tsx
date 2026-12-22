@@ -273,7 +273,14 @@ function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
         </HolderLink>
       </div>
       <section className="blk">
-        <ViewBlock view={view} kept={kept} holder={holder} names={names} />
+        <ViewBlock
+          view={view}
+          kept={kept}
+          holder={holder}
+          names={names}
+          entries={entries}
+          held={structure.types.map((t) => t.id)}
+        />
       </section>
     </>
   );

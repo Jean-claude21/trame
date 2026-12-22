@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { FIRST_BLOCKS, viewKindsFor, type Block, type ChartSettings } from '@trame/contracts';
+import {
+  FIRST_BLOCKS,
+  viewKindsFor,
+  type Block,
+  type ChartSettings,
+  type ViewLayout,
+} from '@trame/contracts';
 import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './api.ts';
 import { useConsole } from './context.tsx';
 import { KIND_NAME } from './AppView.tsx';
 import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
+import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';
 import { ChartFields, chartReady, firstChart } from './ChartFields.tsx';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -60,6 +67,9 @@ export function ViewSheet({
   const [chart, setChart] = useState<ChartSettings | null>(
     view?.layout.chart ?? firstChart(holder?.types ?? []),
   );
+  const [track, setTrack] = useState<TrackDraft | null>(
+    holder ? startTrack(holder, structure, view?.layout.track) : null,
+  );
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
   const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
   const [pinned, setPinned] = useState(view?.pinned ?? false);
@@ -76,7 +86,18 @@ export function ViewSheet({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
-    const layout = kind === 'chart' && chart ? { chart } : {};
+    const layout: ViewLayout = kind === 'chart' && chart ? { chart } : {};
+    if (kind === 'tracker' && track) {
+      const plan = trackPlan(track, structure);
+      let made: string | undefined;
+      if (plan.ops.length) {
+        const first = await submit({ ops: plan.ops }, m.toast_saved());
+        // Waiting for a yes, the log does not exist yet: the view comes once it does.
+        if (first?.state !== 'applied') return setBusy(false);
+        made = first.effects.find((e) => e.kind === 'type.created')?.id;
+      }
+      layout.track = plan.settings(made);
+    }
     const change = view
       ? await submit(
           {
@@ -181,6 +202,9 @@ export function ViewSheet({
               structure={structure}
               onChange={setChart}
             />
+          ) : null}
+          {kind === 'tracker' && track ? (
+            <TrackFields draft={track} holder={holder} structure={structure} onChange={setTrack} />
           ) : null}
           {kind === 'overview' ? (
             <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
@@ -308,7 +332,10 @@ export function ViewSheet({
               className="btn pri"
               type="submit"
               disabled={
-                busy || !name.trim() || (kind === 'chart' && !chartReady(chart, holder.types))
+                busy ||
+                !name.trim() ||
+                (kind === 'chart' && !chartReady(chart, holder.types)) ||
+                (kind === 'tracker' && !(track && trackReady(track, structure)))
               }
             >
               <Icon name={view ? 'i-check' : 'i-plus'} />

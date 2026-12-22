@@ -6,7 +6,14 @@ import {
   type Names,
   type TableSettings,
 } from '@trame/contracts';
-import type { Entry, Field, Structure, Type, ViewFilter } from './api.ts';
+import {
+  isRequired,
+  type Entry,
+  type Field,
+  type Structure,
+  type Type,
+  type ViewFilter,
+} from './api.ts';
 import { formatValue, titleOf } from './format.ts';
 import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';
@@ -133,3 +140,9 @@ export function toCheck(
     }))
     .filter((row) => row.fields.length > 0);
 }
+
+/** Where a new entry of a collection needs more than its name: its form asks for the rest. */
+export const needsForm = (type: Type) =>
+  type.fields.some(
+    (f) => f.key !== 'title' && isRequired(f) && !('default' in f && f.default !== undefined),
+  );

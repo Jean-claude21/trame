@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Names } from '@trame/contracts';
 import { canPropose, type Entry, type View } from './api.ts';
 import { ChartView } from './ChartView.tsx';
+import { TrackerView } from './TrackerView.tsx';
 import { useConsole } from './context.tsx';
 import { formatWhen, titleOf, typeById } from './format.ts';
 import { holderOfType, HolderLink, type Holder } from './holders.tsx';
@@ -34,8 +35,18 @@ export function ViewBlock({
   view,
   kept,
   holder,
+  entries,
+  held,
   names = {},
-}: Readonly<{ view: View; kept: Entry[]; holder: Holder; names?: Names }>) {
+}: Readonly<{
+  view: View;
+  kept: Entry[];
+  holder: Holder;
+  /** What the page read, and the collections it read. */
+  entries: Entry[];
+  held: string[];
+  names?: Names;
+}>) {
   const { space, structure, submit } = useConsole();
   if (view.kind === 'chart')
     return (
@@ -48,6 +59,8 @@ export function ViewBlock({
         viewId={view.id}
       />
     );
+  if (view.kind === 'tracker')
+    return <TrackerView view={view} entries={entries} held={held} rows={kept} compact />;
   const dated = datedEntries(kept, holder.types);
   const order = [
     ...dated.map((d) => d.entry),

@@ -186,6 +186,15 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-045 · Cocher crée une entrée, et un choix dit ce qui est terminé (spec 043, 22/12/2026)
+
+- **Une case cochée est une entrée d'un journal**, pas un état caché : elle se compte, se dessine, s'ouvre et
+  s'annule comme le reste. Trame crée le journal si la collection n'en a pas.
+- **Décocher n'efface que ce qui ne dit rien d'autre** ; sinon l'entrée s'ouvre.
+- **« À placer »** ne liste que ce qui peut être « fait » : un anniversaire passé n'est pas en retard.
+- **`done` sur un choix** remplace « la dernière option veut dire terminé » (spec 041), faux pour une liste de
+  catégories. Une étape finale au nom inhabituel se règle une fois, dans le champ.
+
 ## D-044 · Un graphique est une vue, le tableau de bord aussi (spec 042, 22/12/2026)
 
 Six formes, chacune répond à une question ; camembert, radar, jauge ronde, nuage et double échelle refusés.

@@ -4,6 +4,7 @@ import {
   BLOCK_SIZES,
   FIRST_BLOCKS,
   OWN_BLOCKS,
+  doneOption,
   summarize,
   type Block,
   type BlockSize,
@@ -207,7 +208,12 @@ export function Dashboard({
               {'show' in b ? (
                 <Own kind={b.show} {...shown} />
               ) : (
-                <SavedBlock view={saved!} all={all} names={names} />
+                <SavedBlock
+                  view={saved!}
+                  all={all}
+                  names={names}
+                  held={holder.types.map((t) => t.id)}
+                />
               )}
             </section>
           );
@@ -217,7 +223,12 @@ export function Dashboard({
   );
 }
 
-function SavedBlock({ view, all, names }: Readonly<{ view: View; all: Entry[]; names: Names }>) {
+function SavedBlock({
+  view,
+  all,
+  names,
+  held,
+}: Readonly<{ view: View; all: Entry[]; names: Names; held: string[] }>) {
   const { space, structure } = useConsole();
   const holder = holderOfView(structure, view, m.space_all());
   const kept = useViewEntries(view, holder, all);
@@ -228,10 +239,12 @@ function SavedBlock({ view, all, names }: Readonly<{ view: View; all: Entry[]; n
         <h2>{view.name}</h2>
         <span className="sp" />
         <HolderLink space={space.id} holder={holder} search={{ v: view.id }}>
-          {view.kind === 'chart' ? m.open() : m.home_pinned_all({ count: kept.length })}
+          {view.kind === 'chart' || view.kind === 'tracker'
+            ? m.open()
+            : m.home_pinned_all({ count: kept.length })}
         </HolderLink>
       </div>
-      <ViewBlock view={view} kept={kept} holder={holder} names={names} />
+      <ViewBlock view={view} kept={kept} holder={holder} names={names} entries={all} held={held} />
     </div>
   );
 }
@@ -266,8 +279,8 @@ function KeyFigures({ types, entries, staged, stage, tables }: Shown) {
         .join(' · '),
     },
   ];
-  if (staged && stage) {
-    const last = stage.options[stage.options.length - 1];
+  if (staged && stage && doneOption(stage)) {
+    const last = doneOption(stage);
     const open = entries.filter((e) => e.typeId === staged.id && e.values[stage.key] !== last);
     kpis.push({
       label: m.overview_open(),

@@ -8,7 +8,7 @@ import {
   type Scoped,
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { chartProblem, tableProblem, type ViewLayout } from '@trame/contracts';
+import { chartProblem, tableProblem, trackProblem, type ViewLayout } from '@trame/contracts';
 import { listPeople, requireRole, type Person } from '@trame/spaces';
 import {
   AppInput,
@@ -646,7 +646,7 @@ async function checkTables(c: Scoped, spaceId: string, scope: Scope, tables: Vie
 
 /**
  * Checks what a layout needs (spec 042): a chart reads one of the view's collections and asks what its
- * fields can give; a dashboard shows views of this space, never another dashboard.
+ * fields can give; a tracker's log or rows are among them; a dashboard shows views of this space, never another dashboard.
  */
 async function checkLayout(
   c: Scoped,
@@ -662,6 +662,20 @@ async function checkLayout(
     if (!type) throw new AppError('type_not_found', 404);
     const problem = chartProblem(type.fields, layout.chart);
     if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: type.id });
+  }
+  if (kind === 'tracker' && !layout.track)
+    throw new AppError('invalid_layout', 400, { code: 'track_missing', field: 'track' });
+  if (layout.track) {
+    // The log is in the view's collections, or the rows it points to are.
+    const mine = new Set((await scopeTypes(c, spaceId, scope)).map((t) => t.id));
+    const every = await typesOf(c, spaceId);
+    const log = every.find((t) => t.id === layout.track!.type);
+    const link = log?.fields.find((f) => f.key === layout.track!.row);
+    const rows = link?.kind === 'link' ? every.find((t) => t.id === link.target) : undefined;
+    if (!log || !(mine.has(log.id) || (rows && mine.has(rows.id))))
+      throw new AppError('type_not_found', 404);
+    const problem = trackProblem(layout.track, log.fields, rows?.fields);
+    if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: log.id });
   }
   const views = (layout.blocks ?? []).flatMap((b) => ('view' in b ? [b.view] : []));
   if (views.length) {

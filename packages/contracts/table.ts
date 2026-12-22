@@ -19,6 +19,8 @@ export interface TableField {
   target?: string | undefined;
   /** For a date: it is a deadline. */
   deadline?: boolean | undefined;
+  /** For a choice: the option that means done; null when none does. */
+  done?: string | null | undefined;
 }
 export interface TableEntry {
   id: string;
@@ -149,21 +151,32 @@ const canStage = (field: TableField) => field.kind === 'choice' && !field.multip
 export const stageOf = <F extends TableField>(fields: F[], stage?: string): F | null =>
   fields.find((f) => f.key === stage && canStage(f)) ?? fields.find(canStage) ?? null;
 
+/** How a last option reads when it means done, for a choice that does not say it. */
+const DONE_WORDS =
+  /^(fait|faite|faits|faites|fini|finie|finis|finies|termin[ée]e?s?|achev[ée]e?s?|done|finished|complete|completed|closed|over)$/iu;
 /**
- * What says an entry of a collection is done (spec 041): its first box; without one, the last of its
- * stages. Null when nothing says it.
+ * The option of a choice that means done (spec 043): the one it says, or none when it says null; when it
+ * says nothing, its last option if that reads as done. A list of categories has none.
  */
-export function doneOf<F extends TableField>(fields: F[]): F | null {
-  const box = fields.find((f) => f.kind === 'checkbox');
-  if (box) return box;
-  const stage = stageOf(fields);
-  return stage && (stage.options?.length ?? 0) > 1 ? stage : null;
+export function doneOption(field: TableField): string | null {
+  if (!canStage(field)) return null;
+  if (field.done !== undefined)
+    return field.done !== null && field.options?.includes(field.done) ? field.done : null;
+  const last = field.options?.at(-1);
+  return last && (field.options?.length ?? 0) > 1 && DONE_WORDS.test(last.trim()) ? last : null;
 }
+
+/**
+ * What says an entry of a collection is done (spec 041): its first box; without one, the first choice
+ * with an option that means done. Null when nothing says it.
+ */
+export const doneOf = <F extends TableField>(fields: F[]): F | null =>
+  fields.find((f) => f.kind === 'checkbox') ?? fields.find((f) => doneOption(f) !== null) ?? null;
 /** Whether these values are done, by the field `doneOf` gives. */
 export const isDone = (field: TableField, values: Record<string, unknown>): boolean =>
   field.kind === 'checkbox'
     ? values[field.key] === true
-    : values[field.key] !== undefined && values[field.key] === field.options?.at(-1);
+    : values[field.key] !== undefined && values[field.key] === doneOption(field);
 
 /**
  * What is wrong with the conditions of a rollup (spec 041): they read the stored fields of the linked

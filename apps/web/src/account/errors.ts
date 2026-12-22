@@ -81,6 +81,7 @@ const MESSAGES: Record<string, () => string> = {
   invalid_upload: m.error_invalid_upload,
   unreachable: m.error_unreachable,
   field_default: m.error_field_default,
+  field_done: m.error_field_default,
   field_bounds: m.error_field_bounds,
 };
 

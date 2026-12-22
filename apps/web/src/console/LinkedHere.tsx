@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { dateOf, doneOf, isDone } from '@trame/contracts';
-import { canPropose, isRequired, type Field, type Type, type Value } from './api.ts';
+import { dateOf, doneOf, isDone, stageOf } from '@trame/contracts';
+import { canPropose, type Field, type Type, type Value } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatWhen, typeById } from './format.ts';
+import { needsForm } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The entries whose link points to this one (spec 029), per collection and link field. */
@@ -20,12 +21,6 @@ interface LinkedEntry {
   values: Record<string, Value>;
 }
 type LinkField = Extract<Field, { kind: 'link' }>;
-
-/** Where a new entry of a collection needs more than its name: its form asks for the rest. */
-const needsForm = (type: Type) =>
-  type.fields.some(
-    (f) => f.key !== 'title' && isRequired(f) && !('default' in f && f.default !== undefined),
-  );
 
 /**
  * What points to this entry: the other side of each link, read without being stored (spec 029), and
@@ -130,9 +125,10 @@ function Group({
   const field = type.fields.find((f) => f.key === group.field);
   const link = field?.kind === 'link' ? field : null;
   const done = doneOf(type.fields);
+  const stage = done ?? stageOf(type.fields);
   const placed = dateOf(type.fields);
   const valuesOf = (e: LinkedEntry) =>
-    done && e.id in said ? { ...e.values, [done.key]: said[e.id]! } : e.values;
+    stage && e.id in said ? { ...e.values, [stage.key]: said[e.id]! } : e.values;
   const dayOf = (e: LinkedEntry) => (placed ? String(e.values[placed.key] ?? '') : '');
   // By date, the undated last, each kept in the order it was made.
   const rows = [...group.entries].reverse().sort((a, b) => {
@@ -143,10 +139,10 @@ function Group({
   const whole = group.total === rows.length;
 
   async function set(entry: LinkedEntry, value: Value) {
-    if (!done) return;
+    if (!stage) return;
     setSaid((s) => ({ ...s, [entry.id]: value }));
     const change = await submit(
-      { ops: [{ op: 'entry.update', entry: entry.id, values: { [done.key]: value } }] },
+      { ops: [{ op: 'entry.update', entry: entry.id, values: { [stage.key]: value } }] },
       m.toast_entry_saved(),
     );
     if (change?.state !== 'applied') setSaid({});
@@ -214,16 +210,16 @@ function Group({
                 ) : null}
                 <Icon name="i-chev" />
               </button>
-              {done?.kind === 'choice' ? (
+              {stage?.kind === 'choice' ? (
                 <select
                   className="finp sm"
-                  value={String(values[done.key] ?? '')}
+                  value={String(values[stage.key] ?? '')}
                   disabled={!writes}
-                  aria-label={m.linked_tick({ field: done.label, title })}
+                  aria-label={m.linked_tick({ field: stage.label, title })}
                   onChange={(x) => void set(e, x.target.value)}
                 >
-                  {values[done.key] === undefined ? <option value="">—</option> : null}
-                  {done.options.map((o) => (
+                  {values[stage.key] === undefined ? <option value="">—</option> : null}
+                  {stage.options.map((o) => (
                     <option key={o} value={o}>
                       {o}
                     </option>
