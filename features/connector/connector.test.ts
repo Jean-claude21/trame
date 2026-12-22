@@ -18,12 +18,16 @@ import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { ROUTINES_MIGRATIONS, runDue } from '@trame/routines';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
-import { ENTRIES_MIGRATIONS } from '@trame/entries';
+import { ENTRIES_MIGRATIONS, Operation } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
 import { ACCESS_MIGRATIONS } from '@trame/access';
+import fr from '@trame/i18n/messages/fr.json' with { type: 'json' };
+import en from '@trame/i18n/messages/en.json' with { type: 'json' };
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
+
+const messages = { fr, en };
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 const PUBLIC = 'https://console.test';
@@ -1001,6 +1005,150 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       base64: Buffer.from('Billet de train Lyon').toString('base64'),
     });
     expect(sent.text).toMatch(/^Applied/);
+  });
+
+  it('shows every kind of value in the chat, and views in their own order (spec 040)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const apply = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+      return withSystem(
+        db,
+        async (c) =>
+          (
+            await c.query<{ id: string; name: string }>(
+              'select id, name from types where space_id = $1',
+              [spaces.moi],
+            )
+          ).rows,
+      );
+    };
+    const named = (types: { name: string; id: string }[], name: string) =>
+      types.find((t) => t.name === name)!.id;
+    const title = { key: 'title', label: 'Nom', kind: 'text' };
+    let types = await apply([
+      { op: 'type.create', type: { name: 'Chantier 040', fields: [title] } },
+    ]);
+    const site = named(types, 'Chantier 040');
+    types = await apply([
+      {
+        op: 'type.create',
+        type: {
+          name: 'Étape 040',
+          fields: [
+            title,
+            { key: 'site', label: 'Chantier', kind: 'link', target: site },
+            { key: 'cost', label: 'Coût', kind: 'money', currency: 'EUR' },
+            { key: 'on', label: 'Le', kind: 'date', time: true, end: true },
+            { key: 'done', label: 'Fait', kind: 'checkbox' },
+            { key: 'state', label: 'État', kind: 'choice', options: ['prévu', 'fini'] },
+          ],
+        },
+      },
+    ]);
+    const step = named(types, 'Étape 040');
+    await apply([
+      {
+        op: 'type.update',
+        type: site,
+        values: {
+          fields: [
+            title,
+            {
+              key: 'n',
+              label: 'Étapes',
+              kind: 'rollup',
+              from: { type: step, link: 'site' },
+              op: 'count',
+            },
+            {
+              key: 'sum',
+              label: 'Total',
+              kind: 'rollup',
+              from: { type: step, link: 'site' },
+              op: 'sum',
+              of: 'cost',
+            },
+            {
+              key: 'last',
+              label: 'Dernière',
+              kind: 'rollup',
+              from: { type: step, link: 'site' },
+              op: 'max',
+              of: 'on',
+            },
+            { key: 'big', label: 'Plusieurs', kind: 'formula', expr: 'n > 1' },
+          ],
+        },
+      },
+      ...['En colonnes:kanban', 'Au calendrier:calendar'].map((v) => ({
+        op: 'view.create',
+        view: { typeId: step, name: v.split(':')[0], kind: v.split(':')[1] },
+      })),
+    ]);
+    const made = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: site, values: { title: 'Cuisine' } }],
+    });
+    expect(made.text).toMatch(/^Applied/);
+    const kitchen = (
+      await call(ada, 'find', { space: 'Moi', type: site })
+    ).screen!.rows[0].link.split('e=')[1];
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'entry.create',
+          type: step,
+          values: {
+            title: 'Pose',
+            site: kitchen,
+            cost: '120.50',
+            state: 'prévu',
+            on: '2027-03-02T09:00/2027-03-02T11:30',
+          },
+        },
+        {
+          op: 'entry.create',
+          type: step,
+          values: { title: 'Devis', site: kitchen, cost: '10', state: 'fini', done: true },
+        },
+      ],
+    });
+    // Computed values come as what they are (C1), and say so (C4).
+    const shown = await call(ada, 'show', { space: 'Moi', entry: kitchen });
+    const field = (label: string) => shown.screen!.fields.find((f: Json) => f.label === label);
+    expect(field('Total')).toEqual({
+      label: 'Total',
+      kind: 'money',
+      value: { amount: '130.50', currency: 'EUR' },
+      how: 'computed',
+    });
+    expect(field('Étapes')).toMatchObject({ kind: 'number', value: 2 });
+    expect(field('Dernière')).toMatchObject({ kind: 'date' });
+    expect(field('Plusieurs')).toMatchObject({ kind: 'checkbox', value: true });
+    // A view in columns comes by stage, a calendar by day, the undated last (C6); links by name (C3).
+    const board = (await call(ada, 'find', { space: 'Moi', view: 'En colonnes' })).screen!;
+    expect(board.rows.map((r: Json) => [r.title, r.group.value])).toEqual([
+      ['Pose', 'prévu'],
+      ['Devis', 'fini'],
+    ]);
+    expect(board.rows[0].cells[0]).toEqual({ kind: 'link', value: ['Cuisine'] });
+    const dated = (await call(ada, 'find', { space: 'Moi', view: 'Au calendrier' })).screen!;
+    expect(dated.rows.map((r: Json) => r.group)).toEqual([
+      { kind: 'date', value: '2027-03-02' },
+      { kind: 'date', value: null },
+    ]);
+    // Whatever may wait for a decision has a name in both languages, today and later (C5).
+    for (const locale of ['fr', 'en'] as const)
+      for (const o of Operation.options)
+        expect(messages[locale], o.shape.op.value).toHaveProperty(
+          `screen_op_${o.shape.op.value.replace('.', '_')}`,
+        );
+    for (const locale of ['fr', 'en'] as const)
+      for (const how of ['said', 'read', 'deduced', 'confirmed', 'computed'])
+        expect(messages[locale]).toHaveProperty(`screen_how_${how}`);
   });
 
   it('schedules routines, and says what they left in the chat (spec 014)', async () => {

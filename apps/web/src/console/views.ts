@@ -1,4 +1,5 @@
 import {
+  dateOf,
   keptEntries,
   stageOf,
   whereEntries,
@@ -11,14 +12,13 @@ import { formatValue, titleOf } from './format.ts';
 import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';
 
+type DateField = Extract<Field, { kind: 'date' }>;
+
 /** The layouts in the order of the mockup's `KINDS`. */
 export const VIEW_KINDS: ViewKind[] = ['table', 'kanban', 'calendar', 'gallery', 'overview'];
 
 /** The date that orders a type's entries: its deadline, else its first date. */
-export const dateField = (type: Type) =>
-  type.fields.find((f): f is Extract<Field, { kind: 'date' }> => f.kind === 'date' && f.deadline) ??
-  type.fields.find((f): f is Extract<Field, { kind: 'date' }> => f.kind === 'date') ??
-  null;
+export const dateField = (type: Type) => dateOf(type.fields) as DateField | null;
 
 /** The layouts an app's types make possible (same rule as the server's `viewKindsFor`). */
 export function viewKindsFor(types: Type[]): ViewKind[] {

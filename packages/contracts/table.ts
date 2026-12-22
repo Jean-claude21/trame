@@ -17,6 +17,8 @@ export interface TableField {
   currency?: string | undefined;
   /** For a link: the collection it points to. */
   target?: string | undefined;
+  /** For a date: it is a deadline. */
+  deadline?: boolean | undefined;
 }
 export interface TableEntry {
   id: string;
@@ -146,6 +148,12 @@ const canStage = (field: TableField) => field.kind === 'choice' && !field.multip
 /** The choice whose options are the stages of a collection: the one asked, else its first. */
 export const stageOf = <F extends TableField>(fields: F[], stage?: string): F | null =>
   fields.find((f) => f.key === stage && canStage(f)) ?? fields.find(canStage) ?? null;
+
+/** The date that places the entries of a collection: its deadline, else its first date. */
+export const dateOf = <F extends TableField>(fields: F[]): F | null =>
+  fields.find((f) => f.kind === 'date' && f.deadline) ??
+  fields.find((f) => f.kind === 'date') ??
+  null;
 
 /** The conditions a kind of field allows. A computed value is compared as the kind it comes out as. */
 export function conditionOps(field: Pick<TableField, 'kind'>): ConditionOp[] {

@@ -1819,5 +1819,18 @@
         "countPlural=other": "{count} entries to check."
       }
     }
-  ]
+  ],
+  "screen_yes": "yes",
+  "screen_no": "no",
+  "screen_how_computed": "computed",
+  "screen_none": "No value",
+  "screen_no_date": "No date",
+  "screen_op_entry_confirm": "confirm the entry",
+  "screen_op_type_copy": "copy the collection",
+  "screen_op_skill_create": "create the skill",
+  "screen_op_skill_update": "change the skill",
+  "screen_op_skill_delete": "delete the skill",
+  "screen_op_access_create": "create the access",
+  "screen_op_access_update": "change the access",
+  "screen_op_access_revoke": "revoke the access"
 }

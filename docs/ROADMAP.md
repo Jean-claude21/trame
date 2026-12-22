@@ -69,3 +69,14 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 037 templates | modèles, champ personne, routine mensuelle, entrée depuis un modèle                         | ✅   |
 | 038 reminders | rappels sur le téléphone ; canal « chat » réservé aux compétences                           | ✅   |
 | 039 access    | « Accès » remplace « Agent » ; un seul circuit de contrôle ; guide des tâches planifiées    | ✅   |
+
+## P5 · Voir et agir (D-042, 22/12/2026)
+
+| Spec             | Contenu                                                                  | État |
+| ---------------- | ------------------------------------------------------------------------ | ---- |
+| 040 chat-screens | les écrans du chat montrent chaque nature de champ et chaque opération   | ✅   |
+| 041 steps        | entrées liées à ajouter et cocher dans la fiche ; compter sous condition | ⏳   |
+| 042 charts       | six graphiques ; la vue d'ensemble devient un tableau de bord            | ⏳   |
+| 043 tracker      | suivi à cocher ; « À placer » dans le calendrier                         | ⏳   |
+| 044 reading      | fil de lecture ; frise                                                   | ⏳   |
+| 045 tree         | arbre                                                                    | ⏳   |
