@@ -108,3 +108,10 @@ export * from './track.ts';
 export * from './flow.ts';
 export * from './tree.ts';
 export * from './layout.ts';
+export {
+  placeDiagram,
+  tidyDiagram,
+  Visual,
+  VISUAL_TONES,
+  type PlacedNode,
+} from './visual.ts';

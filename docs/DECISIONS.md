@@ -29,7 +29,7 @@ d'IA » (D-031, D-041) : une routine doit pouvoir lire un outil relié et tenir 
 que la personne ouvre un autre assistant. Les assistants extérieurs restent des Accès, inchangés.
 
 - **Trame est le bureau** : les données, les étapes, les règles. Pas d'ordinateur dans le nuage.
-- **Outil**, onzième notion : un service extérieur relié à un espace (adresse MCP, ou API décrite par
+- **Outil**, onzième notion : un service extérieur relié par une personne, pour elle seule (adresse MCP, ou API décrite par
   la personne). Un catalogue d'outils est un outil comme un autre. Chaque geste a un droit : oui, me
   demander, non. Un geste qui écrit demande un accord tant que la personne n'a pas dit oui.
 - **La porte unique** : accord, clé scellée, prix, historique, pour tout ce qui sort de Trame.

@@ -86,7 +86,7 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | Spec             | Contenu                                                                                               | État |
 | ---------------- | ----------------------------------------------------------------------------------------------------- | ---- |
 | 047 moments      | plusieurs rappels pour une même chose, chacun à son moment et sur son canal ; plus tard ; c'est fait  | ✅   |
-| 048 tools        | outils reliés : adresse MCP, API ou catalogue ; droits par geste ; accord avant d'écrire ; historique | ⏳   |
+| 048 tools        | outils reliés : adresse MCP, API ou catalogue ; droits par geste ; accord avant d'écrire ; historique | ✅   |
 | 049 assistant    | l'IA de Trame : lit, range, appelle les outils ; routine « demander à Trame » ; limite par jour       | ⏳   |
 | 050 calendar     | agenda synchronisé dans les deux sens                                                                 | ⏳   |
 | 051 conversation | parler à Trame par écrit ou à la voix ; ce dont on parle s'affiche en même temps, schémas compris     | ⏳   |

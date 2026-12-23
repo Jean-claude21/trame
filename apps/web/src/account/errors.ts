@@ -15,6 +15,11 @@ const MESSAGES: Record<string, () => string> = {
   invalid_access: m.error_invalid_access,
   invalid_routine: m.error_invalid_routine,
   moment_past: m.error_moment_past,
+  invalid_tool: m.error_invalid_tool,
+  tool_sign_in_failed: m.error_tool_sign_in_failed,
+  tool_call_not_waiting: m.error_tool_call_not_waiting,
+  tool_not_found: m.error_tool_not_found,
+  tools_unavailable: m.tools_unavailable,
   reminder_in_chat: m.error_reminder_in_chat,
   device_unsupported: m.error_device_unsupported,
   devices_unavailable: m.devices_absent,
@@ -116,6 +121,7 @@ function fieldError(code: string, details: Record<string, unknown>): string | nu
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */
 export function errorText(code: string, details: Record<string, unknown> = {}): string {
+  if (code === 'too_many_tools') return m.error_too_many_tools({ max: String(details.max ?? '') });
   const about = fieldError(code, details);
   if (about) return about;
   return (MESSAGES[code] ?? m.error_internal)();
