@@ -1802,12 +1802,12 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .comp .less .ico{transform:rotate(90deg)}
 .comp-grip{width:14px;height:32px;margin-left:2px;flex:none;cursor:grab;background:radial-gradient(circle,var(--text-3) 1.2px,transparent 1.4px) 0 4px/7px 8px;opacity:.7}.comp-grip:hover{opacity:1}
 .comp-space{height:32px;max-width:120px;padding:0 6px;border:0;border-radius:var(--r2);background:transparent;color:var(--text-2);font-size:12.5px;text-overflow:ellipsis}.comp-space:hover{background:var(--sec)}
-.comp-see{flex:0 1 auto;min-height:0;overflow:auto;padding:18px 18px 8px;scrollbar-width:thin}
+.comp-see{flex:0 1 auto;min-height:0;overflow:auto;padding:18px 18px 8px}
 .comp-in{animation:unroll .55s var(--ease-enter)}@keyframes unroll{from{clip-path:inset(0 0 70% 0)}to{clip-path:inset(0)}}
 .comp-in>h3{font-size:16px;font-weight:600;letter-spacing:-.02em;margin-bottom:12px}
 .comp-rows{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}.comp-rows .did{text-align:left}
 .comp .trail{border-top:0;padding:6px 18px 0}
-.comp-say{flex:0 1 auto;min-height:72px;max-height:220px;overflow-y:auto;padding:12px 18px 14px;scrollbar-width:thin}.comp-see~.comp-say{max-height:150px}
+.comp-say{flex:0 1 auto;min-height:72px;max-height:220px;overflow-y:auto;padding:12px 18px 14px}.comp-see~.comp-say{max-height:190px}
 .comp-say .me{color:var(--text-3);font-size:13px;margin-bottom:4px;overflow-wrap:anywhere}
 .comp-say .it .mdown{padding:0;border:0;margin:0;font-size:15px;line-height:1.45;color:var(--text);text-wrap:pretty}.comp-say .did,.comp-say .waits{margin-top:10px}
 .comp-say .hear{color:var(--text-3)}.comp-say .err{margin-top:8px}

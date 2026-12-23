@@ -32,6 +32,8 @@ const Env = z.object({
   // The spoken conversation (spec 051): without the key, only writing is offered.
   TRAME_VOICE_KEY: optional,
   TRAME_VOICE_MODEL: z.string().default('gemini-live-1'),
+  // Speaks when the first one is at its provider's ceiling.
+  TRAME_VOICE_SPARE: z.string().default('gemini-4-live'),
   TRAME_VOICE_NAME: z.string().default('Kore'),
   // Dollars one person may use in a day, writing and voice.
   TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),

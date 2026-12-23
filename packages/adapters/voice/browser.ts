@@ -60,7 +60,7 @@ interface ServerMessage {
 }
 
 export async function openVoice(
-  ticket: Promise<{ address: string }>,
+  ticket: Promise<{ addresses: string[] }>,
   on: VoiceEvents,
 ): Promise<VoiceSession> {
   // Asked first, and at the person's own click: browsers give sound only then.
@@ -83,10 +83,10 @@ export async function openVoice(
     void player.close();
     void recorder.close();
   };
-  let address: string;
+  let doors: string[];
   try {
     const module = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    [{ address }] = await Promise.all([ticket, recorder.audioWorklet.addModule(module)]);
+    [{ addresses: doors }] = await Promise.all([ticket, recorder.audioWorklet.addModule(module)]);
     URL.revokeObjectURL(module);
   } catch (error) {
     stopSound();
@@ -120,6 +120,7 @@ export async function openVoice(
   silence.gain.value = 0;
   cutter.connect(silence).connect(recorder.destination);
 
+  let door = 0;
   let socket: WebSocket | null = null;
   let ready = false;
   let closed = false;
@@ -217,7 +218,7 @@ export async function openVoice(
 
   const connect = () =>
     new Promise<void>((resolve, reject) => {
-      const line = new WebSocket(address);
+      const line = new WebSocket(doors[door]!);
       socket = line;
       const late = setTimeout(() => line.close(), 12_000);
       line.onopen = () =>
@@ -238,8 +239,19 @@ export async function openVoice(
         if (socket !== line) return;
         const opened = ready;
         ready = false;
-        // The service's own ceiling: trying again at once would only be refused again.
+        // The service's own ceiling: only another voice can answer now.
         const full = event.code === 1011 && /quota|exhausted/i.test(event.reason);
+        if (full && !closed && door < doors.length - 1) {
+          door++;
+          handle = undefined;
+          connect().then(resolve, (error: unknown) => {
+            reject(error);
+            if (!opened) return;
+            close();
+            on.ended('full');
+          });
+          return;
+        }
         reject(new Error(full ? 'full' : 'lost'));
         if (closed || !opened) return;
         if (full) {

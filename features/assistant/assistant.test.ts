@@ -101,7 +101,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       voice: {
         ticket: async (ask) => {
           tickets.push(ask);
-          return { address: 'wss://voice.test' };
+          return { addresses: ['wss://voice.test', 'wss://spare.test'] };
         },
         price: (heard, spoken) => heard * 1000 + spoken * 2000,
       },
@@ -259,8 +259,8 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
 
   it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {
     const talks = `/v1/spaces/${space}/talk`;
-    const { talk, address } = await json('POST', `${talks}/call`, { title: 'À la voix' });
-    expect(address).toBe('wss://voice.test');
+    const { talk, addresses } = await json('POST', `${talks}/call`, { title: 'À la voix' });
+    expect(addresses).toEqual(['wss://voice.test', 'wss://spare.test']);
     expect(tickets[0]!.instructions).toContain('What the space holds now');
     const names = tickets[0]!.tools.map((t) => t.name);
     expect(names).toContain('delegate');

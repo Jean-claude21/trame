@@ -56,9 +56,11 @@ export function heard(
   const shown = add.shown
     ? [...now.shown.filter((s) => s.kind !== add.shown!.kind || s.id !== add.shown!.id), add.shown]
     : now.shown;
+  // Two spoken sentences may come glued: « …structure.D'abord ».
+  const glued = add.spoken && /[.!?…]$/.test(now.text) && /^\p{L}/u.test(add.text ?? '');
   return {
     ...state,
-    said: [...said, { ...now, text: now.text + (add.text ?? ''), shown }],
+    said: [...said, { ...now, text: `${now.text}${glued ? ' ' : ''}${add.text ?? ''}`, shown }],
     on: add.shown?.kind === 'visual' ? add.shown.id : state.on,
   };
 }

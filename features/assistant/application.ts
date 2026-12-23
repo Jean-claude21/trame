@@ -569,7 +569,7 @@ export async function openCall(
   account: Account,
   spaceId: string,
   input: unknown,
-): Promise<{ talk: string; address: string }> {
+): Promise<{ talk: string; addresses: string[] }> {
   const { db, voice } = deps;
   if (!voice) throw new AppError('voice_unavailable', 409);
   const parsed = CallInput.safeParse(input);
@@ -592,9 +592,9 @@ export async function openCall(
     // What the space holds, known from the first word: most questions then need one look, not three.
     doTool(deps, turn, 'find', {}),
   ]);
-  let address: string;
+  let addresses: string[];
   try {
-    ({ address } = await voice.ticket({
+    ({ addresses } = await voice.ticket({
       instructions: [
         instructions,
         `\nWhat the space holds now:\n${what.text.slice(0, 24_000)}`,
@@ -609,7 +609,7 @@ export async function openCall(
   const talk = await openTalk(db, turn, parsed.data.talk, parsed.data.title);
   // The first minute is counted now: a call that never says how long it lasted still counts.
   await spend(db, account.id, voice.price(60, 0));
-  return { talk, address };
+  return { talk, addresses };
 }
 
 /** A gesture asked aloud: the same tools, the same rights, the same drawings as in writing. */

@@ -38,7 +38,7 @@ export interface Brain {
 /** The voice behind a spoken conversation, written by an adapter. */
 export interface Voice {
   /** A short-lived ticket whose words and tools are fixed: the key stays on the server. */
-  ticket(ask: { instructions: string; tools: ToolDef[] }): Promise<{ address: string }>;
+  ticket(ask: { instructions: string; tools: ToolDef[] }): Promise<{ addresses: string[] }>;
   /** Millionths of a dollar for seconds heard and spoken. */
   price(heard: number, spoken: number): number;
 }
@@ -230,7 +230,7 @@ export function instructionsFor(ask: {
   tools: string[];
 }): string {
   const who = [
-    `You are Trame, the person’s own assistant, inside their Trame. You talk with ${ask.name}. Language: ${ask.locale === 'fr' ? 'French, « tu »' : 'English'}, unless they speak another one.`,
+    `You are Trame, the person’s own assistant, inside their Trame. You talk with ${ask.name}. Language: ${ask.locale === 'fr' ? 'French; always say « tu », never « vous », to this person' : 'English'}, unless they speak another one.`,
     `Now: ${ask.now} (${ask.timeZone}). Current space: ${ask.space.name} (id ${ask.space.id}); use it unless they name another.`,
     ask.on ? `On their screen: ${ask.on}. « This » or « here » usually means it.` : null,
     ask.tools.length
