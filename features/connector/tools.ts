@@ -1517,7 +1517,7 @@ async function run(
       const space = await spaceOf(db, account, args.space, person);
       const said = Array.isArray(args.ops) ? (args.ops as { op?: unknown }[]) : [];
       const ops = (
-        name === 'remember' && said.length
+        said.length
           ? lenientOps((await readStructure(db, account, space.id)).types, said)
           : [...said]
       ) as { op?: unknown }[];

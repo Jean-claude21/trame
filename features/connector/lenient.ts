@@ -85,12 +85,33 @@ export const lenientWhat = (what: unknown): unknown =>
     ? { ...what, kind: 'remind' }
     : what;
 
+/** A new collection whose name field has another key: its first text field is the title. */
+function titled(ops: unknown[]): unknown[] {
+  const was = new Map<number, string>();
+  const named = ops.map((op, i) => {
+    if (!isRaw(op) || op.op !== 'type.create' || !isRaw(op.type)) return op;
+    const fields = op.type.fields;
+    if (!Array.isArray(fields) || fields.some((f) => isRaw(f) && f.key === 'title')) return op;
+    const first = fields.findIndex((f) => isRaw(f) && f.kind === 'text');
+    if (first < 0) return op;
+    was.set(i, String((fields[first] as Raw).key));
+    const next = fields.map((f, n) => (n === first ? { ...(f as Raw), key: 'title' } : f));
+    return { ...op, type: { ...op.type, fields: next } };
+  });
+  return named.map((op) => {
+    const key = isRaw(op) && typeof op.typeOp === 'number' ? was.get(op.typeOp) : undefined;
+    if (!key || !isRaw(op) || !isRaw(op.values) || !(key in op.values)) return op;
+    const { [key]: title, ...rest } = op.values;
+    return { ...op, values: { title, ...rest } };
+  });
+}
+
 /** Entries said by the collection's name, the fields by their labels, an option in any case. */
 export function lenientOps(
   types: { id: string; name: string; aliases: string[]; fields: TableField[] }[],
   ops: unknown[],
 ): unknown[] {
-  return ops.map((op) => {
+  return titled(ops).map((op) => {
     if (!isRaw(op) || op.op !== 'entry.create' || typeof op.type !== 'string') return op;
     const said = op.type.trim().toLowerCase();
     const type =
