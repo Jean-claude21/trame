@@ -13,12 +13,15 @@ import {
   withSystem,
   type Database,
 } from '@trame/platform';
+import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import {
   CALENDAR_MIGRATIONS,
   calendarRoutes,
   CalendarRefused,
   forgetCalendarAccess,
+  localCalendar,
   type Calendar,
   type CalendarClient,
 } from './index.ts';
@@ -37,12 +40,14 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
   const revoked: string[] = [];
   let refusal: CalendarRefused | null = null;
   const client: CalendarClient = {
+    ...localCalendar({ callbackUrl: '' }),
     authUrl: (state) => `https://provider.test/consent?state=${encodeURIComponent(state)}`,
     exchange: async (code) => ({
       refreshToken: `refresh-${code}`,
       accessToken: 'access',
       expiresAt: Date.now() + 3600_000,
       email: `${code}@agenda.test`,
+      writes: true,
     }),
     refresh: async () => {
       if (refusal) throw refusal;
@@ -82,14 +87,24 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       await req('POST', '/v1/me/calendar/connect', who, { back: '/s/x/agenda' }),
     );
     const state = new URL(url).searchParams.get('state')!;
-    return req('GET', `/auth/calendar/callback?code=${who}&state=${encodeURIComponent(state)}`);
+    return req(
+      'GET',
+      `/auth/calendar/callback?code=${who}&state=${encodeURIComponent(state)}`,
+      who,
+    );
   };
   const week = '?from=2027-01-11&to=2027-01-17&tz=Europe/Paris';
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
     db = createDatabase(test.url);
-    await runMigrations(db, [PLATFORM_MIGRATIONS, ACCOUNTS_MIGRATIONS, CALENDAR_MIGRATIONS]);
+    await runMigrations(db, [
+      PLATFORM_MIGRATIONS,
+      ACCOUNTS_MIGRATIONS,
+      SPACES_MIGRATIONS,
+      STRUCTURE_MIGRATIONS,
+      CALENDAR_MIGRATIONS,
+    ]);
     app = new Hono();
     app.route(
       '/',
@@ -127,6 +142,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
     expect(await json(await req('GET', '/v1/me/calendar', 'ada'))).toEqual({
       state: 'off',
       email: '',
+      writes: false,
     });
     expect(await json(await req('GET', `/v1/me/calendar/events${week}`, 'ada'))).toEqual({
       state: 'off',
@@ -138,6 +154,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
     expect(await json(await req('GET', '/v1/me/calendar', 'ada'))).toEqual({
       state: 'connected',
       email: 'ada@agenda.test',
+      writes: true,
     });
   });
 
@@ -160,7 +177,11 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
           )
         ).rows,
     );
-    expect(tables.map((t) => t.table_name)).toEqual(['calendar_links']);
+    expect(tables.map((t) => t.table_name).sort()).toEqual([
+      'calendar_links',
+      'calendar_mirrors',
+      'calendar_syncs',
+    ]);
   });
 
   it('C8: one person’s link is invisible to another; a forged or old state is refused', async () => {
@@ -176,7 +197,13 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       return c.query('select 1 from calendar_links');
     });
     expect(seen.rowCount).toBe(0);
-    const forged = await req('GET', '/auth/calendar/callback?code=bob&state=forged');
+    const forged = await req('GET', '/auth/calendar/callback?code=bob&state=forged', 'bob');
+    // Ada's own way back, sent to Bob: nothing of Bob's is tied to Ada, nor the other way.
+    const { url } = await json(await req('POST', '/v1/me/calendar/connect', 'ada', {}));
+    const hers = encodeURIComponent(new URL(url).searchParams.get('state')!);
+    const lent = await req('GET', `/auth/calendar/callback?code=bob&state=${hers}`, 'bob');
+    expect(lent.headers.get('location')).toBe(`${PUBLIC}/?calendar=failed`);
+    expect((await json(await req('GET', '/v1/me/calendar', 'ada'))).email).toBe('ada@agenda.test');
     expect(forged.headers.get('location')).toBe(`${PUBLIC}/?calendar=failed`);
     expect((await json(await req('GET', '/v1/me/calendar', 'bob'))).state).toBe('off');
   });
@@ -223,6 +250,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
     expect(await (await none.request('/v1/me/calendar', { headers: h })).json()).toEqual({
       state: 'unavailable',
       email: '',
+      writes: false,
     });
     expect(
       (await none.request('/v1/me/calendar/connect', { method: 'POST', headers: h, body: '{}' }))

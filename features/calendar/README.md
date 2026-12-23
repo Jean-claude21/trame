@@ -1,16 +1,20 @@
 # calendar
 
-L'agenda (spec 017) : à côté des fiches datées d'un espace, les événements de l'agenda de la
-personne, en lecture seule.
+L'agenda de la personne : affiché à côté des fiches datées (spec 017), et suivi dans les deux sens
+par les collections qu'elle choisit (spec 050).
 
 - **Lien** : un par compte (`calendar_links`). Seul le jeton de renouvellement est gardé, scellé
-  par le coffre et lié au compte. Débrancher le supprime et le révoque chez le prestataire.
-- **Lecture** : `GET /v1/me/calendar/events?from&to&tz` lit les événements à l'affichage ; rien
-  n'est copié en base. Période de 62 jours au plus, 250 événements au plus.
-- **États** : `unavailable` (pas de client configuré), `off`, `connected`, `broken` (accès refusé
-  pour de bon : « à reconnecter »), et `unreachable` pour une panne passagère.
-- **Développement** : `localCalendar` revient tout de suite du consentement et donne quelques
-  événements d'exemple.
+  par le coffre et lié au compte ; `writes` dit si elle a autorisé l'écriture. Débrancher le
+  supprime et le révoque chez le prestataire. Seule la personne partie au consentement en revient.
+- **Lecture** : `GET /v1/me/calendar/events?from&to&tz`, à l'affichage, jamais copiée. 62 jours et
+  250 événements au plus. Un événement qui est déjà une fiche n'y paraît pas.
+- **Suivi** (`calendar_syncs`, `calendar_mirrors`) : une collection, un champ date. `mirror.ts` dit
+  comment une date et un événement disent la même chose, et quel côté parle quand ils diffèrent.
+  `sync.ts` lit les changements des deux côtés puis écrit chacun de l'autre, un passage à la fois.
+- **Déclencheurs** : après chaque écriture de l'espace (`onWrite`), quand le service frappe à
+  `POST /v1/calendar/hook` avec le sceau donné, et à l'ouverture de l'agenda. Rien n'interroge.
+- **États** : `unavailable`, `off`, `connected`, `broken` (« à reconnecter »), `unreachable`.
+- **Développement** : `localCalendar` garde ses événements en mémoire et revient aussitôt.
 
-`domain.ts` : formes, période, port `CalendarClient`. `application.ts` : lien et lecture.
-`server.ts` : routes. L'adaptateur du prestataire vit dans `packages/adapters`.
+`domain.ts` : formes et port `CalendarClient`. `application.ts` : lien et lecture. `server.ts` :
+routes. L'adaptateur du prestataire vit dans `packages/adapters`.

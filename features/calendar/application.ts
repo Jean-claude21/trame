@@ -28,6 +28,7 @@ interface LinkRow {
   email: string;
   sealed: string;
   broken: boolean;
+  writes: boolean;
 }
 
 async function linkOf(db: Database, accountId: string): Promise<LinkRow | undefined> {
@@ -37,7 +38,7 @@ async function linkOf(db: Database, accountId: string): Promise<LinkRow | undefi
     async (c) =>
       (
         await c.query<LinkRow>(
-          `select email, sealed, broken_at is not null as broken
+          `select email, sealed, broken_at is not null as broken, writes
            from calendar_links where account_id = $1`,
           [accountId],
         )
@@ -49,11 +50,11 @@ export async function calendarStatus(
   db: Database,
   calendar: Calendar,
   account: Account,
-): Promise<{ state: CalendarState; email: string }> {
-  if (calendar.kind === 'none') return { state: 'unavailable', email: '' };
+): Promise<{ state: CalendarState; email: string; writes: boolean }> {
+  if (calendar.kind === 'none') return { state: 'unavailable', email: '', writes: false };
   const link = await linkOf(db, account.id);
-  if (!link) return { state: 'off', email: '' };
-  return { state: link.broken ? 'broken' : 'connected', email: link.email };
+  if (!link) return { state: 'off', email: '', writes: false };
+  return { state: link.broken ? 'broken' : 'connected', email: link.email, writes: link.writes };
 }
 
 /** Where to send the person to allow Trame to read their calendar; the state proves who comes back. */
@@ -71,6 +72,7 @@ export function calendarConnectUrl(calendar: Calendar, account: Account, back: s
 export async function calendarCallback(
   db: Database,
   calendar: Calendar,
+  account: Account,
   code: string,
   state: string,
 ): Promise<{ back: string }> {
@@ -81,14 +83,21 @@ export async function calendarCallback(
   } catch {
     throw new AppError('calendar_state_invalid', 400);
   }
-  if (claim.e < Date.now()) throw new AppError('calendar_state_invalid', 400);
+  // Whoever comes back is whoever left: a link sent to someone else gives nothing.
+  if (claim.e < Date.now() || claim.a !== account.id)
+    throw new AppError('calendar_state_invalid', 400);
   const tokens = await calendar.client.exchange(code);
   await withSystem(db, async (c) => {
     await c.query(
-      `insert into calendar_links (account_id, email, sealed) values ($1, $2, $3)
+      `insert into calendar_links (account_id, email, sealed, writes) values ($1, $2, $3, $4)
        on conflict (account_id) do update
-         set email = excluded.email, sealed = excluded.sealed, broken_at = null, created_at = now()`,
-      [claim.a, tokens.email, calendar.vault.seal(tokens.refreshToken, linkContext(claim.a))],
+         set email = excluded.email, sealed = excluded.sealed, writes = excluded.writes, broken_at = null, created_at = now()`,
+      [
+        claim.a,
+        tokens.email,
+        calendar.vault.seal(tokens.refreshToken, linkContext(claim.a)),
+        tokens.writes,
+      ],
     );
     await recordJournal(c, {
       accountId: claim.a,
@@ -139,6 +148,29 @@ async function markBroken(db: Database, accountId: string): Promise<void> {
   );
 }
 
+/** A living access for this person; the link must exist and hold. */
+export async function accessTo(
+  db: Database,
+  calendar: Extract<Calendar, { kind: 'linked' }>,
+  accountId: string,
+): Promise<string> {
+  const known = access.get(accountId);
+  if (known && known.expiresAt >= Date.now() + 60_000) return known.token;
+  const link = await linkOf(db, accountId);
+  if (!link) throw new AppError('calendar_off', 409);
+  if (link.broken) throw new AppError('calendar_broken', 409);
+  try {
+    const fresh = await calendar.client.refresh(
+      calendar.vault.open(link.sealed, linkContext(accountId)),
+    );
+    access.set(accountId, { token: fresh.accessToken, expiresAt: fresh.expiresAt });
+    return fresh.accessToken;
+  } catch (error) {
+    if ((error as { revoked?: unknown }).revoked === true) await markBroken(db, accountId);
+    throw error;
+  }
+}
+
 /**
  * The person's events for a period, read from their calendar now (nothing stored). An access
  * refused for good marks the link « to reconnect »; a passing failure says « unreachable ».
@@ -157,15 +189,10 @@ export async function calendarEvents(
   if (!link) return { state: 'off', events: [] };
   if (link.broken) return { state: 'broken', events: [] };
   try {
-    let token = access.get(account.id);
-    if (!token || token.expiresAt < Date.now() + 60_000) {
-      const fresh = await calendar.client.refresh(
-        calendar.vault.open(link.sealed, linkContext(account.id)),
-      );
-      token = { token: fresh.accessToken, expiresAt: fresh.expiresAt };
-      access.set(account.id, token);
-    }
-    const events = await calendar.client.events(token.token, parsed.data);
+    const events = await calendar.client.events(
+      await accessTo(db, calendar, account.id),
+      parsed.data,
+    );
     return { state: 'connected', events: events.slice(0, MAX_EVENTS) };
   } catch (error) {
     // Any adapter's refusal carries `revoked` (the domain's CalendarRefused, or the provider's own).

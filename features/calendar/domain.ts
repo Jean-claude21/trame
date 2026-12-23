@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** One event of the person's own calendar, as Trame shows it (read only, never stored). */
+/** One event of the person's own calendar, as the agenda shows it, read on display. */
 export const CalendarEvent = z.object({
   id: z.string(),
   title: z.string(),
@@ -48,11 +48,64 @@ export interface CalendarClient {
     accessToken: string;
     expiresAt: number;
     email: string;
+    /** Whether the person let Trame write events too. */
+    writes: boolean;
   }>;
   refresh(refreshToken: string): Promise<{ accessToken: string; expiresAt: number }>;
   revoke(refreshToken: string): Promise<void>;
   events(access: string, range: { from: string; to: string; tz: string }): Promise<CalendarEvent[]>;
+  /** What changed since `cursor`, or every event from a day on without one. */
+  changes(
+    access: string,
+    ask: { cursor: string | null; from: string; tz: string },
+  ): Promise<{ events: RemoteEvent[]; cursor: string | null }>;
+  /** Writes one event; `known` when it exists already. */
+  write(access: string, event: EventToWrite): Promise<RemoteEvent>;
+  remove(access: string, id: string): Promise<void>;
+  /** Asks the service to knock at `address` when an event changes; `token` comes back with it. */
+  watch(
+    access: string,
+    door: { channel: string; token: string; address: string },
+  ): Promise<{ resource: string; expiresAt: number }>;
+  unwatch(access: string, door: { channel: string; resource: string }): Promise<void>;
+  /** The token of a knock, or null when it says nothing changed. */
+  hookToken(headers: Headers): string | null;
 }
+
+/** An event as the sync reads it: days, or local times in the person's zone; the end is left out. */
+export interface RemoteEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  cancelled: boolean;
+  recurring: boolean;
+  updated: number;
+  /** The entry it was written for, when Trame wrote it. */
+  entry: string | null;
+}
+export interface EventToWrite {
+  id: string;
+  known: boolean;
+  entry: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  tz: string;
+  url: string;
+}
+
+/** One dated collection that follows the calendar (spec 050). */
+export const SyncInput = z.object({
+  space: z.uuid(),
+  type: z.uuid(),
+  field: z.string().min(1).max(60),
+  /** The person's own events come into the collection too. */
+  imports: z.boolean().default(false),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+});
 
 /** A refusal from the calendar's service; `revoked` when only a new consent can fix it. */
 export class CalendarRefused extends Error {

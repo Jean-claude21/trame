@@ -1,18 +1,68 @@
-import { CalendarRefused, type CalendarClient, type CalendarEvent } from './domain.ts';
+import {
+  CalendarRefused,
+  type CalendarClient,
+  type CalendarEvent,
+  type RemoteEvent,
+} from './domain.ts';
 
 /**
  * A calendar standing in for the person's own in development: the consent step comes straight
  * back, and a few sample events fill any period. `revoke` and a refresh token of « expired » let
  * the « to reconnect » path be tried by hand.
  */
-export function localCalendar(options: { callbackUrl: string }): CalendarClient {
+export function localCalendar(options: { callbackUrl: string }): CalendarClient & {
+  /** The events written here; a test plays the person in their own calendar with `touch`. */
+  store: Map<string, RemoteEvent & { seq: number }>;
+  touch: (event: Partial<RemoteEvent> & { id: string }) => void;
+} {
+  const store = new Map<string, RemoteEvent & { seq: number }>();
+  let seq = 0;
+  const touch = (event: Partial<RemoteEvent> & { id: string }) => {
+    const was = store.get(event.id) ?? {
+      title: '',
+      start: '',
+      end: '',
+      allDay: false,
+      cancelled: false,
+      recurring: false,
+      entry: null,
+    };
+    store.set(event.id, { ...was, updated: Date.now(), ...event, seq: ++seq });
+  };
   return {
+    store,
+    touch,
+    changes: async (_access, ask) => ({
+      events: [...store.values()].filter((e) =>
+        ask.cursor ? e.seq > Number(ask.cursor) : !e.cancelled && e.end > ask.from,
+      ),
+      cursor: String(seq),
+    }),
+    write: async (_access, { id, entry, title, start, end, allDay }) => {
+      touch({
+        id,
+        title,
+        start,
+        end,
+        allDay,
+        cancelled: false,
+        ...(store.has(id) ? {} : { entry }),
+      });
+      return store.get(id)!;
+    },
+    remove: async (_access, id) => {
+      if (store.has(id)) touch({ id, cancelled: true });
+    },
+    watch: async () => ({ resource: 'local', expiresAt: Date.now() + 7 * 86_400_000 }),
+    unwatch: async () => undefined,
+    hookToken: (headers) => headers.get('x-local-hook'),
     authUrl: (state) => `${options.callbackUrl}?${new URLSearchParams({ code: 'local', state })}`,
     exchange: async () => ({
       refreshToken: 'local-refresh',
       accessToken: 'local-access',
       expiresAt: Date.now() + 3600_000,
       email: 'agenda.local@exemple.com',
+      writes: true,
     }),
     refresh: async (refreshToken) => {
       if (refreshToken === 'expired') throw new CalendarRefused(400, true);
@@ -40,6 +90,12 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
             link: null,
           });
       }
+      // What was written here shows as in the person's own calendar.
+      for (const e of store.values())
+        if (!e.cancelled && e.start.slice(0, 10) <= range.to && e.end.slice(0, 10) >= range.from) {
+          const { id, title, start, end, allDay } = e;
+          out.push({ id, title, start, end, allDay, link: null });
+        }
       return out;
     },
   };

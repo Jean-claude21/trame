@@ -949,6 +949,17 @@ async function lockedChange(
   return row;
 }
 
+/** Told once a write is kept, with its space (spec 050: the agenda follows). */
+const listeners = new Set<(space: string) => void>();
+export function onWrite(then: (space: string) => void): () => void {
+  listeners.add(then);
+  return () => listeners.delete(then);
+}
+function told(change: Change, space: string): Change {
+  if (change.state !== 'proposed') for (const tell of listeners) tell(space);
+  return change;
+}
+
 /**
  * The single pipe: every write of a space. With the right to apply, the batch applies now (unless
  * a proposal is asked); with the right to propose, it is checked in full, then waits for approval.
@@ -974,7 +985,10 @@ export async function submitChange(
     throw new AppError('invalid_change', 400, { path: `ops.${accessOp}.op` });
   if (accessOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
   const applyNow = can(role, 'apply') && !change.propose;
-  return withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow));
+  return told(
+    await withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow)),
+    spaceId,
+  );
 }
 
 /** Holds the space's writes until the transaction ends: one Change at a time. */
@@ -997,7 +1011,8 @@ export async function createByRoutineIn(
     via: 'routine',
     ops: [{ op: 'entry.create', type, template, today, values: {} }],
   });
-  await writeChange(c, account, ask.spaceId, change, true);
+  // Whoever follows waits a moment, long after this transaction ends.
+  told(await writeChange(c, account, ask.spaceId, change, true), ask.spaceId);
 }
 
 /** Writes a checked Change inside the caller's transaction: applied, or kept as a proposal. */
@@ -1082,7 +1097,7 @@ export async function acceptChange(
   changeId: string,
 ): Promise<Change> {
   await requireRole(db, account.id, spaceId, 'apply');
-  return withSystem(db, async (c) => {
+  const change = await withSystem(db, async (c) => {
     await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'proposed') throw new AppError('change_not_proposed', 409);
@@ -1096,6 +1111,7 @@ export async function acceptChange(
     await journal(c, account, 'change.accepted', changeId, { space: spaceId });
     return toChange(updated);
   });
+  return told(change, spaceId);
 }
 
 /** Refuses a proposal: someone who can apply, or its author withdrawing it. */
@@ -1129,7 +1145,7 @@ export async function undoChange(
   changeId: string,
 ): Promise<Change> {
   await requireRole(db, account.id, spaceId, 'apply');
-  return withSystem(db, async (c) => {
+  const change = await withSystem(db, async (c) => {
     await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'applied') throw new AppError('change_not_applied', 409);
@@ -1144,6 +1160,7 @@ export async function undoChange(
     await journal(c, account, 'change.undone', changeId, { space: spaceId });
     return toChange(updated);
   });
+  return told(change, spaceId);
 }
 
 /** The Changes of a space, newest first: proposed ones are « À valider », all are the history. */
@@ -1173,7 +1190,7 @@ export async function listChanges(
          when 'me' then account_id = $6 and access is null and via = 'console'
          when 'members' then account_id is distinct from $6 and access is null and via = 'console'
          when 'ai' then access is not null or via in ('chat', 'api')
-         when 'routines' then via in ('routine', 'messenger')
+         when 'routines' then via in ('routine', 'messenger', 'calendar')
          else true end)
        and ($7::uuid is null or exists (
          select 1 from jsonb_array_elements(ch.effects) ef
@@ -1211,7 +1228,7 @@ export async function changeSources(
         `select bool_or(account_id = $2 and access is null and via = 'console') as me,
            bool_or(account_id is distinct from $2 and access is null and via = 'console') as members,
            bool_or(access is not null or via in ('chat', 'api')) as ai,
-           bool_or(via in ('routine', 'messenger')) as routines
+           bool_or(via in ('routine', 'messenger', 'calendar')) as routines
          from changes where space_id = $1`,
         [spaceId, account.id],
       )

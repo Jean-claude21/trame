@@ -122,6 +122,17 @@ export interface Person {
   email: string;
 }
 export type { ViewKind };
+/** A collection the person's own calendar follows (spec 050). */
+export interface CalendarSync {
+  id: string;
+  spaceId: string;
+  typeId: string;
+  field: string;
+  imports: boolean;
+  lastAt: string | null;
+  problem: string | null;
+}
+
 export type CalendarMode = 'day' | 'week' | 'month' | 'list';
 /** What a view keeps, by field kind (spec 023). */
 export interface ViewFilter {
@@ -355,7 +366,7 @@ export interface Change {
   actor: string;
   /** The assistant or program that acted for the person, by its name. */
   access: string | null;
-  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine';
+  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine' | 'calendar';
   said: string;
   ops: Operation[];
   effects: Effect[];

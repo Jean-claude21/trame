@@ -429,10 +429,12 @@ describe.skipIf(!adminUrl)(
       const tampered = `${state.slice(0, 12)}${state[12] === 'A' ? 'B' : 'A'}${state.slice(13)}`;
       const forged = await drive.request(
         `/auth/drive/callback?code=good&state=${encodeURIComponent(tampered)}`,
+        { headers: { cookie: cookies.pia! } },
       );
       expect(forged.headers.get('location')).toBe(`${PUBLIC}/?drive=failed`);
       const back = await drive.request(
         `/auth/drive/callback?code=good&state=${encodeURIComponent(state)}`,
+        { headers: { cookie: cookies.pia! } },
       );
       expect(back.status).toBe(302);
       expect(back.headers.get('location')).toBe(`${PUBLIC}/s/x/settings?drive=connected`);

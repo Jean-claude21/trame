@@ -304,9 +304,18 @@ importers:
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -314,6 +323,9 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
     devDependencies:
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing

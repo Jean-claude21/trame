@@ -10,6 +10,8 @@ export {
   forgetCalendarAccess,
   type Calendar,
 } from './application.ts';
+export * from './mirror.ts';
+export { listSyncs, runSync, startCalendarSync, type CalendarSync, type SyncDeps } from './sync.ts';
 export { calendarRoutes, type CalendarRoutesOptions } from './server.ts';
 export { localCalendar } from './local.ts';
 

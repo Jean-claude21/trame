@@ -11,6 +11,7 @@ export {
   countEntries,
   linkedEntries,
   nameOf,
+  onWrite,
   listEntries,
   MAX_ENTRIES,
   readEntry,

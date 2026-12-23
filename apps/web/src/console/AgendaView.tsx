@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type Entry, type Routine } from './api.ts';
+import { call, type CalendarSync, type Entry, type Routine } from './api.ts';
 import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
 import { useConsole } from './context.tsx';
 import { routineTimes, routineWhat } from './routines.ts';
@@ -39,6 +39,8 @@ function CalendarAlert({ state }: Readonly<{ state: CalendarRead['state'] }>) {
   );
 }
 
+/** Read less than a minute ago, the calendar is not read again. */
+const FRESH_MS = 60_000;
 const OUTER = 'outer';
 const ROUTINES = 'routines';
 
@@ -51,7 +53,7 @@ export function AgendaView({
   calendar,
   routines,
 }: Readonly<{ entries: Entry[]; calendar: CalendarState; routines: Routine[] }>) {
-  const { space, structure } = useConsole();
+  const { space, structure, refresh } = useConsole();
   const [range, setRange] = useState<string[]>([]);
   const [read, setRead] = useState<CalendarRead>({ state: calendar, events: [] });
   const [hidden, setHidden] = useState<string[]>([]);
@@ -78,6 +80,22 @@ export function AgendaView({
     setHidden(next);
     localStorage.setItem(memory, JSON.stringify(next));
   };
+
+  // Opened, the agenda catches up with what changed in the person's calendar (spec 050).
+  const caughtUp = useRef(false);
+  useEffect(() => {
+    if (calendar !== 'connected' || caughtUp.current) return;
+    caughtUp.current = true;
+    void (async () => {
+      const { syncs } = await call<{ syncs: CalendarSync[] }>('GET', '/v1/me/calendar/syncs');
+      const late = syncs.filter(
+        (s) =>
+          s.spaceId === space.id && (!s.lastAt || Date.now() - Date.parse(s.lastAt) > FRESH_MS),
+      );
+      for (const s of late) await call('POST', `/v1/me/calendar/syncs/${s.id}/run`);
+      if (late.length) await refresh();
+    })().catch(() => undefined);
+  }, [calendar, space.id, refresh]);
 
   const onRange = useCallback(
     (from: string, to: string) => {

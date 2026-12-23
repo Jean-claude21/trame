@@ -206,6 +206,7 @@ export const VIA_TEXT: Record<Change['via'], () => string> = {
   messenger: m.via_messenger,
   api: m.via_api,
   routine: m.via_routine,
+  calendar: m.via_calendar,
 };
 
 /** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
