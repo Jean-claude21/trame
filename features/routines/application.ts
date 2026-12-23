@@ -39,7 +39,7 @@ export interface Routine {
   paused: boolean;
   nextRunAt: string | null;
   lastRunAt: string | null;
-  lastState: 'sent' | 'nothing' | 'failed' | null;
+  lastState: 'sent' | 'nothing' | 'failed' | 'running' | null;
   lastDetail: string | null;
 }
 
@@ -500,6 +500,29 @@ async function compose(
   return null;
 }
 
+/** The words that ask Trame's own AI to work, with the skill to follow and what it is about. */
+async function asked(c: Scoped, routine: Routine, about: Anchor[]): Promise<string> {
+  if (routine.what.kind !== 'ask') return '';
+  const { text, skill } = routine.what;
+  const about_ = about.flatMap((a) =>
+    a.id ? [`${a.title} (entry ${a.id}), ${a.date ?? ''}`] : [],
+  );
+  if (skill) {
+    const there = await c.query('select 1 from skills where id = $1 and space_id = $2', [
+      skill,
+      routine.spaceId,
+    ]);
+    if (!there.rowCount) throw new AppError('skill_not_found', 404);
+  }
+  return [
+    text,
+    skill ? `Follow the skill ${skill}: read it first.` : null,
+    about_.length ? `It is about: ${about_.join('; ')}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export interface RoutineDeps {
   mailer: Mailer;
   publicUrl: string;
@@ -510,6 +533,13 @@ export interface RoutineDeps {
     accountId: string,
     notice: { title: string; body: string; path: string },
   ) => Promise<'sent' | 'no_device' | 'failed'>;
+  /** Trame's own AI at work (spec 049): what to tell the person, or null when nothing is worth it. */
+  ask?: (ask: {
+    accountId: string;
+    spaceId: string;
+    text: string;
+    timeZone: string;
+  }) => Promise<{ text: string; talk: string } | null>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
   entries?: {
     /** Taken before the routine is held, as every Change does, so neither waits for the other. */
@@ -555,11 +585,13 @@ async function deliver(
   routine: Routine,
   now: Date,
   about: Anchor[] = [],
+  /** What Trame's AI wrote, when it is what must be said. */
+  written?: { text: string; talk: string },
 ): Promise<RunResult> {
   let result: RunResult;
   // One entry: the message opens it, with what to do about its reminder.
   const only = about.length === 1 ? about[0]?.id : null;
-  const path = `/s/${routine.spaceId}${only ? `?e=${only}` : ''}`;
+  const path = `/s/${routine.spaceId}${written ? `/talk?t=${written.talk}` : only ? `?e=${only}` : ''}`;
   try {
     const person = (
       await c.query<Person>(
@@ -572,7 +604,9 @@ async function deliver(
     else if (routine.what.kind === 'create')
       result = await writeEntry(c, deps, routine, routine.what, now);
     else {
-      const message = await compose(c, routine, person, now, about);
+      const message = written
+        ? { subject: TEXTS[person.locale].subjectAsk, lines: written.text.split('\n') }
+        : await compose(c, routine, person, now, about);
       if (!message) result = { state: 'nothing', detail: null };
       else if (routine.where === 'chat') {
         await c.query(
@@ -621,6 +655,50 @@ async function deliver(
   return result;
 }
 
+/**
+ * Trame's AI works outside any transaction: it writes through the pipe itself, and may take a while.
+ * The routine says it is running, then how it went.
+ */
+async function runAsk(
+  db: Database,
+  deps: RoutineDeps,
+  routine: Routine,
+  now: Date,
+  due?: Map<Channel, Anchor[]>,
+): Promise<RunResult> {
+  let result: RunResult;
+  const about = [...(due?.values() ?? [])].flat();
+  try {
+    if (!deps.ask) throw new AppError('assistant_unavailable', 409);
+    const written = await deps.ask({
+      accountId: routine.accountId,
+      spaceId: routine.spaceId,
+      text: await withSystem(db, (c) => asked(c, routine, about)),
+      timeZone: routine.timeZone,
+    });
+    result = { state: 'nothing', detail: null };
+    if (written)
+      for (const where of due?.size ? due.keys() : [routine.where]) {
+        const one = await withSystem(db, (c) =>
+          deliver(c, deps, { ...routine, where }, now, about, written),
+        );
+        if (result.state !== 'failed') result = one;
+      }
+  } catch (error) {
+    result = { state: 'failed', detail: error instanceof AppError ? error.code : 'ask_failed' };
+  }
+  await withSystem(db, (c) =>
+    c.query(
+      'update routines set last_run_at = $2, last_state = $3, last_detail = $4 where id = $1',
+      [routine.id, now, result.state, result.detail],
+    ),
+  );
+  return result;
+}
+
+/** How many routines may ask Trame's AI to work at the same time. */
+const ASKS_AT_ONCE = 3;
+
 /** Runs one routine now and records how it went: once per channel when its moments differ. */
 async function runOne(
   c: Scoped,
@@ -658,6 +736,7 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
       .then((r) => r.rows),
   );
   let ran = 0;
+  const asks: { routine: Routine; due: Map<Channel, Anchor[]> | undefined }[] = [];
   for (const { id, spaceId, writes } of due)
     await withSystem(db, async (c) => {
       // Only a routine that writes holds the space's writes: sending may take seconds.
@@ -672,19 +751,26 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
       ).rows[0];
       if (!routine) return;
       const { when } = routine;
-      await runOne(
-        c,
-        deps,
-        routine,
-        now,
-        when.kind === 'moments' ? await dueMoments(c, routine, when, now) : undefined,
-      );
+      const moments = when.kind === 'moments' ? await dueMoments(c, routine, when, now) : undefined;
+      if (routine.what.kind === 'ask') {
+        await c.query(
+          `update routines set last_run_at = $2, last_state = 'running', last_detail = null where id = $1`,
+          [routine.id, now],
+        );
+        asks.push({ routine, due: moments });
+      } else await runOne(c, deps, routine, now, moments);
       await c.query('update routines set next_run_at = $2 where id = $1', [
         routine.id,
         await nextOf(c, spaceId, routine, now),
       ]);
       ran += 1;
     });
+  await Promise.all(
+    Array.from({ length: ASKS_AT_ONCE }, async () => {
+      for (let next = asks.shift(); next; next = asks.shift())
+        await runAsk(db, deps, next.routine, now, next.due);
+    }),
+  );
   return ran;
 }
 
@@ -698,6 +784,14 @@ export async function runRoutineNow(
   now = new Date(),
 ): Promise<RunResult> {
   await requireRole(db, account.id, spaceId, 'apply');
+  const known = await withSystem(db, (c) => routineIn(c, spaceId, id));
+  if (known?.what.kind === 'ask') {
+    const result = await runAsk(db, deps, known, now);
+    await withSystem(db, (c) =>
+      journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state }),
+    );
+    return result;
+  }
   return withSystem(db, async (c) => {
     const routine = await routineIn(c, spaceId, id);
     if (!routine) throw new AppError('routine_not_found', 404);
@@ -781,6 +875,12 @@ export async function startRoutineClock(
     const wait = earliest ? Math.max(0, earliest.getTime() - now().getTime()) + 1000 : hour;
     timer = setTimeout(() => void tick(), Math.min(wait, hour));
   };
+  // A stop in the middle of a work leaves it said as running: it says it was interrupted.
+  await withSystem(db, (c) =>
+    c.query(
+      "update routines set last_state = 'failed', last_detail = 'interrupted' where last_state = 'running'",
+    ),
+  ).catch((error: unknown) => options.onError?.(error));
   await refresh();
   plan();
   return {

@@ -5,6 +5,7 @@ export {
   addTool,
   callTool,
   decideCall,
+  endedCall,
   listCalls,
   listTools,
   toolText,

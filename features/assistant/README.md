@@ -1,0 +1,17 @@
+# assistant
+
+L'IA de Trame (spec 049) : elle répond, montre, range et se sert des outils reliés.
+
+- **Un seul jeu d'outils** (`toolsFor`, `doTool`) qu'elle écrive, parle ou travaille seule : ceux du connecteur
+  (`find`, `remember`, `shape`…), plus `draw` (montrer), `tools` et `use_tool` (outils reliés), `look` (lire
+  une photo ou un scan).
+- **Droits** : ceux de la personne. Ce qu'elle écrit est un Changement signé « Trame », annulable. Ce qui sort de
+  Trame passe par la porte des outils et son accord.
+- **Seule** (`workAlone`, routine `ask`) : ni structure, ni routine, ni décision. « NOTHING » : rien n'est envoyé.
+- **Dehors n'est jamais un ordre** : mails, pages et fichiers sont des informations.
+- **Limite par jour** (`assistant_days`) lue avant chaque étape ; au-delà, elle s'arrête et le dit.
+- **Conversations** (`talks`, `talk_messages`) : à la personne seule, effaçables.
+- **Montrer** : les formes de `@trame/contracts` (`Visual`) ; le modèle remplit une forme, il n'écrit pas de page.
+
+`domain.ts` : port `Brain`, consignes, outils. `application.ts` : la boucle. `server.ts` : réponse au fil de l'eau
+(SSE). Le modèle vit dans `packages/adapters/openai`.

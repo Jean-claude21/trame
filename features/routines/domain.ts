@@ -73,7 +73,8 @@ export type RoutineWhenInput = z.input<typeof RoutineWhen>;
 /**
  * What it does: a reminder in the person's words; a skill of the space, which the person's
  * assistant reads and follows (spec 024); or an entry written from a template of its collection
- * (spec 037), with no assistant at all.
+ * (spec 037), with no assistant at all; or some work asked of Trame's own AI (spec 049), whose words
+ * are what is sent.
  */
 export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('remind'), text: z.string().trim().min(1).max(400) }),
@@ -87,17 +88,22 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     type: z.uuid(),
     template: z.string().min(1).max(40),
   }),
+  z.object({
+    kind: z.literal('ask'),
+    text: z.string().trim().min(1).max(2000),
+    skill: z.uuid().optional(),
+  }),
 ]);
 
 /**
- * Trame runs no assistant of its own: a skill is followed by the person's assistant (their chat),
- * never sent as an e-mail or a phone message.
+ * A skill alone is followed by the person's assistant (their chat), never sent as an e-mail or a
+ * phone message; asked of Trame's own AI, it is an `ask`.
  */
 export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: string) =>
-  what.kind === 'remind' && where === 'chat';
+  (what.kind === 'remind' || what.kind === 'ask') && where === 'chat';
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**

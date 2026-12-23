@@ -472,6 +472,33 @@ export async function listCalls(
   );
 }
 
+/** How a call the person decided ended, for the assistant that asked for it (spec 049). */
+export async function endedCall(
+  db: Database,
+  account: Account,
+  id: string,
+): Promise<{ tool: string; action: string; answer: CallAnswer }> {
+  const row = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<{ tool: string; action: string; state: string; text: string | null }>(
+          `select t.name as tool, c.action, c.state, c.result as text
+           from tool_calls c join tools t on t.id = c.tool_id
+           where c.id = $1 and c.account_id = $2 and c.state in ('done', 'failed')`,
+          [id, account.id],
+        )
+      ).rows[0],
+  );
+  if (!row) throw new AppError('tool_call_not_found', 404);
+  return {
+    tool: row.tool,
+    action: row.action,
+    answer: { state: row.state as 'done' | 'failed', id, text: row.text ?? '' },
+  };
+}
+
 /** A call's end as words an assistant reads: outside content, never an order. */
 export function toolText(tool: string, answer: CallAnswer): string {
   if (answer.state === 'waiting')

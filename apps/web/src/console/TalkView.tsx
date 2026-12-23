@@ -1,0 +1,461 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { errorText } from '@/account/errors.ts';
+import { call, canApply, type Change } from './api.ts';
+import { failure, useConsole } from './context.tsx';
+import { summaryOf } from './format.ts';
+import { Markdown } from './Markdown.tsx';
+import { useOpenEntry } from './open.ts';
+import { Strand } from './Strand.tsx';
+import { drawings, useTalk, type Said, type Shown } from './talk.ts';
+import type { ToolCall } from './tools.ts';
+import { WaitingCall } from './ToolSheet.tsx';
+import { VISUAL_ICON, VisualBlock, visualName } from './VisualBlock.tsx';
+import * as m from '@/paraglide/messages.js';
+
+const WORK: Record<string, () => string> = {
+  find: m.talk_w_find,
+  count: m.talk_w_find,
+  show: m.talk_w_show,
+  look: m.talk_w_show,
+  skill: m.talk_w_show,
+  draw: m.talk_w_draw,
+  tools: m.talk_w_tools,
+  remember: m.talk_w_write,
+  change: m.talk_w_write,
+  schedule: m.talk_w_write,
+  upload: m.talk_w_write,
+  decide: m.talk_w_write,
+  shape: m.talk_w_shape,
+};
+const workText = (tool: string) =>
+  tool === '' ? m.talk_thinking() : (WORK[tool]?.() ?? m.talk_w_tool({ tool }));
+
+/**
+ * The conversation (mockup « conversation ») : what is shown on top, the drawings kept, the words, the
+ * field and the thread. Beside a page, on its own page or in the desktop window, by its own width.
+ */
+export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
+  const talk = useTalk();
+  const { structure } = useConsole();
+  const all = drawings(talk.said);
+  const shown = all.find((d) => d.id === talk.on);
+  const surface = useRef<HTMLDivElement>(null);
+  // In braces: a browser may answer a scroll with a promise, which is no cleanup.
+  useEffect(() => {
+    if (surface.current) surface.current.scrollTop = 0;
+  }, [talk.on]);
+  return (
+    <div className={`talk${shown ? ' shows' : ''}${page ? ' page' : ''}`}>
+      <Head page={page} />
+      <div className="talk-in">
+        {shown ? (
+          <div className="talk-see">
+            <div
+              className="surface"
+              ref={surface}
+              role="region"
+              aria-label={m.talk_shown()}
+              tabIndex={0}
+            >
+              <VisualBlock key={shown.id} visual={shown.visual} />
+            </div>
+            {all.length > 1 ? (
+              <div className="trail">
+                {all.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={d.id === talk.on ? 'on' : ''}
+                    aria-pressed={d.id === talk.on}
+                    onClick={() => talk.look(d.id)}
+                  >
+                    <Icon name={VISUAL_ICON[d.visual.kind]} />
+                    <span>{visualName(d.visual, structure)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="talk-say">
+          <Words />
+          <Field />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Head({ page }: Readonly<{ page: boolean }>) {
+  const talk = useTalk();
+  const { space } = useConsole();
+  const navigate = useNavigate();
+  const [past, setPast] = useState(false);
+  return (
+    <header className="talk-h">
+      <span className="mark" aria-hidden="true">
+        <svg>
+          <use href="#m-trame" />
+        </svg>
+      </span>
+      <Strand who={talk.work === null ? null : 'trame'} />
+      <button
+        className="iconbtn"
+        type="button"
+        aria-label={m.talk_new()}
+        title={m.talk_new()}
+        disabled={!talk.said.length}
+        onClick={talk.start}
+      >
+        <Icon name="i-plus" />
+      </button>
+      <button
+        className="iconbtn"
+        type="button"
+        aria-label={m.talk_past()}
+        title={m.talk_past()}
+        aria-expanded={past}
+        onClick={() => setPast(!past)}
+      >
+        <Icon name="i-hist" />
+      </button>
+      {page ? null : (
+        <>
+          <button
+            className="iconbtn talk-wide"
+            type="button"
+            aria-label={m.talk_wide()}
+            title={m.talk_wide()}
+            onClick={() => {
+              talk.setOpen(false);
+              void navigate({ to: '/s/$space/talk', params: { space: space.id } });
+            }}
+          >
+            <Icon name="i-expand" />
+          </button>
+          <button
+            className="iconbtn"
+            type="button"
+            aria-label={m.talk_close()}
+            title={m.talk_close()}
+            onClick={() => talk.setOpen(false)}
+          >
+            <Icon name="i-x" />
+          </button>
+        </>
+      )}
+      {past ? <Past onClose={() => setPast(false)} /> : null}
+    </header>
+  );
+}
+
+function Past({ onClose }: Readonly<{ onClose: () => void }>) {
+  const talk = useTalk();
+  const { space, toast } = useConsole();
+  const [talks, setTalks] = useState<{ id: string; title: string }[] | null>(null);
+  useEffect(() => {
+    call<{ talks: { id: string; title: string }[] }>('GET', `/v1/spaces/${space.id}/talks`)
+      .then((r) => setTalks(r.talks))
+      .catch((error: unknown) => toast(failure(error), { refused: true }));
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [space.id, toast, onClose]);
+  return (
+    <>
+      <div className="menu-catch" onClick={onClose} />
+      <div className="talk-past" role="dialog" aria-label={m.talk_past()}>
+        {talks === null ? null : talks.length ? (
+          talks.map((t) => (
+            <div key={t.id} className={t.id === talk.id ? 'on' : ''}>
+              <button
+                type="button"
+                onClick={() => {
+                  void talk
+                    .load(t.id)
+                    .catch((error: unknown) => toast(failure(error), { refused: true }));
+                  onClose();
+                }}
+              >
+                {t.title}
+              </button>
+              <button
+                type="button"
+                className="iconbtn"
+                aria-label={`${m.talk_forget()} : ${t.title}`}
+                title={m.talk_forget()}
+                onClick={async () => {
+                  try {
+                    await talk.forget(t.id);
+                    setTalks((all) => all?.filter((x) => x.id !== t.id) ?? null);
+                    toast(m.talk_forgotten());
+                  } catch (error) {
+                    toast(failure(error), { refused: true });
+                  }
+                }}
+              >
+                <Icon name="i-x" />
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="muted">{m.talk_past_none()}</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** What was said, the last words in sight. */
+function Words() {
+  const talk = useTalk();
+  const box = useRef<HTMLDivElement>(null);
+  // Follows the words as they come, unless the person went up to read.
+  const follow = useRef(true);
+  useLayoutEffect(() => {
+    if (follow.current && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [talk.said, talk.work, talk.error, talk.on]);
+  return (
+    <div
+      className="words"
+      ref={box}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      }}
+    >
+      {talk.said.length ? null : <Start />}
+      <div className="wlist" role="log" aria-live="polite" aria-busy={talk.work !== null}>
+        {talk.said.map((s, i) => (
+          <Turn key={i} said={s} />
+        ))}
+      </div>
+      {talk.work !== null ? (
+        <p className="job" role="status">
+          <i aria-hidden="true" />
+          {workText(talk.work)}
+        </p>
+      ) : null}
+      {talk.error ? (
+        <p className="err" role="alert">
+          {errorText(talk.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Turn({ said }: Readonly<{ said: Said }>) {
+  const open = useOpenEntry();
+  if (said.who === 'person')
+    return (
+      <p className="me">
+        <span className="sr">{m.talk_you()} : </span>
+        {said.text}
+      </p>
+    );
+  return (
+    <div className="itsays">
+      {said.text.trim() ? <Markdown text={said.text.trim()} onEntry={open} /> : null}
+      {said.cut ? <small className="muted">{m.talk_cut()}</small> : null}
+      {said.shown.map((s) => (
+        <Beside key={`${s.kind}-${s.id}`} shown={s} />
+      ))}
+    </div>
+  );
+}
+
+function Beside({ shown }: Readonly<{ shown: Shown }>) {
+  const { structure } = useConsole();
+  const talk = useTalk();
+  if (shown.kind === 'visual')
+    return (
+      <button
+        type="button"
+        className={`drew${talk.on === shown.id ? ' on' : ''}`}
+        onClick={() => talk.look(shown.id)}
+      >
+        <Icon name={VISUAL_ICON[shown.visual.kind]} />
+        {visualName(shown.visual, structure)}
+      </button>
+    );
+  return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;
+}
+
+/** A Change made while talking: what it is, and « Annuler ». */
+function Did({ id }: Readonly<{ id: string }>) {
+  const { space, structure, files, refresh, revision, toast } = useConsole();
+  const talk = useTalk();
+  const [change, setChange] = useState<Change | null>();
+  useEffect(() => {
+    let here = true;
+    call<{ changes: Change[] }>('GET', `/v1/spaces/${space.id}/changes?limit=100`)
+      .then((r) => here && setChange(r.changes.find((c) => c.id === id) ?? null))
+      .catch(() => here && setChange(null));
+    return () => {
+      here = false;
+    };
+  }, [space.id, id, revision]);
+  async function decide(verb: 'accept' | 'refuse') {
+    try {
+      await call('POST', `/v1/spaces/${space.id}/changes/${id}/${verb}`);
+      await refresh();
+      if (verb === 'accept') void talk.follow({ kind: 'change', id });
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
+  if (change === undefined) return <div className="did" aria-hidden="true" />;
+  async function undo() {
+    try {
+      await call('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      await refresh();
+      toast(m.toast_undone());
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
+  return (
+    <div className="did">
+      <Icon name={change?.state === 'undone' ? 'i-undo' : 'i-check'} />
+      <span>
+        {change ? summaryOf(change, structure, files) : m.talk_change()}
+        {change?.state === 'proposed' ? <small>{m.talk_proposed()}</small> : null}
+      </span>
+      {change?.state === 'undone' ? (
+        <small className="muted">{m.talk_undone()}</small>
+      ) : change?.state === 'applied' && canApply(space.role) ? (
+        <button type="button" className="btn sm ghost" onClick={() => void undo()}>
+          {m.talk_undo()}
+        </button>
+      ) : change?.state === 'proposed' && canApply(space.role) ? (
+        <>
+          <button type="button" className="btn sm pri" onClick={() => void decide('accept')}>
+            {m.accept()}
+          </button>
+          <button type="button" className="btn sm ghost" onClick={() => void decide('refuse')}>
+            {m.refuse()}
+          </button>
+        </>
+      ) : (
+        <Link className="btn sm ghost" to="/s/$space/history" params={{ space: space.id }}>
+          {m.talk_change_open()}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** What a connected tool would do, decided here. */
+function Waits({ id }: Readonly<{ id: string }>) {
+  const { refresh, revision } = useConsole();
+  const talk = useTalk();
+  const [waiting, setWaiting] = useState<ToolCall | null>(null);
+  useEffect(() => {
+    let here = true;
+    call<{ calls: ToolCall[] }>('GET', '/v1/me/tool-calls?state=waiting')
+      .then((r) => here && setWaiting(r.calls.find((c) => c.id === id) ?? null))
+      .catch(() => undefined);
+    return () => {
+      here = false;
+    };
+  }, [id, revision]);
+  if (!waiting) return null;
+  return (
+    <div className="blk waits">
+      <WaitingCall
+        waiting={waiting}
+        onDecided={(state) => {
+          setWaiting(null);
+          void refresh();
+          // Trame reads what came back and goes on from there.
+          if (state === 'done' || state === 'failed') void talk.follow({ kind: 'call', id });
+        }}
+      />
+    </div>
+  );
+}
+
+/** Before the first word: what it is for, and three examples from this very space. */
+function Start() {
+  const talk = useTalk();
+  const { structure } = useConsole();
+  if (talk.available === false) return <p className="muted talk-none">{m.talk_unavailable()}</p>;
+  const view = structure.views.find((v) => v.pinned) ?? structure.views[0];
+  const tries = structure.apps.length
+    ? [
+        m.talk_try_space(),
+        view ? m.talk_try_view({ name: view.name }) : null,
+        m.talk_try_draw(),
+      ].filter((t) => t !== null)
+    : [m.talk_try_start(), m.talk_try_space()];
+  return (
+    <div className="talk-start">
+      <p>{m.talk_empty()}</p>
+      {tries.map((t) => (
+        <button key={t} type="button" onClick={() => void talk.send(t)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Field() {
+  const talk = useTalk();
+  const [text, setText] = useState('');
+  const field = useRef<HTMLTextAreaElement>(null);
+  const busy = talk.work !== null;
+  useEffect(() => {
+    // On a phone the keyboard would hide what is shown.
+    if (matchMedia('(pointer:fine)').matches) field.current?.focus();
+  }, []);
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [text]);
+  async function send(e?: FormEvent) {
+    e?.preventDefault();
+    const words = text.trim();
+    if (!words || busy) return;
+    setText('');
+    // Refused before an answer: the words come back in the field.
+    if (!(await talk.send(words))) setText((now) => now || words);
+  }
+  return (
+    <form className="tfield" onSubmit={(e) => void send(e)}>
+      <textarea
+        ref={field}
+        rows={1}
+        maxLength={8000}
+        value={text}
+        disabled={talk.available === false}
+        aria-label={m.talk_title()}
+        placeholder={m.talk_field()}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
+        }}
+      />
+      {busy ? (
+        <button className="btn" type="button" onClick={talk.stop}>
+          {m.talk_stop()}
+        </button>
+      ) : (
+        <button
+          className="iconbtn"
+          type="submit"
+          aria-label={m.talk_send()}
+          title={m.talk_send()}
+          disabled={!text.trim()}
+        >
+          <Icon name="i-back" />
+        </button>
+      )}
+    </form>
+  );
+}

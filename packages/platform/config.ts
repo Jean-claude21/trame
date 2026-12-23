@@ -26,6 +26,11 @@ const Env = z.object({
   TRAME_FILES_DIR: z.string().default('.files'),
   // Telegram bot (spec 015): without it, the messenger door says it is not connected here.
   TRAME_TELEGRAM_TOKEN: optional,
+  // Trame's own AI (spec 049): without the key, the conversation says it is not open here.
+  TRAME_AI_KEY: optional,
+  TRAME_AI_MODEL: z.string().default('gpt-6-luna'),
+  // Dollars one person may use in a day.
+  TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.
   TRAME_ADMINS: z

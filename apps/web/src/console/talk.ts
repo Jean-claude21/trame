@@ -1,0 +1,136 @@
+import { createContext, useContext } from 'react';
+import type { Visual } from '@trame/contracts';
+
+/** What was shown or done beside the words (spec 049). */
+export type Shown =
+  | { kind: 'visual'; id: string; visual: Visual }
+  | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
+  | { kind: 'call'; id: string };
+export interface Said {
+  who: 'person' | 'trame';
+  text: string;
+  shown: Shown[];
+  spoken?: boolean;
+  /** Stopped or cut before its end. */
+  cut?: boolean;
+}
+export type TalkEvent =
+  | { type: 'talk'; id: string }
+  | { type: 'text'; delta: string }
+  | { type: 'step' }
+  | { type: 'work'; tool: string }
+  | { type: 'shown'; shown: Shown }
+  | { type: 'end' }
+  | { type: 'error'; code: string };
+
+export interface TalkState {
+  id: string | null;
+  said: Said[];
+  /** What Trame is doing now: null when it waits, '' when it thinks, else the tool it uses. */
+  work: string | null;
+  /** The drawing on the surface: the last one, or the one the person went back to. */
+  on: string | null;
+  error: string | null;
+}
+export const NOTHING: TalkState = { id: null, said: [], work: null, on: null, error: null };
+
+/** The drawings of a conversation, once each, as they ended. */
+export function drawings(said: Said[]): Extract<Shown, { kind: 'visual' }>[] {
+  const all = new Map<string, Extract<Shown, { kind: 'visual' }>>();
+  for (const s of said.flatMap((x) => x.shown)) if (s.kind === 'visual') all.set(s.id, s);
+  return [...all.values()];
+}
+
+/** One more thing said or shown, added to the last words of whoever speaks. */
+export function heard(
+  state: TalkState,
+  who: Said['who'],
+  add: { text?: string; shown?: Shown; spoken?: boolean },
+): TalkState {
+  const last = state.said.at(-1);
+  const said = last?.who === who ? state.said.slice(0, -1) : state.said;
+  const now: Said =
+    last?.who === who
+      ? last
+      : { who, text: '', shown: [], ...(add.spoken ? { spoken: true } : {}) };
+  const shown = add.shown
+    ? [...now.shown.filter((s) => s.kind !== add.shown!.kind || s.id !== add.shown!.id), add.shown]
+    : now.shown;
+  return {
+    ...state,
+    said: [...said, { ...now, text: now.text + (add.text ?? ''), shown }],
+    on: add.shown?.kind === 'visual' ? add.shown.id : state.on,
+  };
+}
+
+/** What an event of the answer changes on screen. */
+export function told(state: TalkState, event: TalkEvent): TalkState {
+  switch (event.type) {
+    case 'talk':
+      return { ...state, id: event.id };
+    case 'text':
+      return heard({ ...state, work: '' }, 'trame', { text: event.delta });
+    case 'step': {
+      const last = state.said.at(-1);
+      return last?.who === 'trame' && last.text
+        ? { ...heard(state, 'trame', { text: '\n\n' }), work: '' }
+        : state;
+    }
+    case 'work':
+      return { ...state, work: event.tool };
+    case 'shown':
+      return { ...heard(state, 'trame', { shown: event.shown }), work: '' };
+    case 'end':
+      return { ...state, work: null };
+    case 'error':
+      return { ...state, work: null, error: event.code };
+  }
+}
+
+/** Reads the answer as it comes. */
+export async function listen(response: Response, tell: (event: TalkEvent) => void): Promise<void> {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    rest += decoder.decode(value, { stream: true });
+    const parts = rest.split('\n\n');
+    rest = parts.pop() ?? '';
+    for (const part of parts) {
+      const data = part
+        .split('\n')
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5))
+        .join('');
+      if (data) tell(JSON.parse(data) as TalkEvent);
+    }
+  }
+}
+
+export interface After {
+  kind: 'call' | 'change';
+  id: string;
+}
+export interface Talk extends TalkState {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** Whether the installation has an AI: undefined until known. */
+  available: boolean | undefined;
+  used: number;
+  send: (text: string) => Promise<boolean>;
+  /** After the person accepted what waited: Trame reads how it ended and goes on. */
+  follow: (after: After) => Promise<boolean>;
+  stop: () => void;
+  look: (id: string | null) => void;
+  start: () => void;
+  load: (id: string) => Promise<void>;
+  forget: (id: string) => Promise<void>;
+}
+export const TalkContext = createContext<Talk | null>(null);
+export function useTalk(): Talk {
+  const value = useContext(TalkContext);
+  if (!value) throw new Error('useTalk outside the console');
+  return value;
+}

@@ -15,6 +15,10 @@ const REASON: Record<string, () => string> = {
   forbidden: m.routine_failed_right,
   value_required: m.routine_failed_value,
   value_not_unique: m.routine_failed_value,
+  interrupted: m.routine_failed_interrupted,
+  ask_failed: m.routine_failed_ask,
+  assistant_unavailable: m.routine_failed_ask,
+  assistant_day_spent: m.routine_failed_day_spent,
 };
 
 /** Where a routine speaks, as its line says it: to me, or to someone else. */
@@ -55,7 +59,9 @@ export function RoutinesSection({
         result.state === 'sent'
           ? r.what.kind === 'create'
             ? m.routine_tried_created()
-            : m.routine_tried_sent()
+            : r.what.kind === 'ask'
+              ? m.routine_tried_ask()
+              : m.routine_tried_sent()
           : result.state === 'nothing'
             ? m.routine_tried_nothing()
             : m.routine_failed({
@@ -90,6 +96,7 @@ export function RoutinesSection({
                 <b>{sentence}</b>
                 <small>
                   {`${where} · `}
+                  {r.lastState === 'running' ? `${m.routine_running()} · ` : ''}
                   {r.paused
                     ? m.routine_paused()
                     : !r.nextRunAt

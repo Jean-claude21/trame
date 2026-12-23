@@ -1,0 +1,30 @@
+{
+  "name": "@trame/assistant",
+  "private": true,
+  "type": "module",
+  "description": "Trame's own AI: it answers, shows, files and uses the connected tools, within the person's rights.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/connector": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/tools": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/access": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

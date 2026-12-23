@@ -127,6 +127,10 @@ export function routineWhat(r: RoutineInput, structure: Structure): string {
       name: type?.templates.find((t) => t.key === template)?.name ?? '?',
     });
   }
+  if (r.what.kind === 'ask')
+    return m.routine_s_ask({
+      text: r.what.text.length > 90 ? `${r.what.text.slice(0, 87)}…` : r.what.text,
+    });
   return r.what.kind === 'skill'
     ? m.routine_s_skill({ name: skillName(r.what.skill) })
     : m.routine_s_remind({ text: r.what.text });

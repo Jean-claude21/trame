@@ -1730,3 +1730,103 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .tw dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;max-height:160px;overflow:auto}
 @media (max-width:760px){.ta-h{flex-wrap:wrap}.ta-t{flex:1 1 100%;min-height:44px;align-items:center}.ta .seg{width:100%}.ta .seg button{flex:1;text-align:center}.tw summary{min-height:44px;display:flex;align-items:center}}
 .crow.ts-h{padding:0;border:0;flex-wrap:nowrap}
+
+/* The conversation (spec 049): what is shown, the drawings kept, the words, the field and the thread. */
+.askb{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 8px;border-radius:var(--r2);background:var(--acc-soft);color:var(--acc-ink);font-weight:550;white-space:nowrap}
+.askb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.askb:hover,.askb.on{background:var(--acc-fill);color:var(--on-acc)}
+.talkbox{width:400px;flex:none;display:flex;flex-direction:column;margin:0 var(--inset) var(--inset) 0;background:var(--panel);border:1px solid var(--b1);border-radius:var(--r3);overflow:hidden;box-shadow:inset 0 1px 0 var(--hl)}
+.talk{flex:1;min-height:0;display:flex;flex-direction:column;container:talk/inline-size}
+.talk-h{position:relative;display:flex;align-items:center;gap:4px;height:52px;padding:0 8px 0 12px;flex:none;border-bottom:1px solid var(--b1)}
+.talk-h .mark{width:26px;height:26px;flex:none}.talk-h .mark svg{width:18px;height:18px}
+.strand{flex:1;min-width:0;max-width:420px;height:34px;margin:0 auto 0 6px;display:block}
+.talk-past{position:absolute;right:8px;top:48px;z-index:45;width:min(320px,calc(100% - 16px));max-height:360px;overflow-y:auto;padding:6px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop)}
+.talk-past>div{display:flex;align-items:center;border-radius:var(--r2)}.talk-past>div:hover,.talk-past>div.on{background:var(--section)}
+.talk-past>div>button:first-child{flex:1;min-width:0;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk-past p{padding:8px 10px}
+.talk-in{flex:1;min-height:0;display:flex;flex-direction:column}
+.talk-see{flex:1 1 60%;min-height:0;display:flex;flex-direction:column;border-bottom:1px solid var(--b1)}
+.surface{flex:1;min-height:0;overflow:auto;padding:18px}
+.trail{display:flex;gap:4px;padding:8px 14px;overflow-x:auto;scrollbar-width:none;flex:none;border-top:1px solid var(--b1)}
+.trail button{display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:var(--r2);color:var(--text-3);font-size:12px;white-space:nowrap;max-width:200px;flex:none}
+.trail button span{overflow:hidden;text-overflow:ellipsis}
+.trail button:hover{background:var(--section);color:var(--text)}.trail button.on{background:var(--sec);color:var(--text)}
+.talk-say{flex:1 1 40%;min-height:180px;display:flex;flex-direction:column}
+.words{flex:1;min-height:0;overflow-y:auto;padding:16px 18px 10px}
+.wlist{display:flex;flex-direction:column;gap:12px}
+.words .me{align-self:flex-end;max-width:88%;padding:7px 11px;border-radius:var(--r3);background:var(--sec);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.itsays{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.itsays .mdown{font-size:14px;line-height:1.55;color:var(--text);text-wrap:pretty;max-width:68ch}
+.drew{display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 10px;border:1px solid var(--b1);border-radius:var(--r2);color:var(--text-2);font-size:12.5px}
+.drew:hover{background:var(--section);color:var(--text)}.drew.on{color:var(--acc-ink);background:var(--acc-soft);border-color:transparent}
+.did{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:4px 4px 4px 11px;border-radius:var(--r2);background:var(--section);font-size:12.5px}
+.did>.ico{color:var(--green)}.did>span{flex:1;min-width:0;overflow-wrap:anywhere}.did>span small{display:block;color:var(--text-3)}.did>.muted{padding-right:8px}
+.waits{width:100%}.waits .dc{flex-wrap:wrap;gap:10px 12px}.waits .dc .acts{width:100%}
+.words .job{display:flex;align-items:center;gap:9px;margin-top:12px;color:var(--text-3);font-size:12.5px}
+.words .job i{width:14px;height:2px;border-radius:2px;background:var(--acc-ink);animation:jobgo 1.1s var(--ease-standard) infinite alternate;transform-origin:left}@keyframes jobgo{from{transform:scaleX(.25)}}
+.words .err{margin-top:12px}
+.talk-start{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.talk-start p{font-size:16px;line-height:1.4;letter-spacing:-.02em;margin-bottom:10px;text-wrap:balance}
+.talk-start button{padding:8px 11px;border:1px solid var(--b1);border-radius:var(--r2);color:var(--text-2);line-height:1.4}.talk-start button:hover{background:var(--section);color:var(--text)}
+.tfield{display:flex;align-items:flex-end;gap:6px;margin:6px 12px 12px;padding:5px 5px 5px 12px;border:1px solid var(--b2);border-radius:var(--r3);background:var(--card)}
+.tfield:focus-within{outline:2px solid var(--acc-fill);outline-offset:-1px}
+.tfield textarea{flex:1;min-width:0;resize:none;padding:5px 0;line-height:20px;font-size:13.5px;box-shadow:none}
+.tfield textarea::placeholder{color:var(--text-3)}
+.tfield .btn{height:30px}.tfield .iconbtn[type=submit]{background:var(--acc-fill);color:var(--on-acc)}.tfield .iconbtn[type=submit] .ico{transform:rotate(90deg)}.tfield .iconbtn:disabled{background:var(--sec);color:var(--text-3)}
+@container talk (min-width:860px){
+ .talk-in{flex-direction:row}
+ .shows .talk-see{flex:1 1 64%;border-bottom:0;border-right:1px solid var(--b1)}.talk.shows .surface{padding:28px 32px}
+ .shows .talk-say{flex:0 0 clamp(320px,36%,460px)}
+ .talk:not(.shows) :is(.words,.tfield){width:min(720px,100%);margin-inline:auto}.talk:not(.shows) .tfield{width:min(690px,calc(100% - 24px))}
+}
+/* what is drawn */
+.vis h3{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3;margin-bottom:14px;text-wrap:balance}
+.dia{position:relative;display:flex;flex-direction:column;gap:56px;padding:2px 0 6px}
+.dia.around{padding-right:52px}
+.dia svg{position:absolute;inset:0;overflow:visible;fill:none;stroke:var(--text-3);stroke-width:1.4;pointer-events:none}
+.dia svg path{animation:diadraw .5s var(--ease-enter) backwards .18s}@keyframes diadraw{from{opacity:0}}
+.dia svg .back{stroke-dasharray:4 4}
+.dia-r{display:flex;justify-content:center;gap:16px}
+.dia-n{position:relative;flex:0 1 200px;min-width:0;padding:9px 11px;border:1px solid var(--b2);border-radius:var(--r3);background:var(--card);animation:dian .42s var(--ease-enter) backwards}@keyframes dian{from{opacity:0;transform:translateY(6px)}}
+.dia-n b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.dia-n small{display:block;margin-top:2px;color:var(--text-2);font-size:12px;line-height:1.35}
+.dia-l{position:absolute;transform:translate(-50%,-50%);padding:1px 5px;background:var(--panel);color:var(--text-2);font-size:11.5px;line-height:1.3;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.dia.around .dia-l{max-width:120px}
+.dia.across{flex-direction:row;gap:74px;align-items:center;padding:2px 0 46px}.dia.across .dia-r{flex-direction:column;flex:1 1 0;min-width:0}.dia.across .dia-n{flex:none}
+.t-blue{--t:var(--blue)}.t-green{--t:var(--green)}.t-orange{--t:var(--orange)}.t-red{--t:var(--red)}.t-violet{--t:var(--violet)}.t-gray{--t:var(--text-3)}
+.dia-n[class*=t-]{border-color:color-mix(in oklab,var(--t) 45%,transparent);background:color-mix(in oklab,var(--t) 9%,var(--card))}
+.stp{list-style:none;display:flex;flex-direction:column}
+.stp li{position:relative;display:flex;gap:13px;padding-bottom:16px;animation:dian .4s var(--ease-enter) backwards}
+.stp li>.num{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:var(--r2);background:var(--sec);color:var(--text-2);font-size:12px}
+.stp li:not(:last-child)::before{content:"";position:absolute;left:11.5px;top:28px;bottom:4px;width:1px;background:var(--b2)}
+.stp b{display:block;font-weight:600;line-height:24px}.stp small{display:block;color:var(--text-2);font-size:12.5px;line-height:1.45}
+.stp .done>.num{background:color-mix(in oklab,var(--green) 16%,transparent);color:var(--green)}.stp .now>.num{background:var(--acc-fill);color:var(--on-acc)}
+.vbars{display:flex;flex-direction:column;gap:2px}
+.vbars>div{display:grid;grid-template-columns:minmax(64px,28%) 1fr auto;gap:12px;align-items:center;min-height:30px}
+.vbars>div>span:first-child{overflow-wrap:anywhere;color:var(--text-2);line-height:1.25}
+.vbars i{position:relative;height:12px}.vbars em{position:absolute;inset-block:0;background:var(--acc-fill);border-radius:0 var(--r2) var(--r2) 0;animation:vgrow .6s var(--ease-enter) backwards;transform-origin:left;min-width:1px}@keyframes vgrow{from{transform:scaleX(0)}}
+.vbars .num{text-align:right;min-width:44px}
+.vline p{color:var(--text-2)}.vline p b{color:var(--text);font-size:20px;font-weight:500;margin-right:6px}
+.vl{position:relative;height:190px;margin-top:10px;touch-action:pan-y}.vl svg{width:100%;height:100%;overflow:visible}
+.vl polyline{fill:none;stroke:var(--acc-fill);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.vl .zero{stroke:var(--b2);vector-effect:non-scaling-stroke}
+.vl i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--acc-fill);box-shadow:0 0 0 2px var(--panel)}
+.vx{position:relative;height:20px;margin-top:6px;color:var(--text-3);font-size:11.5px}.vx span{position:absolute;transform:translateX(-50%);white-space:nowrap}.vx span:first-child{transform:none}
+.vtab{overflow-x:auto}.vtab table{border-collapse:collapse;width:100%}
+.vtab th{padding:6px 14px 6px 0;text-align:left;font-weight:500;font-size:12px;color:var(--text-3);border-bottom:1px solid var(--b2);white-space:nowrap}
+.vtab td{padding:8px 14px 8px 0;border-bottom:1px solid var(--b1);vertical-align:top;line-height:1.4}.vtab .r{text-align:right}.vtab :is(th,td):last-child{padding-right:0}
+.vopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.vopt section{padding:13px;border:1px solid var(--b1);border-radius:var(--r3);background:var(--card)}.vopt .chosen{border-color:var(--acc-fill)}
+.vopt h4{display:flex;align-items:baseline;gap:8px;font-size:13.5px;font-weight:600;margin-bottom:8px}.vopt h4 span{font-size:12px;font-weight:500;color:var(--acc-ink)}
+.vopt ul{list-style:none;display:flex;flex-direction:column;gap:6px}.vopt li{display:flex;gap:7px;line-height:1.4;color:var(--text-2)}.vopt li .ico{width:14px;height:14px;margin-top:2px;flex:none}.vopt .good .ico{color:var(--green)}.vopt .bad .ico{color:var(--red)}
+.vfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 24px}
+.vfig dt{color:var(--text-3);font-size:12.5px}.vfig b{display:block;font-size:24px;font-weight:500;letter-spacing:-.03em;line-height:1.3}.vfig small{color:var(--text-2);font-size:12.5px}
+.vis .sec-h:first-child{margin-top:0}.vwait{height:120px}
+.vis-text .mdown{font-size:14px;max-width:68ch}
+@media (max-width:1500px){.cards:has(.talkbox):has(.sheet.on) .panel{display:none}.cards:has(.talkbox) .sheet.on{flex:1;width:auto}}
+@media (max-width:980px){.talkbox{position:fixed;inset:0;width:auto;margin:0;border:0;border-radius:0;z-index:34}.talk-wide{display:none}body:has(.talkbox) .bnav{display:none}}
+@media (max-width:760px){
+ .talk.page{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ .askb{width:44px;height:44px;padding:0;justify-content:center;background:none;color:var(--acc-ink)}.askb span{display:none}.askb svg{width:22px;height:22px}
+ .talk-h{height:60px}.talk-h .iconbtn,.tfield .iconbtn{width:44px;height:44px}.tfield .btn{height:44px}.trail button,.drew,.talk-start button,.did .btn{min-height:44px}.trail{padding:4px 10px}
+ .tfield textarea{font-size:16px;padding:12px 0}.talk-past>div>button:first-child{min-height:44px}
+ .surface{padding:16px}.dia-r{gap:10px}.dia-n{padding:8px 9px}.dia{gap:52px}
+}

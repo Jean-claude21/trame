@@ -4,6 +4,8 @@ import { Icon } from '@trame/design';
 import { call, type Space } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { LangSwitch } from '@/shell/Entry.tsx';
+import { useTalk } from './talk.ts';
+import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
@@ -143,6 +145,21 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const [palette, setPalette] = useState(false);
   const [mac, setMac] = useState(false);
   const base = `/s/${space.id}`;
+
+  const talk = useTalk();
+  const { open: talking, setOpen: setTalking } = talk;
+  const onTalk = path === `${base}/talk`;
+  // Ctrl J opens and closes the conversation from anywhere (spec 049).
+  useEffect(() => {
+    const toggle = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && !onTalk) {
+        e.preventDefault();
+        setTalking(!talking);
+      }
+    };
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, [talking, setTalking, onTalk]);
 
   // Ctrl K, or ⌘ K on a Mac, opens and closes the palette from anywhere in the console.
   useEffect(() => {
@@ -358,6 +375,21 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
             </button>
             <div className="sp" />
+            {onTalk ? null : (
+              <button
+                className={`askb${talking ? ' on' : ''}`}
+                type="button"
+                aria-expanded={talking}
+                aria-label={m.talk_title()}
+                title={`${m.talk_title()} (${m.talk_key()})`}
+                onClick={() => setTalking(!talking)}
+              >
+                <svg aria-hidden="true">
+                  <use href="#m-trame" />
+                </svg>
+                <span>{m.talk_open()}</span>
+              </button>
+            )}
             <button
               className="avatar"
               type="button"
@@ -375,6 +407,11 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               {children}
             </main>
             {sheet}
+            {talking && !onTalk ? (
+              <aside className="talkbox" aria-label={m.talk_title()}>
+                <TalkView />
+              </aside>
+            ) : null}
           </div>
         </div>
       </div>

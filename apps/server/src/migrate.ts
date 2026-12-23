@@ -12,6 +12,7 @@ import { ACCESS_MIGRATIONS } from '@trame/access';
 import { MESSENGER_MIGRATIONS } from '@trame/messenger';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
+import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
 import {
   createDatabase,
   createLogger,
@@ -38,6 +39,7 @@ try {
     FILES_MIGRATIONS,
     CALENDAR_MIGRATIONS,
     TOOLS_MIGRATIONS,
+    ASSISTANT_MIGRATIONS,
     CONNECTOR_MIGRATIONS,
     ENTRIES_MIGRATIONS,
     ROUTINES_MIGRATIONS,
