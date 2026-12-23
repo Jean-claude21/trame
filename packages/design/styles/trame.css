@@ -1784,6 +1784,41 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .talk-h .off{background:color-mix(in oklab,var(--orange) 16%,transparent);color:var(--orange)}
 .talk-h .hang{background:oklch(52% .19 25);color:#fff}.talk-h .hang:hover{background:oklch(47% .19 25)}.talk-h .hang .ico{transform:rotate(135deg)}
 .words .job.still i{display:none}.tfield .speak{height:30px;gap:6px}
+/* the companion, its own window (spec 052, mockup « conversation ») */
+.companion body{overflow:hidden}
+.comp{position:fixed;right:24px;bottom:24px;width:468px;max-width:calc(100vw - 48px);max-height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--b1);border-radius:6px;box-shadow:var(--sh-pop);overflow:hidden}
+.comp[data-state=rest]{width:268px}.comp[data-state=back]{width:420px}.comp[data-state=sign]{width:360px}
+/* on the desk the window is the frame: it follows this box, whose limit is the screen's and not its own */
+.desk .comp{position:static;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:min(760px,calc(var(--screen,900px) - 80px))}.desk body{background:var(--panel)}
+.comp-pill{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 10px;flex:none}
+.comp .mark{width:36px;height:36px;border-radius:var(--r3);flex:none}.comp .mark svg{width:24px;height:24px}
+.comp .strand{max-width:none;height:40px;margin:0 6px 0 10px}
+.comp-pill .iconbtn{width:36px;height:36px;border-radius:var(--r3);flex:none}
+.comp-call{flex:1;min-width:0;display:flex;align-items:center;height:44px;border-radius:var(--r3);text-align:left}
+.comp-n{font-size:12px;font-weight:550;color:var(--acc-ink);white-space:nowrap;padding-right:6px}
+.comp .off{background:color-mix(in oklab,var(--orange) 16%,transparent);color:var(--orange)}
+.comp .hang{background:oklch(52% .19 25);color:#fff}.comp .hang:hover{background:oklch(47% .19 25)}.comp .hang .ico{transform:rotate(135deg)}
+.comp .speak{background:var(--acc-fill);color:var(--on-acc)}
+.comp .less .ico{transform:rotate(90deg)}
+.comp-grip{width:14px;height:32px;margin-left:2px;flex:none;cursor:grab;background:radial-gradient(circle,var(--text-3) 1.2px,transparent 1.4px) 0 4px/7px 8px;opacity:.7}.comp-grip:hover{opacity:1}
+.comp-space{height:32px;max-width:120px;padding:0 6px;border:0;border-radius:var(--r2);background:transparent;color:var(--text-2);font-size:12.5px;text-overflow:ellipsis}.comp-space:hover{background:var(--sec)}
+.comp-see{flex:0 1 auto;min-height:0;overflow:auto;padding:18px 18px 8px;scrollbar-width:thin}
+.comp-in{animation:unroll .55s var(--ease-enter)}@keyframes unroll{from{clip-path:inset(0 0 70% 0)}to{clip-path:inset(0)}}
+.comp-in>h3{font-size:16px;font-weight:600;letter-spacing:-.02em;margin-bottom:12px}
+.comp-rows{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}.comp-rows .did{text-align:left}
+.comp .trail{border-top:0;padding:6px 18px 0}
+.comp-say{flex:0 1 auto;min-height:72px;max-height:220px;overflow-y:auto;padding:12px 18px 14px;scrollbar-width:thin}.comp-see~.comp-say{max-height:150px}
+.comp-say .me{color:var(--text-3);font-size:13px;margin-bottom:4px;overflow-wrap:anywhere}
+.comp-say .it .mdown{padding:0;border:0;margin:0;font-size:15px;line-height:1.45;color:var(--text);text-wrap:pretty}.comp-say .did,.comp-say .waits{margin-top:10px}
+.comp-say .hear{color:var(--text-3)}.comp-say .err{margin-top:8px}
+.comp-say .job{display:flex;align-items:center;gap:9px;margin-top:8px;color:var(--text-3);font-size:12.5px}.comp-say .job i{width:14px;height:2px;border-radius:2px;background:var(--acc-ink);animation:jobgo 1.1s var(--ease-standard) infinite alternate;transform-origin:left}
+.comp-type{display:flex;align-items:center;gap:6px;border-top:1px solid var(--b1);border-bottom:1px solid var(--b1);padding-right:10px;flex:none}
+.comp-type input{flex:1;min-width:0;height:46px;padding:0 0 0 18px;border:0;outline:0;background:transparent;font-size:14px;box-shadow:none}.comp-type input::placeholder{color:var(--text-3)}.comp-type:focus-within{box-shadow:inset 0 -2px 0 var(--acc-fill)}
+.comp-type .iconbtn{background:var(--acc-fill);color:var(--on-acc)}.comp-type .iconbtn .ico{transform:rotate(90deg)}
+.comp-sign{display:flex;flex-direction:column;gap:14px;padding:18px}.comp-sign header{display:flex;align-items:center;gap:12px}.comp-sign h1{flex:1;font-size:16px;font-weight:600;letter-spacing:-.02em}.comp-sign>.muted{display:flex;justify-content:space-between;gap:12px;font-size:12.5px}
+.companion .toast{left:12px;right:12px;bottom:68px;transform:translateY(20px)}.companion .toast.on{transform:none}
+@media (max-width:560px){html:not(.desk) .comp,html:not(.desk) .comp[data-state]{inset:auto 0 0 0;width:100%;max-width:none;max-height:100dvh;border:0;border-top:1px solid var(--b1);border-radius:6px 6px 0 0}html:not(.desk) .comp-pill{height:68px}html:not(.desk) .comp-pill .iconbtn{width:44px;height:44px}html:not(.desk) .comp-type input{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.comp-in{animation:none}}
 /* what is drawn */
 .vis h3{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3;margin-bottom:14px;text-wrap:balance}
 .dia{position:relative;display:flex;flex-direction:column;gap:56px;padding:2px 0 6px}

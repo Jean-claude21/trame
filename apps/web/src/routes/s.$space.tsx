@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
-import { read, type FileItem, type Space, type Structure } from '@/console/api.ts';
+import { readSpace } from '@/console/api.ts';
 import { TableSettings } from '@trame/contracts';
 import { ConsoleProvider } from '@/console/context.tsx';
 import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
@@ -57,14 +57,9 @@ export const Route = createFileRoute('/s/$space')({
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {
-    const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
-    const space = spaces.find((s) => s.id === params.space);
-    if (!space) throw notFound();
-    const [structure, { files }] = await Promise.all([
-      read<Structure>(`/v1/spaces/${space.id}/structure`),
-      read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
-    ]);
-    return { spaces, space, structure, files };
+    const found = await readSpace(params.space);
+    if (!found) throw notFound();
+    return found;
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `${loaderData.space.name} · ${m.meta_title()}` : m.meta_title() }],

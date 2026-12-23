@@ -9,6 +9,7 @@ import {
   openCall,
   listTalks,
   readTalk,
+  seeTalk,
   talk,
   usageOf,
   type AssistantDeps,
@@ -34,9 +35,11 @@ export function assistantRoutes(
   app.get('/v1/spaces/:space{[0-9a-f-]{36}}/talks', member, async (c) =>
     c.json({ talks: await listTalks(db, c.get('account'), c.req.param('space')) }),
   );
-  app.get('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) =>
-    c.json({ messages: await readTalk(db, c.get('account'), c.req.param('id')) }),
-  );
+  app.get('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) => {
+    const messages = await readTalk(db, c.get('account'), c.req.param('id'));
+    await seeTalk(db, c.get('account'), c.req.param('id'));
+    return c.json({ messages });
+  });
   app.delete('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) => {
     await forgetTalk(db, c.get('account'), c.req.param('id'));
     return c.body(null, 204);

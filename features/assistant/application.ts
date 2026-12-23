@@ -363,7 +363,13 @@ export function latest(shown: Shown[]): Shown[] {
   );
 }
 
-async function openTalk(db: Database, turn: Turn, id: string | undefined, text: string) {
+async function openTalk(
+  db: Database,
+  turn: Turn,
+  id: string | undefined,
+  text: string,
+  unread = false,
+) {
   return withSystem(db, async (c) => {
     if (id) {
       const known = await c.query(
@@ -375,8 +381,8 @@ async function openTalk(db: Database, turn: Turn, id: string | undefined, text: 
     }
     return (
       await c.query<{ id: string }>(
-        'insert into talks (account_id, space_id, title) values ($1, $2, $3) returning id',
-        [turn.account.id, turn.space.id, titleFor(text)],
+        'insert into talks (account_id, space_id, title, unread) values ($1, $2, $3, $4) returning id',
+        [turn.account.id, turn.space.id, titleFor(text), unread],
       )
     ).rows[0]!.id;
   });
@@ -427,12 +433,21 @@ export async function listTalks(db: Database, account: Account, spaceId: string)
     account.id,
     async (c) =>
       (
-        await c.query<{ id: string; title: string; updatedAt: string }>(
-          `select id, title, updated_at as "updatedAt" from talks
+        await c.query<{ id: string; title: string; updatedAt: string; unread: boolean }>(
+          `select id, title, unread, updated_at as "updatedAt" from talks
            where account_id = $1 and space_id = $2 order by updated_at desc limit 30`,
           [account.id, spaceId],
         )
       ).rows,
+  );
+}
+/** Opened by the person: no longer something that waits for them. */
+export async function seeTalk(db: Database, account: Account, id: string): Promise<void> {
+  await withSystem(db, (c) =>
+    c.query('update talks set unread = false where id = $1 and account_id = $2 and unread', [
+      id,
+      account.id,
+    ]),
   );
 }
 export async function forgetTalk(db: Database, account: Account, id: string): Promise<void> {
@@ -540,7 +555,7 @@ export async function workAlone(
   // What was done is kept as a conversation, so the person can answer it.
   const silent = !text || /^NOTHING\b/.test(text);
   if (silent && !shown.length) return null;
-  const talkId = await openTalk(deps.db, turn, undefined, ask.text);
+  const talkId = await openTalk(deps.db, turn, undefined, ask.text, true);
   await keep(deps.db, account, talkId, [
     { who: 'person', text: ask.text },
     { who: 'trame', text: silent ? '' : text, shown },

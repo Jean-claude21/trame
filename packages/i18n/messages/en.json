@@ -2268,5 +2268,19 @@
   "error_voice_lost": "The call dropped. What was said and done is kept.",
   "error_voice_idle": "I hung up after three minutes of silence.",
   "error_microphone": "The microphone is not allowed. Allow it for this site in your browser, or type.",
-  "error_voice_full": "Voice has reached its limit for now. Try again in a few minutes, or type."
+  "error_voice_full": "Voice has reached its limit for now. Try again in a few minutes, or type.",
+  "comp_talk": "Talk to Trame",
+  "comp_talk_keys": "Talk to Trame (Ctrl Shift Space)",
+  "comp_write": "Write to Trame",
+  "comp_waiting": "{count} to see",
+  "comp_back": "What waits for you",
+  "comp_wrote": "Written while you were away",
+  "comp_read": "Read",
+  "comp_recap": "What the call changed",
+  "comp_hello": "Ask, note, or have it done.",
+  "comp_space": "Space",
+  "comp_open_trame": "Open in Trame",
+  "comp_rest": "Reduce",
+  "comp_move": "Move",
+  "comp_sign": "Sign in to Trame"
 }

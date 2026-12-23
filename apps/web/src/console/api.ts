@@ -497,3 +497,15 @@ export interface Routine extends RoutineInput {
   lastState: 'sent' | 'nothing' | 'failed' | 'running' | null;
   lastDetail: string | null;
 }
+
+/** What a screen of one space starts from; undefined when it is not the person's. */
+export async function readSpace(id: string) {
+  const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
+  const space = spaces.find((s) => s.id === id);
+  if (!space) return undefined;
+  const [structure, { files }] = await Promise.all([
+    read<Structure>(`/v1/spaces/${space.id}/structure`),
+    read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
+  ]);
+  return { spaces, space, structure, files };
+}

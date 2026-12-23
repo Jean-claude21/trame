@@ -30,7 +30,7 @@ const WORK: Record<string, () => string> = {
   decide: m.talk_w_write,
   shape: m.talk_w_shape,
 };
-const workText = (tool: string) =>
+export const workText = (tool: string) =>
   tool === '' ? m.talk_thinking() : (WORK[tool]?.() ?? m.talk_w_tool({ tool }));
 
 /**
@@ -321,7 +321,7 @@ function Turn({ said }: Readonly<{ said: Said }>) {
   );
 }
 
-function Beside({ shown }: Readonly<{ shown: Shown }>) {
+export function Beside({ shown }: Readonly<{ shown: Shown }>) {
   const { structure } = useConsole();
   const talk = useTalk();
   if (shown.kind === 'visual')

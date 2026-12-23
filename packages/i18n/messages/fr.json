@@ -2268,5 +2268,19 @@
   "error_voice_lost": "L’appel s’est coupé. Ce qui a été dit et fait est gardé.",
   "error_voice_idle": "J’ai raccroché après trois minutes de silence.",
   "error_microphone": "Le micro n’est pas autorisé. Autorise-le pour ce site dans ton navigateur, ou écris.",
-  "error_voice_full": "La voix est au bout de ce qu’elle peut faire pour l’instant. Réessaie dans quelques minutes, ou écris."
+  "error_voice_full": "La voix est au bout de ce qu’elle peut faire pour l’instant. Réessaie dans quelques minutes, ou écris.",
+  "comp_talk": "Parler à Trame",
+  "comp_talk_keys": "Parler à Trame (Ctrl Maj Espace)",
+  "comp_write": "Écrire à Trame",
+  "comp_waiting": "{count} à voir",
+  "comp_back": "Ce qui t’attend",
+  "comp_wrote": "Écrit pendant ton absence",
+  "comp_read": "Lire",
+  "comp_recap": "Ce que l’appel a changé",
+  "comp_hello": "Demande, note ou fais faire.",
+  "comp_space": "Espace",
+  "comp_open_trame": "Ouvrir dans Trame",
+  "comp_rest": "Réduire",
+  "comp_move": "Déplacer",
+  "comp_sign": "Connecte-toi à Trame"
 }
