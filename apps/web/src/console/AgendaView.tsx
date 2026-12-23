@@ -3,6 +3,7 @@ import { BRANDS, Icon } from '@trame/design';
 import { call, type CalendarSync, type Entry, type Routine } from './api.ts';
 import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
 import { useConsole } from './context.tsx';
+import { OnDevice } from './OnDevice.tsx';
 import { routineTimes, routineWhat } from './routines.ts';
 import { PageHead } from './Shell.tsx';
 import { addDays } from './time.ts';
@@ -221,13 +222,15 @@ export function AgendaView({
       </div>
       {sources.length ? null : <p className="agenda-hint">{m.cal_no_dates()}</p>}
       <div className="vbody">
-        <Calendar
-          types={types}
-          entries={entries}
-          events={hidden.includes(OUTER) ? [] : read.events}
-          marks={marks}
-          onRange={onRange}
-        />
+        <OnDevice>
+          <Calendar
+            types={types}
+            entries={entries}
+            events={hidden.includes(OUTER) ? [] : read.events}
+            marks={marks}
+            onRange={onRange}
+          />
+        </OnDevice>
       </div>
     </>
   );

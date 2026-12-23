@@ -35,6 +35,27 @@ describe('what an assistant meant (spec 051)', () => {
     const unknown = { ...op, type: 'Autre' };
     expect(lenientOps(types, [unknown])).toEqual([unknown]);
   });
+  it('takes the first text of a new collection as its title, and its entries follow', () => {
+    const type = {
+      name: 'Plantes',
+      fields: [
+        { key: 'watered', label: 'Dernier arrosage', kind: 'date' },
+        { key: 'name', label: 'Nom', kind: 'text' },
+      ],
+    };
+    const [made, entry] = lenientOps(
+      [],
+      [
+        { op: 'type.create', type },
+        { op: 'entry.create', typeOp: 0, values: { name: 'Ficus', watered: '2026-12-24' } },
+      ],
+    ) as { type: typeof type; values: unknown }[];
+    expect(made!.type.fields.map((f) => [f.key, f.label])).toEqual([
+      ['watered', 'Dernier arrosage'],
+      ['title', 'Nom'],
+    ]);
+    expect(entry!.values).toEqual({ title: 'Ficus', watered: '2026-12-24' });
+  });
   it('turns a summary said backwards, and leaves the rest to be refused', () => {
     expect(lenientSummary(fields, { sum: 'Montant' })).toEqual({ cost: 'sum' });
     expect(lenientSummary(fields, { field: 'cost', op: 'avg' })).toEqual({ cost: 'avg' });

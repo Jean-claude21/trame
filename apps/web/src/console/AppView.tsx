@@ -44,6 +44,10 @@ import { TypeTable } from './Grid.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
+import { OnDevice } from './OnDevice.tsx';
+
+/** The views that read today's date. */
+const CLOCKED = new Set<string>(['calendar', 'timeline', 'tracker', 'chart', 'overview']);
 
 export const KIND_ICON: Record<ViewKind, IconName> = {
   table: 'i-table',
@@ -620,6 +624,8 @@ export function AppView({
               </Link>
             ) : null}
           </div>
+        ) : CLOCKED.has(kind) ? (
+          <OnDevice>{body()}</OnDevice>
         ) : (
           body()
         )}

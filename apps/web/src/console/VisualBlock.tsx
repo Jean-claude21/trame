@@ -79,6 +79,8 @@ interface Arrow {
   label: string | undefined;
   x: number;
   y: number;
+  /** The room its words have beside those of its neighbours. */
+  room?: number;
 }
 
 /** Boxes in ranks, laid by the browser; the arrows are drawn once their places are known. */
@@ -108,6 +110,7 @@ function Diagram({ d }: Readonly<{ d: Of<'diagram'> }>) {
         }),
       );
       let side = 0;
+      const near = d.links.filter((l) => rankOf.get(l.to)! - rankOf.get(l.from)! === 1);
       const next = d.links.flatMap((l, i): Arrow[] => {
         const a = rects.get(l.from);
         const b = rects.get(l.to);
@@ -119,15 +122,20 @@ function Diagram({ d }: Readonly<{ d: Of<'diagram'> }>) {
             ? [a.x + a.w, a.y + a.h / 2, b.x - 5, b.y + b.h / 2]
             : [a.x + a.w / 2, a.y + a.h + 1, b.x + b.w / 2, b.y - 6];
           const mid = across ? (x1 + x2) / 2 : (y1 + y2) / 2;
+          // Several arrows from one box or to one: each says its words by its own box.
+          const parts = near.filter((o) => o.from === l.from).length > 1;
+          const meets = near.filter((o) => o.to === l.to).length > 1;
+          const by = !across && parts !== meets ? (parts ? b : a) : null;
           return [
             {
               ...one,
+              ...(by ? { room: by.w } : {}),
               back: false,
               path: across
                 ? `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`
                 : `M${x1} ${y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`,
-              x: (x1 + x2) / 2,
-              y: (y1 + y2) / 2,
+              x: by ? by.x + by.w / 2 : (x1 + x2) / 2,
+              y: by ? y1 + (y2 - y1) * (parts ? 0.56 : 0.44) : (y1 + y2) / 2,
             },
           ];
         }
@@ -230,7 +238,11 @@ function Diagram({ d }: Readonly<{ d: Of<'diagram'> }>) {
             key={a.key}
             className="dia-l"
             aria-hidden="true"
-            style={{ left: Math.min(a.x, size.w - 4), top: a.y }}
+            style={{
+              left: Math.min(a.x, size.w - 4),
+              top: a.y,
+              ...(a.room ? { maxWidth: a.room } : {}),
+            }}
           >
             {a.label}
           </span>

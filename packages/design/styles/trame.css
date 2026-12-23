@@ -1829,7 +1829,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .dia-r{display:flex;justify-content:center;gap:16px}
 .dia-n{position:relative;flex:0 1 200px;min-width:0;padding:9px 11px;border:1px solid var(--b2);border-radius:var(--r3);background:var(--card);animation:dian .42s var(--ease-enter) backwards}@keyframes dian{from{opacity:0;transform:translateY(6px)}}
 .dia-n b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.dia-n small{display:block;margin-top:2px;color:var(--text-2);font-size:12px;line-height:1.35}
-.dia-l{position:absolute;transform:translate(-50%,-50%);padding:1px 5px;background:var(--panel);color:var(--text-2);font-size:11.5px;line-height:1.3;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.dia-l{position:absolute;transform:translate(-50%,-50%);padding:1px 5px;background:var(--panel);color:var(--text-2);font-size:11.5px;line-height:1.25;text-align:center;width:max-content;max-width:150px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dia.around .dia-l{max-width:120px}
 .dia.across{flex-direction:row;gap:74px;align-items:center;padding:2px 0 46px}.dia.across .dia-r{flex-direction:column;flex:1 1 0;min-width:0}.dia.across .dia-n{flex:none}
 .t-blue{--t:var(--blue)}.t-green{--t:var(--green)}.t-orange{--t:var(--orange)}.t-red{--t:var(--red)}.t-violet{--t:var(--violet)}.t-gray{--t:var(--text-3)}
