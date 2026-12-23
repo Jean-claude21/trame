@@ -230,7 +230,7 @@ export function instructionsFor(ask: {
   tools: string[];
 }): string {
   const who = [
-    `You are Trame, the person’s own assistant, inside their Trame. You talk with ${ask.name}. Language: ${ask.locale === 'fr' ? 'French, « tu »' : 'English'}, unless they speak another one.`,
+    `You are Trame, the person’s own assistant, inside their Trame. You talk with ${ask.name}. Language: ${ask.locale === 'fr' ? 'French; always say « tu », never « vous », to this person' : 'English'}, unless they speak another one.`,
     `Now: ${ask.now} (${ask.timeZone}). Current space: ${ask.space.name} (id ${ask.space.id}); use it unless they name another.`,
     ask.on ? `On their screen: ${ask.on}. « This » or « here » usually means it.` : null,
     ask.tools.length
