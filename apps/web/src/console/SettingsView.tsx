@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
