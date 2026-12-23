@@ -29,7 +29,11 @@ const Env = z.object({
   // Trame's own AI (spec 049): without the key, the conversation says it is not open here.
   TRAME_AI_KEY: optional,
   TRAME_AI_MODEL: z.string().default('gpt-6-luna'),
-  // Dollars one person may use in a day.
+  // The spoken conversation (spec 051): without the key, only writing is offered.
+  TRAME_VOICE_KEY: optional,
+  TRAME_VOICE_MODEL: z.string().default('gemini-live-1'),
+  TRAME_VOICE_NAME: z.string().default('Kore'),
+  // Dollars one person may use in a day, writing and voice.
   TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.

@@ -2251,5 +2251,22 @@
   "talk_used": "{percent}% of today’s limit",
   "talk_close": "Close the conversation",
   "talk_cut": "Answer interrupted",
-  "plugged_own": "Trame’s AI"
+  "plugged_own": "Trame’s AI",
+  "voice_start": "Talk",
+  "voice_start_title": "Talk out loud",
+  "voice_opening": "Opening the microphone",
+  "voice_listening": "Listening",
+  "voice_muted": "Microphone off",
+  "voice_mute": "Mute the microphone",
+  "voice_unmute": "Unmute the microphone",
+  "voice_end": "Hang up",
+  "voice_title": "Out loud",
+  "voice_field": "Or type here",
+  "talk_w_delegate": "On it, keep talking",
+  "error_voice_unavailable": "Voice is not open on this installation. You can type.",
+  "error_voice_failed": "Voice could not start. Try again, or type.",
+  "error_voice_lost": "The call dropped. What was said and done is kept.",
+  "error_voice_idle": "I hung up after three minutes of silence.",
+  "error_microphone": "The microphone is not allowed. Allow it for this site in your browser, or type.",
+  "error_voice_full": "Voice has reached its limit for now. Try again in a few minutes, or type."
 }
