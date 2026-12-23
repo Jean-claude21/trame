@@ -336,7 +336,7 @@ export function Companion() {
                 </button>
               ) : null}
               <button
-                className="iconbtn"
+                className="iconbtn less"
                 type="button"
                 aria-label={m.comp_rest()}
                 title={m.comp_rest()}
@@ -405,7 +405,7 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
   const talk = useTalk();
   const box = useRef<HTMLDivElement>(null);
   const last = talk.said.at(-1);
-  const me = last?.who === 'person' ? last : talk.said.findLast((s) => s.who === 'person');
+  const me = last?.who === 'person' ? last : talk.said.filter((s) => s.who === 'person').at(-1);
   const it = last?.who === 'trame' ? last : undefined;
   useLayoutEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
