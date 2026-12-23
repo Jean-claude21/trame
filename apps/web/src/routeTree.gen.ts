@@ -18,6 +18,8 @@ import { Route as ResetRouteImport } from './routes/reset'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as CompanionIndexRouteImport } from './routes/companion.index'
+import { Route as CompanionSpaceRouteImport } from './routes/companion.$space'
 import { Route as LegalPageRouteImport } from './routes/legal.$page'
 import { Route as SSpaceRouteImport } from './routes/s.$space'
 import { Route as SSpaceIndexRouteImport } from './routes/s.$space.index'
@@ -79,6 +81,16 @@ const SignUpRoute = SignUpRouteImport.update({
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionIndexRoute = CompanionIndexRouteImport.update({
+  id: '/companion/',
+  path: '/companion/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionSpaceRoute = CompanionSpaceRouteImport.update({
+  id: '/companion/$space',
+  path: '/companion/$space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPageRoute = LegalPageRouteImport.update({
@@ -177,8 +189,10 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
@@ -205,7 +219,9 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/companion': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
@@ -233,8 +249,10 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
@@ -263,8 +281,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
@@ -291,7 +311,9 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/companion/$space'
     | '/legal/$page'
+    | '/companion'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
@@ -318,8 +340,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
@@ -347,8 +371,10 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   WelcomeRoute: typeof WelcomeRoute
+  CompanionSpaceRoute: typeof CompanionSpaceRoute
   LegalPageRoute: typeof LegalPageRoute
   SSpaceRoute: typeof SSpaceRouteWithChildren
+  CompanionIndexRoute: typeof CompanionIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -414,6 +440,20 @@ declare module '@tanstack/react-router' {
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion/': {
+      id: '/companion/'
+      path: '/companion'
+      fullPath: '/companion/'
+      preLoaderRoute: typeof CompanionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion/$space': {
+      id: '/companion/$space'
+      path: '/companion/$space'
+      fullPath: '/companion/$space'
+      preLoaderRoute: typeof CompanionSpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/$page': {
@@ -587,8 +627,10 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   WelcomeRoute: WelcomeRoute,
+  CompanionSpaceRoute: CompanionSpaceRoute,
   LegalPageRoute: LegalPageRoute,
   SSpaceRoute: SSpaceRouteWithChildren,
+  CompanionIndexRoute: CompanionIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

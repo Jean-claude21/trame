@@ -1,0 +1,491 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { errorText } from '@/account/errors.ts';
+import { call, canApply, type Change } from '@/console/api.ts';
+import { useConsole } from '@/console/context.tsx';
+import { Markdown } from '@/console/Markdown.tsx';
+import { OpenElsewhere } from '@/console/open.ts';
+import { Strand } from '@/console/Strand.tsx';
+import { drawings, useTalk, type Shown } from '@/console/talk.ts';
+import { Beside, workText } from '@/console/TalkView.tsx';
+import type { ToolCall } from '@/console/tools.ts';
+import { VISUAL_ICON, VisualBlock, visualName } from '@/console/VisualBlock.tsx';
+import * as m from '@/paraglide/messages.js';
+import { drag, fit, isDesk, onAsked, openTrame } from './desk.ts';
+
+/** The space the companion was last in, kept on this device. */
+export const SPACE_KEY = 'trame.companion.space';
+const HOUR = 3_600_000;
+
+/** The frame every state shares: it takes the window's size, and its links open in Trame. */
+export function Frame({ state, children }: Readonly<{ state: string; children: ReactNode }>) {
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('companion');
+    document.documentElement.classList.toggle('desk', isDesk());
+    if (!isDesk()) return;
+    // The window is as small as this box: only the screen tells how far it may grow.
+    document.documentElement.style.setProperty('--screen', `${screen.availHeight}px`);
+    const el = box.current!;
+    const tell = () => fit(el.offsetWidth, el.offsetHeight);
+    const watch = new ResizeObserver(tell);
+    watch.observe(el);
+    tell();
+    return () => watch.disconnect();
+  }, []);
+  const outside = (e: MouseEvent) => {
+    const link = (e.target as Element).closest('a[href]');
+    if (!link) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openTrame(link.getAttribute('href')!);
+  };
+  return (
+    <main className="comp" data-state={state} ref={box} onClickCapture={outside}>
+      {children}
+    </main>
+  );
+}
+
+/** Held by its thread, the window moves. */
+export const Mark = () => (
+  <span className="mark" aria-hidden="true">
+    <svg>
+      <use href="#m-trame" />
+    </svg>
+  </span>
+);
+
+interface Waiting {
+  shown: Shown[];
+  talks: { id: string; title: string }[];
+}
+
+/**
+ * Trame beside the work (validated mockup « conversation ») : a pill at rest, the conversation and what
+ * it is about when called, what waits on return. It is not the console in a small window.
+ */
+export function Companion() {
+  const talk = useTalk();
+  const { space, spaces, structure, revision } = useConsole();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [waiting, setWaiting] = useState<Waiting>({ shown: [], talks: [] });
+  // Where the call began in what was said: its end tells what it changed.
+  const began = useRef(0);
+  const [recap, setRecap] = useState<Shown[] | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => localStorage.setItem(SPACE_KEY, space.id), [space.id]);
+
+  const look = useCallback(async () => {
+    const [changes, calls, talks] = await Promise.all([
+      canApply(space.role)
+        ? call<{ changes: Change[] }>('GET', `/v1/spaces/${space.id}/changes?state=proposed`)
+        : { changes: [] },
+      call<{ calls: ToolCall[] }>('GET', '/v1/me/tool-calls?state=waiting'),
+      call<{ talks: { id: string; title: string; unread: boolean }[] }>(
+        'GET',
+        `/v1/spaces/${space.id}/talks`,
+      ),
+    ]);
+    setWaiting({
+      shown: [
+        ...calls.calls.map((c): Shown => ({ kind: 'call', id: c.id })),
+        ...changes.changes.map((c): Shown => ({ kind: 'change', id: c.id, state: 'proposed' })),
+      ].slice(0, 20),
+      talks: talks.talks.filter((t) => t.unread),
+    });
+  }, [space.id, space.role]);
+  // On opening, after a gesture, and once an hour on the hour: nothing keeps the base awake.
+  useEffect(() => {
+    void look().catch(() => undefined);
+  }, [look, open, revision]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      timer = setTimeout(
+        () => {
+          void look().catch(() => undefined);
+          next();
+        },
+        HOUR - (Date.now() % HOUR),
+      );
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [look]);
+
+  const speak = () => {
+    setOpen(true);
+    if (talk.call) return;
+    setRecap(null);
+    began.current = talk.said.length;
+    if (talk.voice) void talk.startCall();
+    else field.current?.focus();
+  };
+  const write = () => {
+    setOpen(true);
+    // The field appears with the panel.
+    requestAnimationFrame(() => field.current?.focus());
+  };
+  const rest = () => {
+    setRecap(null);
+    setOpen(false);
+  };
+  const asked = useRef({ speak, write });
+  asked.current = { speak, write };
+  useEffect(
+    () => onAsked((a) => (a === 'talk' ? asked.current.speak() : asked.current.write())),
+    [],
+  );
+
+  // The call ends: what it changed is said once, each with its way back.
+  const inCall = talk.call !== null;
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !inCall) {
+      const done = talk.said
+        .slice(Math.max(0, began.current - 1))
+        .flatMap((s) => s.shown)
+        .filter((s) => s.kind !== 'visual');
+      setRecap(done.length ? done : null);
+    }
+    was.current = inCall;
+  }, [inCall]);
+
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      // Never hangs up by accident.
+      if (e.key === 'Escape' && !talk.call) rest();
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [talk.call]);
+
+  const all = drawings(talk.said);
+  const shown = recap ? undefined : all.find((d) => d.id === talk.on);
+  const count = waiting.shown.length + waiting.talks.length;
+  const back = !recap && !talk.said.length && !inCall && count > 0;
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (surface.current) surface.current.scrollTop = 0;
+  }, [talk.on, recap]);
+
+  if (!open)
+    return (
+      <Frame state="rest">
+        <div className="comp-pill">
+          <button
+            className="comp-call"
+            type="button"
+            title={talk.voice ? m.comp_talk_keys() : m.comp_write()}
+            aria-label={talk.voice ? m.comp_talk() : m.comp_write()}
+            onClick={speak}
+          >
+            <Mark />
+            <Strand who={talk.work === null ? null : 'trame'} />
+            {count ? <span className="comp-n">{m.comp_waiting({ count })}</span> : null}
+          </button>
+          <button
+            className="iconbtn"
+            type="button"
+            aria-label={m.comp_write()}
+            title={m.comp_write()}
+            onClick={write}
+          >
+            <Icon name="i-pen" />
+          </button>
+          {isDesk() ? <Grip /> : null}
+        </div>
+      </Frame>
+    );
+
+  return (
+    <OpenElsewhere.Provider value={(id) => openTrame(`/s/${space.id}?e=${id}`)}>
+      <Frame state={back ? 'back' : 'open'}>
+        {shown || recap || back ? (
+          <div
+            className="comp-see"
+            ref={surface}
+            role="region"
+            aria-label={m.talk_shown()}
+            tabIndex={0}
+          >
+            {recap ? (
+              <div className="comp-in" key="recap">
+                <h3>{m.comp_recap()}</h3>
+                <div className="comp-rows">
+                  {recap.map((s) => (
+                    <Beside key={`${s.kind}-${s.id}`} shown={s} />
+                  ))}
+                </div>
+              </div>
+            ) : shown ? (
+              <div className="comp-in" key={shown.id}>
+                <VisualBlock visual={shown.visual} />
+              </div>
+            ) : (
+              <div className="comp-in" key="back">
+                <h3>{m.comp_back()}</h3>
+                <div className="comp-rows">
+                  {waiting.talks.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="did"
+                      onClick={() => void talk.load(t.id).catch(() => undefined)}
+                    >
+                      <Icon name="i-note" />
+                      <span>
+                        {t.title}
+                        <small>{m.comp_wrote()}</small>
+                      </span>
+                      <span className="btn sm ghost">{m.comp_read()}</span>
+                    </button>
+                  ))}
+                  {waiting.shown.map((s) => (
+                    <Beside key={`${s.kind}-${s.id}`} shown={s} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
+        {all.length > 1 && !recap ? (
+          <div className="trail">
+            {all.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className={d.id === talk.on ? 'on' : ''}
+                aria-pressed={d.id === talk.on}
+                onClick={() => talk.look(d.id)}
+              >
+                <Icon name={VISUAL_ICON[d.visual.kind]} />
+                <span>{visualName(d.visual, structure)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <Say recap={recap !== null} />
+        <Type field={field} onSent={() => setRecap(null)} />
+        <div className="comp-pill">
+          <Mark />
+          {inCall ? <InCall /> : <Strand who={talk.work === null ? null : 'trame'} />}
+          {inCall ? null : (
+            <>
+              {spaces.length > 1 ? (
+                <select
+                  className="comp-space"
+                  aria-label={m.comp_space()}
+                  value={space.id}
+                  onChange={(e) =>
+                    void navigate({ to: '/companion/$space', params: { space: e.target.value } })
+                  }
+                >
+                  {spaces.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {talk.said.length ? (
+                <button
+                  className="iconbtn"
+                  type="button"
+                  aria-label={m.talk_new()}
+                  title={m.talk_new()}
+                  onClick={() => {
+                    setRecap(null);
+                    talk.start();
+                  }}
+                >
+                  <Icon name="i-plus" />
+                </button>
+              ) : null}
+              <button
+                className="iconbtn"
+                type="button"
+                aria-label={m.comp_open_trame()}
+                title={m.comp_open_trame()}
+                onClick={() => openTrame(`/s/${space.id}${talk.id ? `/talk?t=${talk.id}` : ''}`)}
+              >
+                <Icon name="i-expand" />
+              </button>
+              {talk.voice ? (
+                <button
+                  className="iconbtn speak"
+                  type="button"
+                  aria-label={m.comp_talk()}
+                  title={m.comp_talk_keys()}
+                  onClick={speak}
+                >
+                  <Icon name="i-mic" />
+                </button>
+              ) : null}
+              <button
+                className="iconbtn"
+                type="button"
+                aria-label={m.comp_rest()}
+                title={m.comp_rest()}
+                onClick={rest}
+              >
+                <Icon name="i-chev" />
+              </button>
+            </>
+          )}
+          {isDesk() ? <Grip /> : null}
+        </div>
+      </Frame>
+    </OpenElsewhere.Provider>
+  );
+}
+
+/** Six dots to hold the window by. */
+const Grip = () => (
+  <span className="comp-grip" aria-hidden="true" title={m.comp_move()} onMouseDown={drag} />
+);
+
+function InCall() {
+  const { call: c, mute, hangUp } = useTalk();
+  const [now, setNow] = useState({ s: 0, who: null as 'person' | 'trame' | null });
+  useEffect(() => {
+    if (!c) return;
+    const t = setInterval(
+      () => setNow({ s: Math.floor((Date.now() - c.since) / 1000), who: c.who() }),
+      120,
+    );
+    return () => clearInterval(t);
+  }, [c]);
+  if (!c) return null;
+  return (
+    <>
+      <Strand who={now.who} level={c.level} />
+      <span className="num call-t" aria-hidden="true">
+        {Math.floor(now.s / 60)}:{String(now.s % 60).padStart(2, '0')}
+      </span>
+      <button
+        className={`iconbtn${c.muted ? ' off' : ''}`}
+        type="button"
+        aria-pressed={c.muted}
+        aria-label={c.muted ? m.voice_unmute() : m.voice_mute()}
+        title={c.muted ? m.voice_unmute() : m.voice_mute()}
+        disabled={c.state === 'opening'}
+        onClick={() => mute(!c.muted)}
+      >
+        <Icon name={c.muted ? 'i-micoff' : 'i-mic'} />
+      </button>
+      <button
+        className="iconbtn hang"
+        type="button"
+        aria-label={m.voice_end()}
+        title={m.voice_end()}
+        onClick={hangUp}
+      >
+        <Icon name="i-call" />
+      </button>
+    </>
+  );
+}
+
+/** The last words of each, as one hears them: the whole conversation is in Trame. */
+function Say({ recap }: Readonly<{ recap: boolean }>) {
+  const talk = useTalk();
+  const box = useRef<HTMLDivElement>(null);
+  const last = talk.said.at(-1);
+  const me = last?.who === 'person' ? last : talk.said.findLast((s) => s.who === 'person');
+  const it = last?.who === 'trame' ? last : undefined;
+  useLayoutEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [talk.said]);
+  const state = talk.call
+    ? talk.call.state === 'opening'
+      ? m.voice_opening()
+      : talk.call.muted
+        ? m.voice_muted()
+        : m.voice_listening()
+    : null;
+  return (
+    <div className="comp-say" ref={box} role="log" aria-live="polite">
+      {me ? <p className="me">{me.text}</p> : null}
+      {it?.text.trim() ? (
+        <div className="it">
+          <Markdown text={it.text.trim()} onEntry={() => undefined} />
+        </div>
+      ) : null}
+      {recap
+        ? null
+        : it?.shown
+            .filter((s) => s.kind !== 'visual')
+            .map((s) => <Beside key={`${s.kind}-${s.id}`} shown={s} />)}
+      {talk.work !== null ? (
+        <p className="job" role="status">
+          <i aria-hidden="true" />
+          {workText(talk.work)}
+        </p>
+      ) : state && !it ? (
+        <p className="hear" role="status">
+          {state}
+        </p>
+      ) : !last ? (
+        <p className="hear">{talk.available === false ? m.talk_unavailable() : m.comp_hello()}</p>
+      ) : null}
+      {talk.error ? (
+        <p className="err" role="alert">
+          {errorText(talk.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Type({
+  field,
+  onSent,
+}: Readonly<{ field: React.RefObject<HTMLInputElement | null>; onSent: () => void }>) {
+  const talk = useTalk();
+  const [text, setText] = useState('');
+  const busy = talk.work !== null && !talk.call;
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    const words = text.trim();
+    if (!words || busy) return;
+    setText('');
+    onSent();
+    if (!(await talk.send(words))) setText((now) => now || words);
+  }
+  return (
+    <form className="comp-type" onSubmit={(e) => void send(e)}>
+      <input
+        ref={field}
+        value={text}
+        maxLength={8000}
+        disabled={talk.available === false}
+        aria-label={m.comp_write()}
+        placeholder={talk.call ? m.voice_field() : m.talk_field()}
+        onChange={(e) => setText(e.target.value)}
+      />
+      {busy ? (
+        <button className="btn sm" type="button" onClick={talk.stop}>
+          {m.talk_stop()}
+        </button>
+      ) : text.trim() ? (
+        <button className="iconbtn" type="submit" aria-label={m.talk_send()} title={m.talk_send()}>
+          <Icon name="i-back" />
+        </button>
+      ) : null}
+    </form>
+  );
+}
