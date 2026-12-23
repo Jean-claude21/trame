@@ -210,7 +210,7 @@ const assistant: AssistantDeps | null = db
       voice: config.TRAME_VOICE_KEY
         ? voiceTickets({
             apiKey: config.TRAME_VOICE_KEY,
-            model: config.TRAME_VOICE_MODEL,
+            models: [config.TRAME_VOICE_MODEL, config.TRAME_VOICE_SPARE],
             voice: config.TRAME_VOICE_NAME,
             price: { heard: 0.005, spoken: 0.018 },
           })

@@ -38,7 +38,7 @@ export interface Brain {
 /** The voice behind a spoken conversation, written by an adapter. */
 export interface Voice {
   /** A short-lived ticket whose words and tools are fixed: the key stays on the server. */
-  ticket(ask: { instructions: string; tools: ToolDef[] }): Promise<{ address: string }>;
+  ticket(ask: { instructions: string; tools: ToolDef[] }): Promise<{ addresses: string[] }>;
   /** Millionths of a dollar for seconds heard and spoken. */
   price(heard: number, spoken: number): number;
 }

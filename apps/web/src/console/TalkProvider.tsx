@@ -198,7 +198,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       line.current = mine;
       setState((s) => ({ ...s, error: null, work: null }));
       setSpoken({ state: 'opening', since, muted: false, who: () => null, level: () => 0 });
-      const ticket = post<{ talk: string; address: string }>('call', {
+      const ticket = post<{ talk: string; addresses: string[] }>('call', {
         on,
         timeZone,
         title: m.voice_title(),
@@ -238,14 +238,16 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           },
           ended: (why) => {
             // A ticket lives half an hour: past it, the conversation goes on with another.
-            const again = why === 'lost' && Date.now() - since > 25 * 60_000;
+            // Cut by the voice's ceiling, it goes on with the spare voice.
+            const lasted = Date.now() - since;
+            const again = why === 'lost' ? lasted > 25 * 60_000 : why === 'full' && lasted > 20_000;
             mine.end(
-              why === 'microphone'
-                ? why
-                : why === 'full'
-                  ? 'voice_full'
-                  : again
-                    ? undefined
+              again
+                ? undefined
+                : why === 'microphone'
+                  ? why
+                  : why === 'full'
+                    ? 'voice_full'
                     : 'voice_lost',
             );
             if (again) void restart.current?.();
