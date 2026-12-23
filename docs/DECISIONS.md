@@ -186,6 +186,12 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
+## D-048 · Les tests obéissent aux règles d'accès de la base (spec 046, 22/12/2026)
+
+- **Un super utilisateur voit tout** : une lecture que les règles vident passait les tests et rendait une liste vide
+  en ligne. Les tests prennent un rôle soumis aux règles.
+- **Le propriétaire de la base ne sert qu'aux migrations**, comme en production.
+
 ## D-047 · Un arbre est un lien vers soi (spec 045, 22/12/2026)
 
 - **Pas de notion nouvelle** : une entrée dit par un lien ce qui la contient. Trame crée ce lien au besoin.

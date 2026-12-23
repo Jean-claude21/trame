@@ -175,7 +175,7 @@ function Tree({
   };
 
   return (
-    <div className={compact ? 'tr small' : 'tr'}>
+    <div className={compact ? 'tree small' : 'tree'}>
       <ul>
         {seen.map(({ branch, depth }) => {
           const { entry, children } = branch;

@@ -35,7 +35,7 @@ describe.skipIf(!adminUrl)('platform foundations on a real Postgres', () => {
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
-    db = createDatabase(test.url);
+    db = createDatabase(test.ownerUrl);
   });
 
   afterAll(async () => {
