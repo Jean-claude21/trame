@@ -7,10 +7,16 @@ import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { structureRoutes } from '@trame/structure';
-import { createByRoutineIn, entriesRoutes, lockChanges, submitChange } from '@trame/entries';
+import {
+  onWrite,
+  createByRoutineIn,
+  entriesRoutes,
+  lockChanges,
+  submitChange,
+} from '@trame/entries';
 import { accessRoutes } from '@trame/access';
 import { filesRoutes, type Originals } from '@trame/files';
-import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
+import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
@@ -91,7 +97,7 @@ const originals: Originals =
       : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
 if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
 
-// Calendar: each person's Google Calendar, read only, with the same OAuth client as the Drive; a
+// Calendar: each person's Google Calendar, with the same OAuth client as the Drive; a
 // local sample calendar in development; in production without the client, it says unavailable.
 const calendar: Calendar =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
@@ -113,6 +119,17 @@ const calendar: Calendar =
           vault: createVault(config.TRAME_SECRETS_KEY),
         }
       : { kind: 'none' };
+// A collection and the person's calendar follow each other: after each write, and when Google says so.
+const following =
+  db && calendar.kind !== 'none'
+    ? startCalendarSync({
+        db,
+        calendar,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onError: (error) => log.error('calendar sync failed', { error }),
+      })
+    : null;
+if (following) onWrite(following.wrote);
 
 // Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
 // database sleeps); it is (re)registered at start when the public address is https.
@@ -252,7 +269,12 @@ const features = db
           submitChange(db, account, space, input, { internal: true }),
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
-      calendarRoutes({ db, calendar, publicUrl: config.TRAME_PUBLIC_URL }),
+      calendarRoutes({
+        db,
+        calendar,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onError: (error) => log.error('calendar sync failed', { error }),
+      }),
       dataRoutes({ db, originals }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),

@@ -110,6 +110,7 @@ export function driveConnectUrl(originals: Originals, account: Account, back: st
 export async function driveCallback(
   db: Database,
   originals: Originals,
+  account: Account,
   code: string,
   state: string,
 ): Promise<{ back: string }> {
@@ -120,7 +121,9 @@ export async function driveCallback(
   } catch {
     throw new AppError('drive_state_invalid', 400);
   }
-  if (claim.e < Date.now()) throw new AppError('drive_state_invalid', 400);
+  // Whoever comes back is whoever left: a link sent to someone else gives nothing.
+  if (claim.e < Date.now() || claim.a !== account.id)
+    throw new AppError('drive_state_invalid', 400);
   const tokens = await originals.drive.exchange(code);
   await withSystem(db, async (c) => {
     await c.query(

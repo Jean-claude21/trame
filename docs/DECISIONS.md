@@ -575,6 +575,8 @@ il donne des textes lisibles, pas les définitions de champs.
 
 ## D-017 · L'agenda lit Google à l'affichage et ne garde rien
 
+Complétée par D-051 : la lecture à l'affichage reste, la synchronisation d'une collection s'y ajoute.
+
 L'agenda d'un espace montre ses fiches datées (tous les champs date, échéances marquées) et, pour
 qui l'a branché, les événements de son Google Agenda principal. Lecture seule
 (`calendar.events.readonly`, même client OAuth que le Drive) : les événements sont lus à
@@ -590,3 +592,22 @@ La page `/` raconte une journée heure par heure (exemple dit comme tel) : Trame
 dort entre deux. Les images sont de vraies captures de la console sur un compte de démonstration. Une
 porte (Telegram, Drive) n'est nommée que si l'installation l'a branchée (`GET /v1/capabilities`, sans
 base). Pas de prix affiché tant que rien n'est payant.
+
+## D-050 · Le bureau a sa propre interface
+
+L'application Windows n'est pas la console dans une fenêtre. C'est une petite présence posée
+au-dessus du travail (pastille, conversation avec les schémas, bilan de l'appel, ce qui attend),
+selon la maquette « conversation ». Tauri plutôt qu'Electron : le navigateur déjà présent dans
+Windows, un installateur de 1,5 Mo. L'interface est servie par Trame à `/companion` : elle évolue
+sans réinstaller. L'écran ne peut demander que trois choses à la fenêtre : sa taille, la déplacer,
+ouvrir Trame. La console, elle, peut s'installer comme une application depuis le navigateur.
+
+## D-051 · Une collection et l'agenda se suivent, au choix de la personne
+
+La personne choisit une collection datée ; ses fiches à venir deviennent des événements, et si elle
+le demande ses événements deviennent des fiches. Le côté qui a changé parle ; si les deux ont
+changé, le dernier. Un événement effacé retire la fiche qu'il avait créée, mais une fiche née dans
+Trame reste, sans sa date. Ce qui vient de l'agenda passe par le tuyau unique, annulable. Les
+événements qui se répètent ne sont pas copiés : ils restent affichés. Rien n'interroge : Google
+frappe à la porte quand quelque chose change, Trame part après chaque écriture, et ouvrir l'agenda
+rattrape le reste. L'autorisation passe de lecture seule à `calendar.events`.

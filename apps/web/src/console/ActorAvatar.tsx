@@ -12,8 +12,10 @@ export function ActorAvatar({ change }: Readonly<{ change: Change }>) {
       ? assistantLogo(change.access)
       : change.via === 'messenger'
         ? BRANDS.messenger!.icon
-        : change.via === 'api' && change.access
-          ? 'i-code'
-          : null;
+        : change.via === 'calendar'
+          ? BRANDS.calendar!.icon
+          : change.via === 'api' && change.access
+            ? 'i-code'
+            : null;
   return <span className="av">{icon ? <Icon name={icon} /> : actorInitial(change)}</span>;
 }

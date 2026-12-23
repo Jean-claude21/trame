@@ -1,6 +1,6 @@
 /**
- * Google Calendar through its REST API, read only (`calendar.events.readonly`): Trame reads the
- * events of the person's primary calendar on display and keeps none. The shapes match the
+ * Google Calendar through its REST API (`calendar.events`): the person's primary calendar, read on
+ * display, and followed both ways when they ask for it (spec 050). The shapes match the
  * `CalendarClient` port of features/calendar; no Google type leaves this file.
  */
 export interface GoogleCalendarOptions {
@@ -34,7 +34,12 @@ const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
 const REVOKE = 'https://oauth2.googleapis.com/revoke';
 const EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events.readonly'];
+const STOP = 'https://www.googleapis.com/calendar/v3/channels/stop';
+/** Pages of 250 read in one go: far more than a personal calendar holds ahead. */
+const MAX_PAGES = 40;
+const FIELDS =
+  'id,status,summary,start,end,updated,recurrence,recurringEventId,extendedProperties/private';
+const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events'];
 
 function emailOf(idToken: string | undefined): string {
   const payload = idToken?.split('.')[1];
@@ -54,7 +59,51 @@ interface GoogleEvent {
   htmlLink?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
+  updated?: string;
+  recurrence?: string[];
+  recurringEventId?: string;
+  extendedProperties?: { private?: Record<string, string> };
 }
+/** An event as the sync reads it: local times in the person's zone, whatever zone Google answers in. */
+export interface RemoteEventShape {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  cancelled: boolean;
+  recurring: boolean;
+  updated: number;
+  /** The entry it was written for, when Trame wrote it. */
+  entry: string | null;
+}
+
+const localIn = (instant: string, tz: string) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'short' })
+    .format(new Date(instant))
+    .replace(' ', 'T');
+
+export function remoteOf(e: GoogleEvent, tz: string): RemoteEventShape {
+  const side = (at: GoogleEvent['start']) =>
+    at?.date ?? (at?.dateTime ? localIn(at.dateTime, tz) : '');
+  const start = side(e.start);
+  return {
+    id: e.id,
+    title: e.summary?.trim() ?? '',
+    start,
+    end: side(e.end) || start,
+    allDay: Boolean(e.start?.date),
+    cancelled: e.status === 'cancelled' || !start,
+    recurring: Boolean(e.recurrence?.length || e.recurringEventId),
+    updated: e.updated ? Date.parse(e.updated) : 0,
+    entry: e.extendedProperties?.private?.trame ?? null,
+  };
+}
+
+const bearer = (access: string) => ({ authorization: `Bearer ${access}` });
+/** Google's refusal; an access given for reading only says 403. */
+const refusal = async (response: Response) =>
+  new GoogleCalendarRefused(response.status, response.status === 401);
 
 /** Google's event, as Trame shows it; a cancelled or undated one is left out. */
 export function eventOf(e: GoogleEvent): CalendarEventShape | null {
@@ -90,6 +139,7 @@ export function googleCalendar(options: GoogleCalendarOptions) {
       refresh_token?: string;
       expires_in?: number;
       id_token?: string;
+      scope?: string;
       error?: string;
     };
     if (!response.ok || !body.access_token)
@@ -123,6 +173,10 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         accessToken: body.access_token!,
         expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
         email: emailOf(body.id_token),
+        // The person may have unticked it on Google's page.
+        writes: (body.scope ?? '')
+          .split(' ')
+          .includes('https://www.googleapis.com/auth/calendar.events'),
       };
     },
 
@@ -158,6 +212,137 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         const shown = eventOf(e);
         return shown ? [shown] : [];
       });
+    },
+
+    /**
+     * What changed since the cursor, or everything from a day on without one. Repeating events come
+     * once, marked: Trame shows them but never copies them.
+     */
+    async changes(access: string, ask: { cursor: string | null; from: string; tz: string }) {
+      const events: RemoteEventShape[] = [];
+      let page: string | undefined;
+      let cursor = ask.cursor;
+      let next: string | undefined;
+      for (let n = 0; n < MAX_PAGES; n++) {
+        const params = new URLSearchParams({
+          maxResults: '250',
+          fields: `nextPageToken,nextSyncToken,items(${FIELDS})`,
+          ...(cursor
+            ? { syncToken: cursor }
+            : { timeMin: `${ask.from}T00:00:00Z`, showDeleted: 'false' }),
+          ...(page ? { pageToken: page } : {}),
+        });
+        const response = await http(`${EVENTS}?${params}`, { headers: bearer(access) });
+        // Too old a cursor: everything is read again, the mirrors tell what is already known.
+        if (response.status === 410 && cursor) {
+          cursor = null;
+          page = undefined;
+          events.length = 0;
+          n = -1;
+          continue;
+        }
+        if (!response.ok) throw await refusal(response);
+        const body = (await response.json()) as {
+          items?: GoogleEvent[];
+          nextPageToken?: string;
+          nextSyncToken?: string;
+        };
+        events.push(...(body.items ?? []).map((e) => remoteOf(e, ask.tz)));
+        next = body.nextSyncToken;
+        page = body.nextPageToken;
+        if (!page) break;
+      }
+      return { events, cursor: next ?? null };
+    },
+
+    /** Writes an event: made with its own id, so writing it twice makes one. */
+    async write(
+      access: string,
+      event: {
+        id: string;
+        known: boolean;
+        entry: string;
+        title: string;
+        start: string;
+        end: string;
+        allDay: boolean;
+        tz: string;
+        url: string;
+      },
+    ): Promise<RemoteEventShape> {
+      const at = (value: string) =>
+        event.allDay
+          ? { date: value, dateTime: null, timeZone: null }
+          : { date: null, dateTime: `${value}:00`, timeZone: event.tz };
+      const body = {
+        summary: event.title,
+        status: 'confirmed',
+        start: at(event.start),
+        end: at(event.end),
+      };
+      const born = {
+        ...body,
+        id: event.id,
+        source: { title: 'Trame', url: event.url },
+        extendedProperties: { private: { trame: event.entry } },
+      };
+      const send = (method: string, path: string, json: unknown) =>
+        http(`${EVENTS}${path}?${new URLSearchParams({ fields: FIELDS })}`, {
+          method,
+          headers: { ...bearer(access), 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      const path = `/${encodeURIComponent(event.id)}`;
+      let response = event.known ? await send('PATCH', path, body) : await send('POST', '', born);
+      if (!event.known && response.status === 409) response = await send('PATCH', path, body);
+      if (event.known && (response.status === 404 || response.status === 410))
+        response = await send('POST', '', { ...born, id: undefined });
+      if (!response.ok) throw await refusal(response);
+      return remoteOf((await response.json()) as GoogleEvent, event.tz);
+    },
+
+    async remove(access: string, id: string): Promise<void> {
+      const response = await http(`${EVENTS}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: bearer(access),
+      });
+      // Already gone is what was asked.
+      if (!response.ok && response.status !== 404 && response.status !== 410)
+        throw await refusal(response);
+    },
+
+    /** Asks Google to knock at `address` when an event changes. */
+    async watch(access: string, door: { channel: string; token: string; address: string }) {
+      const response = await http(`${EVENTS}/watch`, {
+        method: 'POST',
+        headers: { ...bearer(access), 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: door.channel,
+          type: 'web_hook',
+          address: door.address,
+          token: door.token,
+        }),
+      });
+      if (!response.ok) throw await refusal(response);
+      const body = (await response.json()) as { resourceId: string; expiration?: string };
+      return {
+        resource: body.resourceId,
+        expiresAt: Number(body.expiration) || Date.now() + 7 * 86_400_000,
+      };
+    },
+
+    async unwatch(access: string, door: { channel: string; resource: string }): Promise<void> {
+      await http(STOP, {
+        method: 'POST',
+        headers: { ...bearer(access), 'content-type': 'application/json' },
+        body: JSON.stringify({ id: door.channel, resourceId: door.resource }),
+      });
+    },
+
+    /** The secret Trame gave with the door; null for the first knock, which only says it opened. */
+    hookToken(headers: Headers): string | null {
+      if (headers.get('x-goog-resource-state') === 'sync') return null;
+      return headers.get('x-goog-channel-token');
     },
   };
 }

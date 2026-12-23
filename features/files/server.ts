@@ -45,12 +45,12 @@ export function filesRoutes(options: FilesRoutesOptions): Hono<AccountEnv> {
   });
 
   // Google sends the person back here; any failure returns them with a word to show.
-  app.get('/auth/drive/callback', async (c) => {
+  app.get('/auth/drive/callback', member, async (c) => {
     const code = c.req.query('code');
     const state = c.req.query('state');
     if (!code || !state) return c.redirect(`${publicUrl}/?drive=refused`);
     try {
-      const { back } = await driveCallback(db, originals, code, state);
+      const { back } = await driveCallback(db, originals, c.get('account'), code, state);
       return c.redirect(`${publicUrl}${back}${back.includes('?') ? '&' : '?'}drive=connected`);
     } catch {
       return c.redirect(`${publicUrl}/?drive=failed`);
