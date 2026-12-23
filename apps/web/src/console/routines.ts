@@ -1,4 +1,4 @@
-import { wakesOn } from '@trame/contracts';
+import { momentsBetween, wakesOn, type MomentUnit } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { Entry, Routine, RoutineInput, Structure } from './api.ts';
@@ -27,8 +27,55 @@ export const monthName = (month: number) =>
 /** The person's time zone, as their browser knows it. */
 export const myTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
+/** `YYYY-MM-DDTHH:MM` on this device's clock. */
+export const nowClock = (at = new Date()) =>
+  `${iso(at)}T${timeText(at.getHours(), at.getMinutes())}`;
+
+/** A clock time as « mar. 13 janv., 10:00 ». */
+export const formatClock = (clock: string) => formatMoment(`${clock}:00`);
+
+const UNIT: Record<MomentUnit, () => string> = {
+  minute: m.remind_unit_minute,
+  hour: m.remind_unit_hour,
+  day: m.remind_unit_day,
+  week: m.remind_unit_week,
+};
+
+/** Moments as words: « Le mar. 13 janv., 10:00 » or « 1 heures avant de « Date » (Rendez-vous) ». */
+function momentsSentence(
+  when: Extract<RoutineInput['when'], { kind: 'moments' }>,
+  structure: Structure,
+): string {
+  const said = when.moments
+    .map((x) =>
+      'at' in x
+        ? m.routine_s_at({ when: formatClock(x.at) })
+        : x.before === 0 && !x.time
+          ? m.routine_s_on_time()
+          : x.time
+            ? m.routine_s_before_time({ n: x.before, unit: UNIT[x.unit](), hour: x.time })
+            : m.routine_s_before({ n: x.before, unit: UNIT[x.unit]() }),
+    )
+    .join(m.routine_s_and());
+  const type = structure.types.find((t) => t.id === when.type);
+  const field =
+    (type?.fields ?? structure.types.flatMap((t) => t.fields)).find((f) => f.key === when.field)
+      ?.label ?? when.field;
+  const counted = field && when.moments.some((x) => 'before' in x);
+  const base = !counted
+    ? said
+    : type
+      ? m.routine_s_of({ moments: said, field, type: type.name })
+      : m.routine_s_of_entry({ moments: said, field });
+  return when.again
+    ? `${base}, ${m.routine_s_again({ n: when.again.every, unit: UNIT[when.again.unit]() })}`
+    : base;
+}
+
 /** A routine as the sentence the mockup shows: « Chaque jour à 07:00, suivre « Point de la semaine » ». */
 export function routineSentence(r: RoutineInput, structure: Structure): string {
+  if (r.when.kind === 'moments')
+    return `${momentsSentence(r.when, structure)}, ${routineWhat(r, structure)}`;
   const hour = timeText(r.when.hour, r.when.minute);
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
@@ -98,6 +145,10 @@ export function formatMoment(iso: string): string {
 
 /** The next wake-up, computed in the browser for the form's preview (the server decides). */
 export function previewNext(when: RoutineInput['when'], from = new Date()): Date {
+  if (when.kind === 'moments') {
+    const next = momentsBetween(when, null, nowClock(from))[0];
+    return next ? new Date(next.clock) : from;
+  }
   for (let ahead = 0; ahead <= 367; ahead += 1) {
     const at = new Date(from);
     at.setDate(from.getDate() + ahead);
@@ -115,6 +166,23 @@ export function previewNext(when: RoutineInput['when'], from = new Date()): Date
 export function routineTimes(routine: Routine, days: string[], entries: Entry[]): string[] {
   if (routine.paused) return [];
   const w = routine.when;
+  if (w.kind === 'moments') {
+    const about =
+      w.entry || w.type ? entries.filter((e) => e.id === w.entry || e.typeId === w.type) : [null];
+    const [first = '', last = first] = [days[0], days.at(-1)];
+    return [
+      ...new Set(
+        about.flatMap((e) =>
+          momentsBetween(
+            w,
+            ((w.field && e?.values[w.field]) as string | undefined) ?? null,
+            `${addDays(first, -1)}T23:59`,
+            `${last}T23:59`,
+          ).map((due) => due.clock),
+        ),
+      ),
+    ].sort();
+  }
   const at = timeText(w.hour, w.minute);
   if (w.kind !== 'deadline') return days.filter((d) => wakesOn(w, d)).map((d) => `${d}T${at}`);
   const shown = new Set(days);

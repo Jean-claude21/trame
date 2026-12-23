@@ -43,6 +43,7 @@ import {
   createRoutineIn,
   deleteRoutineIn,
   restoreRoutineIn,
+  replanMomentsIn,
   routineIn,
   routineState,
   updateRoutineIn,
@@ -634,8 +635,18 @@ async function applyOps(
       throw error;
     }
   }
+  await followDates(c, spaceId, effects);
   return effects;
 }
+
+/** Reminders that count from the dates of the entries touched are planned again (spec 047). */
+const followDates = (c: Scoped, spaceId: string, effects: Effect[]) =>
+  replanMomentsIn(
+    c,
+    spaceId,
+    effects.flatMap((e) => (e.kind.startsWith('entry.') ? [e.id] : [])),
+    effects.flatMap((e) => (e.kind === 'entry.moved' ? [e.from, e.to] : [])),
+  );
 
 /** Replaces a reference to an earlier operation of the batch by the id it created. */
 function resolveEarlier(op: Operation, effects: Effect[]): Operation {
@@ -1123,6 +1134,7 @@ export async function undoChange(
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'applied') throw new AppError('change_not_applied', 409);
     for (const effect of [...row.effects].reverse()) await undoEffect(c, account, spaceId, effect);
+    await followDates(c, spaceId, row.effects);
     const updated = (
       await c.query<ChangeRow>(
         `update changes set state = 'undone', undone_by = $2, undone_at = now() where id = $1 returning ${CHANGE_COLUMNS}`,

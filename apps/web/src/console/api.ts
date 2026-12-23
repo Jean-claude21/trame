@@ -1,6 +1,13 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
-import type { Names, TableSettings, ViewKind, ViewLayout, Where } from '@trame/contracts';
+import type {
+  Names,
+  TableSettings,
+  ViewKind,
+  ViewLayout,
+  Where,
+  MomentRule,
+} from '@trame/contracts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */
 export type Role = 'read' | 'propose' | 'edit' | 'owner';
@@ -462,7 +469,9 @@ export type RoutineWhen =
       days: number[];
       hour: number;
       minute?: number;
-    };
+    }
+  /** Exact moments, or times before a date: one entry's or each entry's (spec 047). */
+  | ({ kind: 'moments'; entry?: string; type?: string; field?: string } & MomentRule);
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }

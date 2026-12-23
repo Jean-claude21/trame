@@ -6,6 +6,7 @@ export {
   deleteRoutineIn,
   listRoutines,
   restoreRoutineIn,
+  replanMomentsIn,
   routineIn,
   routineState,
   runDue,

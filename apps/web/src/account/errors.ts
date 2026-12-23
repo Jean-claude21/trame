@@ -14,6 +14,7 @@ const MESSAGES: Record<string, () => string> = {
   forbidden: m.error_forbidden,
   invalid_access: m.error_invalid_access,
   invalid_routine: m.error_invalid_routine,
+  moment_past: m.error_moment_past,
   reminder_in_chat: m.error_reminder_in_chat,
   device_unsupported: m.error_device_unsupported,
   devices_unavailable: m.devices_absent,

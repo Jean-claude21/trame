@@ -89,7 +89,18 @@ export * from './table.ts';
 
 export { entryName, firstWords } from './naming.ts';
 export { fillTemplate } from './template.ts';
-export { wakesOn, type DayRule } from './schedule.ts';
+export {
+  clockOf,
+  DAY_STARTS,
+  momentsBetween,
+  shiftClock,
+  wakesOn,
+  type DayRule,
+  type Moment,
+  type MomentDue,
+  type MomentRule,
+  type MomentUnit,
+} from './schedule.ts';
 
 /** Charts (spec 042), trackers (spec 043), and what each layout of a view keeps. */
 export * from './chart.ts';
