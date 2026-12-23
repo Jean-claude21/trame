@@ -16,6 +16,7 @@ import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
 import { assistantRoutes, workAlone, type AssistantDeps } from '@trame/assistant';
+import { voiceTickets } from '@trame/adapter-voice';
 import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
 import { toolDoor } from '@trame/adapter-mcp-client';
@@ -189,6 +190,15 @@ const assistant: AssistantDeps | null = db
             price: { input: 0.1, output: 0.5 },
           })
         : null,
+      voice: config.TRAME_VOICE_KEY
+        ? voiceTickets({
+            apiKey: config.TRAME_VOICE_KEY,
+            model: config.TRAME_VOICE_MODEL,
+            voice: config.TRAME_VOICE_NAME,
+            price: { heard: 0.005, spoken: 0.018 },
+          })
+        : null,
+      onError: (error) => log.error('voice failed', { error }),
       connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
       tools,
       dailyLimit: Math.round(config.TRAME_AI_DAILY * 1_000_000),

@@ -1,0 +1,13 @@
+{
+  "name": "@trame/adapter-voice",
+  "private": true,
+  "type": "module",
+  "description": "The spoken conversation: a short-lived ticket on the server, the sound in the browser.",
+  "exports": {
+    ".": "./index.ts",
+    "./browser": "./browser.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

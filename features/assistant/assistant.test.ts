@@ -48,6 +48,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
   let steps: Step[] = [];
   const asked: { instructions: string; items: Item[]; tools: ToolDef[] }[] = [];
   const outside: string[] = [];
+  const tickets: { instructions: string; tools: ToolDef[] }[] = [];
   const outbox: OutgoingMail[] = [];
   const brain: Brain = {
     think: async (ask) => {
@@ -97,6 +98,13 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     deps = {
       db,
       brain,
+      voice: {
+        ticket: async (ask) => {
+          tickets.push(ask);
+          return { address: 'wss://voice.test' };
+        },
+        price: (heard, spoken) => heard * 1000 + spoken * 2000,
+      },
       connector: { db, originals: { kind: 'none' }, publicUrl: PUBLIC },
       tools,
       dailyLimit: 1_000_000,
@@ -247,6 +255,47 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     const id = events.find((e) => e.shown?.kind === 'call')!.shown.id;
     await json('POST', `/v1/me/tool-calls/${id}/decide`, { accept: true });
     expect(outside).toEqual(['read_mail', 'send_mail']);
+  });
+
+  it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {
+    const talks = `/v1/spaces/${space}/talk`;
+    const { talk, address } = await json('POST', `${talks}/call`, { title: 'À la voix' });
+    expect(address).toBe('wss://voice.test');
+    expect(tickets[0]!.instructions).toContain('What the space holds now');
+    const names = tickets[0]!.tools.map((t) => t.name);
+    expect(names).toContain('delegate');
+    expect(names).not.toContain('shape');
+    const noted = await json('POST', `${talks}/do`, { name: 'remember', args: { note: 'pain' } });
+    expect(noted.shown[0]).toMatchObject({ kind: 'change', state: 'applied' });
+    expect((await json('POST', `${talks}/do`, { name: 'shape', args: {} })).text).toBe(
+      'No tool shape.',
+    );
+    const sent = await json('POST', `${talks}/do`, {
+      name: 'use_tool',
+      args: { tool: 'Courrier', action: 'send_mail', input: {}, why: 'dire' },
+    });
+    expect(sent.text).toContain('do not say it is done');
+    expect(outside).toEqual([]);
+    // Heavy work goes to the written AI, and what it did comes back.
+    steps = [{ calls: [['remember', { note: 'lait' }]] }, { text: 'Rangé.' }];
+    const done = await json('POST', `${talks}/do`, { name: 'delegate', args: { work: 'range' } });
+    expect(done.text).toContain('Rangé.');
+    expect(done.shown).toHaveLength(1);
+    const said = [
+      { who: 'person', text: 'Note le pain' },
+      { who: 'trame', text: 'Noté.', shown: noted.shown },
+    ];
+    expect(
+      await json('POST', `/v1/me/talks/${talk}/heard`, { said, heard: 20, spoken: 5 }),
+    ).toEqual({ over: false });
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    expect(messages).toMatchObject([
+      { text: 'Note le pain', spoken: true },
+      { text: 'Noté.', shown: [{ kind: 'change' }] },
+    ]);
+    // 60 s counted at the start, then 20 heard and 5 spoken, and two steps of the written AI.
+    expect((await json('GET', '/v1/me/assistant')).used).toBeCloseTo(0.17);
+    expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
   });
 
   it('C5: the day has a limit, said and kept', async () => {

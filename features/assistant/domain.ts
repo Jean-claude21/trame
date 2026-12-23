@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Visual } from '@trame/contracts';
+import { Visual } from '@trame/contracts';
 
 export interface ToolDef {
   name: string;
@@ -33,6 +33,14 @@ export interface Brain {
     name: string;
     question: string;
   }): Promise<{ text: string; cost: number }>;
+}
+
+/** The voice behind a spoken conversation, written by an adapter. */
+export interface Voice {
+  /** A short-lived ticket whose words and tools are fixed: the key stays on the server. */
+  ticket(ask: { instructions: string; tools: ToolDef[] }): Promise<{ address: string }>;
+  /** Millionths of a dollar for seconds heard and spoken. */
+  price(heard: number, spoken: number): number;
 }
 
 /** Steps of one answer before Trame stops and says where it is. */
@@ -69,13 +77,63 @@ export const TalkInput = z
     timeZone: z.string().min(1).max(64).default('UTC'),
   })
   .refine((t) => t.text || (t.after && t.talk));
+export const CallInput = z.object({
+  talk: z.uuid().optional(),
+  on: z.string().max(300).default(''),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+  /** The conversation's name when it starts aloud, in the person's language. */
+  title: z.string().trim().min(1).max(60).default('Trame'),
+});
+export const AloudInput = z.object({
+  name: z.string().min(1).max(40),
+  args: z.record(z.string(), z.unknown()).default({}),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+});
+const ShownInput = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('visual'), id: z.string().min(1).max(40), visual: Visual }),
+  z.object({
+    kind: z.literal('change'),
+    id: z.uuid(),
+    state: z.enum(['applied', 'proposed']),
+  }),
+  z.object({ kind: z.literal('call'), id: z.uuid() }),
+]);
+/** What was said aloud since the last time, and for how long. */
 export const HeardInput = z.object({
-  talk: z.uuid(),
-  seconds: z.number().int().min(0).max(4000).default(0),
+  heard: z.number().min(0).max(4000).default(0),
+  spoken: z.number().min(0).max(4000).default(0),
   said: z
-    .array(z.object({ who: z.enum(['person', 'trame']), text: z.string().trim().max(8000) }))
+    .array(
+      z.object({
+        who: z.enum(['person', 'trame']),
+        text: z.string().trim().max(8000),
+        shown: z.array(ShownInput).max(20).default([]),
+      }),
+    )
     .max(60),
 });
+
+/** The shape meant when the model leaves out its kind, or gives it one level too high. */
+export function meantVisual(args: Record<string, unknown>): unknown {
+  const raw = (args.visual && typeof args.visual === 'object' ? args.visual : args) as Record<
+    string,
+    unknown
+  >;
+  if (typeof raw.kind === 'string') return raw;
+  const marks: [string, string][] = [
+    ['nodes', 'diagram'],
+    ['steps', 'steps'],
+    ['points', 'chart'],
+    ['columns', 'table'],
+    ['options', 'options'],
+    ['figures', 'figures'],
+    ['body', 'text'],
+    ['entries', 'entries'],
+    ['view', 'view'],
+  ];
+  const kind = marks.find(([key]) => key in raw)?.[1];
+  return kind ? { ...raw, kind } : raw;
+}
 
 /** What draws beside the words. `id` again replaces it: a drawing can grow while Trame talks. */
 export const DRAW: ToolDef = {
@@ -142,6 +200,23 @@ export const LOOK: ToolDef = {
   },
 };
 
+/** Heavy work asked by the voice, done by the written AI while the conversation goes on. */
+export const DELEGATE: ToolDef = {
+  name: 'delegate',
+  description:
+    'Gives work to your quiet half, which can create and change apps, collections and views, and chain many steps. It takes a few seconds: say you are on it, go on talking, then say what came back.',
+  schema: {
+    type: 'object',
+    properties: {
+      work: {
+        type: 'string',
+        description: 'What to do, complete: it did not hear the conversation.',
+      },
+    },
+    required: ['work'],
+  },
+};
+
 /** Who Trame is and how it behaves, whatever the model and whether it writes or speaks. */
 export function instructionsFor(ask: {
   base: string;
@@ -159,7 +234,7 @@ export function instructionsFor(ask: {
     `Now: ${ask.now} (${ask.timeZone}). Current space: ${ask.space.name} (id ${ask.space.id}); use it unless they name another.`,
     ask.on ? `On their screen: ${ask.on}. « This » or « here » usually means it.` : null,
     ask.tools.length
-      ? `Connected tools: ${ask.tools.join(', ')}. Use them through tools then use_tool.`
+      ? `Connected tools: ${ask.tools.join(', ')}. Use them through tools then use_tool. When the person names one, the answer comes from it, never from what Trame holds.`
       : 'No outside tool is connected; the person connects them in Settings › Services.',
   ];
   const how = [
@@ -172,7 +247,7 @@ export function instructionsFor(ask: {
   const mode = {
     text: 'Write short: a few sentences, no preamble, no list of what you could do. When something is better seen, draw it and let the words say only the point. After a write, one sentence on what changed.',
     voice:
-      'You speak: one or two short sentences, no lists, no ids, no Markdown, no reading out what is on screen. Draw while you talk whenever it helps: call draw first, then say the point. Before anything longer than a moment, say a few words (« je regarde »). For building or changing apps and collections, or work in many steps, use delegate and tell the person it is under way.',
+      'You speak: one or two short sentences, no lists, no ids, no Markdown, no reading out what is on screen. Never leave a silence: before any tool, first say a few words about what you are doing (« je regarde »), then call it. Steps, comparisons, numbers side by side, links between things and « show me » are always drawn: call draw early, then say the point while it shows. What the space holds is given below: go straight to the right collection, without asking for the map again. For building or changing apps and collections, or work in many steps, use delegate and tell the person it is under way.',
     alone:
       'You run alone, as a routine: nobody answers you. Do the work with the tools, then write what the person must know, short, to be read in a message. If nothing is worth telling, answer exactly NOTHING. An action that waits for the person is fine: say what waits.',
   }[ask.mode];

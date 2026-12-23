@@ -8,7 +8,7 @@ import { summaryOf } from './format.ts';
 import { Markdown } from './Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { Strand } from './Strand.tsx';
-import { drawings, useTalk, type Said, type Shown } from './talk.ts';
+import { drawings, useTalk, type Call, type Said, type Shown } from './talk.ts';
 import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
 import { VISUAL_ICON, VisualBlock, visualName } from './VisualBlock.tsx';
@@ -25,6 +25,7 @@ const WORK: Record<string, () => string> = {
   remember: m.talk_w_write,
   change: m.talk_w_write,
   schedule: m.talk_w_write,
+  delegate: m.talk_w_delegate,
   upload: m.talk_w_write,
   decide: m.talk_w_write,
   shape: m.talk_w_shape,
@@ -100,7 +101,11 @@ function Head({ page }: Readonly<{ page: boolean }>) {
           <use href="#m-trame" />
         </svg>
       </span>
-      <Strand who={talk.work === null ? null : 'trame'} />
+      {talk.call ? (
+        <CallBar call={talk.call} />
+      ) : (
+        <Strand who={talk.work === null ? null : 'trame'} />
+      )}
       <button
         className="iconbtn"
         type="button"
@@ -148,6 +153,47 @@ function Head({ page }: Readonly<{ page: boolean }>) {
       )}
       {past ? <Past onClose={() => setPast(false)} /> : null}
     </header>
+  );
+}
+
+/** The call: the thread moved by both voices, how long, the microphone and the way out. */
+function CallBar({ call: c }: Readonly<{ call: Call }>) {
+  const { mute, hangUp } = useTalk();
+  const [now, setNow] = useState({ s: 0, who: null as 'person' | 'trame' | null });
+  useEffect(() => {
+    const t = setInterval(
+      () => setNow({ s: Math.floor((Date.now() - c.since) / 1000), who: c.who() }),
+      120,
+    );
+    return () => clearInterval(t);
+  }, [c]);
+  return (
+    <>
+      <Strand who={now.who} level={c.level} />
+      <span className="num call-t" aria-hidden="true">
+        {Math.floor(now.s / 60)}:{String(now.s % 60).padStart(2, '0')}
+      </span>
+      <button
+        className={`iconbtn${c.muted ? ' off' : ''}`}
+        type="button"
+        aria-pressed={c.muted}
+        aria-label={c.muted ? m.voice_unmute() : m.voice_mute()}
+        title={c.muted ? m.voice_unmute() : m.voice_mute()}
+        disabled={c.state === 'opening'}
+        onClick={() => mute(!c.muted)}
+      >
+        <Icon name={c.muted ? 'i-micoff' : 'i-mic'} />
+      </button>
+      <button
+        className="iconbtn hang"
+        type="button"
+        aria-label={m.voice_end()}
+        title={m.voice_end()}
+        onClick={hangUp}
+      >
+        <Icon name="i-call" />
+      </button>
+    </>
   );
 }
 
@@ -236,6 +282,14 @@ function Words() {
         <p className="job" role="status">
           <i aria-hidden="true" />
           {workText(talk.work)}
+        </p>
+      ) : talk.call ? (
+        <p className="job still" role="status">
+          {talk.call.state === 'opening'
+            ? m.voice_opening()
+            : talk.call.muted
+              ? m.voice_muted()
+              : m.voice_listening()}
         </p>
       ) : null}
       {talk.error ? (
@@ -367,11 +421,11 @@ function Waits({ id }: Readonly<{ id: string }>) {
     <div className="blk waits">
       <WaitingCall
         waiting={waiting}
-        onDecided={(state) => {
+        onDecided={(state, text) => {
           setWaiting(null);
           void refresh();
           // Trame reads what came back and goes on from there.
-          if (state === 'done' || state === 'failed') void talk.follow({ kind: 'call', id });
+          if (state === 'done' || state === 'failed') void talk.follow({ kind: 'call', id }, text);
         }}
       />
     </div>
@@ -407,7 +461,7 @@ function Field() {
   const talk = useTalk();
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
-  const busy = talk.work !== null;
+  const busy = talk.work !== null && !talk.call;
   useEffect(() => {
     // On a phone the keyboard would hide what is shown.
     if (matchMedia('(pointer:fine)').matches) field.current?.focus();
@@ -435,7 +489,7 @@ function Field() {
         value={text}
         disabled={talk.available === false}
         aria-label={m.talk_title()}
-        placeholder={m.talk_field()}
+        placeholder={talk.call ? m.voice_field() : m.talk_field()}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
@@ -444,6 +498,16 @@ function Field() {
       {busy ? (
         <button className="btn" type="button" onClick={talk.stop}>
           {m.talk_stop()}
+        </button>
+      ) : talk.voice && !talk.call && !text.trim() ? (
+        <button
+          className="btn pri speak"
+          type="button"
+          title={m.voice_start_title()}
+          onClick={() => void talk.startCall()}
+        >
+          <Icon name="i-mic" />
+          {m.voice_start()}
         </button>
       ) : (
         <button

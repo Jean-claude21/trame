@@ -113,7 +113,21 @@ export interface After {
   kind: 'call' | 'change';
   id: string;
 }
+/** The spoken conversation, when there is one (spec 051). */
+export interface Call {
+  state: 'opening' | 'on';
+  since: number;
+  muted: boolean;
+  who: () => 'person' | 'trame' | null;
+  level: () => number;
+}
 export interface Talk extends TalkState {
+  /** Whether one can speak here. */
+  voice: boolean;
+  call: Call | null;
+  startCall: () => Promise<void>;
+  hangUp: () => void;
+  mute: (muted: boolean) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
   /** Whether the installation has an AI: undefined until known. */
@@ -121,7 +135,7 @@ export interface Talk extends TalkState {
   used: number;
   send: (text: string) => Promise<boolean>;
   /** After the person accepted what waited: Trame reads how it ended and goes on. */
-  follow: (after: After) => Promise<boolean>;
+  follow: (after: After, text?: string) => Promise<boolean>;
   stop: () => void;
   look: (id: string | null) => void;
   start: () => void;

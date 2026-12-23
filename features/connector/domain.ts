@@ -78,12 +78,16 @@ export const TOOLS = [
     _meta: { ui: { resourceUri: 'ui://trame/show' } },
     title: 'Find',
     description:
-      'Without arguments: the map of what the person has (spaces, apps, collections with fields and ids, where quick notes land, changes waiting, files not yet used). With query: search entries and files (every word, accents ignored). With type (a collection’s name or id): its entries with their ids and all their values, narrowed by where and query, ordered by sort. With view (a saved view’s id): the entries it keeps, its chart, its week to tick (a tracker), its texts to read (a feed) its bars over time (a timeline), or its branches (a tree). With type and chart: draws the figures for the person, without saving anything; {form} alone is enough. Prefer a chart when they ask how something evolves, splits or progresses. With files ("unfiled" or "all"): the files of the space with their ids, to read them with show.',
+      'Without arguments: the map of what the person has (spaces, apps, collections with fields and ids, where quick notes land, changes waiting, files not yet used). With during alone (a period): everything dated then, in every collection, late deadlines included: use it for « what is waiting for me », « what is planned ». With query: search entries and files (every word, accents ignored). With type (a collection’s name or id): its entries with their ids and all their values, narrowed by where and query, ordered by sort. With view (a saved view’s id): the entries it keeps, its chart, its week to tick (a tracker), its texts to read (a feed) its bars over time (a timeline), or its branches (a tree). With type and chart: draws the figures for the person, without saving anything; {form} alone is enough. Prefer a chart when they ask how something evolves, splits or progresses. With files ("unfiled" or "all"): the files of the space with their ids, to read them with show.',
     inputSchema: {
       type: 'object',
       properties: {
         space,
         files: { type: 'string', enum: ['unfiled', 'all'] },
+        during: {
+          type: 'string',
+          enum: ['today', 'week', 'next7', 'month', 'future', 'past', 'last_month', 'year'],
+        },
         query: { type: 'string' },
         type: { type: 'string', description: 'Collection name, other name or id.' },
         view,

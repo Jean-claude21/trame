@@ -1779,6 +1779,11 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
  .shows .talk-say{flex:0 0 clamp(320px,36%,460px)}
  .talk:not(.shows) :is(.words,.tfield){width:min(720px,100%);margin-inline:auto}.talk:not(.shows) .tfield{width:min(690px,calc(100% - 24px))}
 }
+/* the call (spec 051) */
+.call-t{color:var(--text-3);font-size:12px;margin-right:4px}
+.talk-h .off{background:color-mix(in oklab,var(--orange) 16%,transparent);color:var(--orange)}
+.talk-h .hang{background:oklch(52% .19 25);color:#fff}.talk-h .hang:hover{background:oklch(47% .19 25)}.talk-h .hang .ico{transform:rotate(135deg)}
+.words .job.still i{display:none}.tfield .speak{height:30px;gap:6px}
 /* what is drawn */
 .vis h3{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3;margin-bottom:14px;text-wrap:balance}
 .dia{position:relative;display:flex;flex-direction:column;gap:56px;padding:2px 0 6px}
@@ -1826,7 +1831,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 @media (max-width:760px){
  .talk.page{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .askb{width:44px;height:44px;padding:0;justify-content:center;background:none;color:var(--acc-ink)}.askb span{display:none}.askb svg{width:22px;height:22px}
- .talk-h{height:60px}.talk-h .iconbtn,.tfield .iconbtn{width:44px;height:44px}.tfield .btn{height:44px}.trail button,.drew,.talk-start button,.did .btn{min-height:44px}.trail{padding:4px 10px}
- .tfield textarea{font-size:16px;padding:12px 0}.talk-past>div>button:first-child{min-height:44px}
+ .talk-h{height:60px}.talk-h .iconbtn,.tfield .iconbtn{width:44px;height:44px}.tfield .btn,.tfield .speak{height:44px}.trail button,.drew,.talk-start button,.did .btn{min-height:44px}.trail{padding:4px 10px}
+ .tfield textarea{font-size:16px;padding:12px 0;min-height:44px}.talk-past>div>button:first-child{min-height:44px}
  .surface{padding:16px}.dia-r{gap:10px}.dia-n{padding:8px 9px}.dia{gap:52px}
 }

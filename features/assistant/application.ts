@@ -19,12 +19,16 @@ import {
   type ToolVia,
 } from '@trame/tools';
 import {
+  DELEGATE,
   DRAW,
+  AloudInput,
+  CallInput,
   HeardInput,
   instructionsFor,
   LOOK,
   MAX_LOOK_BYTES,
   MAX_STEPS,
+  meantVisual,
   MEMORY,
   recall,
   TalkInput,
@@ -32,6 +36,7 @@ import {
   TOOLS_TOOL,
   USE_TOOL,
   type Brain,
+  type Voice,
   type Item,
   type Shown,
   type TalkEvent,
@@ -41,8 +46,10 @@ import {
 export interface AssistantDeps {
   db: Database;
   brain: Brain | null;
+  voice: Voice | null;
   connector: ConnectorDeps;
   tools: Tools;
+  onError?: ((error: unknown) => void) | undefined;
   /** What one person may use in a day, in millionths of a dollar. */
   dailyLimit: number;
 }
@@ -62,11 +69,14 @@ const TRAME: ToolDef[] = TRAME_TOOLS.map((t) => ({
 }));
 /** Alone, Trame writes entries and uses the tools; it never reshapes, reschedules or decides. */
 const NOT_ALONE = new Set(['shape', 'schedule', 'decide', 'upload', 'draw']);
+/** Aloud, what is long to describe is delegated: the voice stays quick. */
+const NOT_ALOUD = new Set(['shape', 'upload', 'skill']);
 
-export const toolsFor = (mode: 'text' | 'voice' | 'alone'): ToolDef[] =>
-  [...TRAME, DRAW, TOOLS_TOOL, USE_TOOL, LOOK].filter(
-    (t) => mode !== 'alone' || !NOT_ALONE.has(t.name),
-  );
+export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
+  const all = [...TRAME, DRAW, TOOLS_TOOL, USE_TOOL, LOOK];
+  if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
+  return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
+}
 
 export async function spaceFor(db: Database, account: Account, id: string) {
   const space = (await listSpaces(db, account)).find((s) => s.id === id);
@@ -120,8 +130,7 @@ export async function doTool(
   try {
     switch (name) {
       case 'draw': {
-        const raw = args.visual;
-        const parsed = Visual.safeParse(raw);
+        const parsed = Visual.safeParse(meantVisual(args));
         if (!parsed.success) {
           const issue = parsed.error.issues[0];
           return {
@@ -135,6 +144,18 @@ export async function doTool(
           text: 'Drawn, the person sees it.',
           shown: [{ kind: 'visual', id, visual }],
         };
+      }
+      case 'delegate': {
+        if (turn.via !== 'voice') return { text: 'No tool delegate.', shown: [] };
+        const { text, shown } = await work(
+          deps,
+          turn,
+          'text',
+          await instructionsOf(deps, turn, 'text'),
+          [{ kind: 'said', who: 'person', text: String(args.work ?? '').slice(0, 8000) }],
+          () => undefined,
+        );
+        return { text: `${text}${recall(shown)}`, shown };
       }
       case 'tools':
         return { text: await describeTools(db, account, args), shown: [] };
@@ -184,7 +205,11 @@ export async function doTool(
             ...(turn.via === 'routine' ? { via: 'routine' as const } : {}),
           },
           name,
-          { space: space.id, ...args },
+          {
+            space: space.id,
+            ...(name === 'schedule' ? { timeZone: turn.timeZone } : {}),
+            ...args,
+          },
         );
         const text = result.content.map((c) => c.text).join('\n');
         const change = result.isError ? null : CHANGE.exec(text);
@@ -523,28 +548,92 @@ export async function workAlone(
   return silent ? null : { text, talk: talkId };
 }
 
-/** What was said aloud, kept like the rest of the conversation. */
+/** Opens a spoken conversation, new or going on from one: its ticket, and where its words are kept. */
+export async function openCall(
+  deps: AssistantDeps,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+): Promise<{ talk: string; address: string }> {
+  const { db, voice } = deps;
+  if (!voice) throw new AppError('voice_unavailable', 409);
+  const parsed = CallInput.safeParse(input);
+  if (!parsed.success) throw new AppError('invalid_talk', 400);
+  await checkLimit(deps, account.id);
+  const turn: Turn = {
+    account,
+    space: await spaceFor(db, account, spaceId),
+    via: 'voice',
+    timeZone: parsed.data.timeZone,
+  };
+  const before = parsed.data.talk ? await readTalk(db, account, parsed.data.talk) : [];
+  const past = before
+    .slice(-MEMORY)
+    .map(
+      (m) => `${m.who === 'person' ? 'They' : 'You'}: ${m.text.slice(0, 600)}${recall(m.shown)}`,
+    );
+  const [instructions, what] = await Promise.all([
+    instructionsOf(deps, turn, 'voice', parsed.data.on),
+    // What the space holds, known from the first word: most questions then need one look, not three.
+    doTool(deps, turn, 'find', {}),
+  ]);
+  let address: string;
+  try {
+    ({ address } = await voice.ticket({
+      instructions: [
+        instructions,
+        `\nWhat the space holds now:\n${what.text.slice(0, 24_000)}`,
+        past.length ? `\nSaid earlier in this conversation:\n${past.join('\n')}` : '',
+      ].join('\n'),
+      tools: toolsFor('voice'),
+    }));
+  } catch (error) {
+    deps.onError?.(error);
+    throw new AppError('voice_failed', 502);
+  }
+  const talk = await openTalk(db, turn, parsed.data.talk, parsed.data.title);
+  // The first minute is counted now: a call that never says how long it lasted still counts.
+  await spend(db, account.id, voice.price(60, 0));
+  return { talk, address };
+}
+
+/** A gesture asked aloud: the same tools, the same rights, the same drawings as in writing. */
+export async function doAloud(
+  deps: AssistantDeps,
+  account: Account,
+  spaceId: string,
+  input: unknown,
+): Promise<{ text: string; shown: Shown[] }> {
+  const parsed = AloudInput.safeParse(input);
+  if (!parsed.success) throw new AppError('invalid_talk', 400);
+  const { name, args, timeZone } = parsed.data;
+  if (!toolsFor('voice').some((t) => t.name === name))
+    return { text: `No tool ${name}.`, shown: [] };
+  await checkLimit(deps, account.id);
+  const space = await spaceFor(deps.db, account, spaceId);
+  return doTool(deps, { account, space, via: 'voice', timeZone }, name, args);
+}
+
+/** What was said aloud, kept like the rest of the conversation, and what it cost. */
 export async function keepHeard(
   deps: AssistantDeps,
   account: Account,
+  id: string,
   input: unknown,
-  price: (seconds: number) => number,
-): Promise<void> {
+): Promise<{ over: boolean }> {
   const parsed = HeardInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  const { talk: id, said, seconds } = parsed.data;
-  await readTalk(deps.db, account, id);
+  const { said, heard, spoken } = parsed.data;
+  const known = await withAccount(deps.db, account.id, (c) =>
+    c.query('select 1 from talks where id = $1 and account_id = $2', [id, account.id]),
+  );
+  if (!known.rowCount) throw new AppError('talk_not_found', 404);
   await keep(
     deps.db,
     account,
     id,
     said.map((s) => ({ ...s, spoken: true })),
   );
-  await spend(deps.db, account.id, price(seconds), seconds);
+  await spend(deps.db, account.id, deps.voice?.price(heard, spoken) ?? 0, heard + spoken);
+  return { over: (await usageOf(deps.db, account.id)).cost >= deps.dailyLimit };
 }
-
-/** What a tool showed during a spoken conversation, kept with it. */
-export const keepShown = (db: Database, account: Account, id: string, shown: Shown[]) =>
-  keep(db, account, id, [{ who: 'trame', text: '', shown, spoken: true }]);
-
-export { openTalk };

@@ -2251,5 +2251,22 @@
   "talk_used": "{percent} % de la limite du jour",
   "talk_close": "Fermer la conversation",
   "talk_cut": "Réponse interrompue",
-  "plugged_own": "l’IA de Trame"
+  "plugged_own": "l’IA de Trame",
+  "voice_start": "Parler",
+  "voice_start_title": "Parler à voix haute",
+  "voice_opening": "J’ouvre le micro",
+  "voice_listening": "Je t’écoute",
+  "voice_muted": "Micro coupé",
+  "voice_mute": "Couper le micro",
+  "voice_unmute": "Rouvrir le micro",
+  "voice_end": "Raccrocher",
+  "voice_title": "À voix haute",
+  "voice_field": "Ou écris ici",
+  "talk_w_delegate": "Je m’en occupe, continue de parler",
+  "error_voice_unavailable": "La voix n’est pas ouverte sur cette installation. Tu peux écrire.",
+  "error_voice_failed": "La voix n’a pas pu démarrer. Réessaie, ou écris.",
+  "error_voice_lost": "L’appel s’est coupé. Ce qui a été dit et fait est gardé.",
+  "error_voice_idle": "J’ai raccroché après trois minutes de silence.",
+  "error_microphone": "Le micro n’est pas autorisé. Autorise-le pour ce site dans ton navigateur, ou écris.",
+  "error_voice_full": "La voix est au bout de ce qu’elle peut faire pour l’instant. Réessaie dans quelques minutes, ou écris."
 }

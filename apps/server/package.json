@@ -17,6 +17,7 @@
     "@trame/adapter-mcp-client": "workspace:*",
     "@trame/adapter-tool-presets": "workspace:*",
     "@trame/adapter-openai": "workspace:*",
+    "@trame/adapter-voice": "workspace:*",
     "@trame/assistant": "workspace:*",
     "@trame/tools": "workspace:*",
     "@trame/adapter-google-drive": "workspace:*",
