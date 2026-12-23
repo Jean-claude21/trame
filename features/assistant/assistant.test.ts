@@ -338,6 +338,13 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(await run()).toMatchObject({ lastState: 'sent' });
     expect(outbox[0]!.text).toContain('Une facture rangée.');
     expect(outbox[0]!.text).toContain('/talk?t=');
+    // Written while the person was away: told on return, until it is opened (spec 052).
+    const unread = async () =>
+      (await json('GET', `/v1/spaces/${space}/talks`)).talks.filter((t: Json) => t.unread);
+    const [waiting] = await unread();
+    expect(outbox[0]!.text).toContain(waiting.id);
+    await json('GET', `/v1/me/talks/${waiting.id}`);
+    expect(await unread()).toEqual([]);
     const { changes } = await json('GET', `/v1/spaces/${space}/changes`);
     expect(changes[0]).toMatchObject({ access: 'Trame', via: 'routine' });
     // Alone, it never reshapes, plans or decides.

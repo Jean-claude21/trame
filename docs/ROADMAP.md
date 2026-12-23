@@ -90,5 +90,5 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 049 assistant    | l'IA de Trame : lit, range, appelle les outils ; routine « demander à Trame » ; limite par jour       | ✅   |
 | 050 calendar     | agenda synchronisé dans les deux sens                                                                 | ⏳   |
 | 051 conversation | parler à Trame par écrit ou à la voix ; ce dont on parle s'affiche en même temps, schémas compris     | ✅   |
-| 052 desktop      | application Windows : icône près de l'heure, raccourci, petite fenêtre toujours prête                 | ⏳   |
+| 052 desktop      | application Windows : icône près de l'heure, raccourci, petite fenêtre toujours prête                 | ✅   |
 | 053 trial        | essai de bout en bout sur le staging, critère par critère                                             | ⏳   |
