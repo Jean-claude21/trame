@@ -263,7 +263,7 @@ export function Home({
 /**
  * A view pinned to the home page (spec 023): its chart, or its first entries.
  */
-function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
+export function Pinned({ view, entries }: Readonly<{ view: View; entries: Entry[] }>) {
   const { space, structure } = useConsole();
   const holder = holderOfView(structure, view, m.space_all());
   const kept = useViewEntries(view, holder, entries);

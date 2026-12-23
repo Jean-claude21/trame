@@ -4,6 +4,7 @@ import { read, type FileItem, type Space, type Structure } from '@/console/api.t
 import { TableSettings } from '@trame/contracts';
 import { ConsoleProvider } from '@/console/context.tsx';
 import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
+import { TalkProvider } from '@/console/TalkProvider.tsx';
 import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
@@ -111,9 +112,11 @@ function Layout() {
       structure={structure}
       files={files}
     >
-      <Shell sheet={sheet}>
-        <Outlet />
-      </Shell>
+      <TalkProvider>
+        <Shell sheet={sheet}>
+          <Outlet />
+        </Shell>
+      </TalkProvider>
     </ConsoleProvider>
   );
 }

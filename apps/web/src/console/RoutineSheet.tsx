@@ -19,7 +19,7 @@ import * as m from '@/paraglide/messages.js';
 
 type When = 'once' | 'daily' | 'weekly' | 'monthly' | 'deadline';
 type Where = 'email' | 'device' | 'messenger';
-type What = 'remind' | 'skill' | 'create';
+type What = 'remind' | 'ask' | 'skill' | 'create';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
 export function RoutineSheet() {
@@ -68,6 +68,8 @@ export function RoutineSheet() {
         })
       : '');
   const writes = when !== 'deadline' && what === 'create';
+  const asks = when !== 'deadline' && what === 'ask';
+  const [follows, setFollows] = useState('');
   const [modelType = '', modelKey = ''] = model.split(':');
   const routine: RoutineInput = {
     when:
@@ -98,7 +100,9 @@ export function RoutineSheet() {
         ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
         : writes
           ? { kind: 'create', type: modelType, template: modelKey }
-          : { kind: 'remind', text: remindText },
+          : asks
+            ? { kind: 'ask', text: text.trim(), ...(follows ? { skill: follows } : {}) }
+            : { kind: 'remind', text: remindText },
     // A skill is followed by the person's assistant: it goes to their chat.
     ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : where }),
     timeZone: myTimeZone(),
@@ -258,6 +262,7 @@ export function RoutineSheet() {
               >
                 <option value="remind">{m.routine_what_remind()}</option>
                 <option value="create">{m.routine_what_create()}</option>
+                <option value="ask">{m.routine_what_ask()}</option>
                 <option value="skill">{m.routine_what_skill()}</option>
               </select>
             </label>
@@ -298,6 +303,38 @@ export function RoutineSheet() {
             ) : (
               <p className="note">{m.routine_model_none()}</p>
             )
+          ) : asks ? (
+            <>
+              <label className="field">
+                <span>{m.routine_ask_text()}</span>
+                <textarea
+                  className="finp"
+                  rows={4}
+                  required
+                  maxLength={2000}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <small className="muted">{m.routine_ask_hint()}</small>
+              </label>
+              {structure.skills.length ? (
+                <label className="field">
+                  <span>{m.routine_ask_skill()}</span>
+                  <select
+                    className="finp"
+                    value={follows}
+                    onChange={(e) => setFollows(e.target.value)}
+                  >
+                    <option value="">{m.sched_none()}</option>
+                    {structure.skills.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </>
           ) : (
             <label className="field">
               <span>

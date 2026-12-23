@@ -3,6 +3,7 @@ import { assistantLogo, Icon } from '@trame/design';
 import type { Access } from './access.ts';
 import type { Routine } from './api.ts';
 import { useConsole } from './context.tsx';
+import { useTalk } from './talk.ts';
 import * as m from '@/paraglide/messages.js';
 
 /**
@@ -14,6 +15,7 @@ export function Plugged({
   routines,
 }: Readonly<{ accesses: Access[]; routines: Routine[] }>) {
   const { space } = useConsole();
+  const { available, setOpen } = useTalk();
   const ais = accesses.filter((a) => a.kind === 'assistant' && !a.paused);
   const on = routines.filter((r) => !r.paused).length;
   const keys = accesses.filter((a) => a.kind === 'program' && !a.paused).length;
@@ -25,7 +27,13 @@ export function Plugged({
   return (
     <p className="plugged">
       <span className="plugged-k">{m.plugged_title()}</span>
-      {ais.length ? (
+      {available ? (
+        <button type="button" className="plugged-i" onClick={() => setOpen(true)}>
+          <Icon name="m-trame" />
+          {m.plugged_own()}
+        </button>
+      ) : null}
+      {available || ais.length ? (
         ais.map((a) => (
           <Link key={a.id} className="plugged-i" {...to('access')}>
             <Icon name={assistantLogo(a.name)} />

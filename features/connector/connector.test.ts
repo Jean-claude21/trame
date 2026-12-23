@@ -748,7 +748,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const claude = doors.assistants.find((a: Json) => a.name === 'Claude').id;
     const set = (rights: unknown) => json(`/v1/assistants/${claude}`, { rights }, console_('ada'));
     await set({ [blocs]: 'none' });
-    expect(await count()).toBe('unknown_field: field bloc.cost of Vis.');
+    expect(await count()).toMatch(/^unknown_field: field bloc.cost of Vis\./);
     await set({});
     expect(await count()).toBe('1 Vis in Moi.');
 

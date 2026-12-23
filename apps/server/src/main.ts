@@ -15,6 +15,8 @@ import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
+import { assistantRoutes, workAlone, type AssistantDeps } from '@trame/assistant';
+import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
 import { toolDoor } from '@trame/adapter-mcp-client';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
@@ -175,10 +177,29 @@ const tools: Tools = {
   })),
 };
 
+// Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
+// million tokens; what is read twice may cost less, so the day's count is never under the truth.
+const assistant: AssistantDeps | null = db
+  ? {
+      db,
+      brain: config.TRAME_AI_KEY
+        ? openaiBrain({
+            apiKey: config.TRAME_AI_KEY,
+            model: config.TRAME_AI_MODEL,
+            price: { input: 0.1, output: 0.5 },
+          })
+        : null,
+      connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+      tools,
+      dailyLimit: Math.round(config.TRAME_AI_DAILY * 1_000_000),
+    }
+  : null;
+
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
   entries: { lock: lockChanges, create: createByRoutineIn },
+  ...(assistant?.brain ? { ask: (work) => workAlone(assistant, work) } : {}),
   ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
@@ -226,6 +247,7 @@ const features = db
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
+      assistantRoutes(assistant!, { onError: (error) => log.error('assistant failed', { error }) }),
       messengerRoutes({
         db,
         originals,

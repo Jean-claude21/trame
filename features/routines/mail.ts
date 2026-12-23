@@ -9,6 +9,7 @@ export const TEXTS = {
     subjectSkill: (name: string) => `Trame : ${name}`,
     runSkill: (name: string, id: string) =>
       `C’est l’heure de la compétence « ${name} » (skill ${id}) : lis-la avec l’outil skill, puis fais ce qu’elle dit et réponds à la personne.`,
+    subjectAsk: 'Trame : ce que j’ai fait',
     subjectDeadline: 'Trame : échéances',
     deadlineHead: 'Échéances qui approchent :',
     inDays: (n: number) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`),
@@ -20,6 +21,7 @@ export const TEXTS = {
     subjectSkill: (name: string) => `Trame: ${name}`,
     runSkill: (name: string, id: string) =>
       `Time for the skill “${name}” (skill ${id}): read it with the skill tool, then do what it says and answer the person.`,
+    subjectAsk: 'Trame: what I did',
     subjectDeadline: 'Trame: deadlines',
     deadlineHead: 'Deadlines coming up:',
     inDays: (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`),

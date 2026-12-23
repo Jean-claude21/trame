@@ -475,7 +475,9 @@ export type RoutineWhen =
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }
-  | { kind: 'create'; type: string; template: string };
+  | { kind: 'create'; type: string; template: string }
+  /** Work asked of Trame's own AI (spec 049). */
+  | { kind: 'ask'; text: string; skill?: string };
 
 export interface RoutineInput {
   when: RoutineWhen;
@@ -492,6 +494,6 @@ export interface Routine extends RoutineInput {
   paused: boolean;
   nextRunAt: string | null;
   lastRunAt: string | null;
-  lastState: 'sent' | 'nothing' | 'failed' | null;
+  lastState: 'sent' | 'nothing' | 'failed' | 'running' | null;
   lastDetail: string | null;
 }

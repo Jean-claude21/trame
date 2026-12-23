@@ -29,6 +29,7 @@ import {
   summarize,
   summaryOps,
   TableSettings,
+  conditionOps,
   tableProblem,
   stageOf,
   valueOf,
@@ -543,7 +544,19 @@ async function readTables(
   const readable = (id: string) => (readsType(person, structure, id) ? fieldsOf(id) : undefined);
   for (const type of types) {
     const problem = tableProblem(type.fields, asked.data, { fields: readable });
-    if (problem) return { problem: `${problem.code}: field ${problem.field} of ${type.name}.` };
+    if (problem) {
+      // Says what would do, so the next try is the right one.
+      const field = type.fields.find((f) => f.key === problem.field);
+      const hint =
+        problem.code === 'unknown_field'
+          ? ` Its fields: ${type.fields.map((f) => f.key).join(', ')}.`
+          : field && problem.code.startsWith('condition')
+            ? ` This ${field.kind} field takes: ${conditionOps(field).join(', ')}.${
+                field.kind === 'choice' ? ` Options: ${(field.options ?? []).join(', ')}.` : ''
+              }`
+            : '';
+      return { problem: `${problem.code}: field ${problem.field} of ${type.name}.${hint}` };
+    }
     const saved = view?.tables[type.id] ?? {};
     const settings: TableSettings = { ...saved, ...own };
     // The view's own conditions hold too; one that no longer means anything is forgotten.
@@ -1510,7 +1523,7 @@ async function run(
                     // What a routine writes stays in the space: it says no channel.
                     ...(kind === 'create'
                       ? {}
-                      : { where: args.where ?? (kind === 'remind' ? 'email' : 'chat') }),
+                      : { where: args.where ?? (kind === 'skill' ? 'chat' : 'email') }),
                     ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),
                   },
                 },

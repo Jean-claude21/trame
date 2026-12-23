@@ -1,0 +1,20 @@
+import { join } from 'node:path';
+import type { MigrationSource } from '@trame/platform';
+export * from './domain.ts';
+export {
+  doTool,
+  instructionsOf,
+  talk,
+  toolsFor,
+  usageOf,
+  workAlone,
+  type AssistantDeps,
+  type TalkMessage,
+  type Turn,
+} from './application.ts';
+export { assistantRoutes } from './server.ts';
+
+export const ASSISTANT_MIGRATIONS: MigrationSource = {
+  scope: 'assistant',
+  dir: join(import.meta.dirname, 'migrations'),
+};
