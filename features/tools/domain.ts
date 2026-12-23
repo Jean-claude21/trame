@@ -1,0 +1,169 @@
+import { z } from 'zod';
+
+/** What the person lets Trame do with one action: go, ask each time, or never. */
+export const ToolRight = z.enum(['yes', 'ask', 'no']);
+export type ToolRight = z.infer<typeof ToolRight>;
+
+/** At most this many tools for one person, and this many actions kept for one tool. */
+export const MAX_TOOLS = 30;
+export const MAX_ACTIONS = 200;
+/** What an answer may weigh: for whoever asked, then in the history. */
+export const MAX_ANSWER = 24_000;
+export const MAX_KEPT = 1_200;
+
+/** Something a tool can do, as it says it. */
+export interface FoundAction {
+  name: string;
+  title: string;
+  description: string;
+  /** A JSON schema of what it takes. */
+  schema: Record<string, unknown>;
+  /** It says it only reads: a hint, the person decides. */
+  reads: boolean;
+}
+export interface ToolAction extends FoundAction {
+  right: ToolRight;
+  /** Values the person imposes on every call, whoever asks (a price limit, an account). */
+  fixed: Record<string, string | number | boolean>;
+}
+
+/** What opens a tool: sealed at rest, never sent to the console. */
+export interface ToolSecrets {
+  header?: string | undefined;
+  key?: string | undefined;
+  /** The sign-in, as the door keeps it. */
+  signIn?: Record<string, unknown> | undefined;
+}
+
+/** A tool as the door needs it. */
+export interface ToolLink {
+  id: string;
+  kind: 'mcp' | 'api';
+  address: string;
+  auth: 'none' | 'key' | 'oauth';
+  secrets: ToolSecrets;
+  /** Keeps what a sign-in renewed. */
+  save: (secrets: ToolSecrets) => Promise<void>;
+}
+
+/** The way out, written by an adapter. Every failure is a `ToolDoorError`-like with a `reason`. */
+export interface ToolDoor {
+  actions(link: ToolLink): Promise<FoundAction[]>;
+  call(
+    link: ToolLink,
+    action: string,
+    input: Record<string, unknown>,
+  ): Promise<{ text: string; failed: boolean }>;
+  /** Starts a sign-in: where to send the person, or null when nothing more is needed. */
+  begin(link: ToolLink, state: string): Promise<string | null>;
+  finish(link: ToolLink, answer: URLSearchParams): Promise<void>;
+}
+
+export type DoorReason = 'address_refused' | 'unreachable' | 'sign_in' | 'refused' | 'not_a_tool';
+/** The reason a door gives, whatever threw. */
+export function doorReason(error: unknown): DoorReason {
+  const reason = (error as { reason?: unknown } | null)?.reason;
+  return typeof reason === 'string' ? (reason as DoorReason) : 'unreachable';
+}
+
+/** A tool the console offers by name. */
+export interface OfferedTool {
+  id: string;
+  name: string;
+  address: string;
+  auth: 'oauth' | 'key';
+  keyAt?: string;
+  /** False when this installation lacks what this tool needs. */
+  ready: boolean;
+}
+
+const name = z.string().trim().min(1).max(60);
+export const NewTool = z
+  .object({
+    name,
+    kind: z.enum(['mcp', 'api']).default('mcp'),
+    address: z.url({ protocol: /^https?$/ }).max(500),
+    auth: z.enum(['none', 'key', 'oauth']),
+    key: z.string().trim().min(1).max(4000).optional(),
+    /** Where the key goes; `Authorization: Bearer` otherwise. */
+    header: z
+      .string()
+      .regex(/^[A-Za-z0-9-]{1,60}$/)
+      .optional(),
+    preset: z.string().max(40).optional(),
+    notes: z.string().trim().max(2000).default(''),
+  })
+  .refine((t) => (t.auth === 'key') === Boolean(t.key), { path: ['key'] })
+  .refine((t) => t.kind === 'mcp' || t.auth !== 'oauth', { path: ['auth'] });
+
+export const ToolPatch = z.object({
+  name: name.optional(),
+  notes: z.string().trim().max(2000).optional(),
+  paused: z.boolean().optional(),
+  key: z.string().trim().min(1).max(4000).optional(),
+  actions: z
+    .record(
+      z.string().max(200),
+      z.object({
+        right: ToolRight.optional(),
+        fixed: z
+          .record(z.string().max(100), z.union([z.string().max(500), z.number(), z.boolean()]))
+          .optional(),
+      }),
+    )
+    .optional(),
+});
+
+/** A call someone asks for: which tool (id or name), which action, with what. */
+export const ToolCall = z.object({
+  tool: z.string().min(1).max(200),
+  action: z.string().min(1).max(200),
+  input: z.record(z.string(), z.unknown()).default({}),
+  why: z.string().trim().max(300).default(''),
+});
+export type ToolVia = 'console' | 'chat' | 'voice' | 'routine';
+
+/** Actions as the tool says them now, with the rights the person had already given. */
+export function withRights(found: FoundAction[], before: ToolAction[]): ToolAction[] {
+  const known = new Map(before.map((a) => [a.name, a]));
+  return found.slice(0, MAX_ACTIONS).map((a) => {
+    const had = known.get(a.name);
+    // An action that no longer says it only reads must be asked for again.
+    const kept = had && !(had.reads && !a.reads && had.right === 'yes') ? had.right : undefined;
+    return { ...a, right: kept ?? (a.reads ? 'yes' : 'ask'), fixed: had?.fixed ?? {} };
+  });
+}
+
+/** Words of an answer, cut where it gets too long, and saying so. */
+export const cut = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max)}\n… (${text.length - max} characters left out)`;
+
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** The actions closest to some words, the best first; all of them when no word is given. */
+export function findActions<T extends { name: string; title: string; description: string }>(
+  actions: T[],
+  words: string,
+): T[] {
+  const wanted = fold(words)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 2);
+  if (!wanted.length) return actions;
+  return actions
+    .map((a) => {
+      const label = fold(`${a.name} ${a.title}`);
+      const body = fold(a.description);
+      const score = wanted.reduce(
+        (n, w) => n + (label.includes(w) ? 3 : body.includes(w) ? 1 : 0),
+        0,
+      );
+      return { a, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((x, y) => y.score - x.score)
+    .map(({ a }) => a);
+}

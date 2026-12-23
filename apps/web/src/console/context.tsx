@@ -97,10 +97,17 @@ export function ConsoleProvider({
     const url = new URL(location.href);
     const drive = url.searchParams.get('drive');
     const calendar = url.searchParams.get('calendar');
+    const tool = url.searchParams.get('tool');
     if (drive) show(drive === 'connected' ? m.drive_connected_toast() : m.drive_failed_toast());
     else if (calendar)
       show(calendar === 'connected' ? m.calendar_connected_toast() : m.calendar_failed_toast());
+    else if (tool)
+      show(
+        tool === 'connected' ? m.toast_tool_connected() : m.toast_tool_failed(),
+        tool === 'connected' ? {} : { refused: true },
+      );
     else return;
+    url.searchParams.delete('tool');
     url.searchParams.delete('drive');
     url.searchParams.delete('calendar');
     history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);

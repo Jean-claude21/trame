@@ -15,6 +15,9 @@ import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
+import { toolsRoutes, type Tools } from '@trame/tools';
+import { toolDoor } from '@trame/adapter-mcp-client';
+import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
 import {
   readUpdate,
@@ -142,6 +145,36 @@ const push = config.TRAME_SECRETS_KEY
         : 'mailto:contact@kete.digital',
     })
   : null;
+// Tools: the services each person connects. Those offered by name come from the presets; the one that
+// needs Trame's own OAuth client is offered as not ready without it.
+const googleClient =
+  config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET
+    ? { id: config.TRAME_DRIVE_CLIENT_ID, secret: config.TRAME_DRIVE_CLIENT_SECRET }
+    : null;
+const tools: Tools = {
+  door: toolDoor({
+    redirectUri: `${config.TRAME_PUBLIC_URL}/auth/tools/callback`,
+    siteUrl: config.TRAME_PUBLIC_URL,
+    clients: googleClient
+      ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
+          address: p.address,
+          ...googleClient,
+          ...(p.scope ? { scope: p.scope } : {}),
+        }))
+      : [],
+    local: config.NODE_ENV !== 'production',
+  }),
+  vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
+  offered: TOOL_PRESETS.map(({ id, name, address, auth, keyAt, client }) => ({
+    id,
+    name,
+    address,
+    auth,
+    ...(keyAt ? { keyAt } : {}),
+    ready: !client || Boolean(googleClient),
+  })),
+};
+
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
@@ -192,6 +225,7 @@ const features = db
       dataRoutes({ db, originals }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
+      toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
       messengerRoutes({
         db,
         originals,

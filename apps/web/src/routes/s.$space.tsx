@@ -7,6 +7,7 @@ import { AddSheet, EntrySheet } from '@/console/EntrySheet.tsx';
 import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
+import { AddToolSheet, ToolSheet } from '@/console/ToolSheet.tsx';
 import { RoutineSheet } from '@/console/RoutineSheet.tsx';
 import { AccessSheet } from '@/console/AccessSheet.tsx';
 import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
@@ -81,6 +82,10 @@ function Layout() {
     <FileSheet key={search.f} id={search.f} />
   ) : search.add === 'routine' ? (
     <RoutineSheet />
+  ) : search.add === 'tool' ? (
+    <AddToolSheet />
+  ) : search.add?.startsWith('tool:') ? (
+    <ToolSheet key={search.add} id={search.add.slice(5)} />
   ) : search.add === 'program' ||
     search.add?.startsWith('program:') ||
     search.add?.startsWith('assistant:') ? (

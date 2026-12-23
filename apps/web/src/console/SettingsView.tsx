@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { ToolsSection } from './ToolsSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -341,6 +342,7 @@ export function SettingsView({
               <DriveSection />
               <CalendarSection />
             </section>
+            <ToolsSection />
           </>
         ) : null}
 

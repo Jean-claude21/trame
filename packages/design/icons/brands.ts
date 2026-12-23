@@ -8,6 +8,10 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   messenger: { name: 'Telegram', icon: 'l-telegram' },
   drive: { name: 'Google Drive', icon: 'l-drive' },
   calendar: { name: 'Google Agenda', icon: 'l-gcal' },
+  gmail: { name: 'Gmail', icon: 'l-gmail' },
+  notion: { name: 'Notion', icon: 'l-notion' },
+  todoist: { name: 'Todoist', icon: 'l-todoist' },
+  treg: { name: 'Treg', icon: 'l-treg' },
   google: { name: 'Google', icon: 'l-google' },
 };
 

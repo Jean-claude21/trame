@@ -100,6 +100,8 @@ export interface Person {
   rights?: Record<string, Right>;
   /** Set when a program's key opened the door: it sees one space. */
   key?: { id: string; spaceId: string };
+  /** Set when Trame's own AI works for a routine (spec 049): the history says so. */
+  via?: 'routine';
 }
 
 /** Where rights are given for a collection: its app, or the collection itself when on its own. */
@@ -247,7 +249,7 @@ function opLabel(op: Record<string, unknown>): string {
 
 /** How a write is signed: an assistant's via chat, a program's via api (spec 016). */
 const signed = (person: Person) => ({
-  via: person.key ? ('api' as const) : ('chat' as const),
+  via: person.via ?? (person.key ? ('api' as const) : ('chat' as const)),
   access: person.client.slice(0, 60),
 });
 

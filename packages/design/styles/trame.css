@@ -1703,3 +1703,30 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .rem-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .rem-row .field{flex:1 1 96px;min-width:0}
 @media (max-width:760px){.rem .btn,.rem-f .btn,.reminders>.btn{min-height:44px}.rem-l li{min-height:44px}.rem-l .iconbtn{width:44px;height:44px}.rem-again{min-height:44px;align-items:center}}
+/* Connected tools (spec 048) */
+.ta{border-bottom:1px solid var(--b1);padding:8px 12px}
+.ta:last-child{border-bottom:0}
+.ta-h{display:flex;align-items:center;gap:10px}
+.ta-t{flex:1;min-width:0;text-align:left;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-height:28px}
+.ta-t b{font-weight:500;font-size:13px;overflow-wrap:anywhere}
+.ta-t small{color:var(--text-3);font-size:12px}
+.ta .seg{flex:none}
+.fnote+.blk{margin-top:10px}
+.ts-h{display:flex;gap:14px;align-items:flex-start}
+.ts-h .body{flex:1;min-width:0}
+.ts-h p{margin:4px 0 0;font-size:12.5px;color:var(--text-2);overflow-wrap:anywhere}
+.ts-h .lg{flex:none}
+.ta .seg button{white-space:nowrap}
+.ta-b{padding:8px 0 6px;display:grid;gap:12px}
+.ta-b p{margin:0;font-size:12.5px;white-space:pre-line;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.ta-f{font-size:12px;font-weight:600;color:var(--text-3)}
+.ta-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ta-g .field{margin:0}
+.tw{margin-top:6px;font-size:12.5px}
+.tw summary{color:var(--text-3);cursor:pointer}
+.tw dl{margin:6px 0 0;display:grid;gap:6px}
+.tw dl>div{display:grid;grid-template-columns:minmax(70px,120px) minmax(0,1fr);gap:8px}
+.tw dt{color:var(--text-3);overflow-wrap:anywhere}
+.tw dd{margin:0;white-space:pre-line;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+@media (max-width:760px){.ta-h{flex-wrap:wrap}.ta-t{flex:1 1 100%;min-height:44px;align-items:center}.ta .seg{width:100%}.ta .seg button{flex:1;text-align:center}.tw summary{min-height:44px;display:flex;align-items:center}}
+.crow.ts-h{padding:0;border:0;flex-wrap:nowrap}

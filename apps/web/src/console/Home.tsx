@@ -14,6 +14,8 @@ import {
   whoOf,
 } from './format.ts';
 import { useWelcome, Welcome } from './Welcome.tsx';
+import { WaitingCall } from './ToolSheet.tsx';
+import type { ToolCall } from './tools.ts';
 import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
@@ -42,7 +44,10 @@ export function Home({
   entries,
   today,
   plugged,
+  calls,
 }: Readonly<{
+  /** What a connected tool would do, waiting for the person's word (spec 048). */
+  calls: ToolCall[];
   proposed: Change[];
   entries: Entry[];
   today: number;
@@ -59,7 +64,7 @@ export function Home({
   const [allChecks, setAllChecks] = useState(false);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
-  const waiting = proposed.length;
+  const waiting = proposed.length + calls.length;
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
   const first = useWelcome(entries);
@@ -105,6 +110,9 @@ export function Home({
           <span className="n">{waiting + checks.length}</span>
         </div>
         <section className="blk">
+          {calls.map((c) => (
+            <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
+          ))}
           {proposed.map((change) => (
             <div className="dc" key={change.id}>
               <ActorAvatar change={change} />
