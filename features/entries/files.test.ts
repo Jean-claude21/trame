@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -110,6 +111,7 @@ describe.skipIf(!adminUrl)(
         STRUCTURE_MIGRATIONS,
         FILES_MIGRATIONS,
         ENTRIES_MIGRATIONS,
+        ROUTINES_MIGRATIONS,
       ]);
       dir = await mkdtemp(join(tmpdir(), 'trame-files-'));
       app = server({ kind: 'local', local: localFiles(dir) });

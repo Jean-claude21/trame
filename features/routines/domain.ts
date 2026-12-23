@@ -8,6 +8,25 @@ const Hour = z.int().min(0).max(23);
 /** Minutes came with spec 025; a routine saved before has none and wakes on the hour. */
 const Minute = z.int().min(0).max(59).default(0);
 
+const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** Where one moment speaks, when it is not where the others do. */
+const MomentWhere = z.enum(['email', 'device', 'messenger']).optional();
+const Moment = z.union([
+  z.strictObject({
+    at: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/)
+      .refine((at) => z.iso.date().safeParse(at.slice(0, 10)).success),
+    where: MomentWhere,
+  }),
+  z.strictObject({
+    before: z.int().min(0).max(1000),
+    unit: z.enum(['minute', 'hour', 'day', 'week']),
+    time: Clock.optional(),
+    where: MomentWhere,
+  }),
+]);
+
 /**
  * When a routine wakes, at the hour and minute the person chose (spec 025, D-026). The clock is
  * computed: it sleeps until the earliest wake-up, so the database is touched only when one is due.
@@ -31,6 +50,20 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
     days: z.array(z.int().min(0).max(400)).min(1).max(4),
     hour: Hour,
     minute: Minute,
+  }),
+  /**
+   * Exact moments (spec 047): at a date and hour, or a time before a date: the one of `entry`, or of
+   * each entry of `type`. Each may go its own way; `again` insists until the routine is paused.
+   */
+  z.object({
+    kind: z.literal('moments'),
+    entry: z.uuid().optional(),
+    type: z.uuid().optional(),
+    field: z.string().min(1).max(60).optional(),
+    moments: z.array(Moment).min(1).max(12),
+    again: z
+      .object({ every: z.int().min(1).max(400), unit: z.enum(['hour', 'day', 'week']) })
+      .optional(),
   }),
 ]);
 export type RoutineWhen = z.infer<typeof RoutineWhen>;
@@ -177,8 +210,25 @@ export function addDays(date: { year: number; month: number; day: number }, days
 export const isoDate = (date: { year: number; month: number; day: number }) =>
   `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 
+/** A schedule of days and hours; moments are computed from the dates they follow. */
+export type DayWhen = Exclude<RoutineWhenInput, { kind: 'moments' }>;
+export type MomentsWhen = Extract<RoutineWhen, { kind: 'moments' }>;
+
+/** The clock of `instant` in `timeZone`, to the minute: `YYYY-MM-DDTHH:MM`. */
+export function clockAt(instant: Date, timeZone: string): string {
+  const w = wallClock(instant, timeZone);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${isoDate(w)}T${two(w.hour)}:${two(w.minute)}`;
+}
+
+/** The instant a clock time names in `timeZone`. */
+export function instantAt(clock: string, timeZone: string): Date {
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0] = clock.split(/[-T:]/).map(Number);
+  return instantOf({ year, month, day }, hour, timeZone, minute);
+}
+
 /** The first time the routine wakes strictly after `after`. */
-export function nextRun(when: RoutineWhenInput, timeZone: string, after: Date): Date {
+export function nextRun(when: DayWhen, timeZone: string, after: Date): Date {
   const today = wallClock(after, timeZone);
   // One month of the year is at most a year and a day away.
   for (let ahead = 0; ahead <= 367; ahead += 1) {

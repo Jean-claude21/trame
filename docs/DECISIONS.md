@@ -22,7 +22,24 @@ recommandation appliquée pendant la construction autonome du 20/12/2026, révis
 
 ## Pendant le code
 
-### D-001 · Structure de Pono v3 (spec 001, 20/12/2026)
+### D-049 · Trame relie des outils, a sa propre IA et parle
+
+Décidé par l'auteur le 2026-12-23. Remplace, dans la constitution, « Trame ne fait jamais tourner
+d'IA » (D-031, D-041) : une routine doit pouvoir lire un outil relié et tenir une app à jour sans
+que la personne ouvre un autre assistant. Les assistants extérieurs restent des Accès, inchangés.
+
+- **Trame est le bureau** : les données, les étapes, les règles. Pas d'ordinateur dans le nuage.
+- **Outil**, onzième notion : un service extérieur relié à un espace (adresse MCP, ou API décrite par
+  la personne). Un catalogue d'outils est un outil comme un autre. Chaque geste a un droit : oui, me
+  demander, non. Un geste qui écrit demande un accord tant que la personne n'a pas dit oui.
+- **La porte unique** : accord, clé scellée, prix, historique, pour tout ce qui sort de Trame.
+  Construite avec la bibliothèque officielle MCP, sans outil central entre les deux.
+- **L'IA de Trame** écrit par le tuyau unique, signée, annulable, avec les droits de la personne.
+  Ce qu'elle lit dehors est une information, jamais un ordre. Le modèle est un port : le nom du
+  fournisseur ne vit que dans les adaptateurs.
+- **Les rappels** restent des routines : un nouveau genre d'heure, « moments », et non un système à côté.
+
+## D-001 · Structure de Pono v3 (spec 001, 20/12/2026)
 
 Trame reprend la structure et l'architecture de Pono v3 (demande de l'auteur) : monorepo pnpm,
 `features/` atteintes par leur `index.ts`, `domain.ts` pur, adaptateurs isolés, contrôles

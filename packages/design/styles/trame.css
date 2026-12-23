@@ -1687,3 +1687,19 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
   form.tr-add{margin-left:calc(var(--depth,0)*16px + 12px)}
   .tr-new{min-height:44px}
 }
+/* Reminders of an entry (spec 047) */
+.reminders{margin-top:20px}
+.rem{border:1px solid var(--b1);border-radius:var(--r3);background:var(--card);padding:10px 12px;margin-bottom:8px;display:grid;gap:8px}
+.rem p{margin:0;font-size:12.5px}
+.rem-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rem-l li{display:flex;align-items:center;gap:10px;min-height:34px}
+.rem-l li>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+.rem-l b{font-weight:500;font-size:13px}
+.rem-l small{color:var(--text-3);font-size:12px}
+.rem-l .ic,.rem-l svg{color:var(--text-3);flex:none}
+.rem-again{margin:2px 0 0}
+.rem-f{display:grid;gap:12px;margin-top:8px}
+.rem-f .field{margin:0}
+.rem-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.rem-row .field{flex:1 1 96px;min-width:0}
+@media (max-width:760px){.rem .btn,.rem-f .btn,.reminders>.btn{min-height:44px}.rem-l li{min-height:44px}.rem-l .iconbtn{width:44px;height:44px}.rem-again{min-height:44px;align-items:center}}

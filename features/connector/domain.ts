@@ -14,7 +14,7 @@ export const INSTRUCTIONS = [
   'When the map starts with messages from the person’s routines, tell them to the person first, in their words.',
   'To take over data (files the person dropped, an export from another tool): list them with find {files:"unfiled"} and read every one with show {file} before anything else. Then propose the structure that fits what you read (apps, collections, fields), in the person’s words, with shape; once they agree, write the entries with remember, provenance read with from = the file’s name, and link each original in a file field when it is the entry’s document. No rule says how: you decide from what you read, the person validates.',
   'A skill says how to do one thing (a weekly look back, a way of filing): when the person asks for that thing, or a routine says it is time, read it with skill and follow it.',
-  'schedule lists, creates, pauses or removes routines (reminders, deadline warnings, a skill to follow, an entry to write), sent by e-mail or to the person’s devices; times are an hour and a minute in the person’s time zone.',
+  'schedule lists, creates, pauses or removes routines (reminders, several for one thing if the person wants, deadline warnings, a skill to follow, an entry to write), sent by e-mail or to the person’s devices; times are an hour and a minute in the person’s time zone.',
   'decide accepts or refuses a waiting change only with the person’s explicit words in this chat.',
   'Answer in the person’s language.',
 ].join('\n');
@@ -189,7 +189,7 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), and "chat" only for a skill; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), and "chat" only for a skill; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -335,12 +335,15 @@ export function routineLine(
     id: string;
     when: {
       kind: string;
-      hour: number;
+      moments?: ({ at: string } | { before: number; unit: string; time?: string | undefined })[];
+      entry?: string | undefined;
+      again?: { every: number; unit: string } | undefined;
+      hour?: number;
       minute?: number | undefined;
       day?: number;
       days?: number[];
-      type?: string;
-      field?: string;
+      type?: string | undefined;
+      field?: string | undefined;
       months?: number[] | undefined;
     };
     what: {
@@ -359,16 +362,27 @@ export function routineLine(
   },
   typeName: (id: string) => string | undefined,
 ): string {
+  const at = hh(r.when.hour ?? 0, r.when.minute);
   const when =
-    r.when.kind === 'daily'
-      ? `every day at ${hh(r.when.hour, r.when.minute)}`
-      : r.when.kind === 'weekly'
-        ? `every ${DAYS[r.when.day ?? 0]} at ${hh(r.when.hour, r.when.minute)}`
-        : r.when.kind === 'monthly'
-          ? `on day ${r.when.day} of ${r.when.months ? `months ${r.when.months.join(', ')}` : 'every month'} at ${hh(r.when.hour, r.when.minute)}`
-          : `each day at ${hh(r.when.hour, r.when.minute)}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
-              r.when.days ?? []
-            ).join(' and ')} days ahead`;
+    r.when.kind === 'moments'
+      ? `${(r.when.moments ?? [])
+          .map((m) =>
+            'at' in m
+              ? `at ${m.at}`
+              : `${m.before} ${m.unit}(s) before${m.time ? ` at ${m.time}` : ''}`,
+          )
+          .join(
+            ' and ',
+          )}${r.when.field ? ` (${r.when.field} of ${r.when.entry ? `entry ${r.when.entry}` : (typeName(r.when.type ?? '') ?? 'a type')})` : ''}${r.when.again ? `, then every ${r.when.again.every} ${r.when.again.unit}(s) until done` : ''}`
+      : r.when.kind === 'daily'
+        ? `every day at ${at}`
+        : r.when.kind === 'weekly'
+          ? `every ${DAYS[r.when.day ?? 0]} at ${at}`
+          : r.when.kind === 'monthly'
+            ? `on day ${r.when.day} of ${r.when.months ? `months ${r.when.months.join(', ')}` : 'every month'} at ${at}`
+            : `each day at ${at}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
+                r.when.days ?? []
+              ).join(' and ')} days ahead`;
   const what =
     r.what.kind === 'skill'
       ? `follow the skill ${r.what.skill}${r.what.text ? ` “${r.what.text}”` : ''}`

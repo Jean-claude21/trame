@@ -18,7 +18,10 @@ export interface MapInput {
   types: { id: string; name: string; appId: string | null; fields: MapField[] }[];
   /** Live entries per collection id. */
   counts: Record<string, number>;
-  routines: { paused: boolean; when: { kind: string; type?: string; field?: string } }[];
+  routines: {
+    paused: boolean;
+    when: { kind: string; type?: string | undefined; field?: string | undefined };
+  }[];
   skills: number;
 }
 
@@ -89,8 +92,7 @@ export function mapFindings(input: MapInput): Finding[] {
   for (const t of input.types)
     for (const f of t.fields.filter((x) => x.kind === 'date' && x.deadline)) {
       const watched = input.routines.some(
-        (r) =>
-          !r.paused && r.when.kind === 'deadline' && r.when.type === t.id && r.when.field === f.key,
+        (r) => !r.paused && r.when.type === t.id && r.when.field === f.key,
       );
       if (!watched) found.push({ code: 'deadline', types: [t.id], field: f.key });
     }

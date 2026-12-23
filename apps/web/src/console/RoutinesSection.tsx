@@ -90,9 +90,11 @@ export function RoutinesSection({
                 <b>{sentence}</b>
                 <small>
                   {`${where} · `}
-                  {r.paused || !r.nextRunAt
+                  {r.paused
                     ? m.routine_paused()
-                    : m.routine_next({ when: formatMoment(r.nextRunAt) })}
+                    : !r.nextRunAt
+                      ? m.routine_over()
+                      : m.routine_next({ when: formatMoment(r.nextRunAt) })}
                 </small>
                 {failed ? (
                   <small className="err-line">

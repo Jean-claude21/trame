@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -191,6 +192,7 @@ describe.skipIf(!adminUrl)('everything is a collection (spec 021)', () => {
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
     ]);
   });
 

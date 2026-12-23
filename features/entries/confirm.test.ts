@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -50,6 +51,7 @@ describe.skipIf(!adminUrl)('confirming or correcting a value read or deduced (sp
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
     ]);
     app = new Hono();
     app.route(

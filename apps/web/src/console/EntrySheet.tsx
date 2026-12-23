@@ -17,6 +17,7 @@ import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { LongText } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
+import { Reminders } from './Reminders.tsx';
 import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
@@ -238,6 +239,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
           </>
         )}
         <LinkedHere id={entry.id} typeId={entry.typeId} groups={linkedHere} writes={!deleted} />
+        {type && !deleted && !editing ? <Reminders entry={entry} type={type} /> : null}
         {type && !deleted && !editing && canPropose(space.role) ? (
           moving ? (
             <MoveForm

@@ -6,6 +6,7 @@ import {
   type Database,
   type Scoped,
 } from '@trame/platform';
+import { momentsBetween } from '@trame/contracts';
 import type { Account, Mailer } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
 import {
@@ -13,13 +14,16 @@ import {
   RoutinePatch,
   RoutineWhat,
   channelOf,
+  clockAt,
   deadlineDates,
+  instantAt,
   isoDate,
   nextRun,
   reminderInChat,
   skillNeedsAssistant,
   wallClock,
   type Channel,
+  type MomentsWhen,
   type RoutineWhen,
 } from './domain.ts';
 import { TEXTS, routineMail } from './mail.ts';
@@ -107,6 +111,7 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
 
 /** A deadline routine names a type of the space and one of its date fields. */
 async function checkWhen(c: Scoped, spaceId: string, when: RoutineWhen) {
+  if (when.kind === 'moments') return checkMoments(c, spaceId, when);
   if (when.kind !== 'deadline') return;
   const type = (
     await c.query<{ fields: { key: string; kind: string }[] }>(
@@ -119,14 +124,134 @@ async function checkWhen(c: Scoped, spaceId: string, when: RoutineWhen) {
     throw new AppError('invalid_routine', 400, { path: 'when.field' });
 }
 
+/** Moments that count from a date say whose: one entry's, or each entry's of a collection. */
+async function checkMoments(c: Scoped, spaceId: string, when: MomentsWhen) {
+  const wrong = (path: string) => new AppError('invalid_routine', 400, { path });
+  if (when.entry && when.type) throw wrong('when.type');
+  if (!when.moments.some((m) => 'before' in m) && !when.entry && !when.type) return;
+  if (!when.entry && !when.type) throw wrong('when.entry');
+  if (!when.moments.some((m) => 'before' in m) && !when.type) {
+    const there = await c.query('select 1 from entries where id = $1 and space_id = $2', [
+      when.entry,
+      spaceId,
+    ]);
+    if (!there.rowCount) throw new AppError('entry_not_found', 404);
+    return;
+  }
+  const fields = (
+    await c.query<{ fields: { key: string; kind: string }[] }>(
+      `select fields from types where space_id = $1
+         and id = coalesce($2::uuid, (select type_id from entries where id = $3 and space_id = $1))`,
+      [spaceId, when.type ?? null, when.entry ?? null],
+    )
+  ).rows[0]?.fields;
+  if (!fields) throw new AppError(when.type ? 'type_not_found' : 'entry_not_found', 404);
+  if (!fields.some((f) => f.key === when.field && f.kind === 'date')) throw wrong('when.field');
+}
+
+/** The dates moments count from: none for a free reminder, one entry's, or a collection's. */
+interface Anchor {
+  id: string | null;
+  title: string;
+  date: string | null;
+  label: string;
+}
+async function anchorsOf(c: Scoped, spaceId: string, when: MomentsWhen): Promise<Anchor[]> {
+  if (!when.entry && !when.type) return [{ id: null, title: '', date: null, label: '' }];
+  return (
+    await c.query<Anchor>(
+      `select e.id, coalesce(nullif(e.values->>'title', ''), e.values->>'text', '') as title,
+         e.values->>$4 as date,
+         coalesce((select f->>'label' from jsonb_array_elements(t.fields) f where f->>'key' = $4), '') as label
+       from entries e join types t on t.id = e.type_id
+       where e.space_id = $1 and e.deleted_at is null and (e.id = $2 or e.type_id = $3)`,
+      [spaceId, when.entry ?? null, when.type ?? null, when.field ?? ''],
+    )
+  ).rows;
+}
+
+/** The next moment of a routine, from the dates as they are now; null when none is ahead. */
+async function nextMoment(
+  c: Scoped,
+  spaceId: string,
+  when: MomentsWhen,
+  timeZone: string,
+  now: Date,
+): Promise<Date | null> {
+  const after = clockAt(now, timeZone);
+  let first: string | null = null;
+  for (const anchor of await anchorsOf(c, spaceId, when)) {
+    const clock = momentsBetween(when, anchor.date, after)[0]?.clock;
+    if (clock && (!first || clock < first)) first = clock;
+  }
+  return first ? instantAt(first, timeZone) : null;
+}
+
+/** What a routine says now, by channel: every moment since the one it was woken for. */
+async function dueMoments(c: Scoped, routine: Routine, when: MomentsWhen, now: Date) {
+  const until = clockAt(now, routine.timeZone);
+  // One minute before the wake-up it was planned for, so that very moment counts.
+  const from = clockAt(
+    new Date(new Date(routine.nextRunAt ?? now).getTime() - 60000),
+    routine.timeZone,
+  );
+  const due = new Map<Channel, Anchor[]>();
+  for (const anchor of await anchorsOf(c, routine.spaceId, when))
+    for (const { where } of momentsBetween(when, anchor.date, from, until)) {
+      const to = (where as Channel | undefined) ?? routine.where;
+      const said = due.get(to) ?? [];
+      if (!said.includes(anchor)) due.set(to, [...said, anchor]);
+    }
+  return due;
+}
+
+/**
+ * Entries changed (written, moved, deleted, brought back): the routines that count from their dates
+ * are planned again, in the same transaction, so nothing has to look for them later (spec 047).
+ */
+export async function replanMomentsIn(
+  c: Scoped,
+  spaceId: string,
+  entries: string[],
+  types: string[] = [],
+  now = new Date(),
+): Promise<void> {
+  if (!entries.length) return;
+  const rows = (
+    await c.query<Routine>(
+      `select ${COLUMNS} from routines where space_id = $1 and not paused
+         and schedule->>'kind' = 'moments' and (schedule->>'entry' = any($2::text[])
+           or schedule->>'type' = any($3::text[] || array(
+             select distinct type_id::text from entries where id = any($2::uuid[]))))
+       for update`,
+      [spaceId, entries, types],
+    )
+  ).rows;
+  for (const r of rows) {
+    if (r.when.kind !== 'moments') continue;
+    const next = await nextMoment(c, spaceId, r.when, r.timeZone, now);
+    await c.query('update routines set next_run_at = $2 where id = $1', [r.id, next]);
+    scheduled(next);
+  }
+}
+
 function channel(what: RoutineWhat, where: Channel | undefined): Channel {
   const found = channelOf(what, where);
   if (!found) throw new AppError('invalid_routine', 400, { path: 'where' });
   return found;
 }
 
-const nextOf = (state: RoutineState, now: Date) =>
-  state.paused ? null : nextRun(state.when, state.timeZone, now);
+async function nextOf(
+  c: Scoped,
+  spaceId: string,
+  state: Pick<RoutineState, 'when' | 'timeZone' | 'paused'>,
+  now: Date,
+): Promise<Date | null> {
+  if (state.paused) return null;
+  return state.when.kind === 'moments'
+    ? nextMoment(c, spaceId, state.when, state.timeZone, now)
+    : nextRun(state.when, state.timeZone, now);
+}
 
 export async function routineIn(c: Scoped, spaceId: string, id: string): Promise<Routine | null> {
   return (
@@ -156,7 +281,12 @@ export async function createRoutineIn(
   const state = { ...parsed.data, where: channel(parsed.data.what, parsed.data.where) };
   await checkWhen(c, spaceId, state.when);
   await checkWhat(c, spaceId, state);
-  const next = nextOf(state, now);
+  const next = await nextOf(c, spaceId, state, now);
+  // A reminder already past would never speak: better to say so than to keep it silent.
+  if (!next && !state.paused && state.when.kind === 'moments' && !state.when.type) {
+    const [anchor] = await anchorsOf(c, spaceId, state.when);
+    if (anchor?.date || !state.when.entry) throw new AppError('moment_past', 400);
+  }
   const row = (
     await c.query<Routine>(
       `insert into routines (space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
@@ -205,7 +335,7 @@ export async function updateRoutineIn(
   after.where = channel(after.what, after.where);
   await checkWhen(c, spaceId, after.when);
   if (parsed.data.what || parsed.data.where || parsed.data.when) await checkWhat(c, spaceId, after);
-  const next = nextOf(after, now);
+  const next = await nextOf(c, spaceId, after, now);
   await c.query(
     `update routines set schedule = $3, action = $4, channel = $5, time_zone = $6, paused = $7,
        next_run_at = $8 where id = $1 and space_id = $2`,
@@ -253,7 +383,7 @@ export async function restoreRoutineIn(
   // What it did may no longer exist (a version before spec 039 woke agents).
   if (!RoutineWhat.safeParse(routine.what).success)
     throw new AppError('invalid_routine', 400, { path: 'what' });
-  const next = nextOf(routine, now);
+  const next = await nextOf(c, spaceId, routine, now);
   await c.query(
     `insert into routines (id, space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
@@ -303,6 +433,7 @@ async function compose(
   routine: Routine,
   person: Person,
   now: Date,
+  about: Anchor[] = [],
 ): Promise<{ subject: string; lines: string[] } | null> {
   const t = TEXTS[person.locale];
   const today = wallClock(now, routine.timeZone);
@@ -335,7 +466,19 @@ async function compose(
   }
 
   if (routine.what.kind === 'remind')
-    return { subject: t.subjectRemind, lines: [routine.what.text] };
+    return {
+      subject: t.subjectRemind,
+      lines: [
+        routine.what.text,
+        ...about.flatMap((a) =>
+          a.id && a.date
+            ? [
+                `• ${a.title}: ${a.label} ${a.date.slice(0, 16).replace('T', ' ')} (${t.inDays(daysTo(a.date.slice(0, 10)))})`,
+              ]
+            : [],
+        ),
+      ],
+    };
 
   // A skill: the person's assistant reads it (tool `skill`) and does what it says, now.
   if (routine.what.kind === 'skill') {
@@ -405,14 +548,18 @@ async function writeEntry(
 
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
 
-/** Composes and delivers one routine now; records how it went. */
-async function runOne(
+/** Composes and delivers one routine now, on one channel. */
+async function deliver(
   c: Scoped,
   deps: RoutineDeps,
   routine: Routine,
   now: Date,
+  about: Anchor[] = [],
 ): Promise<RunResult> {
   let result: RunResult;
+  // One entry: the message opens it, with what to do about its reminder.
+  const only = about.length === 1 ? about[0]?.id : null;
+  const path = `/s/${routine.spaceId}${only ? `?e=${only}` : ''}`;
   try {
     const person = (
       await c.query<Person>(
@@ -425,7 +572,7 @@ async function runOne(
     else if (routine.what.kind === 'create')
       result = await writeEntry(c, deps, routine, routine.what, now);
     else {
-      const message = await compose(c, routine, person, now);
+      const message = await compose(c, routine, person, now, about);
       if (!message) result = { state: 'nothing', detail: null };
       else if (routine.where === 'chat') {
         await c.query(
@@ -439,7 +586,7 @@ async function runOne(
         const said = await deps.notify?.(routine.accountId, {
           title,
           body: rest.join('\n') || person.space,
-          path: `/s/${routine.spaceId}`,
+          path,
         });
         result =
           said === 'sent'
@@ -458,7 +605,7 @@ async function runOne(
             person.email,
             message.subject,
             message.lines,
-            `${deps.publicUrl}/s/${routine.spaceId}`,
+            `${deps.publicUrl}${path}`,
             person.locale,
           ),
         );
@@ -470,6 +617,24 @@ async function runOne(
       state: 'failed',
       detail: error instanceof AppError ? error.code : 'delivery_failed',
     };
+  }
+  return result;
+}
+
+/** Runs one routine now and records how it went: once per channel when its moments differ. */
+async function runOne(
+  c: Scoped,
+  deps: RoutineDeps,
+  routine: Routine,
+  now: Date,
+  due?: Map<Channel, Anchor[]>,
+): Promise<RunResult> {
+  let result: RunResult = { state: 'nothing', detail: null };
+  const ways = due ? [...due] : [[routine.where, []] as [Channel, Anchor[]]];
+  for (const [where, about] of ways) {
+    const one = await deliver(c, deps, { ...routine, where }, now, about);
+    // One way that failed is what the person must know, whatever the others did.
+    if (result.state !== 'failed') result = one;
   }
   await c.query(
     'update routines set last_run_at = $2, last_state = $3, last_detail = $4 where id = $1',
@@ -506,10 +671,17 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
         )
       ).rows[0];
       if (!routine) return;
-      await runOne(c, deps, routine, now);
+      const { when } = routine;
+      await runOne(
+        c,
+        deps,
+        routine,
+        now,
+        when.kind === 'moments' ? await dueMoments(c, routine, when, now) : undefined,
+      );
       await c.query('update routines set next_run_at = $2 where id = $1', [
         routine.id,
-        nextRun(routine.when, routine.timeZone, now),
+        await nextOf(c, spaceId, routine, now),
       ]);
       ran += 1;
     });

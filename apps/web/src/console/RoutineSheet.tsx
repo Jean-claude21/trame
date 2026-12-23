@@ -8,6 +8,7 @@ import {
   formatMoment,
   monthName,
   myTimeZone,
+  nowClock,
   previewNext,
   routineSentence,
   WEEKDAY,
@@ -16,7 +17,7 @@ import { ReceiveHere } from './Devices.tsx';
 import { useDevices } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
-type When = 'daily' | 'weekly' | 'monthly' | 'deadline';
+type When = 'once' | 'daily' | 'weekly' | 'monthly' | 'deadline';
 type Where = 'email' | 'device' | 'messenger';
 type What = 'remind' | 'skill' | 'create';
 
@@ -29,6 +30,7 @@ export function RoutineSheet() {
     t.fields.filter((f) => f.kind === 'date').map((f) => ({ type: t, field: f })),
   );
   const [when, setWhen] = useState<When>('daily');
+  const [once, setOnce] = useState('');
   const [day, setDay] = useState(0);
   const [monthDay, setMonthDay] = useState(1);
   const [months, setMonths] = useState<number[]>([]);
@@ -69,26 +71,28 @@ export function RoutineSheet() {
   const [modelType = '', modelKey = ''] = model.split(':');
   const routine: RoutineInput = {
     when:
-      when === 'daily'
-        ? { kind: 'daily', hour, minute }
-        : when === 'weekly'
-          ? { kind: 'weekly', day, hour, minute }
-          : when === 'monthly'
-            ? {
-                kind: 'monthly',
-                day: monthDay,
-                ...(months.length ? { months } : {}),
-                hour,
-                minute,
-              }
-            : {
-                kind: 'deadline',
-                type: typeId ?? '',
-                field: field ?? '',
-                days: dayList,
-                hour,
-                minute,
-              },
+      when === 'once'
+        ? { kind: 'moments', moments: [{ at: once.slice(0, 16) }] }
+        : when === 'daily'
+          ? { kind: 'daily', hour, minute }
+          : when === 'weekly'
+            ? { kind: 'weekly', day, hour, minute }
+            : when === 'monthly'
+              ? {
+                  kind: 'monthly',
+                  day: monthDay,
+                  ...(months.length ? { months } : {}),
+                  hour,
+                  minute,
+                }
+              : {
+                  kind: 'deadline',
+                  type: typeId ?? '',
+                  field: field ?? '',
+                  days: dayList,
+                  hour,
+                  minute,
+                },
     what:
       when !== 'deadline' && what === 'skill'
         ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
@@ -102,6 +106,7 @@ export function RoutineSheet() {
   const ready =
     ((routine.what.kind === 'skill' && skillId !== '') ||
       (writes ? model !== '' : remindText.length > 0)) &&
+    (when !== 'once' || once > nowClock()) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
   async function save(event: React.FormEvent) {
@@ -126,6 +131,7 @@ export function RoutineSheet() {
           <label className="field">
             <span>{m.routine_when()}</span>
             <select className="finp" value={when} onChange={(e) => setWhen(e.target.value as When)}>
+              <option value="once">{m.routine_when_once()}</option>
               <option value="daily">{m.routine_when_daily()}</option>
               <option value="weekly">{m.routine_when_weekly()}</option>
               <option value="monthly">{m.routine_when_monthly()}</option>
@@ -216,7 +222,21 @@ export function RoutineSheet() {
               <p className="note">{m.routine_no_date()}</p>
             )
           ) : null}
-          <label className="field">
+          {when === 'once' ? (
+            <label className="field">
+              <span>{m.routine_once_when()}</span>
+              <input
+                className="finp"
+                type="datetime-local"
+                required
+                min={nowClock()}
+                value={once}
+                onChange={(e) => setOnce(e.target.value)}
+                style={{ maxWidth: 240 }}
+              />
+            </label>
+          ) : null}
+          <label className="field" hidden={when === 'once'}>
             <span>{m.routine_hour()}</span>
             <input
               className="finp"
