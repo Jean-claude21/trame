@@ -11,5 +11,9 @@ The person's data as a whole (spec 011).
   who did it. Refused (`account_last_owner`) while the person is the last owner of a space shared
   with others. The Drive link is revoked; originals already in the person's Drive stay theirs.
 
-No table of its own: it reads the other features' tables in the person's scope and deletes in the
+- `POST /v1/spaces/:space/copy` (`copy.ts`, spec 063) and the routine `copy`: the same sheets (`sheets.ts`) in
+  the person's own Drive, one way; `drive_copies` keeps each sheet's place and fingerprint, so only what
+  changed is written.
+
+One table of its own; it reads the other features' tables in the person's scope and deletes in the
 system scope, in one transaction.

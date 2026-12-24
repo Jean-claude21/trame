@@ -515,7 +515,9 @@ export type RoutineWhat =
   /** Work asked of Trame's own AI (spec 049). */
   | { kind: 'ask'; text: string; skill?: string }
   /** The notes that wait, filed by Trame's own AI (spec 062). */
-  | { kind: 'tidy' };
+  | { kind: 'tidy' }
+  /** The space, copied readable in the person's Drive (spec 063). */
+  | { kind: 'copy' };
 
 export interface RoutineInput {
   when: RoutineWhen;

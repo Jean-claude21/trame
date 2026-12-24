@@ -447,7 +447,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     const id = made.effects[0].id as string;
     const mine = async () => (await routines()).find((r) => r.id === id)!;
     expect(await mine()).toMatchObject({ where: 'space', lastRunAt: null });
-    expect((await json(await change(tidy()))).error.code).toBe('already_tidied');
+    expect((await json(await change(tidy()))).error.code).toBe('routine_exists');
     const next = await tidiedAt(db, space);
     expect(next!.at.toISOString()).toBe(new Date((await mine()).nextRunAt).toISOString());
 

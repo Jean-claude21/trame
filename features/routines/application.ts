@@ -98,7 +98,7 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
       throw new AppError('template_not_found', 404);
     return;
   }
-  if (what.kind === 'tidy' && !['daily', 'weekly', 'monthly'].includes(when.kind))
+  if (['tidy', 'copy'].includes(what.kind) && !['daily', 'weekly', 'monthly'].includes(when.kind))
     throw new AppError('invalid_routine', 400, { path: 'what' });
   if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
   if (reminderInChat(what, where)) throw new AppError('reminder_in_chat', 400);
@@ -290,12 +290,13 @@ export async function createRoutineIn(
     const [anchor] = await anchorsOf(c, spaceId, state.when);
     if (anchor?.date || !state.when.entry) throw new AppError('moment_past', 400);
   }
-  if (state.what.kind === 'tidy') {
+  if (state.what.kind === 'tidy' || state.what.kind === 'copy') {
     const there = await c.query(
-      "select 1 from routines where space_id = $1 and action->>'kind' = 'tidy'",
-      [spaceId],
+      `select 1 from routines where space_id = $1 and action->>'kind' = $2
+         and ($2 = 'tidy' or account_id = $3)`,
+      [spaceId, state.what.kind, personId],
     );
-    if (there.rowCount) throw new AppError('already_tidied', 409);
+    if (there.rowCount) throw new AppError('routine_exists', 409);
   }
   const row = (
     await c.query<Routine>(
@@ -575,6 +576,8 @@ export interface RoutineDeps {
     /** Notes older than this were already looked at. */
     since: string | null;
   }) => Promise<{ text: string; talk: string } | null>;
+  /** Brings the person's copy of a space up to date (spec 063). */
+  copy?: (ask: { accountId: string; spaceId: string }) => Promise<{ left: number }>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
   entries?: {
     /** Taken before the routine is held, as every Change does, so neither waits for the other. */
@@ -708,6 +711,14 @@ async function runAsk(
   const about = [...(due?.values() ?? [])].flat();
   try {
     const { accountId, spaceId, timeZone } = routine;
+    if (routine.what.kind === 'copy') {
+      if (!deps.copy) throw new AppError('drive_unavailable', 409);
+      const { left } = await deps.copy({ accountId, spaceId });
+      return await ran(db, routine, now, {
+        state: 'sent',
+        detail: left ? 'copy_goes_on' : null,
+      });
+    }
     const tidies = routine.what.kind === 'tidy';
     if (tidies ? !deps.tidy : !deps.ask) throw new AppError('assistant_unavailable', 409);
     const written = tidies
@@ -729,6 +740,10 @@ async function runAsk(
   } catch (error) {
     result = { state: 'failed', detail: error instanceof AppError ? error.code : 'ask_failed' };
   }
+  return ran(db, routine, now, result);
+}
+
+async function ran(db: Database, routine: Routine, now: Date, result: RunResult) {
   await withSystem(db, (c) =>
     c.query(
       'update routines set last_run_at = $2, last_state = $3, last_detail = $4 where id = $1',

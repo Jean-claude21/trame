@@ -33,6 +33,9 @@ export const TEXTS = {
     missing: 'Original introuvable ou trop lourd pour l’export',
     states: { proposed: 'proposé', applied: 'appliqué', refused: 'refusé', undone: 'annulé' },
     deleted: 'Compte supprimé',
+    copy: 'Copie',
+    copyReadme: (space: string, url: string) =>
+      `# ${space}\n\nCe dossier est la copie lisible de l’espace « ${space} » de Trame. Une fiche par entrée, dans le dossier de sa collection.\n\nTrame la réécrit chaque jour : ce que tu changes ici ne revient pas dans Trame, et sera remplacé. Pour modifier : ${url}\n`,
   },
   en: {
     readme: (date: string, spaces: string[]) =>
@@ -57,6 +60,9 @@ export const TEXTS = {
     missing: 'Original missing or too large for the export',
     states: { proposed: 'proposed', applied: 'applied', refused: 'refused', undone: 'undone' },
     deleted: 'Deleted account',
+    copy: 'Copy',
+    copyReadme: (space: string, url: string) =>
+      `# ${space}\n\nThis folder is the readable copy of the space “${space}” of Trame. One sheet per entry, in its collection’s folder.\n\nTrame writes it again each day: what you change here does not go back to Trame, and will be replaced. To edit: ${url}\n`,
   },
 } as const;
 
@@ -89,8 +95,8 @@ export interface Lookups {
   entryTitle: (id: string) => string | undefined;
   /** A member's name (spec 037). */
   personName: (id: string) => string | undefined;
-  /** Path of a file inside the export, from the entry's folder, for file fields. */
-  filePath: (id: string) => string | undefined;
+  /** Where a file is, for file fields: its path in the export, or its name and its address. */
+  filePath: (id: string) => string | { name: string; url: string } | undefined;
   /** A checkbox in the reader's words. */
   bool?: (value: boolean) => string;
 }
@@ -107,9 +113,12 @@ export function valueText(field: Field | undefined, value: unknown, look: Lookup
     const o = value as Record<string, unknown>;
     if (typeof o.amount === 'string') return `${o.amount} ${String(o.currency ?? '')}`.trim();
     if (typeof o.file === 'string') {
-      const path = look.filePath(o.file);
+      const at = look.filePath(o.file);
       const role = typeof o.role === 'string' && o.role ? ` (${o.role})` : '';
-      return path ? `[${path.split('/').pop()}](${encodeURI(path)})${role}` : '';
+      if (!at) return '';
+      const [name, address] =
+        typeof at === 'string' ? [at.split('/').pop(), encodeURI(at)] : [at.name, at.url];
+      return `${address ? `[${name}](${address})` : name}${role}`;
     }
     if (typeof o.entry === 'string') return look.entryTitle(o.entry) ?? '';
     return JSON.stringify(value);

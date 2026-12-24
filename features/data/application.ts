@@ -1,18 +1,10 @@
-import { entryName } from '@trame/contracts';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { listPeople } from '@trame/spaces';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
-import {
-  entryMarkdown,
-  safeName,
-  skillMarkdown,
-  TEXTS,
-  uniqueNames,
-  type Field,
-  type Locale,
-} from './domain.ts';
+import { entrySheets, skillSheets } from './sheets.ts';
+import { safeName, TEXTS, uniqueNames, type Field, type Locale } from './domain.ts';
 
 /** Originals put in one export, at most: beyond, the files are listed but not copied. */
 const ORIGINALS_BUDGET = 250 * 1024 * 1024;
@@ -151,47 +143,12 @@ export async function exportArchive(
       );
 
     const people = new Map((await listPeople(db, space.id)).map((p) => [p.id, p.name]));
-    const titles = new Map(data.entries.map((e) => [e.id, entryName(e.values)]));
-    const appName = new Map(data.apps.map((a) => [a.id, a.name]));
-    const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
-    const names = new Map<string, (n: string) => string>();
-    for (const entry of data.entries) {
-      const type = typeById.get(entry.typeId);
-      const app = type?.appId ? (appName.get(type.appId) ?? null) : null;
-      // A collection on its own is a folder at the top; one in an app, a folder in the app's.
-      const collection = safeName(type?.name ?? '', t.untitled);
-      const dir = app ? `${safeName(app, t.untitled)}/${collection}` : collection;
-      const depth = dir.split('/').length;
-      const back = '../'.repeat(depth);
-      if (!names.has(dir)) names.set(dir, uniqueNames());
-      // Without a title, the date tells sheets apart.
-      const label =
-        typeof entry.values.title === 'string'
-          ? entry.values.title
-          : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
-      const file = names.get(dir)!(`${safeName(label, t.untitled)}.md`);
-      tree[`${root}/${dir}/${file}`] = strToU8(
-        entryMarkdown(
-          {
-            ...entry,
-            createdAt: entry.createdAt.toISOString(),
-            updatedAt: entry.updatedAt.toISOString(),
-          },
-          type ?? null,
-          app,
-          {
-            bool: (v) => (v ? t.yes : t.no),
-            entryTitle: (id) => titles.get(id),
-            personName: (id) => people.get(id),
-            filePath: (id) => {
-              const place = filePlace.get(id);
-              return place ? `${back}${place}` : undefined;
-            },
-          },
-          locale,
-        ),
-      );
-    }
+    const sheets = entrySheets(data, people, locale, (id, depth) => {
+      const place = filePlace.get(id);
+      return place ? `${'../'.repeat(depth)}${place}` : undefined;
+    });
+    for (const sheet of sheets)
+      tree[[root, ...sheet.path, sheet.name].join('/')] = strToU8(sheet.text);
 
     const history = data.changes.map((ch) => {
       const what = ch.ops
@@ -212,11 +169,8 @@ export async function exportArchive(
       );
     tree[`${root}/${t.history}.md`] = strToU8(`# ${t.history}\n\n${history.join('\n')}\n`);
 
-    // Each skill as the SKILL.md any assistant reads (spec 024).
-    const skillName = uniqueNames();
-    for (const skill of data.skills)
-      tree[`${root}/${t.skills}/${skillName(`${safeName(skill.name, t.untitled)}.SKILL.md`)}`] =
-        strToU8(skillMarkdown(skill));
+    for (const sheet of skillSheets(data.skills, locale))
+      tree[[root, ...sheet.path, sheet.name].join('/')] = strToU8(sheet.text);
 
     // Everything as kept, with nothing lost to a reading (spec 027): ids, fields, raw values.
     tree[`${root}/trame.json`] = strToU8(

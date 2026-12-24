@@ -163,6 +163,57 @@ export function googleDrive(options: GoogleDriveOptions) {
       return { id: made.id, link: made.webViewLink ?? '' };
     },
 
+    /** Writes again a file Trame made: its name, its folder and its content; false when it is gone. */
+    async rewrite(
+      access: string,
+      id: string,
+      input: { parent: string; name: string; mime: string; bytes: Uint8Array },
+    ): Promise<boolean> {
+      const at = `${encodeURIComponent(id)}`;
+      const now = await http(`${FILES}/${at}?fields=parents,trashed`, {
+        headers: { authorization: `Bearer ${access}` },
+      });
+      if (now.status === 404) return false;
+      if (!now.ok) throw new DriveRefused(now.status, await now.text());
+      const { parents = [], trashed } = (await now.json()) as {
+        parents?: string[];
+        trashed?: boolean;
+      };
+      if (trashed) return false;
+      const moved = !parents.includes(input.parent);
+      const boundary = `trame-${crypto.randomUUID()}`;
+      const query = new URLSearchParams({
+        uploadType: 'multipart',
+        fields: 'id',
+        ...(moved ? { addParents: input.parent, removeParents: parents.join(',') } : {}),
+      });
+      await api(access, `${UPLOAD}/${at}?${query}`, {
+        method: 'PATCH',
+        headers: { 'content-type': `multipart/related; boundary=${boundary}` },
+        body: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n` +
+              JSON.stringify({ name: input.name }) +
+              `\r\n--${boundary}\r\ncontent-type: ${input.mime}\r\n\r\n`,
+          ),
+          Buffer.from(input.bytes),
+          Buffer.from(`\r\n--${boundary}--`),
+        ]),
+      });
+      return true;
+    },
+
+    /** Puts a file Trame made in the bin of the Drive; one already gone is fine. */
+    async bin(access: string, id: string): Promise<void> {
+      const response = await http(`${FILES}/${encodeURIComponent(id)}?fields=id`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ trashed: true }),
+      });
+      if (!response.ok && response.status !== 404)
+        throw new DriveRefused(response.status, await response.text());
+    },
+
     /** The bytes, or null when the file left the Drive (deleted, trashed or out of reach). */
     async download(access: string, id: string): Promise<Uint8Array | null> {
       const meta = await http(`${FILES}/${encodeURIComponent(id)}?fields=trashed`, {

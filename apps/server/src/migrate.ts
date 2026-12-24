@@ -11,6 +11,7 @@ import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { ACCESS_MIGRATIONS } from '@trame/access';
 import { MESSENGER_MIGRATIONS } from '@trame/messenger';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
+import { DATA_MIGRATIONS } from '@trame/data';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
 import {
@@ -46,6 +47,7 @@ try {
     ACCESS_MIGRATIONS,
     MESSENGER_MIGRATIONS,
     DEVICES_MIGRATIONS,
+    DATA_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

@@ -685,3 +685,10 @@ mois ; le plafond est un port de `features/assistant`, posé par les forfaits.
 L'IA de Trame range les notes qui attendent à l'heure choisie (21 h par défaut), par des déplacements annulables. Elle ne
 crée rien, ne supprime rien, et n'est pas appelée si aucune note n'est nouvelle. Un vocal Telegram devient une note mot
 pour mot : le bot répète ce qu'il a compris, car c'est le seul moment où la personne peut corriger sans ouvrir Trame.
+
+## D-061 — La copie Drive est à sens unique, faite par différence, chez la personne
+
+Chaque membre peut avoir la copie lisible d'un espace dans son propre Drive (Trame › Copie › Espace › App › Collection),
+aux mêmes dossiers que l'export. Trame garde l'empreinte de chaque fiche et n'écrit que ce qui a changé. Elle ne lit pas ce
+que la personne y modifie : deux endroits où écrire la même chose finiraient par se contredire. Seules les fiches écrites par
+Trame vont à la corbeille du Drive ; un original déposé n'est jamais touché.

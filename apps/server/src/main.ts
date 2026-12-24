@@ -19,7 +19,7 @@ import { filesRoutes, type Originals } from '@trame/files';
 import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
-import { dataRoutes } from '@trame/data';
+import { copySpace, dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
 import {
   assistantRoutes,
@@ -251,6 +251,13 @@ const routineDeps: RoutineDeps = {
         tidy: (work) => tidyAlone(assistant, work),
       }
     : {}),
+  // Ten minutes at night are enough for a large space; what is left waits for the next one.
+  ...(db && originals.kind !== 'none'
+    ? {
+        copy: (ask) =>
+          copySpace({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }, ask, 10 * 60_000),
+      }
+    : {}),
   ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
@@ -311,7 +318,7 @@ const features = db
         publicUrl: config.TRAME_PUBLIC_URL,
         onError: (error) => log.error('calendar sync failed', { error }),
       }),
-      dataRoutes({ db, originals }),
+      dataRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),

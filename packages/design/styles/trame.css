@@ -1996,3 +1996,4 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .tidy-h{display:flex;align-items:flex-start;gap:16px}.tidy-h>div{flex:1;min-width:0}.tidy b,.tidy small{display:block}.tidy small{color:var(--text-2);max-width:62ch;margin-top:2px}
 .tidy-set{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.tidy-set label{display:grid;gap:4px;font-size:13px}.tidy-set label:last-child{flex:1;min-width:220px;max-width:340px}
 .tidy-now{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+.tidy.first{margin-top:0;padding:14px 16px;border-top:0}.tidy-h>.ico{flex:none;margin-top:2px}

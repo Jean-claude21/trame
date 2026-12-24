@@ -101,3 +101,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 060 google-sign-in               | « Continuer avec Google » à la connexion et à l’inscription, relier et délier dans les réglages                                               | ✅   |
 | 061 call-and-mascot              | écran d’appel avec mascotte au choix, carte « Appeler » au téléphone, bilan de fin d’appel, minutes du mois, rappels proposés et qui restent  | ✅   |
 | 062 voice-notes-and-daily-filing | vocaux Telegram écrits mot pour mot, notes rangées chaque jour par l’IA de Trame, réglage dans Réglages › Espace                              | ✅   |
+| 063 drive-copy                   | copie lisible de chaque espace dans le Drive de la personne, chaque nuit, seules les fiches changées sont réécrites                           | ✅   |
