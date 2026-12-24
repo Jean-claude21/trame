@@ -1997,3 +1997,13 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .tidy-set{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.tidy-set label{display:grid;gap:4px;font-size:13px}.tidy-set label:last-child{flex:1;min-width:220px;max-width:340px}
 .tidy-now{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
 .tidy.first{margin-top:0;padding:14px 16px;border-top:0}.tidy-h>.ico{flex:none;margin-top:2px}
+.plan{display:grid;gap:24px}.plan h3{margin:0}.plan p{margin:0}
+.plan-back{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--section);border-radius:var(--r2)}
+.plan-now{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.plan-now h3{font-size:22px}.plan-now p{color:var(--text-2);margin-top:4px}.plan-calls{display:flex;align-items:center;gap:6px}
+.plan-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.plan-t th,.plan-t td{padding:10px 12px;border-bottom:1px solid var(--b1);text-align:center;font-weight:400}.plan-t thead th{font-weight:600}.plan-t tbody th{text-align:left;padding-left:0}.plan-t td:last-child,.plan-t thead th:last-child{background:var(--section)}.plan-t td,.plan-t thead th{width:120px}
+.plan-yes{color:var(--green)}.plan-yes .ico{margin:0 auto}.plan-two{margin-top:12px}
+.plan-buy{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.plan-buy small{flex:1 1 100%;color:var(--text-2);max-width:70ch}.plan-price b{font-size:22px;font-variant-numeric:tabular-nums}
+.plan-more{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid var(--b1)}.plan-more small{display:block;color:var(--text-2);margin-top:2px}
+.plan-l{list-style:none;margin:8px 0 0;padding:0}.plan-l li{display:grid;grid-template-columns:1fr auto 80px;gap:16px;padding:9px 0;border-bottom:1px solid var(--b1)}.plan-l li>:last-child{text-align:right}
+.plan-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.plan-t td,.plan-t thead th{width:78px;padding-inline:6px}.plan-buy .btn{min-height:44px}}

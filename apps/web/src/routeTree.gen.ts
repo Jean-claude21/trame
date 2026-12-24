@@ -16,6 +16,7 @@ import { Route as ForgotRouteImport } from './routes/forgot'
 import { Route as GoRouteImport } from './routes/go'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ResetRouteImport } from './routes/reset'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
@@ -73,6 +74,11 @@ const HealthRoute = HealthRouteImport.update({
 const InviteRoute = InviteRouteImport.update({
   id: '/invite',
   path: '/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetRoute = ResetRouteImport.update({
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
     | '/sign-in'
     | '/sign-up'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
     | '/sign-in'
     | '/sign-up'
@@ -360,6 +371,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
     | '/sign-in'
     | '/sign-up'
@@ -393,6 +405,7 @@ export interface RootRouteChildren {
   GoRoute: typeof GoRoute
   HealthRoute: typeof HealthRoute
   InviteRoute: typeof InviteRoute
+  PlanRoute: typeof PlanRoute
   ResetRoute: typeof ResetRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
@@ -452,6 +465,13 @@ declare module '@tanstack/react-router' {
       path: '/invite'
       fullPath: '/invite'
       preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset': {
@@ -665,6 +685,7 @@ const rootRouteChildren: RootRouteChildren = {
   GoRoute: GoRoute,
   HealthRoute: HealthRoute,
   InviteRoute: InviteRoute,
+  PlanRoute: PlanRoute,
   ResetRoute: ResetRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,

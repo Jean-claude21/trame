@@ -20,6 +20,7 @@ const REASON: Record<string, () => string> = {
   assistant_unavailable: m.routine_failed_ask,
   assistant_day_spent: m.routine_failed_day_spent,
   drive_not_connected: m.copy_connect,
+  plan_plus: m.error_plan_plus,
   drive_unavailable: m.copy_unavailable,
 };
 

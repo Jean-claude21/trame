@@ -1,0 +1,23 @@
+{
+  "name": "@trame/plans",
+  "private": true,
+  "type": "module",
+  "description": "Free and Plus: what each gives, the period paid, the purchases.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/adapter-chariow": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

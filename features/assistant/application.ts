@@ -98,7 +98,9 @@ export interface AssistantDeps {
   picture?: (address: string) => Promise<{ bytes: Uint8Array; mime: string } | null>;
   onError?: ((error: unknown) => void) | undefined;
   /** How many seconds of calls the person may have this month; null when nothing caps them. */
-  callSeconds?: (accountId: string) => Promise<number | null>;
+  callSeconds?: (accountId: string, used: number) => Promise<number | null>;
+  /** Told of each stretch of a call, with what the month had before it. */
+  callSpent?: (accountId: string, before: number, seconds: number) => Promise<void>;
   /** What one person may use in a day, in millionths of a dollar. */
   dailyLimit: number;
 }
@@ -179,17 +181,15 @@ export async function callsOf(
   deps: Pick<AssistantDeps, 'db' | 'callSeconds'>,
   accountId: string,
 ): Promise<{ seconds: number; allowed: number | null }> {
-  const [seconds, allowed] = await Promise.all([
-    withAccount(deps.db, accountId, async (c) => {
-      const row = await c.query<{ seconds: string }>(
-        `select coalesce(sum(call_seconds), 0) as seconds from assistant_days
-         where account_id = $1 and day >= date_trunc('month', current_date)`,
-        [accountId],
-      );
-      return Number(row.rows[0]!.seconds);
-    }),
-    deps.callSeconds ? deps.callSeconds(accountId) : null,
-  ]);
+  const seconds = await withAccount(deps.db, accountId, async (c) => {
+    const row = await c.query<{ seconds: string }>(
+      `select coalesce(sum(call_seconds), 0) as seconds from assistant_days
+       where account_id = $1 and day >= date_trunc('month', current_date)`,
+      [accountId],
+    );
+    return Number(row.rows[0]!.seconds);
+  });
+  const allowed = deps.callSeconds ? await deps.callSeconds(accountId, seconds) : null;
   return { seconds, allowed };
 }
 const noneLeft = (calls: { seconds: number; allowed: number | null }) =>
@@ -1006,6 +1006,8 @@ export async function keepHeard(
     id,
     said.map((s) => ({ ...s, spoken: true })),
   );
+  if (heard > 0 && deps.callSpent)
+    await deps.callSpent(account.id, (await callsOf(deps, account.id)).seconds, heard);
   await spend(deps.db, account.id, deps.voice?.price(heard, spoken) ?? 0, {
     seconds: heard + spoken,
     // The microphone is open for the whole call: what it heard is how long the call lasted.

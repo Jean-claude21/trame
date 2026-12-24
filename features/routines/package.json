@@ -12,6 +12,7 @@
   "dependencies": {
     "@trame/accounts": "workspace:*",
     "@trame/contracts": "workspace:*",
+    "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/spaces": "workspace:*",
     "hono": "^4.13.12",

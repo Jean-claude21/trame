@@ -692,3 +692,11 @@ Chaque membre peut avoir la copie lisible d'un espace dans son propre Drive (Tra
 aux mêmes dossiers que l'export. Trame garde l'empreinte de chaque fiche et n'écrit que ce qui a changé. Elle ne lit pas ce
 que la personne y modifie : deux endroits où écrire la même chose finiraient par se contredire. Seules les fiches écrites par
 Trame vont à la corbeille du Drive ; un original déposé n'est jamais touché.
+
+## D-062 — Deux forfaits, sans renouvellement, et rien de repris
+
+Gratuit et Plus. On paie une période, elle s'arrête d'elle-même ; Trame prévient avant et à la fin. Les limites ne portent
+que sur l'ajout : ce qui existe reste visible, modifiable et exportable. Un espace suit le meilleur forfait de ses
+propriétaires ; les invités ne paient rien et utilisent leurs propres minutes. Les minutes achetées n'expirent pas. Une
+installation sans boutique n'a aucune limite, et un administrateur a toujours Plus. La boutique est un adaptateur : seul un
+message signé, compté une fois par numéro de vente, ouvre quelque chose.

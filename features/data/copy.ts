@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { AppError, withAccount, type Database } from '@trame/platform';
 import { accountById, type Account } from '@trame/accounts';
+import { needPlusIn } from '@trame/plans';
 import { listPeople, requireRole } from '@trame/spaces';
 import { openShelf, type Originals } from '@trame/files';
 import { safeName, TEXTS, type Field, type Locale } from './domain.ts';
@@ -91,6 +92,7 @@ export async function copySpace(
   const account = await accountById(db, accountId);
   if (!account) throw new AppError('forbidden', 403);
   await requireRole(db, accountId, spaceId, 'read');
+  await withAccount(db, accountId, (c) => needPlusIn(c, accountId));
   const key = `${spaceId}:${accountId}`;
   if (running.has(key)) throw new AppError('copy_running', 409);
   running.add(key);

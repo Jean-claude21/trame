@@ -1,3 +1,4 @@
+import { checkAppsIn } from '@trame/plans';
 import { entryName, fillTemplate, rollupWhereProblem, whereEntries } from '@trame/contracts';
 import {
   AppError,
@@ -641,6 +642,7 @@ async function applyOps(
       throw error;
     }
   }
+  if (ops.some((op) => op.op === 'app.create')) await checkAppsIn(c, spaceId);
   await followDates(c, spaceId, effects);
   return effects;
 }

@@ -19,6 +19,17 @@ import { filesRoutes, type Originals } from '@trame/files';
 import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
+import {
+  callSeconds,
+  callSpent,
+  localStore,
+  plansRoutes,
+  sellPlans,
+  startPlanClock,
+  type OfferId,
+  type Store,
+} from '@trame/plans';
+import { chariowStore } from '@trame/adapter-chariow';
 import { copySpace, dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
 import {
@@ -204,6 +215,27 @@ const tools: Tools = {
   })),
 };
 
+// Plus (spec 064): sold by Chariow when its key, its secret and a product are set; paid for nothing in
+// development. Production without a store has no limits, since nobody could lift them.
+const products: Partial<Record<OfferId, string>> = {
+  ...(config.TRAME_STORE_PLUS_MONTH ? { plus_month: config.TRAME_STORE_PLUS_MONTH } : {}),
+  ...(config.TRAME_STORE_PLUS_YEAR ? { plus_year: config.TRAME_STORE_PLUS_YEAR } : {}),
+  ...(config.TRAME_STORE_MINUTES ? { minutes: config.TRAME_STORE_MINUTES } : {}),
+};
+const store: Store | null =
+  config.TRAME_STORE_KEY && config.TRAME_STORE_SECRETS && products.plus_month
+    ? chariowStore<OfferId>({
+        apiKey: config.TRAME_STORE_KEY,
+        secrets: config.TRAME_STORE_SECRETS.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        products,
+      })
+    : config.NODE_ENV === 'production'
+      ? null
+      : localStore(config.TRAME_PUBLIC_URL);
+sellPlans(Boolean(store));
+
 // Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
 // million tokens; what is read twice may cost less, so the day's count is never under the truth.
 const assistant: AssistantDeps | null = db
@@ -237,6 +269,8 @@ const assistant: AssistantDeps | null = db
       onError: (error) => log.error('assistant: a part failed', { error }),
       connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
       tools,
+      callSeconds: (accountId, used) => callSeconds(db, accountId, used),
+      callSpent: (accountId, before, seconds) => callSpent(db, accountId, before, seconds),
       dailyLimit: Math.round(config.TRAME_AI_DAILY * 1_000_000),
     }
   : null;
@@ -318,6 +352,13 @@ const features = db
         publicUrl: config.TRAME_PUBLIC_URL,
         onError: (error) => log.error('calendar sync failed', { error }),
       }),
+      plansRoutes({
+        db,
+        store,
+        mailer,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onOdd: (message, details) => log.error(message, details),
+      }),
       dataRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
@@ -353,6 +394,11 @@ if (db)
   await startRoutineClock(db, routineDeps, {
     onError: (error) => log.error('routines failed', { error }),
   });
+
+if (db && store)
+  startPlanClock({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }, (error) =>
+    log.error('plans clock failed', { error }),
+  );
 
 const app = createApp({
   ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),

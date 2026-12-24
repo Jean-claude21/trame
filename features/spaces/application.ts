@@ -1,3 +1,4 @@
+import { checkPeopleIn, checkSpacesIn } from '@trame/plans';
 import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import {
@@ -133,6 +134,7 @@ export async function createSpace(db: Database, account: Account, name: unknown)
   const parsed = SpaceName.safeParse(name);
   if (!parsed.success) throw new AppError('invalid_name', 400);
   return withSystem(db, async (c) => {
+    await checkSpacesIn(c, account.id);
     const id = (
       await c.query<{ id: string }>(
         "insert into spaces (name, kind, created_by) values ($1, 'shared', $2) returning id",
@@ -341,6 +343,7 @@ export async function invite(
       'delete from invitations where space_id = $1 and lower(email) = $2 and accepted_at is null',
       [spaceId, email],
     );
+    await checkPeopleIn(c, spaceId);
     const row = (
       await c.query<{ id: string; created_at: Date; expires_at: Date }>(
         `insert into invitations (space_id, email, role, token_hash, invited_by, expires_at)
