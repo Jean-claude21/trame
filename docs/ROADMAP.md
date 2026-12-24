@@ -96,3 +96,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 055 give receive | photos et fichiers lus dans la conversation, documents à prendre (PDF, Word, Excel), images, graphiques à plusieurs séries                    | ✅   |
 | 056 render       | réponses complètes en Markdown dans le chat, dessins dans la réponse, liens des documents, un seul lecteur (`packages/render`)                | ✅   |
 | 057 pieces       | schémas Mermaid, formules LaTeX et code coloré dans la réponse, corrigés tout seuls ; six formes maison en moins, un seul dessin de graphique | ✅   |
+| 058 framed-page  | petite page interactive (simulateur, comparaison à régler) dans un cadre fermé : ni compte, ni Internet, ni action                            | ✅   |

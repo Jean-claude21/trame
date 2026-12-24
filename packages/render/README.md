@@ -7,5 +7,6 @@ What Trame shows, whatever shows it. Markdown is read here once (`blocksOf`) int
 - A format beyond words (diagram, formula) is a **piece**: `pieces.ts` lists them. To add one, write its file,
   list it, give its fence a view in `apps/web/src/render/fences.tsx`; what the AI is told, the check before it is
   shown, PDF, Word and the words that stand for it follow. `pnpm check:shapes` refuses one handled elsewhere.
+- A page (`page.ts`) lives in a closed frame: no origin, no network, no storage; it may only propose a sentence.
 - A picture only draws: `safeSvg` refuses what would fetch, open or run something.
 - A drawing stands in an answer as a fence that names it (`placing.ts`).

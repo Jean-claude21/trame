@@ -257,6 +257,25 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect((await call('POST', `/v1/spaces/${space}/talk`, { text: 'x' }, other)).status).toBe(200);
   });
 
+  it('058: a page asked as a drawing is one; a page that reaches out is sent back', async () => {
+    steps = [
+      { calls: [['draw', { id: 'p', visual: { kind: 'page', html: '<b>2</b>' } }]] },
+      {
+        calls: [
+          ['draw', { id: 'q', visual: { kind: 'page', html: '<script>fetch("/v1")</script>' } }],
+        ],
+      },
+    ];
+    asked.length = 0;
+    const shown = (await say({ text: 'Un simulateur' })).filter((e) => e.type === 'shown');
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.shown.visual).toMatchObject({
+      kind: 'document',
+      body: '```page\n<b>2</b>\n```',
+    });
+    expect(JSON.stringify(asked[2]!.items)).toContain('no network');
+  });
+
   it('057: a diagram that cannot be read is put right before it is kept; touched, it is seen whole', async () => {
     const [bad, good] = ['flowchart LR\n  A[ (((', 'flowchart LR\n  A["Un"] --> B["Deux"]'];
     const fence = (t: string) => `\`\`\`mermaid\n${t}\n\`\`\``;

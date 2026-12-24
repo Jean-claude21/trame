@@ -2364,5 +2364,7 @@
   "go_open": "Ouvrir {host}",
   "go_wrong": "Cette adresse ne peut pas être ouverte.",
   "fence_coming": "Dessin en cours…",
-  "fence_lost": "Ce dessin n’a pas pu être fait. Voici ce qu’il dit :"
+  "fence_lost": "Ce dessin n’a pas pu être fait. Voici ce qu’il dit :",
+  "talk_v_page": "Page interactive",
+  "page_take": "Télécharger la page"
 }

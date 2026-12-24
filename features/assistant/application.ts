@@ -7,7 +7,16 @@ import {
   type FileDocument,
   type FileFormat,
 } from '@trame/contracts';
-import { picturesIn, placed, problemOf, problemsIn, TOLD, unplaced } from '@trame/render';
+import {
+  PIECES,
+  picturesIn,
+  pieceOf,
+  placed,
+  problemOf,
+  problemsIn,
+  TOLD,
+  unplaced,
+} from '@trame/render';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces } from '@trame/spaces';
 import { readStructure } from '@trame/structure';
@@ -174,7 +183,7 @@ export async function doTool(
   try {
     switch (name) {
       case 'draw': {
-        let meant = meantVisual(args) as Record<string, unknown>;
+        let meant = blockMeant(meantVisual(args) as Record<string, unknown>);
         let left: string[] = [];
         if (meant.kind === 'images') {
           const before = turn.drawn?.(String(args.id));
@@ -183,20 +192,25 @@ export async function doTool(
             return { text: `No picture shown. ${left.join('; ')}.`, shown: [] };
         }
         // What exists is read, never recited.
-        const real =
-          meant.kind === 'structure' && !meant.collections
-            ? drawnOf(await readStructure(db, account, space.id), {
-                ...(meant.app ? { app: String(meant.app) } : {}),
-                ...(meant.type ? { type: String(meant.type) } : {}),
-              })
-            : undefined;
+        const held = meant.kind === 'structure' && !meant.collections;
+        if (held && !meant.app && !meant.type)
+          return {
+            text: 'Not drawn: a structure is an app of Trame, give app, type or collections. Anything else to picture is a mermaid block in your answer.',
+            shown: [],
+          };
+        const real = held
+          ? drawnOf(await readStructure(db, account, space.id), {
+              ...(meant.app && meant.app !== 'all' ? { app: String(meant.app) } : {}),
+              ...(meant.type ? { type: String(meant.type) } : {}),
+            })
+          : undefined;
         if (real === null)
           return { text: 'Not drawn: no such app or collection, or it is empty.', shown: [] };
         const parsed = Visual.safeParse(real ?? meant);
         if (!parsed.success) {
           const issue = parsed.error.issues[0];
           return {
-            text: `Not drawn: ${issue?.path.join('.') || 'visual'} ${issue?.message ?? ''}. Fix it and draw again.`,
+            text: `Not drawn: ${issue?.path.join('.') || 'visual'} ${issue?.message ?? ''}. Fix it and draw again; what Markdown takes (${Object.keys(PIECES).join(', ')}) needs no draw: write its block in your answer.`,
             shown: [],
           };
         }
@@ -505,6 +519,17 @@ async function work(
     if (shown.some((s) => s.kind === 'visual' && s.visual.kind === 'question')) break;
   }
   return { text: mode === 'alone' ? (said.at(-1) ?? '') : said.join('\n\n'), shown: latest(shown) };
+}
+
+/** A block of Markdown asked as a drawing of its own is a document that holds it. */
+function blockMeant(d: Record<string, unknown>): Record<string, unknown> {
+  const lang = String(d.kind);
+  if (!pieceOf(lang)) return d;
+  const source = Object.entries(d).find(
+    ([key, v]) => key !== 'kind' && key !== 'title' && typeof v === 'string' && v.trim(),
+  )?.[1] as string | undefined;
+  const body = source?.includes('```') ? source : `\`\`\`${lang}\n${source ?? ''}\n\`\`\``;
+  return source ? { kind: 'document', title: d.title, body } : d;
 }
 
 /** Tries at correcting one piece before its own words are left to stand for it. */

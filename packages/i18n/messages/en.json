@@ -2364,5 +2364,7 @@
   "go_open": "Open {host}",
   "go_wrong": "This address cannot be opened.",
   "fence_coming": "Drawing…",
-  "fence_lost": "This could not be drawn. Here is what it says:"
+  "fence_lost": "This could not be drawn. Here is what it says:",
+  "talk_v_page": "Interactive page",
+  "page_take": "Download the page"
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import type { IconName } from '@trame/design';
+import { picturesIn, pieceOf } from '@trame/render';
 import { columnDecimals, loneFence, type Visual } from '@trame/contracts';
 import { readEntries, type Entry, type Structure } from './api.ts';
 import { useConsole } from './context.tsx';
@@ -39,10 +40,18 @@ const SHAPES: { [K in Visual['kind']]: Shape<K> } = {
   },
   question: { name: () => m.talk_v_question(), icon: 'i-chat', View: Question, live: true },
   document: {
-    name: (d) => (loneFence(d) ? m.talk_v_diagram() : m.talk_v_document()),
+    name: (d) =>
+      framedIn(d) !== null
+        ? m.talk_v_page()
+        : loneFence(d)
+          ? m.talk_v_diagram()
+          : m.talk_v_document(),
     icon: 'i-file',
     View: Paper,
-    make: (d) => (loneFence(d) ? { label: m.talk_make(), say: m.talk_make_say() } : null),
+    make: (d) =>
+      loneFence(d) && framedIn(d) === null
+        ? { label: m.talk_make(), say: m.talk_make_say() }
+        : null,
   },
   images: { name: () => m.talk_v_images(), icon: 'i-photo', View: Pictures },
   entries: { name: () => m.talk_v_entries(), icon: 'i-list', View: Entries, live: true },
@@ -55,6 +64,14 @@ const SHAPES: { [K in Visual['kind']]: Shape<K> } = {
 };
 export const shapeOf = <K extends Visual['kind']>(d: Of<K>): Shape<K> =>
   SHAPES[d.kind] as unknown as Shape<K>;
+
+/** The page a drawing is, when it is one in a frame. */
+export const framedIn = (d: Visual): string | null => {
+  const lang = loneFence(d);
+  return lang && pieceOf(lang)?.frame
+    ? (picturesIn((d as Of<'document'>).body!)[0]?.text ?? null)
+    : null;
+};
 
 /** What a drawing is called: its title, else what it is. */
 export const visualName = (visual: Visual, structure: Structure) =>
