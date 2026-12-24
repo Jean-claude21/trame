@@ -4,9 +4,12 @@ import { readAccesses } from '@/console/access.ts';
 import { SETTINGS_TABS, SettingsView, type SettingsTab } from '@/console/SettingsView.tsx';
 
 export const Route = createFileRoute('/s/$space/settings')({
-  validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } =>
+  validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab; paid?: string } =>
     SETTINGS_TABS.includes(search.tab as SettingsTab)
-      ? { tab: search.tab as SettingsTab }
+      ? {
+          tab: search.tab as SettingsTab,
+          ...(typeof search.paid === 'string' ? { paid: search.paid } : {}),
+        }
       : // Its name before spec 039, still in people's links.
         search.tab === 'ai'
         ? { tab: 'access' }
@@ -24,6 +27,7 @@ export const Route = createFileRoute('/s/$space/settings')({
     return (
       <SettingsView
         tab={Route.useSearch().tab ?? 'space'}
+        paid={Route.useSearch().paid}
         members={data.members}
         invitations={data.invitations}
         routines={data.routines}

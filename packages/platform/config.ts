@@ -26,6 +26,14 @@ const Env = z.object({
   TRAME_FILES_DIR: z.string().default('.files'),
   // Telegram bot (spec 015): without it, the messenger door says it is not connected here.
   TRAME_TELEGRAM_TOKEN: optional,
+  // The store that sells Plus (spec 064). Without it nobody is limited and nothing is sold here.
+  TRAME_STORE_KEY: optional,
+  // The signing secrets of its events, comma-separated while one replaces the other.
+  TRAME_STORE_SECRETS: optional,
+  // Its product for each offer; an offer without one is not shown.
+  TRAME_STORE_PLUS_MONTH: optional,
+  TRAME_STORE_PLUS_YEAR: optional,
+  TRAME_STORE_MINUTES: optional,
   // Trame's own AI (spec 049): without the key, the conversation says it is not open here.
   TRAME_AI_KEY: optional,
   TRAME_AI_MODEL: z.string().default('gpt-6-luna'),

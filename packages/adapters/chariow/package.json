@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-chariow",
+  "private": true,
+  "type": "module",
+  "description": "The store that takes the payments: opens a checkout, reads its signed events.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

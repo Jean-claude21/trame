@@ -1,3 +1,4 @@
+import { needPlusIn } from '@trame/plans';
 import {
   AppError,
   recordJournal,
@@ -297,6 +298,7 @@ export async function createRoutineIn(
       [spaceId, state.what.kind, personId],
     );
     if (there.rowCount) throw new AppError('routine_exists', 409);
+    await needPlusIn(c, personId);
   }
   const row = (
     await c.query<Routine>(
@@ -711,6 +713,8 @@ async function runAsk(
   const about = [...(due?.values() ?? [])].flat();
   try {
     const { accountId, spaceId, timeZone } = routine;
+    // The period paid may have ended since the routine was set.
+    if (routine.what.kind === 'tidy') await withSystem(db, (c) => needPlusIn(c, accountId));
     if (routine.what.kind === 'copy') {
       if (!deps.copy) throw new AppError('drive_unavailable', 409);
       const { left } = await deps.copy({ accountId, spaceId });

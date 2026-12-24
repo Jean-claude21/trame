@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { PlanSection } from './PlanSection.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
 import { Tidy } from './Tidy.tsx';
 import { ToolsSection } from './ToolsSection.tsx';
@@ -33,6 +34,7 @@ export const SETTINGS_TABS = [
   'routines',
   'services',
   'data',
+  'plan',
   'account',
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -42,12 +44,14 @@ const TAB_NAME: Record<SettingsTab, () => string> = {
   routines: m.settings_tab_routines,
   services: m.settings_tab_services,
   data: m.settings_tab_data,
+  plan: m.settings_tab_plan,
   account: m.settings_tab_account,
 };
 
 /** Settings of the space and of the account; members, roles and invitations (spec 003). */
 export function SettingsView({
   tab,
+  paid,
   members,
   invitations,
   routines,
@@ -55,6 +59,8 @@ export function SettingsView({
   url,
 }: Readonly<{
   tab: SettingsTab;
+  /** Back from the store: the offer paid there. */
+  paid?: string | undefined;
   members: Member[];
   invitations: Invitation[];
   routines: Routine[];
@@ -71,6 +77,14 @@ export function SettingsView({
   const [role, setRole] = useState<(typeof INVITE_ROLES)[number]>('propose');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  // On a phone the row of tabs scrolls: the one open is brought into view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = tabs.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.clientWidth) / 2;
+  }, [tab]);
 
   async function act(run: () => Promise<unknown>, done: string) {
     try {
@@ -112,7 +126,7 @@ export function SettingsView({
   return (
     <>
       <PageHead title={m.nav_settings()} sub={space.name} />
-      <nav className="vtabs settings-tabs" aria-label={m.nav_settings()}>
+      <nav ref={tabs} className="vtabs settings-tabs" aria-label={m.nav_settings()}>
         {SETTINGS_TABS.map((t) => (
           <Link
             key={t}
@@ -332,6 +346,7 @@ export function SettingsView({
         ) : null}
 
         {tab === 'account' ? <AccountSettings part="account" /> : null}
+        {tab === 'plan' ? <PlanSection {...(paid ? { paid } : {})} /> : null}
         {tab === 'data' ? (
           <>
             <AccountSettings part="data" />

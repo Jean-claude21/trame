@@ -28,6 +28,8 @@ interface Toast {
   text: string;
   undo?: string;
   refused?: boolean;
+  /** A limit of the free plan was met: the way to Plus is beside it. */
+  plan?: boolean;
 }
 
 export interface Console {
@@ -132,7 +134,8 @@ export function ConsoleProvider({
         else show(m.toast_proposed());
         return change;
       } catch (error) {
-        show(failure(error), { refused: true });
+        const plan = error instanceof ApiError && error.code.startsWith('plan_');
+        show(failure(error), { refused: true, plan });
         return null;
       }
     },
@@ -169,6 +172,11 @@ export function ConsoleProvider({
               <use href={toast.refused ? '#i-alert' : '#i-check'} />
             </svg>
             <span>{toast.text}</span>
+            {toast.plan ? (
+              <a className="btn sm ghost" href={`/s/${space.id}/settings?tab=plan`}>
+                {m.plan_see()}
+              </a>
+            ) : null}
             {toast.undo && canApply(space.role) ? (
               <button className="btn sm ghost" type="button" onClick={() => undo(toast.undo!)}>
                 <svg className="ico" aria-hidden="true">

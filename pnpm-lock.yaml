@@ -44,6 +44,9 @@ importers:
       '@trame/accounts':
         specifier: workspace:*
         version: link:../../features/accounts
+      '@trame/adapter-chariow':
+        specifier: workspace:*
+        version: link:../../packages/adapters/chariow
       '@trame/adapter-dev-mailer':
         specifier: workspace:*
         version: link:../../packages/adapters/dev-mailer
@@ -110,6 +113,9 @@ importers:
       '@trame/messenger':
         specifier: workspace:*
         version: link:../../features/messenger
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../../features/plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -414,6 +420,9 @@ importers:
       '@trame/files':
         specifier: workspace:*
         version: link:../files
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -491,6 +500,9 @@ importers:
       '@trame/files':
         specifier: workspace:*
         version: link:../files
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -582,6 +594,21 @@ importers:
         specifier: workspace:*
         version: link:../../packages/testing
 
+  features/plans:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+
   features/routines:
     dependencies:
       '@trame/accounts':
@@ -590,6 +617,9 @@ importers:
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -615,6 +645,9 @@ importers:
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -678,6 +711,8 @@ importers:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+
+  packages/adapters/chariow: {}
 
   packages/adapters/dev-mailer: {}
 

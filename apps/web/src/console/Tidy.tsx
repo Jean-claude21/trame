@@ -4,6 +4,8 @@ import { call, canApply, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, timeText } from './routines.ts';
 import { useTalk } from './talk.ts';
+import { WithPlus } from './PlanSection.tsx';
+import { lacksPlus, usePlan } from './plan.ts';
 import * as m from '@/paraglide/messages.js';
 
 const WAYS = [
@@ -20,6 +22,7 @@ export function Tidy({ routines, name }: Readonly<{ routines: Routine[]; name: s
   const { space, submit, toast } = useConsole();
   const talk = useTalk();
   const router = useRouter();
+  const less = lacksPlus(usePlan().mine);
   const [busy, setBusy] = useState(false);
   const tidy = routines.find((r) => r.what.kind === 'tidy');
   const on = Boolean(tidy && !tidy.paused);
@@ -62,31 +65,35 @@ export function Tidy({ routines, name }: Readonly<{ routines: Routine[]; name: s
           <b id="tidy">{m.tidy_title()}</b>
           <small>{m.tidy_hint({ name })}</small>
         </div>
-        <button
-          className={`sw${on ? '' : ' off'}`}
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-labelledby="tidy"
-          disabled={busy || space.role === 'read'}
-          onClick={() =>
-            void (tidy
-              ? update({ paused: on }, on ? m.tidy_off() : m.tidy_on())
-              : change(
-                  {
-                    op: 'routine.create',
-                    routine: {
-                      when: { kind: 'daily', hour: HOUR, minute: 0 },
-                      what: { kind: 'tidy' },
-                      timeZone: myTimeZone(),
+        {less ? (
+          <WithPlus />
+        ) : (
+          <button
+            className={`sw${on ? '' : ' off'}`}
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-labelledby="tidy"
+            disabled={busy || space.role === 'read'}
+            onClick={() =>
+              void (tidy
+                ? update({ paused: on }, on ? m.tidy_off() : m.tidy_on())
+                : change(
+                    {
+                      op: 'routine.create',
+                      routine: {
+                        when: { kind: 'daily', hour: HOUR, minute: 0 },
+                        what: { kind: 'tidy' },
+                        timeZone: myTimeZone(),
+                      },
                     },
-                  },
-                  m.tidy_on(),
-                ))
-          }
-        />
+                    m.tidy_on(),
+                  ))
+            }
+          />
+        )}
       </div>
-      {tidy && on ? (
+      {tidy && on && !less ? (
         <>
           <div className="tidy-set">
             <label>

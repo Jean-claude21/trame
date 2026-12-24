@@ -14,13 +14,14 @@
     "@trame/contracts": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",
+    "@trame/routines": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "fflate": "^0.8.4",
     "hono": "^4.13.12",
-    "zod": "^4.6.6",
-    "@trame/routines": "workspace:*"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@trame/adapter-local-files": "workspace:*",

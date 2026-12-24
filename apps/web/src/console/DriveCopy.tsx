@@ -5,6 +5,8 @@ import { call, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
 import { formatMoment, myTimeZone } from './routines.ts';
+import { WithPlus } from './PlanSection.tsx';
+import { lacksPlus, usePlan } from './plan.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** When most people sleep: the copy may take a few minutes. */
@@ -15,6 +17,7 @@ export function DriveCopy({ routines }: Readonly<{ routines: Routine[] }>) {
   const { space, viewer, submit, toast } = useConsole();
   const router = useRouter();
   const drive = useDrive();
+  const less = lacksPlus(usePlan().mine);
   const [busy, setBusy] = useState(false);
   const [doing, setDoing] = useState('');
   const copy = routines.find((r) => r.what.kind === 'copy' && r.accountId === viewer.id);
@@ -79,7 +82,9 @@ export function DriveCopy({ routines }: Readonly<{ routines: Routine[] }>) {
             <small>{m.copy_hint({ space: space.name })}</small>
             <small>{m.copy_one_way()}</small>
           </div>
-          {ready || copy ? (
+          {less ? (
+            <WithPlus />
+          ) : ready || copy ? (
             <button
               className={`sw${on ? '' : ' off'}`}
               type="button"
@@ -91,7 +96,7 @@ export function DriveCopy({ routines }: Readonly<{ routines: Routine[] }>) {
             />
           ) : null}
         </div>
-        {drive && !ready ? (
+        {less ? null : drive && !ready ? (
           <div className="tidy-now">
             <small>{drive.store === 'none' ? m.copy_unavailable() : m.copy_connect()}</small>
             {drive.store === 'drive' ? (

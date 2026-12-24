@@ -21,6 +21,11 @@ const MESSAGES: Record<string, () => string> = {
   assistant_unavailable: m.error_assistant_unavailable,
   assistant_day_spent: m.error_assistant_day_spent,
   routine_exists: m.error_routine_exists,
+  plan_spaces: m.error_plan_spaces,
+  plan_people: m.error_plan_people,
+  plan_plus: m.error_plan_plus,
+  invalid_checkout: m.error_invalid_checkout,
+  store_unavailable: m.error_store_unavailable,
   copy_running: m.error_copy_running,
   calls_spent: m.error_calls_spent,
   assistant_failed: m.error_assistant_failed,
@@ -149,6 +154,7 @@ function fieldError(code: string, details: Record<string, unknown>): string | nu
 
 /** The sentence a person reads for an error code; anything unknown reads as a general failure. */
 export function errorText(code: string, details: Record<string, unknown> = {}): string {
+  if (code === 'plan_apps') return m.error_plan_apps({ max: String(details.max ?? '') });
   if (code === 'too_many_tools') return m.error_too_many_tools({ max: String(details.max ?? '') });
   const about = fieldError(code, details);
   if (about) return about;
