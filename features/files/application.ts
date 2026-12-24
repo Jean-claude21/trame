@@ -19,16 +19,21 @@ import {
   MAX_FILE_BYTES,
   type FileVersion,
 } from './domain.ts';
-import type { DriveClient, LocalStore, PdfReader } from './ports.ts';
+import type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.ts';
 
 /**
  * Where originals go. `drive`: each person's own Drive (production). `local`: a folder on the
  * server, in development and tests. `none`: dropping is refused, with the way to connect.
  */
 export type Originals =
-  | { kind: 'drive'; drive: DriveClient; vault: Vault; pdf?: PdfReader }
-  | { kind: 'local'; local: LocalStore; pdf?: PdfReader }
+  | ({ kind: 'drive'; drive: DriveClient; vault: Vault } & Readers)
+  | ({ kind: 'local'; local: LocalStore } & Readers)
   | { kind: 'none' };
+
+export interface Readers {
+  pdf?: PdfReader;
+  office?: OfficeReader;
+}
 
 export interface FileRow {
   id: string;
@@ -234,13 +239,20 @@ async function getOriginal(
 
 // ---------------------------------------------------------------- dropping a file
 
-async function readText(originals: Originals, name: string, mime: string, bytes: Uint8Array) {
+/** The words of a file, or nothing when it has none of its own (a photo, a scan). */
+export async function wordsOf(
+  readers: Readers,
+  name: string,
+  mime: string,
+  bytes: Uint8Array,
+): Promise<string> {
   try {
     if (isTextual(mime, name)) return keptText(new TextDecoder('utf-8').decode(bytes));
-    if (isPdf(mime, name) && originals.kind !== 'none' && originals.pdf)
+    if (isPdf(mime, name) && readers.pdf)
       // A copy: the PDF reader may take over (detach) the buffer it is given, and the original
       // must still be stored whole afterwards.
-      return keptText(await originals.pdf(bytes.slice()));
+      return keptText(await readers.pdf(bytes.slice()));
+    return keptText(readers.office?.(bytes, name, mime) ?? '');
   } catch {
     // An unreadable file is still kept: only its text is missing.
   }
@@ -289,7 +301,7 @@ export async function dropFile(
   });
   if (known.twin) return { duplicate: known.twin.id, name: known.twin.name };
   const path = folderPath(known.app?.name ?? null);
-  const text = await readText(originals, name, mime, input.bytes);
+  const text = await wordsOf(originals.kind === 'none' ? {} : originals, name, mime, input.bytes);
   const stored = await putOriginal(db, originals, account.id, {
     path,
     name,

@@ -32,3 +32,5 @@ export interface LocalStore {
 
 /** Reads the words of a PDF (a library, not a service). */
 export type PdfReader = (bytes: Uint8Array) => Promise<string>;
+/** Reads the words of an office file; null when it is none (a library, not a service). */
+export type OfficeReader = (bytes: Uint8Array, name: string, mime: string) => string | null;

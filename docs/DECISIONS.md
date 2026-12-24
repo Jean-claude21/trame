@@ -621,3 +621,13 @@ jamais de l'IA : ce qu'on accepte est ce qu'on voit. Une app entière est un seu
 accord, une annulation. Trame range lui-même les étapes dans l'ordre (liens dans les deux sens,
 calculs, vues) au lieu de refuser. Les gestes sur un dessin (toucher, garder, rendre réel) valent pour
 toutes les formes.
+
+## D-053 · Donner n'est pas garder, et un fichier se dessine avant de se prendre
+
+Un fichier donné dans la conversation est lu une fois et reste une heure dans la mémoire du serveur :
+ni la base ni le Drive ne le reçoivent. Ce que Trame y a lu reste dans la conversation. Le garder est
+une demande de la personne, et devient alors un Changement annulable. Un document, un classeur, sont
+des dessins comme les autres : on les voit, on les corrige en parlant, le fichier n'est fabriqué qu'au
+moment de le prendre. Ses lignes sont relues dans Trame à ce moment-là : l'IA dit quoi lire, jamais les
+valeurs. Une image du dehors n'est montrée que si son adresse est venue telle quelle d'un outil ou de la
+personne, et elle passe par le serveur : une adresse inventée pourrait emporter ce que l'IA sait.

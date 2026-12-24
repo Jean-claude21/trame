@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Icon } from '@trame/design';
-import type { Visual } from '@trame/contracts';
-import { canApply, canPropose, dropFile } from './api.ts';
+import { asDocument, fileFormats, type FileFormat, type Visual } from '@trame/contracts';
+import { canApply, canPropose, dropFile, makeFile } from './api.ts';
 import { failure, useConsole } from './context.tsx';
+import { saveFile } from './csv.ts';
 import { useTalk, type Shown } from './talk.ts';
 import { VisualBlock, visualName } from './VisualBlock.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -10,11 +11,21 @@ import * as m from '@/paraglide/messages.js';
 /** Already Trame's own, or only a question: nothing to file, nothing to keep. */
 const LIVE = new Set<Visual['kind']>(['entries', 'view', 'question']);
 
+/** Nothing in them is an entry to be: they are read, or taken away. */
+const MADE = new Set<Visual['kind']>(['chart', 'figures', 'document', 'images']);
+const FORMAT: Record<FileFormat, string> = {
+  pdf: 'PDF',
+  docx: 'Word',
+  xlsx: 'Excel',
+  csv: 'CSV',
+  md: 'Markdown',
+};
+
 /** Whether a drawing may become something real: not what already is, nor what already waits. */
 const canMake = (v: Visual) =>
   v.kind === 'structure'
     ? !v.held && !v.collections.some((c) => c.mark)
-    : !LIVE.has(v.kind) && v.kind !== 'chart' && v.kind !== 'figures';
+    : !LIVE.has(v.kind) && !MADE.has(v.kind);
 
 /**
  * A drawing one works with (spec 054): touch a part to ask about it or change it, make it real, keep
@@ -84,25 +95,33 @@ export function Drawing({
       setSaving(false);
     }
   };
-  const download = () =>
-    picture((png, name) => {
-      const url = URL.createObjectURL(png);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    });
-  const file = () =>
-    picture(async (png, name) => {
-      const kept = await dropFile(space.id, new File([png], name, { type: 'image/png' }));
-      if ('duplicate' in kept) toast(m.toast_file_known({ name }));
-      else
-        await submit(
-          { ops: [{ op: 'file.add', upload: kept.upload }] },
-          m.toast_file_added({ name }),
-        );
-    });
+  const download = () => picture((png, name) => saveFile(name, png));
+  const keep = async (made: File) => {
+    const { name } = made;
+    const kept = await dropFile(space.id, made);
+    if ('duplicate' in kept) toast(m.toast_file_known({ name }));
+    else
+      await submit(
+        { ops: [{ op: 'file.add', upload: kept.upload }] },
+        m.toast_file_added({ name }),
+      );
+  };
+  const file = () => picture((png, name) => keep(new File([png], name, { type: 'image/png' })));
+
+  // What it holds can also be taken as a file, in the formats that suit it.
+  const paper = asDocument(visual, visualName(visual, structure));
+  const formats = paper ? fileFormats(paper) : [];
+  const isPaper = visual.kind === 'document';
+  const [making, setMaking] = useState<FileFormat | 'keep' | null>(null);
+  const make = async (format: FileFormat, use: (made: File) => Promise<void> | void) => {
+    try {
+      await use(await makeFile(space.id, paper!, format));
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    } finally {
+      setMaking(null);
+    }
+  };
 
   return (
     <>
@@ -176,29 +195,53 @@ export function Drawing({
                   {visual.kind === 'structure' ? m.talk_make_app() : m.talk_make()}
                 </button>
               ) : null}
+              {formats.length ? <span className="take">{m.paper_take_in()}</span> : null}
+              {formats.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className="btn sm"
+                  aria-label={m.paper_take({ format: FORMAT[f] })}
+                  title={m.paper_take({ format: FORMAT[f] })}
+                  aria-busy={making === f}
+                  disabled={making !== null}
+                  onClick={() => {
+                    setMaking(f);
+                    void make(f, (made) => saveFile(made.name, made));
+                  }}
+                >
+                  {FORMAT[f]}
+                </button>
+              ))}
               <span className="sp" />
               {canApply(space.role) ? (
                 <button
                   type="button"
                   className="iconbtn"
-                  aria-label={m.talk_keep_file()}
-                  title={m.talk_keep_file()}
-                  disabled={saving}
-                  onClick={() => void file()}
+                  aria-label={isPaper ? m.paper_keep() : m.talk_keep_file()}
+                  title={isPaper ? m.paper_keep() : m.talk_keep_file()}
+                  disabled={saving || making !== null}
+                  onClick={() => {
+                    if (!isPaper) return void file();
+                    setMaking('keep');
+                    void make(formats[0]!, keep);
+                  }}
                 >
                   <Icon name="i-file" />
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="iconbtn"
-                aria-label={m.talk_keep_image()}
-                title={m.talk_keep_image()}
-                disabled={saving}
-                onClick={() => void download()}
-              >
-                <Icon name="i-save" />
-              </button>
+              {isPaper ? null : (
+                <button
+                  type="button"
+                  className="iconbtn"
+                  aria-label={m.talk_keep_image()}
+                  title={m.talk_keep_image()}
+                  disabled={saving}
+                  onClick={() => void download()}
+                >
+                  <Icon name="i-save" />
+                </button>
+              )}
             </>
           )}
         </div>

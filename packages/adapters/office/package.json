@@ -1,0 +1,21 @@
+{
+  "name": "@trame/adapter-office",
+  "private": true,
+  "type": "module",
+  "description": "Office files: reads the words of Word and Excel files, writes PDF, Word, Excel, CSV and Markdown.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/contracts": "workspace:*",
+    "fflate": "^0.8.4",
+    "marked": "^18.4.4",
+    "pdfmake": "^0.3.16"
+  },
+  "devDependencies": {
+    "unpdf": "^3.1.0"
+  }
+}

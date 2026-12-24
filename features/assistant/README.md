@@ -12,6 +12,8 @@ L'IA de Trame (spec 049) : elle répond, montre, range et se sert des outils rel
 - **Limite par jour** (`assistant_days`) lue avant chaque étape ; au-delà, elle s'arrête et le dit.
 - **Conversations** (`talks`, `talk_messages`) : à la personne seule, effaçables.
 - **Montrer** : les formes de `@trame/contracts` (`Visual`) ; le modèle remplit une forme, il n'écrit pas de page.
+- **Donner et recevoir** (spec 055, `give.ts`) : un fichier donné est lu, tenu une heure en mémoire (`held.ts`), rangé
+  par `keep_file` si on le demande ; un dessin devient un fichier ; une image du dehors est scellée.
 
 `domain.ts` : port `Brain`, consignes, outils. `application.ts` : la boucle. `server.ts` : réponse au fil de l'eau
 (SSE). Le modèle vit dans `packages/adapters/openai`.

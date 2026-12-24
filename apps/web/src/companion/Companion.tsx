@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
+  type HTMLAttributes,
   type ReactNode,
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
@@ -21,6 +22,7 @@ import { Beside, workText } from '@/console/TalkView.tsx';
 import type { ToolCall } from '@/console/tools.ts';
 import { VISUAL_ICON, visualName } from '@/console/VisualBlock.tsx';
 import { Drawing } from '@/console/Drawing.tsx';
+import { Gave, GiveButton, GivingRow, useGiving } from '@/console/Giving.tsx';
 import * as m from '@/paraglide/messages.js';
 import { drag, fit, isDesk, onAsked, openTrame } from './desk.ts';
 
@@ -29,7 +31,11 @@ export const SPACE_KEY = 'trame.companion.space';
 const HOUR = 3_600_000;
 
 /** The frame every state shares: it takes the window's size, and its links open in Trame. */
-export function Frame({ state, children }: Readonly<{ state: string; children: ReactNode }>) {
+export function Frame({
+  state,
+  children,
+  ...drop
+}: Readonly<{ state: string; children: ReactNode } & HTMLAttributes<HTMLElement>>) {
   const box = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     document.documentElement.classList.add('companion');
@@ -52,7 +58,7 @@ export function Frame({ state, children }: Readonly<{ state: string; children: R
     openTrame(link.getAttribute('href')!);
   };
   return (
-    <main className="comp" data-state={state} ref={box} onClickCapture={outside}>
+    <main className="comp" data-state={state} ref={box} onClickCapture={outside} {...drop}>
       {children}
     </main>
   );
@@ -78,6 +84,7 @@ interface Waiting {
  */
 export function Companion() {
   const talk = useTalk();
+  const giving = useGiving();
   const { space, spaces, structure, revision } = useConsole();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -214,7 +221,11 @@ export function Companion() {
 
   return (
     <OpenElsewhere.Provider value={(id) => openTrame(`/s/${space.id}?e=${id}`)}>
-      <Frame state={back ? 'back' : 'open'}>
+      <Frame
+        state={back ? 'back' : 'open'}
+        {...giving.drop}
+        {...(giving.over ? { 'data-over': '' } : {})}
+      >
         {shown && !recap ? (
           <Drawing shown={shown} className="comp-see" />
         ) : recap || back ? (
@@ -418,7 +429,12 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
     : null;
   return (
     <div className="comp-say" ref={box} role="log" aria-live="polite">
-      {me ? <p className="me">{me.text}</p> : null}
+      {me ? (
+        <div className="me">
+          {me.shown.map((s) => (s.kind === 'file' ? <Gave key={s.id} file={s} /> : null))}
+          {me.text}
+        </div>
+      ) : null}
       {it?.text.trim() ? (
         <div className="it">
           <Markdown text={it.text.trim()} onEntry={() => undefined} />
@@ -457,6 +473,9 @@ function Type({
   const talk = useTalk();
   const [text, setText] = useState('');
   const busy = talk.work !== null && !talk.call;
+  const { onPaste } = useGiving();
+  const reading = talk.giving.some((g) => !g.file && !g.error);
+  const full = Boolean(text.trim()) || talk.giving.some((g) => g.file);
   useEffect(() => {
     if (!talk.draft) return;
     setText(talk.draft.text);
@@ -465,14 +484,17 @@ function Type({
   async function send(e: FormEvent) {
     e.preventDefault();
     const words = text.trim();
-    if (!words || busy) return;
+    if (!full || reading || busy) return;
     setText('');
     onSent();
     if (!(await talk.send(words))) setText((now) => now || words);
   }
   return (
     <form className="comp-type" onSubmit={(e) => void send(e)}>
+      <GivingRow />
+      <GiveButton />
       <input
+        onPaste={onPaste}
         ref={field}
         value={text}
         maxLength={8000}
@@ -485,8 +507,14 @@ function Type({
         <button className="btn sm" type="button" onClick={talk.stop}>
           {m.talk_stop()}
         </button>
-      ) : text.trim() ? (
-        <button className="iconbtn" type="submit" aria-label={m.talk_send()} title={m.talk_send()}>
+      ) : full ? (
+        <button
+          className="iconbtn"
+          type="submit"
+          aria-label={m.talk_send()}
+          title={m.talk_send()}
+          disabled={reading}
+        >
           <Icon name="i-back" />
         </button>
       ) : null}

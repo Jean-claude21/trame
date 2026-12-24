@@ -605,6 +605,61 @@ async function readTables(
 
 type Table = Extract<Awaited<ReturnType<typeof readTables>>, { tables: unknown }>['tables'][number];
 
+/** A collection or a view as the rows of a file (spec 055): filtered and ordered as `find` reads it. */
+export async function sheetRows(
+  deps: ConnectorDeps,
+  account: Account,
+  spaceId: string,
+  from: Record<string, unknown>,
+): Promise<
+  | { columns: string[]; rows: (string | number | boolean | null)[][]; partial: boolean }
+  | { problem: string }
+> {
+  const person: Person = { id: account.id, email: account.email, client: 'Trame', access: 'edit' };
+  const space = await spaceOf(deps.db, account, spaceId, person);
+  const structure = await readStructure(deps.db, account, space.id);
+  const read = await readTables(deps, account, person, space, structure, from);
+  if ('problem' in read) return { problem: read.problem! };
+  if (read.tables.length > 1) return { problem: 'name one type: a sheet holds one collection.' };
+  const { type, entries, names, settings, partial } = read.tables[0]!;
+  const wanted = Array.isArray(from.columns) ? from.columns.map(String) : settings.columns;
+  const named = (w: string) =>
+    type.fields.find((f) => f.key === w || f.label.toLowerCase() === w.toLowerCase());
+  const missing = wanted?.filter((w) => !named(w)) ?? [];
+  if (missing.length)
+    return {
+      problem: `unknown columns ${missing.join(', ')}. Its fields: ${type.fields.map((f) => f.key).join(', ')}.`,
+    };
+  const fields = (wanted?.length ? wanted.map((w) => named(w)!) : type.fields).filter(
+    (f) => f.kind !== 'file',
+  );
+  const unit = (f: Field) => {
+    const said = f as { currency?: string; unit?: string; style?: string };
+    return said.currency ?? said.unit ?? (said.style === 'percent' ? '%' : undefined);
+  };
+  return {
+    columns: fields.map((f) => (unit(f) ? `${f.label} (${unit(f)})` : f.label)),
+    rows: entries.map((e) =>
+      fields.map((f) => {
+        const { kind, value } = cellOf(f, e.values[f.key], names);
+        if (Array.isArray(value)) return value.join(', ');
+        if (value === null || typeof value === 'boolean' || typeof value === 'number') return value;
+        if (typeof value === 'object') {
+          const { amount, currency } = value as { amount?: string; currency?: string };
+          if (amount === undefined) return JSON.stringify(value);
+          // An amount in another currency than its column says so.
+          return currency === unit(f) ? Number(amount) : `${amount} ${currency}`;
+        }
+        const words = String(value);
+        return (kind === 'number' || kind === 'money') && words && Number.isFinite(Number(words))
+          ? Number(words)
+          : words;
+      }),
+    ),
+    partial,
+  };
+}
+
 /**
  * All that is dated in a period, whatever its collection (spec 051): what waits this week, what comes. The
  * late deadlines still open are told too.

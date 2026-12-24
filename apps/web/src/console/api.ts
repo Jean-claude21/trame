@@ -1,13 +1,16 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import type {
+  FileFormat,
   Names,
   TableSettings,
   ViewKind,
   ViewLayout,
   Where,
   MomentRule,
+  Visual,
 } from '@trame/contracts';
+import type { GivenFile } from './talk.ts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */
 export type Role = 'read' | 'propose' | 'edit' | 'owner';
@@ -336,26 +339,48 @@ export async function sendFile<T>(path: string, file: File): Promise<T> {
   return json;
 }
 
+async function post(path: string, body: FormData | string): Promise<Response> {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers:
+      typeof body === 'string' ? { 'content-type': 'application/json' } : { 'x-trame-upload': '1' },
+    body,
+  });
+  if (response.ok) return response;
+  const json = (await response.json().catch(() => null)) as {
+    error?: { code: string; details?: Record<string, unknown> };
+  } | null;
+  throw new ApiError(json?.error?.code ?? 'internal', response.status, json?.error?.details ?? {});
+}
+
 /** Stores an original in the dropper's Drive; the Change `file.add` then makes it a file. */
 export async function dropFile(space: string, file: File, app?: string): Promise<Dropped> {
   const form = new FormData();
   form.set('file', file);
   if (app) form.set('app', app);
-  const response = await fetch(`/v1/spaces/${space}/uploads`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'x-trame-upload': '1' },
-    body: form,
-  });
-  const json = (await response.json().catch(() => null)) as
-    (Dropped & { error?: { code: string; details?: Record<string, unknown> } }) | null;
-  if (!response.ok || !json || json.error)
-    throw new ApiError(
-      json?.error?.code ?? 'internal',
-      response.status,
-      json?.error?.details ?? {},
-    );
-  return json;
+  return (await post(`/v1/spaces/${space}/uploads`, form)).json() as Promise<Dropped>;
+}
+/** Gives a file to read in the conversation (spec 055): it is filed nowhere. */
+export async function giveFile(space: string, file: File): Promise<GivenFile> {
+  const form = new FormData();
+  form.set('file', file);
+  return (await post(`/v1/spaces/${space}/talk/files`, form)).json() as Promise<GivenFile>;
+}
+/** A drawing made a file, its rows read again. */
+export async function makeFile(space: string, visual: Visual, format: FileFormat): Promise<File> {
+  const response = await post(
+    `/v1/spaces/${space}/talk/render`,
+    JSON.stringify({ visual, format }),
+  );
+  const said = /filename\*=UTF-8''(.+)$/.exec(response.headers.get('content-disposition') ?? '');
+  return new File(
+    [await response.blob()],
+    said ? decodeURIComponent(said[1]!) : `Trame.${format}`,
+    {
+      type: response.headers.get('content-type') ?? '',
+    },
+  );
 }
 
 export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };

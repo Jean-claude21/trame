@@ -66,11 +66,13 @@ export function csvOf(columns: Field[], entries: Entry[], words: CsvWords): stri
 }
 
 /** Hands a text to the person as a file. */
-export function saveText(name: string, mime: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }));
+export const saveText = (name: string, mime: string, text: string) =>
+  saveFile(name, new Blob([text], { type: `${mime};charset=utf-8` }));
+export function saveFile(name: string, file: Blob): void {
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

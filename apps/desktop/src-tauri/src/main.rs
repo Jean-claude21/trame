@@ -189,6 +189,8 @@ fn main() {
                 .maximizable(false)
                 .always_on_top(true)
                 .skip_taskbar(true)
+                // Files are dropped on the page itself, as in a browser.
+                .disable_drag_drop_handler()
                 // What is sounded starts on a shortcut, which the page does not count as a click.
                 .additional_browser_args(
                     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required",
