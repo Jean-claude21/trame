@@ -10,6 +10,7 @@ import { Palette } from './Palette.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { silenceHere } from './push.ts';
+import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
 /** The colour dot of an app (mockup `dot`). */
@@ -226,6 +227,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   }
   const on = (to: string) => (path === to || path === `${to}/` ? ' on' : '');
   const holders = allHolders(structure);
+  const help = `/${getLocale()}/help`;
 
   return (
     <>
@@ -362,6 +364,16 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <Icon name="i-gear" />
               <span>{m.nav_settings()}</span>
             </Link>
+            <a className="ni" href={help}>
+              <Icon name="i-quote" />
+              <span>{m.nav_help()}</span>
+            </a>
+            {viewer.role === 'admin' ? (
+              <Link className="ni" to="/admin">
+                <Icon name="i-users" />
+                <span>{m.nav_admin()}</span>
+              </Link>
+            ) : null}
           </nav>
           <div className="side-foot">
             <span className="live" />
@@ -470,6 +482,17 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           onNew={openNew}
         />
         <hr />
+        {/* The phone has no side bar: these two are here for it. */}
+        <a className="mrow m-only" role="menuitem" href={help}>
+          <Icon name="i-quote" />
+          {m.nav_help()}
+        </a>
+        {viewer.role === 'admin' ? (
+          <Link className="mrow m-only" role="menuitem" to="/admin">
+            <Icon name="i-users" />
+            {m.nav_admin()}
+          </Link>
+        ) : null}
         <button className="mrow" type="button" role="menuitem" onClick={signOut}>
           <Icon name="i-back" />
           {m.sign_out()}

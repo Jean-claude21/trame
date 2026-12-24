@@ -288,6 +288,10 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
   });
 
   it('gives an administrator Plus without an end, and shows nobody the plan of another', async () => {
+    // The role itself is earned in accounts (a listed address, proved).
+    await withSystem(db, (c) =>
+      c.query("update accounts set role = 'admin' where id = $1", [ids.boss]),
+    );
     expect(await planOf(db, ids.boss!)).toEqual({ plan: 'plus', until: null, extraSeconds: 0 });
     expect((await json(send('GET', '/v1/me/plan', undefined, 'bob'))).purchases).toHaveLength(1);
     expect((await send('GET', '/v1/me/plan')).status).toBe(401);

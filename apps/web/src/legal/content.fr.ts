@@ -145,6 +145,7 @@ export const legalFr: LegalPages = {
 <li><strong>Le service de notifications de ton navigateur</strong> (Google pour Chrome, Apple pour Safari, Mozilla pour Firefox, Microsoft pour Edge), si tu reçois tes rappels sur un appareil : il les transporte chiffrés et ne peut pas les lire ; il sait qu’un message arrive, et quand.</li>
 </ul>
 <p>Les membres d’un espace partagé voient les fichiers de cet espace : Trame les leur montre depuis le Drive de qui les a déposés.</p>
+<p>L’administrateur de Trame (Kete) dispose d’un écran qui montre ton adresse, ton nom, tes dates d’inscription et de connexion, ton forfait, tes achats, et des quantités : espaces, changements, minutes, coût. Cet écran ne montre pas ce que tes espaces, tes fichiers et tes conversations contiennent.</p>
 <p>Dans Trame, chaque compte est isolé des autres par la base elle-même.</p>`,
       },
       {

@@ -15,11 +15,13 @@ export {
   checkAppsIn,
   checkPeopleIn,
   checkSpacesIn,
+  giveIn,
   needPlusIn,
   planOf,
   sellPlans,
   settle,
   startPlanClock,
+  stopIn,
   tellEnds,
 } from './application.ts';
 export { localStore } from './local-store.ts';

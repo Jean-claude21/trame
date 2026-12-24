@@ -2454,5 +2454,78 @@
   "error_plan_people": "This space reached the number of people of its plan. See Settings › Plan.",
   "error_plan_plus": "This comes with Plus. See Settings › Plan.",
   "error_invalid_checkout": "Check the name, the country and the phone.",
-  "error_store_unavailable": "This purchase is not open on this installation."
+  "error_store_unavailable": "This purchase is not open on this installation.",
+  "nav_admin": "Administration",
+  "nav_help": "Help",
+  "adm_closed": "This page does not exist.",
+  "adm_overview": "Overview",
+  "adm_people": "People",
+  "adm_install": "Connections",
+  "adm_back": "My space",
+  "adm_total": "Accounts",
+  "adm_fresh": "New, 7 days",
+  "adm_active": "Active, 7 days",
+  "adm_plus_open": "With Plus",
+  "adm_spent": "Assistant and voice",
+  "adm_today": "Today",
+  "adm_month": "This month",
+  "adm_calls": "Calls, this month",
+  "adm_sold": "Sales this month",
+  "adm_none": "None",
+  "adm_last_sales": "Latest purchases",
+  "adm_nobody": "No account with this address",
+  "adm_no_sales": "No purchase yet.",
+  "adm_find": "Name or e-mail address",
+  "adm_first": "The latest {shown} of {total}. Search to find the others.",
+  "adm_private": "You see accounts and amounts. What spaces, files and conversations contain is never shown here.",
+  "adm_admin": "Administrator",
+  "adm_since": "Signed up",
+  "adm_seen": "Last sign-in",
+  "adm_spaces": "Spaces",
+  "adm_changes": "Changes, 30 days",
+  "adm_extra": "Extra minutes",
+  "adm_cost": "Cost, this month",
+  "adm_until": "Plus until",
+  "adm_ended": "Plus ended on",
+  "adm_offer_month": "Give a month of Plus",
+  "adm_offered_month": "A month of Plus added.",
+  "adm_offer_minutes": "Give 60 minutes",
+  "adm_offered_minutes": "60 minutes added.",
+  "adm_stop": "Stop Plus",
+  "adm_stop_sure": "Stop now",
+  "adm_stopped": "Plus is stopped.",
+  "adm_stop_hint": "The period ends now. Nothing is deleted in their spaces, and money is returned from the store.",
+  "adm_srv_mail": "E-mails",
+  "adm_srv_assistant": "Trame’s assistant",
+  "adm_srv_voice": "Calls and voice messages",
+  "adm_srv_files": "Files in each person’s Drive",
+  "adm_srv_calendar": "Outside calendar",
+  "adm_srv_identity": "Sign-in with an outside account",
+  "adm_srv_messenger": "Messenger",
+  "adm_srv_push": "Notifications on devices",
+  "adm_srv_store": "Payment",
+  "adm_on": "Connected",
+  "adm_off": "Not connected",
+  "adm_version": "Version {version}.",
+  "adm_install_hint": "These connections are set on the server. No key is shown here.",
+  "adm_sales": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} sale",
+        "countPlural=other": "{count} sales"
+      }
+    }
+  ],
+  "adm_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} account",
+        "countPlural=other": "{count} accounts"
+      }
+    }
+  ]
 }
