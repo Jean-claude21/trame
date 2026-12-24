@@ -204,7 +204,10 @@ export function StructureDrawing({ d }: Readonly<{ d: Drawn }>) {
 function holds(f: DrawnField): string {
   if (f.kind === 'link') return `→ ${f.to ?? ''}${f.multiple ? ` (${m.talk_several()})` : ''}`;
   if (f.kind === 'rollup')
-    return [f.op ? OP[f.op]?.() : KIND.rollup(), f.detail, f.to].filter(Boolean).join(' · ');
+    // An idea may say it all in its own words; what exists names the operation and what it reads.
+    return f.op || !f.detail
+      ? [OP[f.op ?? '']?.() ?? KIND.rollup(), f.detail, f.to].filter(Boolean).join(' · ')
+      : f.detail;
   const extra =
     f.kind === 'formula' ? f.detail : (f.detail ?? (f.multiple ? m.talk_several() : ''));
   return `${KIND[f.kind]()}${extra ? ` · ${extra}` : ''}`;
