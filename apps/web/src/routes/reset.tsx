@@ -47,7 +47,7 @@ function Reset() {
     <Entry>
       <h1>{m.reset_title()}</h1>
       <p className="lead">{m.reset_lead()}</p>
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         <PasswordField
           id="password"
           label={m.field_new_password()}

@@ -1948,3 +1948,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .askapp .acts{display:flex;flex-wrap:wrap;gap:8px}
 .askapp-top{padding:14px 16px}.askapp-top .hint{margin:0}
 @media (max-width:760px){.wsteps .wstep.tall{flex-wrap:nowrap}.wstep .askapp .btn{margin-left:0}.askapp-pick .btn,.askapp .acts .btn{min-height:44px}}
+
+/* Continue with Google (spec 060) */
+.or{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--text-3);font-size:12.5px}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--b1)}

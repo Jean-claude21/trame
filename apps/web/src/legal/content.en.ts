@@ -87,6 +87,7 @@ export const legalEn: LegalPages = {
         html: `<ul>
 <li><strong>Your e-mail address</strong>, to sign you in and send you the new-password link when you ask for it.</li>
 <li><strong>Your password</strong>, never in clear: only its fingerprint (scrypt).</li>
+<li><strong>Your Google account</strong>, if you choose “Continue with Google”: its address, your name and the identifier Google gives it, to open your Trame account. Trame receives neither your Google password nor access to your data.</li>
 <li><strong>Your language</strong> and your role (member or administrator).</li>
 <li><strong>Your acceptance of the terms:</strong> the accepted version and its date.</li>
 <li><strong>Your sessions:</strong> a fingerprint of each open session and its end date, never the session itself.</li>
@@ -151,6 +152,7 @@ export const legalEn: LegalPages = {
         title: 'Trame’s cookies',
         html: `<ul>
 <li><code>trame_session</code>: keeps your session open, 30 days. Set when you sign in.</li>
+<li><code>trame_identity</code> and <code>trame_arrival</code>: if you choose “Continue with Google”, check that it is you coming back. Erased as soon as you are in, 10 and 15 minutes at most.</li>
 <li><code>trame_locale</code>: remembers your language, 400 days. Set when you choose a language.</li>
 <li><code>trame_theme</code>: remembers the light or dark theme, 400 days. Set when you change the theme.</li>
 </ul>

@@ -8,8 +8,10 @@ one-hour, single-use link sent by e-mail. Listed addresses (`TRAME_ADMINS`) are 
 - `ports.ts`: `Mailer`, implemented in `packages/adapters/`.
 - `mail.ts`: the reset e-mail, French and English.
 - `application.ts`: sign up, sign in, sessions, reset, terms, language.
+- `identity.ts`, `identity-routes.ts`: « Continue with Google ». An address never opens an existing
+  account by itself: its password is asked once, then the Google account (`sub`) opens it.
 - `server.ts`: `/auth/*` and `/v1/me*`; `requireSession` and `sameOrigin` for other features.
-- `migrations/`: `accounts`, `sessions`, `password_resets`, with forced row level security. A
+- `migrations/`: `accounts`, `sessions`, `password_resets`, `identities`, `identity_arrivals`, with forced row level security. A
   person changes only their name, language and terms; the rest is Trame's (system scope).
 
 Passwords: scrypt. Sessions and reset links: random tokens, only their SHA-256 kept. An unknown

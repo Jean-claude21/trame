@@ -13,14 +13,22 @@ import {
   signOut,
   signUp,
 } from './application.ts';
-import { LOCALES, needsTerms, SESSION_DAYS, type Account, type Locale } from './domain.ts';
-import type { Mailer } from './ports.ts';
-
-export const SESSION_COOKIE = 'trame_session';
+import {
+  LOCALES,
+  needsTerms,
+  SESSION_COOKIE,
+  SESSION_DAYS,
+  type Account,
+  type Locale,
+} from './domain.ts';
+import { identityRoutes } from './identity-routes.ts';
+import type { Identity, Mailer } from './ports.ts';
 
 export interface AccountsRoutesOptions {
   db: Database;
   mailer: Mailer;
+  /** « Continue with Google »; null when this installation has no Google client. */
+  identity?: Identity | null;
   admins: readonly string[];
   /** The console's public address: reset links point there, and writes must come from it. */
   publicUrl: string;
@@ -91,6 +99,11 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
 
   app.use('/auth/*', sameOrigin(publicUrl));
   app.use('/v1/*', sameOrigin(publicUrl));
+
+  app.route(
+    '/',
+    identityRoutes({ db, identity: options.identity ?? null, admins, publicUrl, log, me: toMe }),
+  );
 
   app.post('/auth/sign-up', async (c) => {
     const { token, account } = await signUp(db, await body(c), { admins });

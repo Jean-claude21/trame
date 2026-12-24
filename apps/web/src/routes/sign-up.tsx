@@ -1,11 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { readWaysIn } from '@/account/identity.ts';
 import { requireVisitor } from '@/account/guards.ts';
 import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { LEGAL_PATHS } from '@/legal/index.ts';
-import { EmailField, Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
+import {
+  EmailField,
+  Entry,
+  ErrorLine,
+  IdentityEntry,
+  PasswordField,
+  TermsCheck,
+} from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
@@ -16,14 +23,20 @@ export const Route = createFileRoute('/sign-up')({
   }),
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
   loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
-  loader: ({ deps }) => readInvitation({ data: deps.invite }),
+  loader: async ({ deps }) => {
+    const [invitation, ways] = await Promise.all([
+      readInvitation({ data: deps.invite }),
+      readWaysIn(),
+    ]);
+    return { invitation, ways };
+  },
   head: () => ({ meta: [{ title: `${m.signup_title()} · ${m.meta_title()}` }] }),
   component: SignUp,
 });
 
 function SignUp() {
   const { invite = '', next } = Route.useSearch();
-  const invitation = Route.useLoaderData();
+  const { invitation, ways } = Route.useLoaderData();
   const [email, setEmail] = useState(invitation?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -60,7 +73,8 @@ function SignUp() {
         <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
       ) : null}
       <p className="lead">{m.signup_lead()}</p>
-      <form onSubmit={submit}>
+      <IdentityEntry ready={ways.identity} invite={invite} next={next} />
+      <form method="post" onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
         <PasswordField
           id="password"
@@ -77,23 +91,13 @@ function SignUp() {
           onChange={setConfirm}
         />
         <p className="hint">{m.signup_password_rule()}</p>
-        <label className="check">
-          <input
-            className="vh"
-            type="checkbox"
-            checked={terms}
-            onChange={(event) => {
-              setTerms(event.target.checked);
-              setError(null);
-            }}
-          />
-          <span className={terms ? 'cbx on' : 'cbx'} aria-hidden="true" />
-          <span>
-            {m.signup_terms_before()} <a href={LEGAL_PATHS.terms}>{m.signup_terms_link()}</a>{' '}
-            {m.signup_terms_and()} <a href={LEGAL_PATHS.privacy}>{m.signup_privacy_link()}</a>
-            {m.signup_terms_after()}
-          </span>
-        </label>
+        <TermsCheck
+          checked={terms}
+          onChange={(checked) => {
+            setTerms(checked);
+            setError(null);
+          }}
+        />
         <ErrorLine text={error} />
         <button className="btn pri lg full" type="submit" disabled={busy}>
           {m.signup_submit()}
