@@ -24,6 +24,13 @@ export class Held<T extends { bytes: Uint8Array }> {
     this.prune();
     return this.all.get(`${account} ${id}`)?.value;
   }
+  /** All that one account has here, oldest first. */
+  of(account: string): [string, T][] {
+    this.prune();
+    return [...this.all]
+      .filter(([key]) => key.startsWith(`${account} `))
+      .map(([key, x]) => [key.slice(account.length + 1), x.value]);
+  }
 }
 
 const HOUR = 3_600_000;
