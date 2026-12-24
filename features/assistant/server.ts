@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { AppError, toErrorBody } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
+import { MAX_FILE_BYTES } from '@trame/files';
 import {
   doAloud,
   forgetTalk,
@@ -14,6 +15,7 @@ import {
   usageOf,
   type AssistantDeps,
 } from './application.ts';
+import { giveFile, openPicture, renderFile } from './give.ts';
 
 /** Trame's own AI (`/v1/spaces/:space/talk`), told as it comes, and the conversations kept. */
 export function assistantRoutes(
@@ -43,6 +45,46 @@ export function assistantRoutes(
   app.delete('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) => {
     await forgetTalk(db, c.get('account'), c.req.param('id'));
     return c.body(null, 204);
+  });
+
+  // A file given to read: its bytes stay in memory an hour, nothing is filed.
+  app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talk/files', member, async (c) => {
+    if (Number(c.req.header('content-length') ?? 0) > MAX_FILE_BYTES + 64 * 1024)
+      throw new AppError('file_too_large', 413, { max: MAX_FILE_BYTES });
+    const file = (await c.req.formData().catch(() => null))?.get('file');
+    if (!(file instanceof File)) throw new AppError('invalid_upload', 400);
+    return c.json(
+      await giveFile(deps, c.get('account'), c.req.param('space'), {
+        name: file.name,
+        mime: file.type,
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      }),
+    );
+  });
+  app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talk/render', member, async (c) => {
+    const { bytes, mime, name } = await renderFile(
+      deps,
+      c.get('account'),
+      c.req.param('space'),
+      await c.req.json().catch(() => ({})),
+    );
+    return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': mime,
+      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'no-store',
+    });
+  });
+  // An outside picture, through Trame: the site it comes from never sees the person.
+  app.get('/v1/me/pictures', member, async (c) => {
+    const { bytes, mime } = await openPicture(deps, c.get('account'), c.req.query('of') ?? '');
+    return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': mime,
+      'content-disposition': 'inline',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+      'cache-control': 'private, max-age=86400',
+    });
   });
 
   app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talk/call', member, async (c) =>

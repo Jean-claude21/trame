@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@trame/design';
-import { placeDiagram, type Visual } from '@trame/contracts';
+import { columnDecimals, placeDiagram, type Visual } from '@trame/contracts';
 import { readEntries, type Entry, type Structure } from './api.ts';
 import { useConsole } from './context.tsx';
-import { formatNumber, titleOf, typeById } from './format.ts';
+import { formatDate, formatNumber, titleOf, typeById } from './format.ts';
 import { Pinned } from './Home.tsx';
 import { Markdown } from './Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { part } from './part.ts';
 import { Question } from './Question.tsx';
+import { Chart } from './DrawnChart.tsx';
 import { StructureDrawing } from './StructureDrawing.tsx';
+import { isDesk } from '@/companion/desk.ts';
 import * as m from '@/paraglide/messages.js';
 
 type Lasting = Extract<Visual, { kind: 'entries' | 'view' }>;
@@ -27,6 +29,8 @@ const VISUAL_NAME: Record<Visual['kind'], () => string> = {
   text: m.talk_v_text,
   entries: m.talk_v_entries,
   view: m.talk_v_view,
+  document: m.talk_v_document,
+  images: m.talk_v_images,
 };
 export const VISUAL_ICON: Record<Visual['kind'], IconName> = {
   diagram: 'i-merge',
@@ -40,6 +44,8 @@ export const VISUAL_ICON: Record<Visual['kind'], IconName> = {
   text: 'i-note',
   entries: 'i-list',
   view: 'i-layers',
+  document: 'i-file',
+  images: 'i-photo',
 };
 
 /** What a drawing is called: its title, the name of its view, else its kind. */
@@ -71,6 +77,10 @@ export function VisualBlock({ visual }: Readonly<{ visual: Visual }>) {
         <Question d={visual} />
       ) : visual.kind === 'text' ? (
         <Words body={visual.body} />
+      ) : visual.kind === 'document' ? (
+        <Paper d={visual} />
+      ) : visual.kind === 'images' ? (
+        <Pictures d={visual} />
       ) : (
         <Live d={visual} />
       )}
@@ -81,6 +91,132 @@ export function VisualBlock({ visual }: Readonly<{ visual: Visual }>) {
 function Words({ body }: Readonly<{ body: string }>) {
   const open = useOpenEntry();
   return <Markdown text={body} onEntry={open} />;
+}
+
+const DAY = /^\d{4}-\d\d-\d\d(?=$|[T ])/;
+/** A document as it will be: its words, then its sheets, saying what was read in Trame. */
+function Paper({ d }: Readonly<{ d: Of<'document'> }>) {
+  const cell = (v: string | number | boolean | null, decimals: number) =>
+    v === null
+      ? ''
+      : typeof v === 'number'
+        ? formatNumber(v, { decimals })
+        : typeof v === 'boolean'
+          ? v
+            ? m.talk_yes()
+            : m.talk_no()
+          : DAY.test(v)
+            ? `${formatDate(v)}${v.length > 10 ? ` ${v.slice(11, 16)}` : ''}`
+            : v;
+  const named = Boolean(d.body) || (d.sheets ?? []).length !== 1;
+  return (
+    <div className="paper">
+      {d.body ? <Words body={d.body} /> : null}
+      {(d.sheets ?? []).map((s, i) => {
+        const total = s.total ?? s.rows.length;
+        const decimals = s.columns.map((_, j) => columnDecimals(s.rows, j));
+        const right = s.columns.map(
+          (_, j) =>
+            s.rows.some((r) => typeof r[j] === 'number') &&
+            s.rows.every((r) => r[j] == null || typeof r[j] === 'number'),
+        );
+        return (
+          <section key={i} aria-label={s.name}>
+            {named ? <h4>{s.name}</h4> : null}
+            <div className="vtab">
+              <table>
+                <thead>
+                  <tr>
+                    {s.columns.map((c, j) => (
+                      <th key={j} className={right[j] ? 'r' : ''}>
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.rows.map((r, k) => (
+                    <tr key={k}>
+                      {s.columns.map((_, j) => (
+                        <td key={j} className={right[j] ? 'r num' : ''}>
+                          {cell(r[j] ?? null, decimals[j]!)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <small className="muted">
+              {[
+                s.from ? m.paper_read({ count: total }) : m.paper_rows({ count: total }),
+                total > s.rows.length ? m.paper_first({ count: s.rows.length }) : null,
+                s.partial ? m.paper_partial() : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Pictures with where each is from; one of several grows when touched. */
+function Pictures({ d }: Readonly<{ d: Of<'images'> }>) {
+  const { space } = useConsole();
+  const [big, setBig] = useState<number | null>(null);
+  const [lost, setLost] = useState<number[]>([]);
+  const one = d.images.length === 1;
+  return (
+    <div className={`vpics${one ? ' one' : ''}`}>
+      {d.images.map((p, i) => {
+        const name = p.caption || p.source || m.talk_v_images();
+        const picture = lost.includes(i) ? (
+          <span className="lost">{m.picture_lost()}</span>
+        ) : (
+          <img
+            src={
+              p.file
+                ? `/v1/spaces/${space.id}/files/${p.file}/content`
+                : `/v1/me/pictures?of=${encodeURIComponent(p.sealed ?? '')}`
+            }
+            alt={name}
+            onError={() => setLost((all) => [...all, i])}
+          />
+        );
+        return (
+          <figure key={i} className={big === i ? 'big' : ''}>
+            {one ? (
+              picture
+            ) : (
+              <button
+                type="button"
+                aria-expanded={big === i}
+                aria-label={m.picture_grow({ name })}
+                onClick={() => setBig(big === i ? null : i)}
+              >
+                {picture}
+              </button>
+            )}
+            <figcaption>
+              {p.caption ? <span>{p.caption}</span> : null}
+              {p.source ? (
+                p.page && !isDesk() ? (
+                  <a href={p.page} target="_blank" rel="noopener noreferrer nofollow">
+                    {p.source}
+                  </a>
+                ) : (
+                  <small>{p.source}</small>
+                )
+              ) : null}
+            </figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
 }
 
 interface Arrow {
@@ -297,84 +433,6 @@ function Steps({ d }: Readonly<{ d: Of<'steps'> }>) {
         </li>
       ))}
     </ol>
-  );
-}
-
-const amount = (n: number, unit?: string) =>
-  `${formatNumber(Math.round(n * 100) / 100)}${unit ? ` ${unit}` : ''}`;
-
-/** One hue, a value beside each mark; a line when the order is time. */
-function Chart({ d }: Readonly<{ d: Of<'chart'> }>) {
-  const values = d.points.map((p) => p.value);
-  const top = Math.max(0, ...values);
-  const low = Math.min(0, ...values);
-  const span = top - low || 1;
-  const [over, setOver] = useState<number | null>(null);
-  if (d.form === 'bars' || d.points.length < 3)
-    return (
-      <div className="vbars">
-        {d.points.map((p, i) => (
-          <div key={i} {...part(p.label)}>
-            <span>{p.label}</span>
-            <i>
-              <em
-                style={{
-                  left: `${((Math.min(0, p.value) - low) / span) * 100}%`,
-                  width: `${(Math.abs(p.value) / span) * 100}%`,
-                  animationDelay: `${i * 50}ms`,
-                }}
-              />
-            </i>
-            <span className="num">{amount(p.value, d.unit)}</span>
-          </div>
-        ))}
-      </div>
-    );
-  const x = (i: number) => (i / (d.points.length - 1)) * 100;
-  const y = (v: number) => 92 - ((v - low) / span) * 84;
-  const peak = values.indexOf(Math.max(...values));
-  const said = over ?? peak;
-  const step = Math.ceil(d.points.length / 6);
-  return (
-    <div className="vline">
-      <p>
-        <b className="num">{amount(values[said]!, d.unit)}</b> {d.points[said]!.label}
-      </p>
-      <div
-        className="vl"
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const at = Math.round(((e.clientX - r.left) / r.width) * (d.points.length - 1));
-          setOver(Math.max(0, Math.min(d.points.length - 1, at)));
-        }}
-        onPointerLeave={() => setOver(null)}
-      >
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="0" x2="100" y1={y(0)} y2={y(0)} className="zero" />
-          <polyline points={d.points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />
-        </svg>
-        <i style={{ left: `${x(said)}%`, top: `${y(values[said]!)}%` }} />
-      </div>
-      <div className="vx" aria-hidden="true">
-        {d.points.map((p, i) =>
-          i % step === 0 ? (
-            <span key={i} style={{ left: `${x(i)}%` }}>
-              {p.label}
-            </span>
-          ) : null,
-        )}
-      </div>
-      <table className="sr">
-        <tbody>
-          {d.points.map((p, i) => (
-            <tr key={i}>
-              <th>{p.label}</th>
-              <td>{amount(p.value, d.unit)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

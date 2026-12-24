@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
-export type { DriveClient, LocalStore, PdfReader } from './ports.ts';
+export type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.ts';
 export {
   addFileIn,
   driveDisconnect,
@@ -18,11 +18,13 @@ export {
   unforgetFileIn,
   uploadNamesIn,
   versionFileIn,
+  wordsOf,
   type FileHit,
   type FileRow,
   type FileState,
   type FileUse,
   type Originals,
+  type Readers,
   type UploadResult,
 } from './application.ts';
 export { filesRoutes, type FilesRoutesOptions } from './server.ts';

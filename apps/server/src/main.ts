@@ -25,7 +25,8 @@ import { assistantRoutes, workAlone, type AssistantDeps } from '@trame/assistant
 import { voiceTickets } from '@trame/adapter-voice';
 import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
-import { toolDoor } from '@trame/adapter-mcp-client';
+import { pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
+import { readOffice, writeOffice } from '@trame/adapter-office';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
 import {
@@ -80,6 +81,7 @@ const mailer = config.TRAME_MAIL_KEY
 // development; in production without it, dropping a file is refused.
 const readPdf = async (bytes: Uint8Array) =>
   (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
+const readers = { pdf: readPdf, office: readOffice };
 const originals: Originals =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
     ? {
@@ -90,11 +92,11 @@ const originals: Originals =
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
         }),
         vault: createVault(config.TRAME_SECRETS_KEY),
-        pdf: readPdf,
+        ...readers,
       }
     : config.NODE_ENV === 'production'
       ? { kind: 'none' }
-      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
+      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), ...readers };
 if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
 
 // Calendar: each person's Google Calendar, with the same OAuth client as the Drive; a
@@ -215,7 +217,10 @@ const assistant: AssistantDeps | null = db
             price: { heard: 0.005, spoken: 0.018 },
           })
         : null,
-      onError: (error) => log.error('voice failed', { error }),
+      readers,
+      office: writeOffice,
+      picture: pictureOpener({ local: config.NODE_ENV !== 'production' }),
+      onError: (error) => log.error('assistant: a part failed', { error }),
       connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
       tools,
       dailyLimit: Math.round(config.TRAME_AI_DAILY * 1_000_000),

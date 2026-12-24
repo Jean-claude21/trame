@@ -19,6 +19,22 @@ const DRAWN_KINDS = [...ASK_KINDS, 'file', 'link', 'person', 'rollup', 'formula'
 /** In a change that waits: what it would add, change or take away. */
 const mark = z.enum(['new', 'changed', 'gone']).optional().catch(undefined);
 
+/** The most series one can still tell apart. */
+const MAX_SERIES = 6;
+const cell = z.union([z.string().max(2000), z.number(), z.boolean(), z.null()]);
+/** Rows of a file: written by the AI, or read from a collection when the file is made. */
+const sheet = z.object({
+  name: z.string().trim().min(1).max(31),
+  columns: z.array(z.string().trim().max(80)).max(40).default([]),
+  rows: z.array(z.array(cell).max(40)).max(500).default([]),
+  /** What it reads in Trame, in the words of `find`: the rows are then only its first ones. */
+  from: z.record(z.string(), z.unknown()).optional(),
+  /** How many rows the file holds, when more than those shown. */
+  total: z.number().int().min(0).optional(),
+  /** The collection holds more than one reading gives. */
+  partial: z.boolean().optional(),
+});
+
 export const Visual = z.discriminatedUnion('kind', [
   /** Boxes and named arrows: how things are linked, or what follows what. */
   z.object({
@@ -49,13 +65,23 @@ export const Visual = z.discriminatedUnion('kind', [
       .min(1)
       .max(16),
   }),
+  /** Numbers to see: one series (`value`), several (`series` and `values`), or parts of a whole. */
   z.object({
     kind: z.literal('chart'),
     title,
-    form: z.enum(['bars', 'line']).default('bars').catch('bars'),
+    form: z.enum(['bars', 'line', 'share']).default('bars').catch('bars'),
     unit: z.string().trim().max(12).optional(),
+    series: z.array(z.string().trim().min(1).max(40)).max(MAX_SERIES).optional(),
+    /** Two series that are the same thing before and now: the change is said. */
+    compare: z.boolean().optional(),
     points: z
-      .array(z.object({ label: z.string().trim().max(40), value: z.number() }))
+      .array(
+        z.object({
+          label: z.string().trim().max(40),
+          value: z.number().optional(),
+          values: z.array(z.number().nullable()).max(MAX_SERIES).optional(),
+        }),
+      )
       .min(1)
       .max(40),
   }),
@@ -157,6 +183,36 @@ export const Visual = z.discriminatedUnion('kind', [
   }),
   /** Words worth reading rather than hearing, in Markdown. */
   z.object({ kind: z.literal('text'), title, body: z.string().trim().min(1).max(6000) }),
+  /** A file to be: words in Markdown, sheets of rows, or both. It is made when the person takes it. */
+  z.object({
+    kind: z.literal('document'),
+    title: z.string().trim().min(1).max(120),
+    body: z.string().trim().max(40_000).optional(),
+    sheets: z.array(sheet).max(6).optional(),
+  }),
+  /** Pictures, each with where it comes from. */
+  z.object({
+    kind: z.literal('images'),
+    title,
+    images: z
+      .array(
+        z.object({
+          /** A file of the space. */
+          file: z.uuid().optional(),
+          /** An address outside, sealed by Trame when it was drawn. */
+          sealed: z.string().max(4000).optional(),
+          source: z.string().trim().max(80).optional(),
+          page: z
+            .url({ protocol: /^https?$/ })
+            .max(2000)
+            .optional()
+            .catch(undefined),
+          caption: line.optional(),
+        }),
+      )
+      .min(1)
+      .max(12),
+  }),
   /** Entries of Trame, by id: they open, and are read as they are now. */
   z.object({ kind: z.literal('entries'), title, entries: z.array(z.uuid()).min(1).max(30) }),
   /** A view the person already has, by id. */
@@ -263,4 +319,95 @@ export function wholeStructure(d: Drawn): { drawn: Drawn; missing: string[] } {
     }),
   }));
   return { drawn: { ...d, collections }, missing };
+}
+
+type Charted = Extract<Visual, { kind: 'chart' }>;
+/** A drawn chart as rows of values, one per series, whatever the way it was written. */
+export function chartRows(d: Charted): {
+  series: string[];
+  rows: { label: string; values: (number | null)[] }[];
+} {
+  const series = d.series ?? [];
+  return {
+    series,
+    rows: d.points.map((p) => ({
+      label: p.label,
+      values: series.length
+        ? series.map((_, i) => p.values?.[i] ?? null)
+        : [p.value ?? p.values?.[0] ?? null],
+    })),
+  };
+}
+/** What a chart lacks to be read, or null: a number per point, a name per series. */
+export function chartGap(d: Charted): string | null {
+  const wide = Math.max(0, ...d.points.map((p) => p.values?.length ?? 0));
+  if (!d.series?.length && wide > 1) return 'series: the name of each value';
+  if (d.series?.length && d.points.some((p) => p.values?.length !== d.series!.length))
+    return `values: ${d.series.length} per point, in the order of series (null when unknown)`;
+  if (!d.series?.length && d.points.some((p) => p.value === undefined && !p.values?.length))
+    return 'value: a number for every point';
+  if (d.form !== 'share') return null;
+  if (d.series?.length) return 'share shows one series: the parts of one whole';
+  const values = chartRows(d).rows.map((r) => r.values[0]!);
+  return values.some((v) => v < 0) || !values.some((v) => v > 0)
+    ? 'share: positive parts of one whole'
+    : null;
+}
+
+export type FileDocument = Extract<Visual, { kind: 'document' }>;
+export const FILE_FORMATS = ['pdf', 'docx', 'xlsx', 'csv', 'md'] as const;
+export type FileFormat = (typeof FILE_FORMATS)[number];
+
+/** A drawing one may take as a file: what it holds, as a document. Null for the others. */
+export function asDocument(d: Visual, name: string): FileDocument | null {
+  const title = (d.title || name).slice(0, 120);
+  const one = (columns: string[], rows: FileSheet['rows']): FileDocument => ({
+    kind: 'document',
+    title,
+    sheets: [{ name: sheetName(title), columns, rows }],
+  });
+  switch (d.kind) {
+    case 'document':
+      return d;
+    case 'text':
+      return { kind: 'document', title, body: d.body };
+    case 'table':
+      return one(d.columns, d.rows);
+    case 'chart': {
+      const { series, rows } = chartRows(d);
+      return one(
+        ['', ...(series.length ? series : [d.unit ?? title])],
+        rows.map((r) => [r.label, ...r.values]),
+      );
+    }
+    default:
+      return null;
+  }
+}
+export type FileSheet = NonNullable<FileDocument['sheets']>[number];
+/** A sheet's name as a spreadsheet takes it. */
+export const sheetName = (name: string) =>
+  name
+    .replace(/[\\/?*[\]:']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 31)
+    .trim() || '1';
+
+/** The formats that make sense for a document, the best first. */
+export function fileFormats(d: FileDocument): FileFormat[] {
+  const sheets = d.sheets?.length ?? 0;
+  if (!d.body) return sheets === 1 ? ['xlsx', 'csv', 'pdf'] : ['xlsx', 'pdf'];
+  return sheets ? ['pdf', 'docx', 'xlsx'] : ['pdf', 'docx', 'md'];
+}
+/** The decimals a column of numbers shows, so that they line up: none, else two at least. */
+export function columnDecimals(rows: FileSheet['rows'], i: number): number {
+  const most = Math.max(
+    0,
+    ...rows.map((r) => {
+      const v = r[i];
+      return typeof v === 'number' ? (/\.(\d+)$/.exec(String(v))?.[1]?.length ?? 0) : 0;
+    }),
+  );
+  return most ? Math.min(6, Math.max(2, most)) : 0;
 }

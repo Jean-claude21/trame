@@ -12,6 +12,7 @@ import { drawings, useTalk, type Call, type Said, type Shown } from './talk.ts';
 import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
 import { Drawing } from './Drawing.tsx';
+import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
 import { VISUAL_ICON, visualName } from './VisualBlock.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -28,6 +29,7 @@ const WORK: Record<string, () => string> = {
   schedule: m.talk_w_write,
   delegate: m.talk_w_delegate,
   upload: m.talk_w_write,
+  keep_file: m.talk_w_write,
   decide: m.talk_w_write,
   shape: m.talk_w_shape,
 };
@@ -43,8 +45,12 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
   const { structure } = useConsole();
   const all = drawings(talk.said);
   const shown = all.find((d) => d.id === talk.on);
+  const giving = useGiving();
   return (
-    <div className={`talk${shown ? ' shows' : ''}${page ? ' page' : ''}`}>
+    <div
+      className={`talk${shown ? ' shows' : ''}${page ? ' page' : ''}${giving.over ? ' over' : ''}`}
+      {...giving.drop}
+    >
       <Head page={page} />
       <div className="talk-in">
         {shown ? (
@@ -293,10 +299,11 @@ function Turn({ said }: Readonly<{ said: Said }>) {
   const open = useOpenEntry();
   if (said.who === 'person')
     return (
-      <p className="me">
+      <div className="me">
         <span className="sr">{m.talk_you()} : </span>
+        {said.shown.map((s) => (s.kind === 'file' ? <Gave key={s.id} file={s} /> : null))}
         {said.text}
-      </p>
+      </div>
     );
   return (
     <div className="itsays">
@@ -323,6 +330,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
         {visualName(shown.visual, structure)}
       </button>
     );
+  if (shown.kind === 'file') return <Gave file={shown} />;
   return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;
 }
 
@@ -460,6 +468,10 @@ function Field() {
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   const busy = talk.work !== null && !talk.call;
+  const { onPaste } = useGiving();
+  // A file still being read holds the message back; one that failed does not go.
+  const reading = talk.giving.some((g) => !g.file && !g.error);
+  const full = Boolean(text.trim()) || talk.giving.some((g) => g.file);
   useEffect(() => {
     // On a phone the keyboard would hide what is shown.
     if (matchMedia('(pointer:fine)').matches) field.current?.focus();
@@ -478,14 +490,17 @@ function Field() {
   async function send(e?: FormEvent) {
     e?.preventDefault();
     const words = text.trim();
-    if (!words || busy) return;
+    if (!full || reading || busy) return;
     setText('');
     // Refused before an answer: the words come back in the field.
     if (!(await talk.send(words))) setText((now) => now || words);
   }
   return (
     <form className="tfield" onSubmit={(e) => void send(e)}>
+      <GivingRow />
+      <GiveButton />
       <textarea
+        onPaste={onPaste}
         ref={field}
         rows={1}
         maxLength={8000}
@@ -502,7 +517,7 @@ function Field() {
         <button className="btn" type="button" onClick={talk.stop}>
           {m.talk_stop()}
         </button>
-      ) : talk.voice && !talk.call && !text.trim() ? (
+      ) : talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
         <button
           className="btn pri speak"
           type="button"
@@ -518,7 +533,7 @@ function Field() {
           type="submit"
           aria-label={m.talk_send()}
           title={m.talk_send()}
-          disabled={!text.trim()}
+          disabled={!full || reading}
         >
           <Icon name="i-back" />
         </button>

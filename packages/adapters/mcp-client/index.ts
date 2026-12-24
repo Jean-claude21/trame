@@ -9,6 +9,7 @@ import { DoorError, guardedFetch } from './address.ts';
 import { apiActions, callApi } from './api.ts';
 
 export { DoorError, guardedFetch, isInside } from './address.ts';
+export { pictureKind, pictureOpener } from './picture.ts';
 
 /** Structural copies of the tools feature's shapes: an adapter imports no feature. */
 interface Secrets {

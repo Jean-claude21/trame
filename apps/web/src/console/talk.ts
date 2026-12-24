@@ -5,7 +5,23 @@ import type { Visual } from '@trame/contracts';
 export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
-  | { kind: 'call'; id: string };
+  | { kind: 'call'; id: string }
+  | ({ kind: 'file' } & GivenFile);
+/** A file given in the conversation: what was read in it (spec 055). */
+export interface GivenFile {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  text: string;
+}
+/** A file on its way: read by Trame before it is sent. */
+export interface Giving {
+  key: string;
+  name: string;
+  file?: GivenFile;
+  error?: string;
+}
 export interface Said {
   who: 'person' | 'trame';
   text: string;
@@ -135,6 +151,12 @@ export interface Talk extends TalkState {
   /** Whether the installation has an AI: undefined until known. */
   available: boolean | undefined;
   used: number;
+  /** Files waiting beside the words, and how they come and go. */
+  giving: Giving[];
+  give: (files: File[]) => void;
+  ungive: (key: string) => void;
+  /** The picture of a file given since the page opened, by its id. */
+  preview: (id: string) => string | undefined;
   send: (text: string) => Promise<boolean>;
   /** After the person accepted what waited: Trame reads how it ended and goes on. */
   follow: (after: After, text?: string) => Promise<boolean>;

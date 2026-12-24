@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apiAddress } from './api.ts';
-import { isInside, toolDoor, type Link } from './index.ts';
+import { isInside, pictureKind, pictureOpener, toolDoor, type Link } from './index.ts';
 
 /** A small service: an MCP server with a sign-in, and a web API, as the real ones answer. */
 let server: Server;
@@ -157,5 +157,17 @@ describe('the door to connected tools (spec 048)', () => {
       });
     expect(['10.1.2.3', '::ffff:192.168.1.1', 'fd00::1', '100.64.0.1'].every(isInside)).toBe(true);
     expect(isInside('1.1.1.1')).toBe(false);
+  });
+});
+
+describe('outside pictures (spec 055)', () => {
+  it('takes only what is a picture, whatever the site says of it', async () => {
+    const bytes = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+    expect(pictureKind(bytes('\u0089PNG....'))).toBe('image/png');
+    expect(pictureKind(bytes('<svg xmlns='))).toBeNull();
+    expect(pictureKind(bytes('<html>'))).toBeNull();
+    // A page, then an address inside a network.
+    expect(await pictureOpener({ local: true })(`${base}/`)).toBeNull();
+    await expect(pictureOpener()('https://127.0.0.1/a.png')).rejects.toThrow('inside a network');
   });
 });
