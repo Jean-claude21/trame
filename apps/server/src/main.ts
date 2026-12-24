@@ -2,7 +2,7 @@
 // It is the only file outside packages/adapters/ allowed to name a provider.
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { accountsRoutes } from '@trame/accounts';
+import { accountsRoutes, localIdentity } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
@@ -39,6 +39,7 @@ import {
 import { webPush } from '@trame/adapter-web-push';
 import { devicesRoutes, notify } from '@trame/devices';
 import { googleDrive } from '@trame/adapter-google-drive';
+import { googleSignIn } from '@trame/adapter-google-sign-in';
 import { localFiles } from '@trame/adapter-local-files';
 import { extractText, getDocumentProxy } from 'unpdf';
 import {
@@ -255,12 +256,24 @@ const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
   }),
 );
 
+// « Continue with Google », with the same OAuth client; a local stand-in in development.
+const identity = googleClient
+  ? googleSignIn({
+      clientId: googleClient.id,
+      clientSecret: googleClient.secret,
+      redirectUri: `${config.TRAME_PUBLIC_URL}/auth/google/callback`,
+    })
+  : config.NODE_ENV === 'production'
+    ? null
+    : localIdentity({ callbackUrl: `${config.TRAME_PUBLIC_URL}/auth/local/callback` });
+
 const features = db
   ? [
       capabilities,
       accountsRoutes({
         db,
         mailer,
+        identity,
         admins: config.TRAME_ADMINS,
         publicUrl: config.TRAME_PUBLIC_URL,
         log,

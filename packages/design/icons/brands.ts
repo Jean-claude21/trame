@@ -13,6 +13,8 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   todoist: { name: 'Todoist', icon: 'l-todoist' },
   treg: { name: 'Treg', icon: 'l-treg' },
   google: { name: 'Google', icon: 'l-google' },
+  /** Who one signs in with instead of a password. */
+  identity: { name: 'Google', icon: 'l-google' },
 };
 
 /** The logo for an assistant from the name it registered with (Claude, ChatGPT…), or a robot. */

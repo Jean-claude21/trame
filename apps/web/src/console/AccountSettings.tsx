@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { BRANDS, Icon } from '@trame/design';
 import { ApiError, call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
@@ -120,6 +121,7 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
             {m.account_theme_switch()}
           </button>
         </div>
+        <IdentityRow />
       </div>
       <MyDevices />
       <div className="srows srows-end">
@@ -223,5 +225,63 @@ function DeleteAccount({ onClose }: Readonly<{ onClose: () => void }>) {
         </form>
       </div>
     </>
+  );
+}
+
+/** Which Google account opens this account, to join or to leave (spec 060). */
+function IdentityRow() {
+  const { space, toast } = useConsole();
+  const [identity, setIdentity] = useState<{ ready: boolean; email: string | null } | null>(null);
+  useEffect(() => {
+    void call<{ ready: boolean; email: string | null }>('GET', '/v1/me/identity')
+      .then(setIdentity)
+      .catch(() => null);
+    const url = new URL(window.location.href);
+    const said = url.searchParams.get('identity');
+    if (!said) return;
+    url.searchParams.delete('identity');
+    window.history.replaceState(window.history.state, '', url);
+    toast(
+      said === 'joined'
+        ? m.identity_joined()
+        : said === 'taken'
+          ? m.identity_taken()
+          : m.identity_failed(),
+      said === 'joined' ? {} : { refused: true },
+    );
+    // Said once, when the page opens.
+  }, []);
+  if (!identity || (!identity.ready && !identity.email)) return null;
+  async function leave() {
+    try {
+      await call('DELETE', '/v1/me/identity');
+      setIdentity((g) => g && { ...g, email: null });
+      toast(m.identity_left());
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
+  return (
+    <div className="srow">
+      <Icon name={BRANDS.identity!.icon} />
+      <div className="body">
+        <b>{m.identity_row()}</b>
+        <small>
+          {identity.email ? m.identity_row_on({ email: identity.email }) : m.identity_row_off()}
+        </small>
+      </div>
+      {identity.email ? (
+        <button className="btn sm" type="button" onClick={() => void leave()}>
+          {m.identity_row_leave()}
+        </button>
+      ) : (
+        <a
+          className="btn sm"
+          href={`/auth/identity/start?join=${encodeURIComponent(`/s/${space.id}/settings?tab=account`)}`}
+        >
+          {m.identity_row_join()}
+        </a>
+      )}
+    </div>
   );
 }

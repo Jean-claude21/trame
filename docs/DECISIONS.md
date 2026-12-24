@@ -664,3 +664,11 @@ La personne ne sait pas qu'elle peut faire créer une app : l'accueil le lui mon
 propose quand trois notes au moins sont du même genre, en une question, sans rien créer avant le oui ni insister après un
 non. Pour qu'elle le voie, Trame lui rend les notes qui attendent chaque fois qu'elle en écrit une. Aucune barre de
 couleur à gauche dans Trame ni sur la page publique : un fond ou une icône dit la même chose.
+
+## D-058 · Google dit qui tu es, pas que le compte est à toi
+
+« Continuer avec Google » crée un compte après l'acceptation des conditions, et l'ouvre ensuite d'un toucher. Une
+adresse qui a déjà un compte n'est jamais ouverte sur la seule parole de Google, car l'inscription par e-mail ne vérifie
+pas l'adresse : le mot de passe est demandé une fois, puis l'identifiant Google (pas l'adresse) ouvre le compte. Trame
+ne demande que l'identité ; le Drive et l'agenda restent des accords séparés. Le code parle d'« identité » : le nom du
+fournisseur ne vit que dans son adaptateur, qui donne l'adresse de retour (`/auth/google/callback`).

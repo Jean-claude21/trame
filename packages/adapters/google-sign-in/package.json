@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-google-sign-in",
+  "private": true,
+  "type": "module",
+  "description": "Continue with Google: who the person is, nothing else (OpenID Connect).",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

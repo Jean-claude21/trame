@@ -53,6 +53,9 @@ importers:
       '@trame/adapter-google-drive':
         specifier: workspace:*
         version: link:../../packages/adapters/google-drive
+      '@trame/adapter-google-sign-in':
+        specifier: workspace:*
+        version: link:../../packages/adapters/google-sign-in
       '@trame/adapter-local-files':
         specifier: workspace:*
         version: link:../../packages/adapters/local-files
@@ -681,6 +684,8 @@ importers:
   packages/adapters/google-calendar: {}
 
   packages/adapters/google-drive: {}
+
+  packages/adapters/google-sign-in: {}
 
   packages/adapters/local-files: {}
 

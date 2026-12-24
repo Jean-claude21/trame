@@ -8,6 +8,8 @@ const MESSAGES: Record<string, () => string> = {
   invalid_email: m.error_invalid_email,
   email_taken: m.error_email_taken,
   invalid_credentials: m.error_invalid_credentials,
+  identity_expired: m.error_identity_expired,
+  identity_taken: m.identity_taken,
   reset_invalid: m.error_reset_invalid,
   invitation_invalid: m.error_invitation_invalid,
   invitation_other_email: m.error_invitation_other_email,

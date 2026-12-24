@@ -16,6 +16,9 @@ export const TERMS_VERSION = '2026-12-20';
 export const SESSION_DAYS = 30;
 /** A reset link works for one hour, once. */
 export const RESET_MINUTES = 60;
+/** Someone back from Google has a quarter of an hour to take the last step. */
+export const ARRIVAL_MINUTES = 15;
+export const SESSION_COOKIE = 'trame_session';
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 200;
 

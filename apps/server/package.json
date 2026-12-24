@@ -16,6 +16,7 @@
     "@trame/adapter-dev-mailer": "workspace:*",
     "@trame/adapter-google-calendar": "workspace:*",
     "@trame/adapter-google-drive": "workspace:*",
+    "@trame/adapter-google-sign-in": "workspace:*",
     "@trame/adapter-local-files": "workspace:*",
     "@trame/adapter-mcp-client": "workspace:*",
     "@trame/adapter-office": "workspace:*",

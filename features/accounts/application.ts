@@ -95,7 +95,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 /** Compared against when the address is unknown, so both answers take the same time. */
 const DECOY = hashPassword('decoy-password-never-matches');
 
-async function openSession(c: Scoped, accountId: string, now: Date): Promise<string> {
+export async function openSession(c: Scoped, accountId: string, now: Date): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   // Expired sessions go when someone signs in: no periodic job keeps the database awake.
   await c.query('delete from sessions where expires_at < $1', [now]);

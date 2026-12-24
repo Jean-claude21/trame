@@ -37,7 +37,7 @@ function Forgot() {
     <Entry>
       <h1>{m.forgot_title()}</h1>
       <p className="lead">{m.forgot_lead()}</p>
-      <form onSubmit={submit}>
+      <form method="post" onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
         <button className="btn pri lg full" type="submit" disabled={busy}>
           {m.forgot_submit()}

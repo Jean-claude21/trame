@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { readWaysIn } from '@/account/identity.ts';
 import { requireVisitor } from '@/account/guards.ts';
 import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { EmailField, Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
+import { EmailField, Entry, ErrorLine, IdentityEntry, PasswordField } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/sign-in')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { invite?: string; deleted?: boolean; next?: string } => ({
+  ): { invite?: string; deleted?: boolean; next?: string; identity?: string } => ({
     ...(safeNext(search.next) ? { next: safeNext(search.next) } : {}),
+    ...(typeof search.identity === 'string' ? { identity: search.identity } : {}),
     ...(typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {}),
     ...(search.deleted === 1 || search.deleted === '1' || search.deleted === true
       ? { deleted: true }
@@ -19,14 +21,20 @@ export const Route = createFileRoute('/sign-in')({
   }),
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
   loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
-  loader: ({ deps }) => readInvitation({ data: deps.invite }),
+  loader: async ({ deps }) => {
+    const [invitation, ways] = await Promise.all([
+      readInvitation({ data: deps.invite }),
+      readWaysIn(),
+    ]);
+    return { invitation, ways };
+  },
   head: () => ({ meta: [{ title: `${m.signin_title()} · ${m.meta_title()}` }] }),
   component: SignIn,
 });
 
 function SignIn() {
-  const { invite = '', deleted, next } = Route.useSearch();
-  const invitation = Route.useLoaderData();
+  const { invite = '', deleted, next, identity } = Route.useSearch();
+  const { invitation, ways } = Route.useLoaderData();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +65,8 @@ function SignIn() {
         <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
       ) : null}
       <p className="lead">{m.signin_lead()}</p>
-      <form onSubmit={submit}>
+      <IdentityEntry ready={ways.identity} said={identity} invite={invite} next={next} />
+      <form method="post" onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
         <PasswordField
           id="password"
