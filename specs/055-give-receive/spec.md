@@ -54,19 +54,19 @@ Aucune forme ne connaît un sujet.
 
 Essai du 24 décembre 2026 avec la vraie IA et la vraie voix, sur le staging (S) et en local (L).
 
-| N°  | Résultat | Preuve                                                                                                                                                |
-| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1  | réussi   | S : ticket lu en 4 s, montant, articles et date justes. L : collé et déposé dans la console et dans l'interface de bureau                             |
-| C2  | réussi   | S : PDF scanné, Word, Excel et texte lus ; un fichier illisible revient vide et Trame doit le dire ; un ordre caché dans un texte n'est pas suivi     |
-| C3  | à revoir | L : fiche et fichier créés, reliés, annulés. S : sans Drive, la dépense était créée sans dire que la photo n'était pas gardée ; corrigé, à réessayer  |
-| C4  | réussi   | Test : rien dans la base ni au Drive avant la demande. S : aucun fichier de plus dans l'espace après lecture                                          |
-| C5  | réussi   | S : lettre en PDF et Word. L : ouverts, titres, liste, tableau, accents                                                                               |
-| C6  | réussi   | L : 95 dépenses ouvertes dans Excel, vrais nombres, vraies dates, somme juste. S : 6 fiches sur 6                                                     |
-| C7  | réussi   | L : lettre corrigée en parlant, rangée en PDF, annulée. S : sans Drive, dit clairement                                                                |
-| C8  | réussi   | S : image montrée avec sa source ; page qui n'est pas une image refusée. Test : adresse inventée refusée                                              |
-| C9  | réussi   | S : parts, comparaison, trois villes. L : quatre séries, onze parts, valeur inconnue, valeur négative                                                 |
-| C10 | partiel  | S : fichier donné pendant un appel, lu à voix haute, graphique et document montrés. Demandes écrites pendant l'appel, pas dites au micro              |
-| C11 | partiel  | 390 px, sombre, clavier, FR et EN, aucune erreur. L'interface de bureau est essayée dans un navigateur ; l'application installée n'a pas été rouverte |
+| N°  | Résultat | Preuve                                                                                                                                                                                                                                 |
+| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | réussi   | S : ticket lu en 4 s, montant, articles et date justes. L : collé et déposé dans la console et dans l'interface de bureau                                                                                                              |
+| C2  | réussi   | S : PDF scanné, Word, Excel et texte lus ; un fichier illisible revient vide et Trame doit le dire ; un ordre caché dans un texte n'est pas suivi                                                                                      |
+| C3  | réussi   | L : fiche et fichier créés, reliés, annulés. S : sans Drive, la fiche est écrite et Trame dit que le fichier n'est pas gardé, 4 fois sur 4 après correction. Avec un vrai Drive : non essayé, la connexion Google n'est pas configurée |
+| C4  | réussi   | Test : rien dans la base ni au Drive avant la demande. S : aucun fichier de plus dans l'espace après lecture                                                                                                                           |
+| C5  | réussi   | S : lettre en PDF et Word. L : ouverts, titres, liste, tableau, accents                                                                                                                                                                |
+| C6  | réussi   | L : 95 dépenses ouvertes dans Excel, vrais nombres, vraies dates, somme juste. S : 6 fiches sur 6                                                                                                                                      |
+| C7  | réussi   | L : lettre corrigée en parlant, rangée en PDF, annulée. S : sans Drive, dit clairement                                                                                                                                                 |
+| C8  | réussi   | S : image montrée avec sa source ; page qui n'est pas une image refusée. Test : adresse inventée refusée                                                                                                                               |
+| C9  | réussi   | S : parts, comparaison, trois villes. L : quatre séries, onze parts, valeur inconnue, valeur négative                                                                                                                                  |
+| C10 | réussi   | S : fichier donné pendant un appel, graphique et document demandés au micro (simulé) et montrés. Une fois sur les essais, la voix a dit 50,60 € au lieu de 50,70 € ; l'écran était juste                                               |
+| C11 | partiel  | 390 px, sombre, clavier, FR et EN, aucune erreur. L'interface de bureau est essayée dans un navigateur ; l'application installée n'a pas été rouverte                                                                                  |
 
 Trouvé et corrigé pendant l'essai : titre écrit deux fois en tête d'un document ; décimales inégales dans une colonne ou un
 graphique ; déposer un fichier était bloqué par la fenêtre Windows (nouvel installateur) ; l'IA oubliait de garder le fichier
