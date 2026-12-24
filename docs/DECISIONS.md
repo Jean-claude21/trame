@@ -657,3 +657,10 @@ choix. Le cadre n'a pas notre origine : ni compte, ni page de Trame, ni mémoire
 refusent tout chargement et tout envoi, et la console refuse à tout cadre une adresse qui n'est pas la sienne. La
 page reçoit les couleurs, dit sa hauteur, et peut proposer une phrase après un toucher : la personne l'envoie ou
 non. Elle n'agit jamais. Le serveur relit la page sans la lancer et la rend à l'IA quand elle ne peut pas marcher.
+
+## D-057 · Une app se demande
+
+La personne ne sait pas qu'elle peut faire créer une app : l'accueil le lui montre avec des phrases à dire, et l'IA le
+propose quand trois notes au moins sont du même genre, en une question, sans rien créer avant le oui ni insister après un
+non. Pour qu'elle le voie, Trame lui rend les notes qui attendent chaque fois qu'elle en écrit une. Aucune barre de
+couleur à gauche dans Trame ni sur la page publique : un fond ou une icône dit la même chose.

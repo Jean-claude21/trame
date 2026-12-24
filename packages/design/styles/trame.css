@@ -250,7 +250,7 @@ button.it:hover{background:var(--section)}
 .filebox .pv svg{width:34px;height:34px}
 .filebox b{display:block;font-weight:550}
 .filebox small{display:flex;gap:6px;align-items:center;color:var(--text-3);font-size:12px;margin-top:3px}
-.hist{border-left:1px solid var(--b2);margin-left:6px;padding-left:14px}
+.hist{margin-left:2px;padding-left:18px}
 .hist div{position:relative;padding:0 0 12px;font-size:12.5px;color:var(--text-2)}
 .hist div::before{content:"";position:absolute;left:-18px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--text-3)}
 .hist b{color:var(--text);font-weight:550}
@@ -927,7 +927,7 @@ a.it{color:inherit;text-decoration:none}
 .mdown code{font-family:var(--mono);font-size:12px;padding:1px 4px;border-radius:var(--r1);background:var(--section)}
 .mdown pre{padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);overflow:auto}
 .mdown pre code{padding:0;background:none}
-.mdown blockquote{padding-left:10px;border-left:2px solid var(--b2);color:var(--text-3)}
+.mdown blockquote{padding:8px 12px;border-radius:var(--r2);background:var(--section);color:var(--text-2)}
 .mdown hr{border:0;border-top:1px solid var(--b1)}
 .mdown-table{overflow:auto}
 .mdown table{border-collapse:collapse;font-size:12.5px}
@@ -962,14 +962,14 @@ a.it{color:inherit;text-decoration:none}
 .cal-now{position:absolute;left:0;right:0;height:2px;background:var(--acc-fill);z-index:3;pointer-events:none}
 .cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc-fill)}
 .cal-ev,.cal-chip{display:flex;align-items:flex-start;gap:4px;font-size:11.5px;line-height:1.3;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-align:left;overflow:hidden;cursor:pointer;min-width:0}
-.cal-ev{position:absolute;z-index:2;border-left:2px solid var(--acc-fill)}
+.cal-ev{position:absolute;z-index:2}
 .cal-chip{white-space:nowrap}
 .cal-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cal-ev .cal-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;white-space:normal}
 .cal-t .num{color:var(--text-2);margin-right:4px}
 .cal-ev .ico,.cal-chip .ico,.cal-ev .logo,.cal-chip .logo,.mgrid .mi .ico,.mgrid .mi .logo{width:12px;height:12px;flex:none;margin-top:1px}
-.cal-ev.warnc,.cal-chip.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange);border-left-color:var(--orange)}
-.cal-ev.outer,.cal-chip.outer,.mgrid .mi.outer{background:var(--section);color:var(--text-2);border-left:2px solid var(--blue)}
+.cal-ev.warnc,.cal-chip.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange)}
+.cal-ev.outer,.cal-chip.outer,.mgrid .mi.outer{background:color-mix(in oklab,var(--blue) 10%,var(--card));color:var(--text-2)}
 .cal-ev.moves,.cal-chip.moves,.mgrid .mi.moves{cursor:grab}
 .cal-ev:hover,.cal-chip:hover{filter:brightness(1.08)}
 .mgrid .mc{cursor:copy}
@@ -1003,7 +1003,7 @@ a.it{color:inherit;text-decoration:none}
 .skill-use{padding:10px 16px 14px;border-top:1px solid var(--b1);font-size:12px}
 .skill-form{padding:16px}
 .skill-form .skill-read{border:1px solid var(--b1);border-radius:var(--r2);min-height:340px}
-.cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2);border-left:2px solid var(--acc-fill)}
+.cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2)}
 .unsure{margin-top:14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
 .unsure .sh-sec{display:flex;align-items:center;gap:6px;padding:8px 12px;margin:0;border-bottom:1px solid var(--b1)}
 .unsure .sh-sec .sp{flex:1}.unsure .sh-sec .ico{width:14px;height:14px}
@@ -1369,7 +1369,7 @@ a.it{color:inherit;text-decoration:none}
 .cm-b{font-weight:650}.cm-i{font-style:italic}.cm-s{text-decoration:line-through}
 .cm-c{font-family:var(--mono);font-size:.9em;border-radius:var(--r1);background:var(--section)}
 .cm-a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
-.mded .cm-line.cm-quote{border-left:2px solid var(--b2);margin-left:12px;padding-left:10px;color:var(--text-2)}
+.mded .cm-line.cm-quote{background:var(--section);padding-left:12px;color:var(--text-2)}
 .mded .cm-line.cm-block,.mded .cm-line.cm-table{font-family:var(--mono);font-size:.9em;background:var(--section)}
 .cm-dot{display:inline-block;width:.6em;color:var(--text-3)}
 .cm-tick{margin:0 2px 0 0;vertical-align:-2px;accent-color:var(--acc-fill);cursor:pointer}
@@ -1938,3 +1938,13 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 
 /* 058 : une page dans son cadre */
 .framed{display:block;width:100%;border:0;background:transparent;color-scheme:inherit}
+
+/* An app is asked for (spec 059): sentences to choose, to say to Trame or to copy. */
+.wsteps .wstep.tall{align-items:flex-start}
+.askapp{margin-top:12px;display:grid;gap:12px;justify-items:start}
+.askapp-pick{display:flex;flex-wrap:wrap;gap:6px}
+.askapp-pick .btn.on{background:var(--acc-soft);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-fill)}
+.askapp-say{font-size:15px;font-weight:550;line-height:1.4;min-height:2.8em;max-width:46ch;text-wrap:balance;margin:0}
+.askapp .acts{display:flex;flex-wrap:wrap;gap:8px}
+.askapp-top{padding:14px 16px}.askapp-top .hint{margin:0}
+@media (max-width:760px){.wsteps .wstep.tall{flex-wrap:nowrap}.wstep .askapp .btn{margin-left:0}.askapp-pick .btn,.askapp .acts .btn{min-height:44px}}

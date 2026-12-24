@@ -3,17 +3,19 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
+import { AskForApp } from './AskForApp.tsx';
 import { titleOf, typeById } from './format.ts';
 import { holderOfType, HolderLink } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
- * The first visit (mockup `V.welcome`): three steps until the personal space holds something.
- * Each step is checked from the real state: an assistant connected, the phone linked, a quick note.
+ * The first visit (mockup `V.welcome`): four steps until the personal space holds something.
+ * Each step is checked from the real state: an assistant connected, the phone linked, a quick note;
+ * the first app opens the usual home.
  */
 export function useWelcome(entries: Entry[]): boolean {
   const { space, structure } = useConsole();
-  // Quick notes alone keep it (step 3 done); the first other collection opens the usual home.
+  // Quick notes alone keep it (their step done); the first other collection opens the usual home.
   return (
     space.kind === 'personal' &&
     structure.types.every((t) => t.id === space.captureTypeId) &&
@@ -81,7 +83,14 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
               {m.welcome_connect()}
             </Link>,
           )}
-          {step(phone, 2, m.welcome_step_phone(), m.welcome_step_phone_hint(), settings)}
+          <div className="wstep tall">
+            <span className="wn">2</span>
+            <div className="body">
+              <b>{m.welcome_step_app()}</b>
+              <small>{m.welcome_step_app_hint()}</small>
+              <AskForApp />
+            </div>
+          </div>
           {step(
             notes.length > 0,
             3,
@@ -95,6 +104,7 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
               {m.welcome_jot()}
             </button>,
           )}
+          {step(phone, 4, m.welcome_step_phone(), m.welcome_step_phone_hint(), settings)}
         </section>
         {notes.length && capture ? (
           <>
