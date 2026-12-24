@@ -649,3 +649,11 @@ format est une pièce de `@trame/render` : ce que l'IA doit en savoir, comment l
 peut pas. Le serveur vérifie chaque pièce avec le lecteur qui la dessinera, et rend à l'IA ce qui est faux avec
 la raison exacte. Un dessin qui irait chercher une image, ouvrir un lien ou lancer du code n'est pas montré. Les
 anciennes formes sont lues une seule fois, dans `packages/contracts/visual.before.ts`.
+
+## D-056 · Une page de l'IA vit dans un cadre qui n'atteint rien
+
+Un simulateur ou une comparaison qu'on règle demande une vraie page. L'IA l'écrit dans un bloc `page`, en dernier
+choix. Le cadre n'a pas notre origine : ni compte, ni page de Trame, ni mémoire du navigateur. Ses règles
+refusent tout chargement et tout envoi, et la console refuse à tout cadre une adresse qui n'est pas la sienne. La
+page reçoit les couleurs, dit sa hauteur, et peut proposer une phrase après un toucher : la personne l'envoie ou
+non. Elle n'agit jamais. Le serveur relit la page sans la lancer et la rend à l'IA quand elle ne peut pas marcher.

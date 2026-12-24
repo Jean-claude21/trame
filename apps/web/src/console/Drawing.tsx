@@ -5,8 +5,9 @@ import { canApply, canPropose, dropFile, makeFile } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { saveFile } from './csv.ts';
 import { useTalk, type Shown } from './talk.ts';
-import { shapeOf, VisualBlock, visualName } from './VisualBlock.tsx';
+import { framedIn, shapeOf, VisualBlock, visualName } from './VisualBlock.tsx';
 import { Touching } from '@/render/fences.tsx';
+import { pageFile, Saying } from '@/render/Framed.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const FORMAT: Record<FileFormat, string> = {
@@ -39,6 +40,7 @@ export function Drawing({
   const [saving, setSaving] = useState(false);
   const { visual } = shown;
   const shape = shapeOf(visual);
+  const framed = framedIn(visual);
   const live = Boolean(shape.live);
   const real = shape.make?.(visual) ?? null;
   const busy = talk.work !== null && !talk.call;
@@ -148,7 +150,9 @@ export function Drawing({
         }}
       >
         <Touching.Provider value={!live}>
-          <VisualBlock key={shown.id} visual={visual} />
+          <Saying.Provider value={talk.write}>
+            <VisualBlock key={shown.id} visual={visual} />
+          </Saying.Provider>
         </Touching.Provider>
       </div>
       {live && !onGrow && !onClose ? null : (
@@ -220,7 +224,7 @@ export function Drawing({
                 </button>
               ))}
               <span className="sp" />
-              {canApply(space.role) && !live ? (
+              {canApply(space.role) && !live && framed === null ? (
                 <button
                   type="button"
                   className="iconbtn"
@@ -240,10 +244,14 @@ export function Drawing({
                 <button
                   type="button"
                   className="iconbtn"
-                  aria-label={m.talk_keep_image()}
-                  title={m.talk_keep_image()}
+                  aria-label={framed === null ? m.talk_keep_image() : m.page_take()}
+                  title={framed === null ? m.talk_keep_image() : m.page_take()}
                   disabled={saving}
-                  onClick={() => void download()}
+                  onClick={() =>
+                    framed === null
+                      ? void download()
+                      : saveFile(`${m.talk_v_page()}.html`, pageFile(framed))
+                  }
                 >
                   <Icon name="i-save" />
                 </button>

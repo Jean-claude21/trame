@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { pictureId, pieceOf, PLACE, type Block } from '@trame/render';
 import { Icon } from '@trame/design';
+import { Framed } from './Framed.tsx';
 import { useLook } from './look.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -18,12 +19,12 @@ function Placed({ text }: Fence) {
   return useContext(Placing)?.(text.trim()) ?? null;
 }
 
-/** Drawn as a picture, in the colours of the page. */
-function Picture(b: Fence) {
+/** A drawing: in an answer, with what one can do on it; elsewhere, plainly. */
+function Drawn({ as: Plain, ...b }: Fence & { as: (b: Fence) => ReactNode }) {
   const place = useContext(Placing);
   // Half a drawing is not one: it shows once whole.
   if (b.open) return <p className="fence-wait">{m.fence_coming()}</p>;
-  return place?.(pictureId(b.text)) ?? <Canvas {...b} />;
+  return place?.(pictureId(b.text)) ?? <Plain {...b} />;
 }
 
 /** The least a drawing is reduced to. */
@@ -178,8 +179,9 @@ function Code({ text, lang }: Fence) {
 /** What draws a fence, by the language it names. An unknown one is shown as it is written. */
 const FENCES: Record<string, (b: Fence) => ReactNode> = {
   [PLACE]: Placed,
-  mermaid: Picture,
+  mermaid: (b) => <Drawn {...b} as={Canvas} />,
   math: Formula,
+  page: (b) => <Drawn {...b} as={Framed} />,
 };
 
 export function fence(b: Fence): ReactNode {

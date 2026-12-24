@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   blocksOf,
+  framed,
   mathWords,
+  PAGE_COLOURS,
+  picturesIn,
   PIECES,
+  problemOf,
+  type PageColours,
   placed,
   placedIn,
   placedOnce,
@@ -88,5 +93,34 @@ describe('formats an answer may hold (spec 057)', () => {
     expect(mathWords('x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}')).toBe(
       'x = (-b ± √(b² - 4ac))/2a',
     );
+  });
+});
+
+describe('a page in a closed frame (spec 058)', () => {
+  const good =
+    '<h2>Prêt</h2><p>A &amp; B</p><input id="r" type="range"><script>const r = document.getElementById("r"); r.oninput = () => trame.say("ok");</script>';
+  it('takes a page that stands alone, and says why it refuses another', async () => {
+    expect(await problemOf('page', good)).toBeNull();
+    for (const [source, why] of [
+      ['<script>const = 1</script>', 'token'],
+      ['<script>fetch("/v1/spaces")</script>', 'network'],
+      ['<script src="https://x.test/a.js"></script>', 'loads nothing'],
+      ['<img src="https://x.test/a.png">', 'loads nothing'],
+      ['<iframe srcdoc="x"></iframe>', 'iframe'],
+      ['<script>localStorage.a = 1</script>', 'storage'],
+    ] as const)
+      expect(await problemOf('page', source)).toContain(why);
+  });
+  it('writes its rules before anything it holds, and its words where it cannot live', () => {
+    const colours = Object.fromEntries(PAGE_COLOURS.map((c) => [c, '#000'])) as PageColours;
+    const whole = framed(good, 'light', colours);
+    expect(whole.indexOf("connect-src 'none'")).toBeLessThan(whole.indexOf('<script>'));
+    expect(whole.indexOf('trame')).toBeLessThan(whole.indexOf('Prêt'));
+    expect(PIECES.page!.words(good)).toBe('Prêt\nA & B');
+  });
+  it('is a drawing of the answer, as a diagram is', () => {
+    expect(picturesIn(`x\n\n\`\`\`page\n${good}\n\`\`\``)).toMatchObject([
+      { lang: 'page', text: good },
+    ]);
   });
 });

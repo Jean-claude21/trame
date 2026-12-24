@@ -1935,3 +1935,6 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .fence :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-selector-attr){color:var(--green)}
 .fence :is(.hljs-number,.hljs-symbol,.hljs-variable,.hljs-template-variable,.hljs-attr,.hljs-attribute){color:var(--orange)}
 .fence :is(.hljs-title,.hljs-section,.hljs-name,.hljs-selector-id,.hljs-selector-class){color:var(--violet)}.fence .hljs-deletion{color:var(--red)}
+
+/* 058 : une page dans son cadre */
+.framed{display:block;width:100%;border:0;background:transparent;color-scheme:inherit}

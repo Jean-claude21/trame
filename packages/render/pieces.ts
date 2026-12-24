@@ -1,5 +1,6 @@
 import { math } from './math.ts';
 import { mermaid } from './mermaid.ts';
+import { page } from './page.ts';
 import { blocksOf } from './read.ts';
 import { hash, type Look, type Svg } from './svg.ts';
 
@@ -17,12 +18,16 @@ export interface Piece {
   svg?(source: string, look: Look, room?: number): Promise<Svg>;
   /** Drawn as letters set on the page: throws the same way. */
   html?(source: string, wide: boolean): Promise<string>;
+  /** Shown in a frame of its own, closed to everything. */
+  frame?: boolean;
+  /** Read without drawing it: throws the same way. */
+  check?(source: string): Promise<void>;
   /** What stands for it where it cannot be drawn. */
   words(source: string): string;
 }
 
 export const PIECES: Record<string, Piece> = Object.fromEntries(
-  [mermaid, math].map((p) => [p.lang, p]),
+  [mermaid, math, page].map((p) => [p.lang, p]),
 );
 export const pieceOf = (lang: string): Piece | undefined =>
   Object.hasOwn(PIECES, lang) ? PIECES[lang] : undefined;
@@ -38,6 +43,7 @@ export async function problemOf(lang: string, source: string): Promise<string | 
   try {
     await piece?.svg?.(source, 'light');
     await piece?.html?.(source, true);
+    await piece?.check?.(source);
     return null;
   } catch (error) {
     return (error instanceof Error ? error.message : String(error)).slice(0, 600) || 'unreadable';
@@ -65,11 +71,16 @@ export interface Written {
   body: string;
 }
 export const pictureId = (text: string) => `d-${hash(text)}`;
-/** The pictures an answer draws in its own words, once whole. */
+/** Whether a format is a drawing: one opens it large and takes it away, rather than reads it in a line. */
+export const isDrawing = (lang: string): boolean => {
+  const piece = pieceOf(lang);
+  return Boolean(piece?.svg ?? piece?.frame);
+};
+/** The drawings an answer holds in its own words, once whole. */
 export const picturesIn = (markdown: string): Written[] =>
   markdown.includes('```')
     ? blocksOf(markdown).flatMap((b) =>
-        b.kind === 'code' && !b.open && pieceOf(b.lang)?.svg
+        b.kind === 'code' && !b.open && isDrawing(b.lang)
           ? [
               {
                 id: pictureId(b.text),
