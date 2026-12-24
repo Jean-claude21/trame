@@ -608,13 +608,6 @@ importers:
       zod:
         specifier: ^4.6.6
         version: 4.6.7
-    devDependencies:
-      '@trame/spaces':
-        specifier: workspace:*
-        version: link:../spaces
-      '@trame/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
 
   features/routines:
     dependencies:

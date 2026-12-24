@@ -1,6 +1,14 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
-export { LIMITS, OFFERS, OFFER_IDS, type Limits, type OfferId, type Plan } from './domain.ts';
+export {
+  addMonths,
+  LIMITS,
+  OFFERS,
+  OFFER_IDS,
+  type Limits,
+  type OfferId,
+  type Plan,
+} from './domain.ts';
 export {
   callSeconds,
   callSpent,
