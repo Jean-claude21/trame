@@ -16,11 +16,20 @@ export const isDesk = () => typeof window !== 'undefined' && Boolean(window.__TA
 export const fit = (width: number, height: number) => invoke('fit', { width, height });
 /** Moves the window with the mouse. */
 export const drag = () => invoke('drag');
-/** A page of Trame, in the person's own browser. */
+/**
+ * A page of Trame, in the person's own browser. The window opens nothing else: an outside address goes
+ * through the page of Trame that says where it leads.
+ */
 export function openTrame(path: string) {
-  const url = new URL(path, location.origin).href;
-  if (isDesk()) invoke('open_trame', { url });
-  else window.open(url, '_blank', 'noopener');
+  const url = new URL(path, location.origin);
+  if (!isDesk()) window.open(url, '_blank', 'noopener');
+  else
+    invoke('open_trame', {
+      url:
+        url.origin === location.origin
+          ? url.href
+          : `${location.origin}/go?to=${encodeURIComponent(url.href)}`,
+    });
 }
 
 /** What the shortcut or the icon beside the clock asked for. */

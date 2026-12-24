@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
+import { placedIn, placedOnce, unplaced } from '@trame/render';
+import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { summaryOf } from './format.ts';
-import { Markdown } from './Markdown.tsx';
+import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { Strand } from './Strand.tsx';
 import { drawings, useTalk, type Call, type Said, type Shown } from './talk.ts';
@@ -55,7 +57,7 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
       <div className="talk-in">
         {shown ? (
           <div className="talk-see">
-            <Drawing shown={shown} className="surface" />
+            <Drawing shown={shown} className="surface" onClose={() => talk.look(null)} />
             {all.length > 1 ? (
               <div className="trail">
                 {all.map((d) => (
@@ -254,22 +256,39 @@ function Words() {
   const box = useRef<HTMLDivElement>(null);
   // Follows the words as they come, unless the person went up to read.
   const follow = useRef(true);
+  const asked = talk.said.filter((s) => s.who === 'person').length;
   useLayoutEffect(() => {
-    if (follow.current && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [talk.said, talk.work, talk.error, talk.on]);
+    follow.current = true;
+  }, [asked]);
+  useLayoutEffect(() => {
+    if (follow.current && box.current) toTheEnd(box.current, talk.call !== null);
+  }, [talk.said, talk.work, talk.error, talk.call]);
+  // Opened large or closed, a drawing keeps its place in sight.
+  const seen = useRef(talk.on);
+  useLayoutEffect(() => {
+    const id = talk.on ?? seen.current;
+    seen.current = talk.on;
+    if (id)
+      box.current
+        ?.querySelector(`[data-drawing="${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+  }, [talk.on]);
   return (
     <div
       className="words"
       ref={box}
       onScroll={(e) => {
         const el = e.currentTarget;
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+        const last = [...el.querySelectorAll<HTMLElement>('.me')].at(-1);
+        follow.current =
+          el.scrollHeight - el.scrollTop - el.clientHeight < 60 ||
+          Boolean(last && Math.abs(last.offsetTop - el.offsetTop - 12 - el.scrollTop) < 4);
       }}
     >
       {talk.said.length ? null : <Start />}
       <div className="wlist" role="log" aria-live="polite" aria-busy={talk.work !== null}>
         {talk.said.map((s, i) => (
-          <Turn key={i} said={s} />
+          <Turn key={i} said={s} coming={talk.work !== null && i === talk.said.length - 1} />
         ))}
       </div>
       {talk.work !== null ? (
@@ -295,8 +314,19 @@ function Words() {
   );
 }
 
-function Turn({ said }: Readonly<{ said: Said }>) {
+/**
+ * To the last words, but never past what was asked: a long answer is read from its start. Aloud, one
+ * follows what is being said.
+ */
+export function toTheEnd(box: HTMLElement, aloud: boolean) {
+  const me = [...box.querySelectorAll<HTMLElement>('.me')].at(-1);
+  const top = me ? me.offsetTop - box.offsetTop - 12 : Infinity;
+  box.scrollTop = aloud ? box.scrollHeight : Math.min(box.scrollHeight, top);
+}
+
+function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
   const open = useOpenEntry();
+  const talk = useTalk();
   if (said.who === 'person')
     return (
       <div className="me">
@@ -305,14 +335,57 @@ function Turn({ said }: Readonly<{ said: Said }>) {
         {said.text}
       </div>
     );
+  const text = placedOnce(said.text.trim());
+  const inside = new Set(placedIn(text));
+  // Beside one opened large, the others are only named.
+  const draw = (id: string) => {
+    const shown = said.shown.find((s) => s.kind === 'visual' && s.id === id);
+    if (shown?.kind !== 'visual') return null;
+    return (
+      <div className="drawn" data-drawing={id}>
+        {talk.on || talk.call ? (
+          <Beside shown={shown} />
+        ) : (
+          <Drawing shown={shown} className="drawn-in" onGrow={() => talk.look(id)} />
+        )}
+      </div>
+    );
+  };
   return (
     <div className="itsays">
-      {said.text.trim() ? <Markdown text={said.text.trim()} onEntry={open} /> : null}
+      <Placing.Provider value={draw}>
+        {text ? <Markdown text={text} onEntry={open} /> : null}
+      </Placing.Provider>
       {said.cut ? <small className="muted">{m.talk_cut()}</small> : null}
-      {said.shown.map((s) => (
-        <Beside key={`${s.kind}-${s.id}`} shown={s} />
-      ))}
+      {said.shown.map((s) =>
+        s.kind !== 'visual' ? (
+          <Beside key={`${s.kind}-${s.id}`} shown={s} />
+        ) : inside.has(s.id) ? null : (
+          <Fragment key={s.id}>{draw(s.id)}</Fragment>
+        ),
+      )}
+      {coming || said.spoken || !unplaced(text) ? null : <Take text={text} />}
     </div>
+  );
+}
+
+/** The answer taken away, as it is written. */
+function Take({ text }: Readonly<{ text: string }>) {
+  const { toast } = useConsole();
+  return (
+    <button
+      type="button"
+      className="btn sm ghost take-ans"
+      onClick={() =>
+        void navigator.clipboard
+          .writeText(unplaced(text))
+          .then(() => toast(m.copied()))
+          .catch(() => toast(m.copy_failed(), { refused: true }))
+      }
+    >
+      <Icon name="i-copy" />
+      {m.copy()}
+    </button>
   );
 }
 

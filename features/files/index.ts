@@ -7,6 +7,7 @@ export {
   driveDisconnect,
   dropFile,
   fileContent,
+  fileLink,
   fileNamesIn,
   fileUsesIn,
   forgetFileIn,

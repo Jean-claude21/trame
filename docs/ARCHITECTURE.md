@@ -63,6 +63,7 @@ features/                un dossier par besoin (paquet @trame/<nom>)
 packages/
   platform/              config, erreurs, événements, journal technique, base (pg, RLS), coffre
   contracts/             schémas zod : API, outils MCP, événements
+  render/                Markdown lu une fois, pour l’écran, les PDF et Word
   adapters/<fournisseur> un paquet par fournisseur, qui implémente un port
   design/                la feuille de style de la maquette, ses icônes, la marque
   i18n/                  messages fr et en (paraglide)

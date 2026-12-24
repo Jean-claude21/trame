@@ -171,6 +171,9 @@ importers:
       '@trame/design':
         specifier: workspace:*
         version: link:../../packages/design
+      '@trame/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
@@ -276,6 +279,9 @@ importers:
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
@@ -686,12 +692,12 @@ importers:
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../contracts
+      '@trame/render':
+        specifier: workspace:*
+        version: link:../../render
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
-      marked:
-        specifier: ^18.4.4
-        version: 18.4.4
       pdfmake:
         specifier: ^0.3.16
         version: 0.3.16
@@ -744,6 +750,12 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+
+  packages/render:
+    dependencies:
+      marked:
+        specifier: ^18.4.4
+        version: 18.4.4
 
   packages/testing:
     dependencies:

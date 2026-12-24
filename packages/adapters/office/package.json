@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@trame/contracts": "workspace:*",
+    "@trame/render": "workspace:*",
     "fflate": "^0.8.4",
-    "marked": "^18.4.4",
     "pdfmake": "^0.3.16"
   },
   "devDependencies": {

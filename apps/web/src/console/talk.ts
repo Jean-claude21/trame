@@ -44,11 +44,20 @@ export interface TalkState {
   said: Said[];
   /** What Trame is doing now: null when it waits, '' when it thinks, else the tool it uses. */
   work: string | null;
-  /** The drawing on the surface: the last one, or the one the person went back to. */
+  /** The drawing opened large; aloud, the last one opens by itself. */
   on: string | null;
+  /** The drawing the next words are about: the one a part was touched in. */
+  about: string | null;
   error: string | null;
 }
-export const NOTHING: TalkState = { id: null, said: [], work: null, on: null, error: null };
+export const NOTHING: TalkState = {
+  id: null,
+  said: [],
+  work: null,
+  on: null,
+  about: null,
+  error: null,
+};
 
 /** The drawings of a conversation, once each, as they ended. */
 export function drawings(said: Said[]): Extract<Shown, { kind: 'visual' }>[] {
@@ -56,6 +65,15 @@ export function drawings(said: Said[]): Extract<Shown, { kind: 'visual' }>[] {
   for (const s of said.flatMap((x) => x.shown)) if (s.kind === 'visual') all.set(s.id, s);
   return [...all.values()];
 }
+
+/** What the last answer drew, last: what « it » means when nothing else is said. */
+export const lastDrawn = (said: Said[]) => {
+  const last = said.filter((s) => s.who === 'trame').at(-1);
+  return last ? drawings([last]).at(-1) : undefined;
+};
+/** The drawing the person has in mind: touched, opened, else the one just made. */
+export const inMind = (s: TalkState) =>
+  drawings(s.said).find((d) => d.id === (s.about ?? s.on)) ?? lastDrawn(s.said);
 
 /** One more thing said or shown, added to the last words of whoever speaks. */
 export function heard(
@@ -77,7 +95,7 @@ export function heard(
   return {
     ...state,
     said: [...said, { ...now, text: `${now.text}${glued ? ' ' : ''}${add.text ?? ''}`, shown }],
-    on: add.shown?.kind === 'visual' ? add.shown.id : state.on,
+    on: add.spoken && add.shown?.kind === 'visual' ? add.shown.id : state.on,
   };
 }
 
@@ -162,6 +180,8 @@ export interface Talk extends TalkState {
   follow: (after: After, text?: string) => Promise<boolean>;
   stop: () => void;
   look: (id: string | null) => void;
+  /** Says which drawing the next words are about. */
+  mind: (id: string | null) => void;
   /** Words put in the field for the person to finish. */
   draft: { text: string } | null;
   write: (text: string) => void;

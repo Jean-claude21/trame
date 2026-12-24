@@ -391,7 +391,11 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       /\d+ file\(s\) no entry uses yet: list them with find \{files:"unfiled"\}/,
     );
     const unfiled = await call(ada, 'find', { space: 'Moi', files: 'unfiled' });
-    expect(unfiled.text).toContain(`- carnet › contacts.csv · text/csv · `);
+    // Its name is its link, ready to be given (spec 056); here Trame keeps the original.
+    const link = new RegExp(`\\[carnet › contacts\\.csv\\]\\(\\S+/s/[0-9a-f-]{36}\\?f=${id}\\)`);
+    expect(unfiled.text).toMatch(link);
+    expect((await call(ada, 'find', { space: 'Moi', query: 'Amina' })).text).toMatch(link);
+    expect((await call(ada, 'show', { file: id })).text).toMatch(link);
     expect(unfiled.text).toContain(`0 use(s) · file ${id}`);
     expect((await call(ada, 'show', { file: id })).text).toContain('Amina Diallo;Lyon');
     // Once an entry uses it, it leaves the unfiled list but stays in « all ».

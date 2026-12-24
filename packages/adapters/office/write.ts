@@ -6,7 +6,7 @@ import {
   type FileFormat,
   type FileSheet,
 } from '@trame/contracts';
-import { blocksOf, type Run } from './blocks.ts';
+import { blocksOf, type Run } from '@trame/render';
 
 export type Cell = FileSheet['rows'][number][number];
 export interface Written {

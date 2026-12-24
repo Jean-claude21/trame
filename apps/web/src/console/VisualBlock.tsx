@@ -5,13 +5,12 @@ import { readEntries, type Entry, type Structure } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatDate, formatNumber, titleOf, typeById } from './format.ts';
 import { Pinned } from './Home.tsx';
-import { Markdown } from './Markdown.tsx';
+import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { part } from './part.ts';
 import { Question } from './Question.tsx';
 import { Chart } from './DrawnChart.tsx';
 import { StructureDrawing } from './StructureDrawing.tsx';
-import { isDesk } from '@/companion/desk.ts';
 import * as m from '@/paraglide/messages.js';
 
 type Lasting = Extract<Visual, { kind: 'entries' | 'view' }>;
@@ -203,7 +202,7 @@ function Pictures({ d }: Readonly<{ d: Of<'images'> }>) {
             <figcaption>
               {p.caption ? <span>{p.caption}</span> : null}
               {p.source ? (
-                p.page && !isDesk() ? (
+                p.page ? (
                   <a href={p.page} target="_blank" rel="noopener noreferrer nofollow">
                     {p.source}
                   </a>

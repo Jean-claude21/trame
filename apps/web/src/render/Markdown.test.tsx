@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { placed } from '@trame/render';
+import { Placing } from './fences.tsx';
 import { isMarkdown, Markdown } from './Markdown.tsx';
 
 const html = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
@@ -7,8 +9,7 @@ const html = (text: string) => renderToStaticMarkup(<Markdown text={text} />);
 describe('Markdown read as a page (spec 022)', () => {
   it('nests lists, strikes, and leaves underscores inside words (spec 036)', () => {
     const out = html('- a\n  - b\n    - [ ] c\n\n~~old~~ snake_case_name _slant_');
-    expect(out).toContain('<li class="in1">b</li>');
-    expect(out).toContain('class="tick in2"');
+    expect(out).toMatch(/<ul><li>a<ul><li>b<ul><li class="tick">/);
     expect(out).toContain('<del>old</del> snake_case_name <em>slant</em>');
   });
 
@@ -46,10 +47,10 @@ describe('Markdown read as a page (spec 022)', () => {
     expect(out).toContain('<code>code</code>');
     expect(out).toMatch(/<ul><li>un<\/li><li class="tick"><input type="checkbox"[^>]*checked=""/);
     expect(out).toContain('<ol><li>premier</li></ol>');
-    expect(out).toContain('<th>A</th>');
-    expect(out).toContain('<td>2</td>');
+    expect(out).toContain('<th class="r">A</th>');
+    expect(out).toContain('<td class="r num">2</td>');
     expect(out).toContain('<blockquote><p>cité</p></blockquote>');
-    expect(out).toContain('<pre><code>&lt;b&gt;brut&lt;/b&gt;</code></pre>');
+    expect(out).toContain('<code>&lt;b&gt;brut&lt;/b&gt;</code></pre>');
   });
   it('never runs what the text holds: no HTML, no script link', () => {
     const out = html('<img src=x onerror=alert(1)> [clic](javascript:alert(1)) [ok](https://a.b)');
@@ -57,6 +58,16 @@ describe('Markdown read as a page (spec 022)', () => {
     expect(out).toContain('&lt;img');
     expect(out).not.toContain('javascript:');
     expect(out).toContain('href="https://a.b"');
+  });
+  it('stands a drawing where the answer places it, and nothing where nobody draws (spec 056)', () => {
+    const text = `Avant.${placed('plan')}Après.`;
+    const out = renderToStaticMarkup(
+      <Placing.Provider value={(id) => <b>{id}</b>}>
+        <Markdown text={text} />
+      </Placing.Provider>,
+    );
+    expect(out).toContain('<p>Avant.</p><b>plan</b><p>Après.</p>');
+    expect(html(text)).toBe('<div class="mdown"><p>Avant.</p><p>Après.</p></div>');
   });
   it('knows a Markdown file by its name or its type', () => {
     expect(isMarkdown('Lisez-moi.MD', 'application/octet-stream')).toBe(true);

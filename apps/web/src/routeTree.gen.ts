@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotRouteImport } from './routes/forgot'
+import { Route as GoRouteImport } from './routes/go'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as ResetRouteImport } from './routes/reset'
@@ -51,6 +52,11 @@ const ConnectRoute = ConnectRouteImport.update({
 const ForgotRoute = ForgotRouteImport.update({
   id: '/forgot',
   path: '/forgot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoRoute = GoRouteImport.update({
+  id: '/go',
+  path: '/go',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthRoute = HealthRouteImport.update({
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
   '/reset': typeof ResetRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
   '/reset': typeof ResetRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
   '/reset': typeof ResetRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
     | '/reset'
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
     | '/reset'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
     | '/reset'
@@ -365,6 +377,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConnectRoute: typeof ConnectRoute
   ForgotRoute: typeof ForgotRoute
+  GoRoute: typeof GoRoute
   HealthRoute: typeof HealthRoute
   InviteRoute: typeof InviteRoute
   ResetRoute: typeof ResetRoute
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot'
       fullPath: '/forgot'
       preLoaderRoute: typeof ForgotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/go': {
+      id: '/go'
+      path: '/go'
+      fullPath: '/go'
+      preLoaderRoute: typeof GoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/health': {
@@ -621,6 +641,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConnectRoute: ConnectRoute,
   ForgotRoute: ForgotRoute,
+  GoRoute: GoRoute,
   HealthRoute: HealthRoute,
   InviteRoute: InviteRoute,
   ResetRoute: ResetRoute,

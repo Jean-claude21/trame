@@ -8,6 +8,7 @@ import {
   type FileDocument,
   type FileFormat,
 } from '@trame/contracts';
+import { placed, unplaced } from '@trame/render';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces } from '@trame/spaces';
 import { readStructure } from '@trame/structure';
@@ -245,7 +246,7 @@ export async function doTool(
             {
               kind: 'said',
               who: 'person',
-              text: `${String(args.work ?? '').slice(0, 8000)}${seen ? inSight(seen.id, seen.visual) : ''}`,
+              text: `${String(args.work ?? '').slice(0, 8000)}\n[Asked aloud: your words will be said, two sentences at most. What is to be read goes in a drawing.]${seen ? inSight(seen.id, seen.visual) : ''}`,
             },
           ],
           () => undefined,
@@ -658,6 +659,9 @@ export async function talk(
     if (event.type === 'text') said[said.length - 1] += event.delta;
     if (event.type === 'step') said.push('');
     tell(event);
+    // A drawing stands in the answer where it was made: its place is written there.
+    if (event.type === 'shown' && event.shown.kind === 'visual')
+      listen({ type: 'text', delta: placed(event.shown.id) });
   };
   try {
     await work(
@@ -669,7 +673,7 @@ export async function talk(
         ...before.slice(-MEMORY).map((m): Item => ({
           kind: 'said',
           who: m.who,
-          text: `${m.text}${recall(m.shown)}${givenWords(m.shown, 3000)}`,
+          text: `${unplaced(m.text)}${recall(m.shown)}${givenWords(m.shown, 3000)}`,
         })),
         {
           kind: 'said',
@@ -750,7 +754,7 @@ export async function openCall(
     .slice(-MEMORY)
     .map(
       (m) =>
-        `${m.who === 'person' ? 'They' : 'You'}: ${m.text.slice(0, 600)}${recall(m.shown)}${givenWords(m.shown, 1500)}`,
+        `${m.who === 'person' ? 'They' : 'You'}: ${unplaced(m.text).slice(0, 600)}${recall(m.shown)}${givenWords(m.shown, 1500)}`,
     );
   const [instructions, what] = await Promise.all([
     instructionsOf(deps, turn, 'voice', parsed.data.on),
