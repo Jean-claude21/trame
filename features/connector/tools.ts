@@ -1729,7 +1729,7 @@ async function run(
                     when: lenientWhen(args.when),
                     what: lenientWhat(args.what),
                     // What a routine writes stays in the space: it says no channel.
-                    ...(kind === 'create'
+                    ...(kind === 'create' || (kind === 'tidy' && !args.where)
                       ? {}
                       : { where: args.where ?? (kind === 'skill' ? 'chat' : 'email') }),
                     ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),

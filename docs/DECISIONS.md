@@ -679,3 +679,9 @@ L'appel montre une mascotte (tisserin par défaut, pelote ou chat au choix, gard
 bouton pour raccrocher ; un dessin ou une liste prend la place et la mascotte se range en haut. Sur ordinateur elle ne vit
 que dans la conversation et la petite fenêtre. La durée d'appel est celle du micro ouvert, comptée par jour et lue par
 mois ; le plafond est un port de `features/assistant`, posé par les forfaits.
+
+## D-060 — Le rangement quotidien est une routine, et le doute laisse la note en place
+
+L'IA de Trame range les notes qui attendent à l'heure choisie (21 h par défaut), par des déplacements annulables. Elle ne
+crée rien, ne supprime rien, et n'est pas appelée si aucune note n'est nouvelle. Un vocal Telegram devient une note mot
+pour mot : le bot répète ce qu'il a compris, car c'est le seul moment où la personne peut corriger sans ouvrir Trame.

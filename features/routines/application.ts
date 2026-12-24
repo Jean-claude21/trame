@@ -13,6 +13,7 @@ import {
   RoutineInput,
   RoutinePatch,
   RoutineWhat,
+  byTrame,
   channelOf,
   clockAt,
   deadlineDates,
@@ -97,6 +98,8 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
       throw new AppError('template_not_found', 404);
     return;
   }
+  if (what.kind === 'tidy' && !['daily', 'weekly', 'monthly'].includes(when.kind))
+    throw new AppError('invalid_routine', 400, { path: 'what' });
   if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
   if (reminderInChat(what, where)) throw new AppError('reminder_in_chat', 400);
   const skill = 'skill' in what ? what.skill : undefined;
@@ -287,6 +290,13 @@ export async function createRoutineIn(
     const [anchor] = await anchorsOf(c, spaceId, state.when);
     if (anchor?.date || !state.when.entry) throw new AppError('moment_past', 400);
   }
+  if (state.what.kind === 'tidy') {
+    const there = await c.query(
+      "select 1 from routines where space_id = $1 and action->>'kind' = 'tidy'",
+      [spaceId],
+    );
+    if (there.rowCount) throw new AppError('already_tidied', 409);
+  }
   const row = (
     await c.query<Routine>(
       `insert into routines (space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
@@ -401,6 +411,23 @@ export async function restoreRoutineIn(
   );
   await journal(c, account, 'routines.restored', routine.id, { space: spaceId });
   scheduled(next);
+}
+
+/** When the notes of a space are next filed by themselves, or null when nothing does it. */
+export async function tidiedAt(
+  db: Database,
+  spaceId: string,
+): Promise<{ at: Date; timeZone: string } | null> {
+  const row = await withSystem(db, async (c) =>
+    c
+      .query<{ at: Date; timeZone: string }>(
+        `select next_run_at as at, time_zone as "timeZone" from routines
+         where space_id = $1 and action->>'kind' = 'tidy' and next_run_at is not null and not paused`,
+        [spaceId],
+      )
+      .then((r) => r.rows[0]),
+  );
+  return row ? { at: new Date(row.at), timeZone: row.timeZone } : null;
 }
 
 /** The routines of a space, for any member. */
@@ -540,6 +567,14 @@ export interface RoutineDeps {
     text: string;
     timeZone: string;
   }) => Promise<{ text: string; talk: string } | null>;
+  /** Files the notes that wait (spec 062); null when there was nothing new to file. */
+  tidy?: (ask: {
+    accountId: string;
+    spaceId: string;
+    timeZone: string;
+    /** Notes older than this were already looked at. */
+    since: string | null;
+  }) => Promise<{ text: string; talk: string } | null>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
   entries?: {
     /** Taken before the routine is held, as every Change does, so neither waits for the other. */
@@ -608,6 +643,8 @@ async function deliver(
         ? { subject: TEXTS[person.locale].subjectAsk, lines: written.text.split('\n') }
         : await compose(c, routine, person, now, about);
       if (!message) result = { state: 'nothing', detail: null };
+      // Done in the space, where the person finds it: nothing is sent.
+      else if (routine.where === 'space') result = { state: 'sent', detail: null };
       else if (routine.where === 'chat') {
         await c.query(
           'insert into routine_messages (routine_id, space_id, account_id, text) values ($1, $2, $3, $4)',
@@ -665,17 +702,22 @@ async function runAsk(
   routine: Routine,
   now: Date,
   due?: Map<Channel, Anchor[]>,
+  since: string | null = routine.lastRunAt,
 ): Promise<RunResult> {
   let result: RunResult;
   const about = [...(due?.values() ?? [])].flat();
   try {
-    if (!deps.ask) throw new AppError('assistant_unavailable', 409);
-    const written = await deps.ask({
-      accountId: routine.accountId,
-      spaceId: routine.spaceId,
-      text: await withSystem(db, (c) => asked(c, routine, about)),
-      timeZone: routine.timeZone,
-    });
+    const { accountId, spaceId, timeZone } = routine;
+    const tidies = routine.what.kind === 'tidy';
+    if (tidies ? !deps.tidy : !deps.ask) throw new AppError('assistant_unavailable', 409);
+    const written = tidies
+      ? await deps.tidy!({ accountId, spaceId, timeZone, since })
+      : await deps.ask!({
+          accountId,
+          spaceId,
+          timeZone,
+          text: await withSystem(db, (c) => asked(c, routine, about)),
+        });
     result = { state: 'nothing', detail: null };
     if (written)
       for (const where of due?.size ? due.keys() : [routine.where]) {
@@ -752,7 +794,7 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
       if (!routine) return;
       const { when } = routine;
       const moments = when.kind === 'moments' ? await dueMoments(c, routine, when, now) : undefined;
-      if (routine.what.kind === 'ask') {
+      if (byTrame(routine.what)) {
         await c.query(
           `update routines set last_run_at = $2, last_state = 'running', last_detail = null where id = $1`,
           [routine.id, now],
@@ -785,8 +827,9 @@ export async function runRoutineNow(
 ): Promise<RunResult> {
   await requireRole(db, account.id, spaceId, 'apply');
   const known = await withSystem(db, (c) => routineIn(c, spaceId, id));
-  if (known?.what.kind === 'ask') {
-    const result = await runAsk(db, deps, known, now);
+  if (known && byTrame(known.what)) {
+    // Asked for now: everything that waits is looked at again.
+    const result = await runAsk(db, deps, known, now, undefined, null);
     await withSystem(db, (c) =>
       journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state }),
     );

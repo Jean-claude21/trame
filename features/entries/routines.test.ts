@@ -19,6 +19,7 @@ import {
   runDue,
   startRoutineClock,
   takeChatMessages,
+  tidiedAt,
 } from '@trame/routines';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from './index.ts';
 
@@ -431,5 +432,49 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(
       (await call('POST', `/v1/spaces/${space}/routines/${brief.id}/run`, {}, 'leo')).status,
     ).toBe(403);
+  });
+
+  it('062: the notes are filed at their hour, once a space, silent unless a way is given', async () => {
+    const tidy = (values = {}) => ({
+      ops: [
+        {
+          op: 'routine.create',
+          routine: { when: { kind: 'daily', hour: 21 }, what: { kind: 'tidy' }, ...values },
+        },
+      ],
+    });
+    const made = await json(await change(tidy()));
+    const id = made.effects[0].id as string;
+    const mine = async () => (await routines()).find((r) => r.id === id)!;
+    expect(await mine()).toMatchObject({ where: 'space', lastRunAt: null });
+    expect((await json(await change(tidy()))).error.code).toBe('already_tidied');
+    const next = await tidiedAt(db, space);
+    expect(next!.at.toISOString()).toBe(new Date((await mine()).nextRunAt).toISOString());
+
+    const asked: Json[] = [];
+    let said: { text: string; talk: string } | null = { text: 'Trois notes rangées.', talk: 't' };
+    const working = { ...deps, tidy: async (ask: Json) => (asked.push(ask), said) };
+    const day = async (n: number) => {
+      const at = new Date(Date.UTC(2031, 0, n, 21));
+      await withSystem(db, (c) =>
+        c.query('update routines set next_run_at = $2 where id = $1', [id, at]),
+      );
+      const before = outbox.length;
+      await runDue(db, working, at);
+      return outbox.length - before;
+    };
+    const quiet = outbox.length;
+    await day(1);
+    expect((await mine()).lastState).toBe('sent');
+    expect(outbox.slice(quiet).some((mail) => mail.text.includes('notes rangées'))).toBe(false);
+    expect(asked[0]).toMatchObject({ spaceId: space, since: null });
+    // The next time, it knows what was already looked at; asked for a word, it gives it.
+    await change({ ops: [{ op: 'routine.update', routine: id, values: { where: 'email' } }] });
+    await day(2);
+    expect(asked[1]!.since).not.toBeNull();
+    expect(outbox.some((mail) => mail.text.includes('Trois notes rangées.'))).toBe(true);
+    said = null;
+    await day(3);
+    expect((await mine()).lastState).toBe('nothing');
   });
 });

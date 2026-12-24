@@ -13,6 +13,7 @@ export {
   runRoutineNow,
   startRoutineClock,
   takeChatMessages,
+  tidiedAt,
   updateRoutineIn,
   type Routine,
   type RoutineDeps,

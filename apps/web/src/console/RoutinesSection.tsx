@@ -59,11 +59,15 @@ export function RoutinesSection({
         result.state === 'sent'
           ? r.what.kind === 'create'
             ? m.routine_tried_created()
-            : r.what.kind === 'ask'
-              ? m.routine_tried_ask()
-              : m.routine_tried_sent()
+            : r.what.kind === 'tidy'
+              ? m.routine_tried_tidy()
+              : r.what.kind === 'ask'
+                ? m.routine_tried_ask()
+                : m.routine_tried_sent()
           : result.state === 'nothing'
-            ? m.routine_tried_nothing()
+            ? r.what.kind === 'tidy'
+              ? m.routine_tidy_nothing()
+              : m.routine_tried_nothing()
             : m.routine_failed({
                 reason: (REASON[result.detail ?? ''] ?? m.routine_failed_delivery)(),
               }),

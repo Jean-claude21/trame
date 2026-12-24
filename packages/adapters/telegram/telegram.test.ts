@@ -29,6 +29,15 @@ describe('Telegram adapter (spec 015)', () => {
       }),
     ).toMatchObject({ text: '', file: { name: 'bail.pdf', mime: 'application/pdf' } });
     expect(
+      readUpdate({
+        update_id: 4,
+        message: {
+          chat: { id: 5 },
+          voice: { file_id: 'v', duration: 7, mime_type: 'audio/ogg', file_size: 40 },
+        },
+      }),
+    ).toMatchObject({ text: '', file: null, voice: { id: 'v', seconds: 7, mime: 'audio/ogg' } });
+    expect(
       readUpdate({ update_id: 4, message: { chat: { id: -9, type: 'group' }, text: 'x' } }),
     ).toBeNull();
     expect(readUpdate({ update_id: 5, message: { chat: { id: 5 } } })).toBeNull();

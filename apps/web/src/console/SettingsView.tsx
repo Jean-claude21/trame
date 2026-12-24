@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { Tidy } from './Tidy.tsx';
 import { ToolsSection } from './ToolsSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -187,6 +188,7 @@ export function SettingsView({
                   {capture ? m.capture_is({ name: capture.name }) : m.capture_none()}
                 </p>
               )}
+              {capture ? <Tidy routines={routines} name={capture.name} /> : null}
             </section>
 
             {shared ? (

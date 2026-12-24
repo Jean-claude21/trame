@@ -53,7 +53,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
   const bot: Messenger = {
     name: 'trame_test_bot',
     say: async (chat, text) => void said.push({ chat, text }),
-    download: async () => new TextEncoder().encode('une photo de test'),
+    download: async (id) => new TextEncoder().encode(`le fichier ${id}`),
   };
   let update = 1000;
 
@@ -79,6 +79,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     from: 'Ada',
     text: (fields.text ?? fields.caption ?? '') as string,
     file: fields.file ?? null,
+    ...(fields.voice ? { voice: fields.voice } : {}),
   });
   const hook = (body: unknown, secret = SECRET) =>
     req('POST', WEBHOOK_PATH, undefined, body, {
@@ -267,6 +268,44 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     });
     expect(lastSaid()).toMatch(/^Pas de fichier gardé/);
     expect((await notes(spaces.foyer!)).some((n) => n.values.text === 'Contrat')).toBe(true);
+  });
+
+  it('062: a spoken message becomes a note in its own words, its recording kept', async () => {
+    const voice = { id: 'v', mime: 'audio/ogg', size: 900, seconds: 4 };
+    // Nothing listens here: the recording is kept, and the person is told.
+    await hook(message(501, { voice }));
+    expect(lastSaid()).toMatch(
+      /^Je n’ai pas pu écouter ce message : son enregistrement est gardé\./,
+    );
+    const at = new Date('2030-01-07T20:00:00Z');
+    const listening = new Hono();
+    listening.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: bot,
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        hear: async () => 'Racheter du café demain',
+        tidiedAt: async () => ({ at, timeZone: 'Europe/Paris' }),
+      }),
+    );
+    await listening.request(WEBHOOK_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+      body: JSON.stringify(message(501, { voice })),
+    });
+    expect(lastSaid()).toBe(
+      '« Racheter du café demain »\nGardé dans « Foyer ». Trame le range lundi 7 janvier à 21:00.',
+    );
+    expect(
+      (await notes(spaces.foyer!)).some((n) => n.values.text === 'Racheter du café demain'),
+    ).toBe(true);
+    const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
+      .files as Json[];
+    expect(files.some((x) => /^vocal-\d{12}\.ogg$/.test(x.name))).toBe(true);
   });
 
   it('C4: an unlinked chat creates nothing and is told how to link', async () => {

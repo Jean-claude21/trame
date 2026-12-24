@@ -35,6 +35,8 @@ const Env = z.object({
   // Speaks when the first one is at its provider's ceiling.
   TRAME_VOICE_SPARE: z.string().default('gemini-4-live'),
   TRAME_VOICE_NAME: z.string().default('Kore'),
+  // Writes out the recorded messages, with the same key (spec 062).
+  TRAME_EAR_MODEL: z.string().default('gemini-transcribe-1'),
   // Dollars one person may use in a day, writing and voice.
   TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),

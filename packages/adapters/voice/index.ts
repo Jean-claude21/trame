@@ -84,3 +84,58 @@ export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
       Math.ceil(((heard * price.heard + spoken * price.spoken) / 60) * 1_000_000),
   };
 }
+
+/** Recorded messages, written out word for word in the language they are said in. */
+export function voiceNotes({
+  apiKey,
+  model,
+  price,
+}: {
+  apiKey: string;
+  model: string;
+  /** Dollars per million tokens. */
+  price: { input: number; output: number };
+}) {
+  return {
+    async hear(sound: {
+      bytes: Uint8Array;
+      mime: string;
+    }): Promise<{ text: string; cost: number }> {
+      const response = await fetch(`https://${HOST}/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: sound.mime,
+                    data: Buffer.from(sound.bytes).toString('base64'),
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(50_000),
+      });
+      if (!response.ok)
+        throw new Error(`voice note ${response.status}: ${(await response.text()).slice(0, 300)}`);
+      const said = (await response.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+      };
+      return {
+        text: (said.candidates?.[0]?.content?.parts ?? [])
+          .map((p) => p.text ?? '')
+          .join('')
+          .trim(),
+        cost: Math.ceil(
+          (said.usageMetadata?.promptTokenCount ?? 0) * price.input +
+            (said.usageMetadata?.candidatesTokenCount ?? 0) * price.output,
+        ),
+      };
+    },
+  };
+}

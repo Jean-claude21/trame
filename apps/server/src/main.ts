@@ -20,9 +20,15 @@ import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from 
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes } from '@trame/connector';
 import { dataRoutes } from '@trame/data';
-import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
-import { assistantRoutes, workAlone, type AssistantDeps } from '@trame/assistant';
-import { voiceTickets } from '@trame/adapter-voice';
+import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
+import {
+  assistantRoutes,
+  hearNote,
+  tidyAlone,
+  workAlone,
+  type AssistantDeps,
+} from '@trame/assistant';
+import { voiceNotes, voiceTickets } from '@trame/adapter-voice';
 import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
 import { pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
@@ -141,7 +147,7 @@ if (config.TRAME_TELEGRAM_TOKEN) {
   const bot = telegramBot({ token: config.TRAME_TELEGRAM_TOKEN });
   try {
     const name = await bot.name();
-    messenger = { name, say: bot.say, download: bot.download };
+    messenger = { name, say: bot.say, working: bot.working, download: bot.download };
     if (config.TRAME_PUBLIC_URL.startsWith('https://'))
       await bot.listen(`${config.TRAME_PUBLIC_URL}${WEBHOOK_PATH}`);
     else log.warn('the public address is not https: Telegram cannot call the webhook');
@@ -218,6 +224,13 @@ const assistant: AssistantDeps | null = db
             price: { heard: 0.005, spoken: 0.018 },
           })
         : null,
+      ear: config.TRAME_VOICE_KEY
+        ? voiceNotes({
+            apiKey: config.TRAME_VOICE_KEY,
+            model: config.TRAME_EAR_MODEL,
+            price: { input: 1.25, output: 7.5 },
+          })
+        : null,
       readers,
       office: writeOffice,
       picture: pictureOpener({ local: config.NODE_ENV !== 'production' }),
@@ -232,7 +245,12 @@ const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
   entries: { lock: lockChanges, create: createByRoutineIn },
-  ...(assistant?.brain ? { ask: (work) => workAlone(assistant, work) } : {}),
+  ...(assistant?.brain
+    ? {
+        ask: (work) => workAlone(assistant, work),
+        tidy: (work) => tidyAlone(assistant, work),
+      }
+    : {}),
   ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
@@ -309,6 +327,10 @@ const features = db
             : null,
         read: readUpdate,
         hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        ...(assistant?.ear
+          ? { hear: (accountId, sound) => hearNote(assistant, accountId, sound) }
+          : {}),
+        tidiedAt: (spaceId) => tidiedAt(db, spaceId),
         onError: (error) => log.error('messenger failed', { error }),
       }),
       connectorRoutes({

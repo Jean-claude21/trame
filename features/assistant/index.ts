@@ -8,6 +8,8 @@ export {
   toolsFor,
   callsOf,
   usageOf,
+  hearNote,
+  tidyAlone,
   workAlone,
   type AssistantDeps,
   type TalkMessage,

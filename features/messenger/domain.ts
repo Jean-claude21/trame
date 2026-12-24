@@ -7,6 +7,8 @@ export interface Incoming {
   from: string;
   text: string;
   file: { id: string; name: string; mime: string; size: number } | null;
+  /** A message said aloud: its words become the note (spec 062). */
+  voice?: { id: string; mime: string; size: number; seconds: number };
 }
 
 /** What Trame asks of the messenger (the Telegram bot), given by the server. */
@@ -14,6 +16,8 @@ export interface Messenger {
   /** The bot's public name, for the link `https://t.me/<name>?start=<code>`. */
   name: string;
   say(chatId: string, text: string): Promise<void>;
+  /** Shows that something is being done, for what takes a few seconds. */
+  working?(chatId: string): Promise<void>;
   download(fileId: string): Promise<Uint8Array>;
 }
 
@@ -28,7 +32,12 @@ export const MessengerSettings = z.object({ space: z.uuid() });
 
 /** What the bot says: short, in the person's language. */
 export interface Replies {
-  kept: (space: string) => string;
+  /** `at`: when Trame files it by itself, as the person's clock says it. */
+  kept: (space: string, at?: string) => string;
+  /** What was understood of a message said aloud, so that it can be corrected. */
+  heard: (text: string) => string;
+  notHeard: string;
+  notHeardKept: string;
   keptFile: (name: string, space: string) => string;
   linked: (space: string) => string;
   unknown: string;
@@ -41,10 +50,14 @@ export interface Replies {
 }
 export const REPLIES: Record<'fr' | 'en', Replies> = {
   fr: {
-    kept: (space: string) => `Gardé dans « ${space} ». Ton IA le rangera.`,
+    kept: (space, at) =>
+      `Gardé dans « ${space} ». ${at ? `Trame le range ${at}.` : 'Ton IA le rangera.'}`,
+    heard: (text) => `« ${text} »`,
+    notHeard: 'Je n’ai pas pu écouter ce message : écris-le, ou réessaie dans un instant.',
+    notHeardKept: 'Je n’ai pas pu écouter ce message : son enregistrement est gardé.',
     keptFile: (name: string, space: string) => `« ${name} » gardé dans « ${space} ».`,
     linked: (space: string) =>
-      `Relié. Tes messages arrivent dans « ${space} » : écris une note, envoie une photo ou un document.`,
+      `Relié. Tes messages arrivent dans « ${space} » : écris une note, dis-la en vocal, envoie une photo ou un document.`,
     unknown:
       'Ce compte n’est pas relié. Dans Trame, ouvre Réglages › Services, touche « Relier » et envoie ici le code affiché.',
     badCode:
@@ -58,10 +71,14 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
       'Pas gardé : aucune collection ne reçoit les notes rapides dans cet espace. Choisis-la dans Réglages › Espace.',
   },
   en: {
-    kept: (space: string) => `Kept in “${space}”. Your AI will file it.`,
+    kept: (space, at) =>
+      `Kept in “${space}”. ${at ? `Trame files it ${at}.` : 'Your AI will file it.'}`,
+    heard: (text) => `“${text}”`,
+    notHeard: 'I could not listen to this message: write it, or try again in a moment.',
+    notHeardKept: 'I could not listen to this message: its recording is kept.',
     keptFile: (name: string, space: string) => `“${name}” kept in “${space}”.`,
     linked: (space: string) =>
-      `Linked. Your messages arrive in “${space}”: write a note, send a photo or a document.`,
+      `Linked. Your messages arrive in “${space}”: write a note, say it in a voice message, send a photo or a document.`,
     unknown:
       'This account is not linked. In Trame, open Settings › Services, tap “Link” and send the code shown there.',
     badCode: 'This code does not work (ten minutes, once). Ask for a new one in Trame.',

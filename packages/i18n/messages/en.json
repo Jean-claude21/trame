@@ -2423,5 +2423,20 @@
   "mascot_weaver": "The weaver bird",
   "mascot_ball": "The ball of thread",
   "mascot_cat": "The cat",
-  "call_first": "You talk, it gets filed."
+  "call_first": "You talk, it gets filed.",
+  "tidy_title": "Filing every day",
+  "tidy_hint": "Trame’s AI reads the notes in “{name}” and puts each one in the right collection. Everything shows in the history and can be undone; when in doubt, the note stays.",
+  "tidy_hour": "At",
+  "tidy_where": "Tell me what was filed",
+  "tidy_silent": "No, I will see it in Trame",
+  "tidy_now": "File now",
+  "tidy_running": "Filing…",
+  "tidy_on": "Filing turned on",
+  "tidy_off": "Filing turned off",
+  "tidy_next": "Next filing: {when}",
+  "tidy_unavailable": "Trame’s AI is not open here: your assistant can file your notes when you ask it to.",
+  "routine_s_tidy": "file the notes that wait",
+  "routine_tried_tidy": "All filed",
+  "routine_tidy_nothing": "No new note to file",
+  "error_already_tidied": "This space already has its automatic filing."
 }

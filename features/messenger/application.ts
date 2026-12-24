@@ -107,10 +107,42 @@ export async function chatOf(db: Database, accountId: string): Promise<string | 
   );
 }
 
+/** `202612242105`: tells apart the photos and recordings of a day. */
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+
+/** « à 21:00 », « demain à 21:00 » or the day, on the clock of the person who set it. */
+async function nextTidy(
+  deps: ReceiveDeps,
+  spaceId: string,
+  account: Account,
+): Promise<string | undefined> {
+  const next = await deps.tidiedAt?.(spaceId);
+  if (!next) return undefined;
+  const french = account.locale === 'fr';
+  const show = (options: Intl.DateTimeFormatOptions, date = next.at) =>
+    new Intl.DateTimeFormat(french ? 'fr-FR' : 'en-GB', {
+      ...options,
+      timeZone: next.timeZone,
+    }).format(date);
+  const day = (date: Date) => show({ dateStyle: 'short' }, date);
+  const when =
+    day(next.at) === day(new Date())
+      ? french
+        ? 'aujourd’hui'
+        : 'today'
+      : show({ weekday: 'long', day: 'numeric', month: 'long' });
+  return `${when} ${french ? 'à' : 'at'} ${show({ hour: '2-digit', minute: '2-digit' })}`;
+}
+
 export interface ReceiveDeps {
   db: Database;
   messenger: Messenger;
   originals: Originals;
+  /** Writes out a message said aloud; null when this installation cannot. */
+  hear?: (accountId: string, sound: { bytes: Uint8Array; mime: string }) => Promise<string | null>;
+  /** When the notes of a space are next filed by themselves (spec 062). */
+  tidiedAt?: (spaceId: string) => Promise<{ at: Date; timeZone: string } | null>;
+  onError?: ((error: unknown) => void) | undefined;
 }
 
 /**
@@ -204,15 +236,51 @@ export async function receive(
     const ops: Record<string, unknown>[] = [];
     let keptName: string | null = null;
     let warning: string | null = null;
+    let text = incoming.text;
+    if (incoming.voice) {
+      if (incoming.voice.size > MAX_DOWNLOAD) {
+        await messenger.say(incoming.chatId, say.tooBig);
+        return 'failed';
+      }
+      await messenger.working?.(incoming.chatId).catch(() => undefined);
+      const bytes = await messenger.download(incoming.voice.id);
+      const { mime } = incoming.voice;
+      const heard = await (deps.hear?.(account.id, { bytes, mime }) ?? Promise.resolve(null)).catch(
+        (error: unknown) => {
+          deps.onError?.(error);
+          return null;
+        },
+      );
+      let recorded = false;
+      // The recording goes with the other files when there is a place for them.
+      if (deps.originals.kind !== 'none') {
+        const dropped = await dropFile(db, deps.originals, account, spaceId, {
+          name: `vocal-${stamp()}.ogg`,
+          mime,
+          bytes,
+        }).catch((error: unknown) => {
+          deps.onError?.(error);
+          return null;
+        });
+        recorded = dropped !== null;
+        if (dropped && 'upload' in dropped) ops.push({ op: 'file.add', upload: dropped.upload });
+      }
+      if (!heard && !recorded) {
+        await messenger.say(incoming.chatId, say.notHeard);
+        return 'failed';
+      }
+      text = heard ?? '';
+      warning = heard
+        ? say.heard(heard.length > 600 ? `${heard.slice(0, 600)}…` : heard)
+        : say.notHeardKept;
+    }
     if (incoming.file) {
       if (deps.originals.kind === 'none') warning = say.noFiles;
       else if (incoming.file.size > MAX_DOWNLOAD) warning = say.tooBig;
       else {
         const bytes = await messenger.download(incoming.file.id);
         const name =
-          incoming.file.name === 'photo.jpg'
-            ? `photo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.jpg`
-            : incoming.file.name;
+          incoming.file.name === 'photo.jpg' ? `photo-${stamp()}.jpg` : incoming.file.name;
         const dropped = await dropFile(db, deps.originals, account, spaceId, {
           name,
           mime: incoming.file.mime,
@@ -222,7 +290,7 @@ export async function receive(
         if ('upload' in dropped) ops.push({ op: 'file.add', upload: dropped.upload });
       }
     }
-    if (incoming.text) {
+    if (text) {
       // Text lands in the space's collection for quick notes, in its long text (or its title).
       const structure = await readStructure(db, account, spaceId);
       const capture = structure.types.find((t) => t.id === captureOf);
@@ -233,19 +301,23 @@ export async function receive(
       const field =
         capture.fields.find((f) => f.kind === 'text' && f.long) ??
         capture.fields.find((f) => f.key === 'title')!;
-      ops.push({ op: 'entry.create', type: capture.id, values: { [field.key]: incoming.text } });
+      ops.push({ op: 'entry.create', type: capture.id, values: { [field.key]: text } });
     }
     if (ops.length)
       await submitChange(db, account, spaceId, {
         ops: ops as never,
         via: 'messenger',
-        said: incoming.text.slice(0, 2000),
+        said: text.slice(0, 2000),
         // Someone who may only propose sends proposals, as in the console.
         propose: role === 'propose',
       });
     const lines = [
       warning,
-      keptName ? say.keptFile(keptName, spaceName) : incoming.text ? say.kept(spaceName) : null,
+      keptName
+        ? say.keptFile(keptName, spaceName)
+        : text
+          ? say.kept(spaceName, await nextTidy(deps, spaceId, account))
+          : null,
     ].filter(Boolean);
     if (lines.length) await messenger.say(incoming.chatId, lines.join('\n'));
     return ops.length ? 'kept' : 'failed';

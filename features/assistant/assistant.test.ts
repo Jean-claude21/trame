@@ -25,6 +25,8 @@ import { TOOLS_MIGRATIONS, toolsRoutes, type ToolDoor, type Tools } from '@trame
 import {
   ASSISTANT_MIGRATIONS,
   assistantRoutes,
+  hearNote,
+  tidyAlone,
   workAlone,
   type AssistantDeps,
   type Brain,
@@ -389,6 +391,44 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       ((await refused.json()) as { error: { code: string } }).error.code,
     ]).toEqual([429, 'calls_spent']);
     delete deps.callSeconds;
+  });
+
+  it('062: the notes that wait are filed alone, and nothing is asked when none is new', async () => {
+    await json('POST', `/v1/spaces/${space}/talk/do`, {
+      name: 'remember',
+      args: { note: 'Paul rend la perceuse vendredi' },
+    });
+    asked.length = 0;
+    steps = [{ text: 'NOTHING' }];
+    const before = new Date(Date.now() - 60_000).toISOString();
+    const me = (await json('GET', '/v1/me')).id as string;
+    const ask = { accountId: me, spaceId: space, timeZone: 'Europe/Paris' };
+    expect(await tidyAlone(deps, { ...ask, since: before })).toBeNull();
+    const given = JSON.stringify(asked[0]!.items);
+    expect(given).toContain('perceuse');
+    expect(given).toContain('entry.move');
+    // Everything was already looked at: the AI is not even asked.
+    asked.length = 0;
+    const after = new Date(Date.now() + 60_000).toISOString();
+    expect(await tidyAlone(deps, { ...ask, since: after })).toBeNull();
+    expect(asked).toHaveLength(0);
+    // What it did is a conversation, opened by words a person would say.
+    steps = [{ text: 'Rien de sûr : à qui est la perceuse ?' }];
+    const done = await tidyAlone(deps, { ...ask, since: null });
+    const { messages } = await json('GET', `/v1/me/talks/${done!.talk}`);
+    expect(messages[0].text).toBe('Range mes notes.');
+  });
+
+  it('062: a spoken message is written out, counted, and refused past the day’s limit', async () => {
+    const me = (await json('GET', '/v1/me')).id as string;
+    const sound = { bytes: new Uint8Array([1]), mime: 'audio/ogg' };
+    expect(await hearNote(deps, me, sound)).toBeNull();
+    deps.ear = { hear: async () => ({ text: ' Acheter du pain \n', cost: 5 }) };
+    expect(await hearNote(deps, me, sound)).toBe('Acheter du pain');
+    deps.dailyLimit = 0;
+    await expect(hearNote(deps, me, sound)).rejects.toMatchObject({ code: 'assistant_day_spent' });
+    deps.dailyLimit = 1_000_000;
+    deps.ear = null;
   });
 
   it('054: a whole app is drawn as it would be, accepted once, undone whole', async () => {
