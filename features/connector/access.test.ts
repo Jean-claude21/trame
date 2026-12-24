@@ -502,7 +502,13 @@ describe.skipIf(!adminUrl)('keys: limited access through the MCP door (specs 016
 });
 
 describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', () => {
-  const NEW = ['0005_no_wake.sql', '0006_ask.sql', '0003_access.sql', '0004_access.sql'];
+  const NEW = [
+    '0005_no_wake.sql',
+    '0006_ask.sql',
+    '0007_tidy.sql',
+    '0003_access.sql',
+    '0004_access.sql',
+  ];
   let test: TestDatabase;
   let db: Database;
   let dir: string;

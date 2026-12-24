@@ -892,7 +892,7 @@ export async function tidyAlone(
   });
   const since = ask.since ? Date.parse(ask.since) : 0;
   // A full batch may hide others behind it.
-  if (notes.length < TIDY_AT_ONCE && !notes.some((n) => Date.parse(n.createdAt) > since))
+  if (notes.length < TIDY_AT_ONCE && !notes.some((n) => new Date(n.createdAt).getTime() > since))
     return null;
   return workAlone(deps, {
     ...ask,
