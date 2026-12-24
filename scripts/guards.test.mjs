@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkArchitecture } from './check-architecture.mjs';
+import { checkShapes } from './check-shapes.mjs';
 import { checkStrings } from './check-strings.mjs';
 
 let roots = [];
@@ -144,5 +145,19 @@ describe('checkStrings', () => {
       'apps/web/src/routes/index.tsx': `export const A = () => <p>{m.hello()} · 3 <b>Trame</b></p>;\n`,
     });
     expect(checkStrings(root)).toEqual([]);
+  });
+});
+
+describe('checkShapes', () => {
+  it('refuses a shape or a format handled outside its one place (spec 057)', () => {
+    const root = repo({
+      'apps/web/src/console/VisualBlock.tsx': `if (visual.kind === 'chart') draw();\n`,
+      'apps/web/src/console/Else.tsx': `if (visual.kind === 'chart') draw();\n`,
+      'features/assistant/say.ts': `const lang = 'mermaid';\n`,
+      'packages/render/mermaid.ts': `const lang = 'mermaid';\n`,
+    });
+    const problems = checkShapes(root);
+    expect(problems).toHaveLength(2);
+    expect(problems.join('\n')).toMatch(/Else\.tsx:1[\s\S]*say\.ts:1/);
   });
 });

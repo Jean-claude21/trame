@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { chartRows, type Visual } from '@trame/contracts';
 import { formatNumber } from './format.ts';
 import { part } from './part.ts';
+import { HBars, Legend, Plot } from './plots.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Drawn = Extract<Visual, { kind: 'chart' }>;
@@ -26,7 +27,7 @@ const colour = (d: Drawn, i: number) =>
       : 'var(--text-3)'
     : (d.series?.length ?? 0) > 1
       ? `var(--c${i + 1})`
-      : 'var(--acc-fill)';
+      : 'var(--c1)';
 /** From before to now, as a sign and a percentage; from nothing, only the amount. */
 const change = ([before, now]: Value[], amount: (n: Value) => string) => {
   if (before == null || now == null) return '';
@@ -41,68 +42,34 @@ export function Chart({ d }: Readonly<{ d: Drawn }>) {
   return d.form === 'line' && d.points.length > 2 ? <Lines d={d} /> : <Bars d={d} />;
 }
 
-function Legend({ d, said }: Readonly<{ d: Drawn; said?: Value[] }>) {
-  const amount = amounts(d);
-  return (
-    <ul className="ch-legend">
-      {d.series!.map((name, i) => (
-        <li key={i}>
-          <i style={{ background: colour(d, i) }} />
-          {name}
-          {said ? <b className="num">{amount(said[i] ?? null)}</b> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const reach = (values: Value[]) => {
-  const known = values.filter((v) => v !== null);
-  const top = Math.max(0, ...known);
-  const low = Math.min(0, ...known);
-  return { low, span: top - low || 1 };
-};
+/** The series, named; none when there is only one. */
+const legend = (d: Drawn, values?: Value[]) =>
+  (d.series ?? []).map((name, i) => ({
+    name,
+    colour: colour(d, i),
+    ...(values ? { value: amounts(d)(values[i] ?? null) } : {}),
+  }));
 
 function Bars({ d }: Readonly<{ d: Drawn }>) {
   const amount = amounts(d);
   const { series, rows } = chartRows(d);
-  const { low, span } = reach(rows.flatMap((r) => r.values));
-  const many = series.length > 1;
   return (
     <>
-      {many ? <Legend d={d} /> : null}
-      <div className={`vbars${many ? ' many' : ''}`}>
-        {rows.map((r, i) => (
-          <div key={i} {...part(r.label)}>
-            <span>
-              {r.label}
-              {d.compare && series.length === 2 ? (
-                <small className="num">{change(r.values, amount)}</small>
-              ) : null}
-            </span>
-            <div>
-              {r.values.map((v, s) => (
-                <p key={s}>
-                  {many ? <span className="sr">{series[s]} : </span> : null}
-                  <i>
-                    {v === null ? null : (
-                      <em
-                        style={{
-                          left: `${((Math.min(0, v) - low) / span) * 100}%`,
-                          width: `${(Math.abs(v) / span) * 100}%`,
-                          animationDelay: `${i * 50}ms`,
-                          background: colour(d, s),
-                        }}
-                      />
-                    )}
-                  </i>
-                  <span className="num">{amount(v)}</span>
-                </p>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      <Legend of={legend(d)} />
+      <HBars
+        notes="under"
+        rows={rows.map((r) => ({
+          name: r.label,
+          ...(d.compare && series.length === 2 ? { note: change(r.values, amount) } : {}),
+          bars: r.values.map((n, s) => ({
+            n,
+            text: amount(n),
+            colour: colour(d, s),
+            ...(series.length > 1 ? { of: series[s]! } : {}),
+          })),
+          touch: part(r.label),
+        }))}
+      />
     </>
   );
 }
@@ -110,85 +77,33 @@ function Bars({ d }: Readonly<{ d: Drawn }>) {
 function Lines({ d }: Readonly<{ d: Drawn }>) {
   const amount = amounts(d);
   const { series, rows } = chartRows(d);
-  const { low, span } = reach(rows.flatMap((r) => r.values));
-  const [over, setOver] = useState<number | null>(null);
-  const last = rows.length - 1;
   const many = series.length > 1;
-  const first = rows.map((r) => r.values[0] ?? null);
-  const peak = first.indexOf(Math.max(...first.filter((v) => v !== null)));
-  const said = over ?? (many ? last : Math.max(0, peak));
-  const x = (i: number) => (i / last) * 100;
-  const y = (v: number) => 92 - ((v - low) / span) * 84;
-  const step = Math.ceil(rows.length / 6);
-  const lines = rows[0]!.values.map((_, s) => {
-    // A value nobody knows cuts the line: nothing is drawn where nothing is known.
-    const runs: string[][] = [[]];
-    rows.forEach((r, i) => {
-      const v = r.values[s] ?? null;
-      if (v === null) runs.push([]);
-      else runs.at(-1)!.push(`${x(i)},${y(v)}`);
-    });
-    return runs.filter((r) => r.length);
-  });
   return (
-    <div className="vline">
-      {many ? (
-        <>
-          <p>
-            {rows[said]!.label}
+    <>
+      {/* The last values stand in the legend: what one looks for first. */}
+      <Legend of={legend(d, rows.at(-1)!.values)} />
+      <Plot
+        line
+        colours={rows[0]!.values.map((_, s) => colour(d, s))}
+        rows={rows.map((r) => ({ axis: r.label, values: r.values }))}
+        tip={(at) => (
+          <>
+            <b>{rows[at]!.label}</b>
+            {rows[at]!.values.map((n, s) => (
+              <span key={s}>
+                {many ? <i style={{ background: colour(d, s) }} /> : null}
+                {many ? series[s] : null}
+                <em className="num">{amount(n)}</em>
+              </span>
+            ))}
             {d.compare && series.length === 2 ? (
-              <b className="num"> {change(rows[said]!.values, amount)}</b>
+              <span>
+                <em className="num">{change(rows[at]!.values, amount)}</em>
+              </span>
             ) : null}
-          </p>
-          <Legend d={d} said={rows[said]!.values} />
-        </>
-      ) : (
-        <p>
-          <b className="num">{amount(first[said]!)}</b> {rows[said]!.label}
-        </p>
-      )}
-      <div
-        className="vl"
-        onPointerMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          setOver(Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) / r.width) * last))));
-        }}
-        onPointerLeave={() => setOver(null)}
-      >
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="0" x2="100" y1={y(0)} y2={y(0)} className="zero" />
-          {many ? <line x1={x(said)} x2={x(said)} y1="4" y2="96" className="zero" /> : null}
-          {lines.map((runs, s) =>
-            runs.map((points, k) => (
-              <polyline
-                key={`${s}-${k}`}
-                points={points.length > 1 ? points.join(' ') : `${points[0]} ${points[0]}`}
-                style={{ stroke: colour(d, s) }}
-              />
-            )),
-          )}
-        </svg>
-        {rows[said]!.values.map((v, s) =>
-          v === null ? null : (
-            <i key={s} style={{ left: `${x(said)}%`, top: `${y(v)}%`, background: colour(d, s) }} />
-          ),
+          </>
         )}
-      </div>
-      <div className="vx" aria-hidden="true">
-        {rows.map((r, i) =>
-          i % step === 0 ? (
-            <span
-              key={i}
-              style={{
-                left: `${x(i)}%`,
-                ...(i === last ? { transform: 'translateX(-100%)' } : {}),
-              }}
-            >
-              {r.label}
-            </span>
-          ) : null,
-        )}
-      </div>
+      />
       <table className="sr">
         {many ? (
           <thead>
@@ -211,7 +126,7 @@ function Lines({ d }: Readonly<{ d: Drawn }>) {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 

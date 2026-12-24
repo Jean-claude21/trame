@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import type { FileDocument } from '@trame/contracts';
-import { blocksOf, type Run } from '@trame/render';
+import { blocksOf, mathWords, type Run } from '@trame/render';
+import { pictureOf } from './picture.ts';
 import { tableOf, type Style } from './write.ts';
 
 type Node = Record<string, unknown>;
@@ -17,7 +18,10 @@ let ready: Maker | null = null;
 function maker(): Maker {
   if (!ready) {
     const fonts = load('pdfmake/fonts/Roboto.js') as Record<string, Record<string, string>>;
-    const own = new Set(Object.values(fonts.Roboto!));
+    // Signs the main font lacks (arrows, ∈, ∇…), from the font formulas are set in.
+    const signs = load.resolve('katex/dist/fonts/KaTeX_Main-Regular.ttf');
+    fonts.Signs = { normal: signs, bold: signs, italics: signs, bolditalics: signs };
+    const own = new Set(Object.values(fonts).flatMap((f) => Object.values(f)));
     ready = load('pdfmake') as Maker;
     ready.setFonts(fonts);
     ready.setUrlAccessPolicy(() => false);
@@ -30,13 +34,20 @@ function maker(): Maker {
 const written = (text: string) =>
   text
     .replace(/\t/g, '    ')
-    .replace(/[→⇒➜]/g, '>')
+    .replace(/➜/g, '→')
     .replace(/☑|✅|✓|✔/g, '[x]')
     .replace(/☐/g, '[ ]')
     .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '');
+/** Text in pieces, the signs of the other font apart. */
+const SIGNS = /([∓≡∼∝∇∀∃∈∉⊂∪∩∅→⇒←⇐⇔↔⋯]+)/;
+const inked = (text: string): (string | Node)[] =>
+  written(text)
+    .split(SIGNS)
+
+    .flatMap<string | Node>((t) => (!t ? [] : SIGNS.test(t) ? [{ text: t, font: 'Signs' }] : [t]));
 const runs = (all: Run[]): Node[] =>
   all.map((r) => ({
-    text: written(r.text),
+    text: inked(r.math ? mathWords(r.text) : r.text),
     ...(r.bold ? { bold: true } : {}),
     ...(r.italic ? { italics: true } : {}),
     ...(r.strike ? { decoration: 'lineThrough' } : {}),
@@ -45,6 +56,8 @@ const runs = (all: Run[]): Node[] =>
   }));
 
 const LINE = '#d4d4d0';
+/** What a page holds between its margins. */
+const PAGE = { width: 495, height: 680 };
 const table = (t: ReturnType<typeof tableOf>): Node => {
   // Many columns are written smaller rather than cut.
   const size = t.head.length > 10 ? 6 : t.head.length > 6 ? 7.5 : 9;
@@ -105,13 +118,23 @@ export async function writePdf(d: FileDocument, style: Style): Promise<Uint8Arra
         ],
         margin: [4 + b.depth * 14, 0, 0, 3],
       });
-    else if (b.kind === 'code')
-      content.push({
-        table: { widths: ['*'], body: [[{ text: written(b.text), fontSize: 9, preserveLeadingSpaces: true }]] }, // prettier-ignore
-        layout: { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => '#f6f6f4' },
-        margin: [0, 2, 0, 9],
-      });
-    else if (b.kind === 'rule')
+    else if (b.kind === 'code') {
+      const made = await pictureOf(b);
+      if (made.svg) {
+        const width = Math.min(PAGE.width, made.svg.width * 0.75);
+        const height = (width * made.svg.height) / made.svg.width;
+        // Taller than a page, it is made to hold in one.
+        const fit = Math.min(1, PAGE.height / height);
+        content.push({ svg: made.svg.svg.replace(/[→⇒➜]/g, '&gt;'), width: width * fit, margin: [0, 4, 0, 12] }); // prettier-ignore
+      } else if (made.words !== b.text)
+        content.push({ text: inked(made.words), alignment: 'center', margin: [0, 4, 0, 10] });
+      else
+        content.push({
+          table: { widths: ['*'], body: [[{ text: inked(b.text), fontSize: 9, preserveLeadingSpaces: true }]] }, // prettier-ignore
+          layout: { hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => '#f6f6f4' },
+          margin: [0, 2, 0, 9],
+        });
+    } else if (b.kind === 'rule')
       content.push({
         canvas: [{ type: 'line', x1: 0, y1: 0, x2: 495, y2: 0, lineWidth: 0.5, lineColor: LINE }],
         margin: [0, 8, 0, 10],

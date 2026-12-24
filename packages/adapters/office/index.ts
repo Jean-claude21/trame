@@ -17,7 +17,7 @@ export async function writeOffice(
     format === 'pdf'
       ? new Uint8Array(await writePdf(d, style))
       : format === 'docx'
-        ? writeWord(d, style)
+        ? await writeWord(d, style)
         : format === 'xlsx'
           ? writeSheets(sheets)
           : format === 'csv'

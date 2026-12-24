@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { blocksOf, placed, placedIn, placedOnce, unplaced } from './index.ts';
+import {
+  blocksOf,
+  mathWords,
+  PIECES,
+  placed,
+  placedIn,
+  placedOnce,
+  plainSvg,
+  problemsIn,
+  safeSvg,
+  unplaced,
+} from './index.ts';
 
 const kinds = (md: string) => blocksOf(md).map((b) => b.kind);
 
@@ -37,5 +48,45 @@ describe('Markdown read once for every surface (spec 056)', () => {
     expect(placedIn(placedOnce(text))).toEqual(['b', 'a']);
     expect(unplaced(text)).toBe('Un.\n\nDeux.\n\nTrois.');
     expect(unplaced(text, (id) => `[${id}]`)).toContain('Deux.\n\n[b]\n\nTrois.');
+  });
+});
+
+describe('formats an answer may hold (spec 057)', () => {
+  const flow = 'flowchart LR\n  A["Un (1)"] -->|"dit"| B["Deux"]';
+  it('draws a diagram without a browser, in light, in dark and for a page', async () => {
+    for (const look of ['light', 'dark'] as const) {
+      const made = await PIECES.mermaid!.svg!(flow, look);
+      expect(made.svg).toContain('Un (1)');
+      expect(safeSvg(made.svg)).toBe(true);
+      const plain = plainSvg(made);
+      expect(plain).not.toMatch(/var\(|color\(|filter=/);
+    }
+  });
+  it('says what is wrong in a piece, and where', async () => {
+    const [bad] = await problemsIn(
+      'x\n\n```mermaid\nflowchart LR\n A[truc (a)] --> \n```\n\n```js\n(\n```',
+    );
+    expect(bad).toMatchObject({ lang: 'mermaid' });
+    expect(bad!.problem).toContain('line 2');
+    expect(await problemsIn(`\`\`\`mermaid\n${flow}\n\`\`\`\n$$x^2$$`)).toEqual([]);
+  });
+  it('refuses a drawing that would fetch, open or run something', async () => {
+    const hostile = ['flowchart LR\n A@{ img: "https://x.test/a.png", label: "x" }', 'flowchart LR\n A --> B\n click A "https://x.test"', 'flowchart LR\n A --> B\n style A fill:url(https://x.test/a)']; // prettier-ignore
+    for (const source of hostile) {
+      const made = await PIECES.mermaid!.svg!(source, 'light').catch(() => null);
+      expect(made?.svg ?? '').not.toContain('x.test');
+    }
+    expect(safeSvg('<svg><image href="https://x"/></svg>')).toBe(false);
+    expect(safeSvg('<svg><g onload="x"/></svg>')).toBe(false);
+  });
+  it('tells a formula from an amount', () => {
+    const math = (md: string) => blocksOf(md).flatMap((b) => ('runs' in b ? b.runs.filter((r) => r.math).map((r) => r.text) : b.kind === 'code' ? [b.text] : [])); // prettier-ignore
+    expect(math('Avec $E = mc^2$ et \\(a\\).')).toEqual(['E = mc^2', 'a']);
+    expect(math('$$\n\\frac{a}{b}\n$$')).toEqual(['\\frac{a}{b}']);
+    for (const amount of ['5 $ et 10 $', '$5 and $10', 'de 5$ à 10$', '$20'])
+      expect(math(amount)).toEqual([]);
+    expect(mathWords('x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}')).toBe(
+      'x = (-b ± √(b² - 4ac))/2a',
+    );
   });
 });

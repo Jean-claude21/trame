@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Visual, placeDiagram, structureLinks, tidyDiagram, wholeStructure } from './visual.ts';
+import { loneFence, Visual, placeDiagram, structureLinks, wholeStructure } from './visual.ts';
 
 const links = (...pairs: string[]) => pairs.map((p) => ({ from: p[0]!, to: p[1]! }));
 const nodes = (all: string) => [...all].map((id) => ({ id }));
@@ -19,19 +19,40 @@ describe('what Trame shows while it talks (spec 049)', () => {
     const at = placeDiagram(nodes('abxy'), links('ay', 'bx'));
     expect(at.find((n) => n.id === 'y')!.place).toBeLessThan(at.find((n) => n.id === 'x')!.place);
   });
-  it('drops arrows to nowhere, forgives a wrong colour, refuses an unknown shape', () => {
-    const d = Visual.parse({
+  it('reads what was drawn before as Markdown, nothing lost (spec 057)', () => {
+    const was = (d: object) => {
+      const now = Visual.parse(d);
+      return now.kind === 'document' ? now.body! : '';
+    };
+    const drawn = was({
       kind: 'diagram',
       nodes: [
-        { id: 'a', label: 'A', tone: 'pink' },
-        { id: 'a', label: 'A2' },
+        { id: 'a b', label: 'A "x"', detail: 'dit (tout)', tone: 'blue' },
+        { id: 'b', label: 'B' },
       ],
-      links: [{ from: 'a', to: 'z' }],
+      links: [
+        { from: 'a b', to: 'b', label: 'vers' },
+        { from: 'a b', to: 'z' },
+      ],
     });
-    expect(d.kind === 'diagram' && tidyDiagram(d)).toMatchObject({
-      nodes: [{ label: 'A2' }],
-      links: [],
-    });
+    expect(drawn).toContain('n0["A ”x”<br/>dit (tout)"]');
+    expect(drawn).toContain('n0 -->|"vers"| n1');
+    expect(drawn.match(/-->/g)).toHaveLength(1);
+    expect(was({ kind: 'table', columns: ['A', 'B'], rows: [['1|2', 'x']] })).toContain(
+      '| 1\\|2 | x |',
+    );
+    expect(was({ kind: 'steps', steps: [{ label: 'Un', detail: 'd', state: 'done' }] })).toBe(
+      '1. **Un** ✓\n   d',
+    );
+    expect(
+      was({ kind: 'options', options: [{ label: 'O', good: ['g'], bad: ['b'], chosen: true }] }),
+    ).toContain('### O ✓\n- **+** g\n- **−** b');
+    expect(was({ kind: 'figures', figures: [{ label: 'km', value: '12', detail: 'hier' }] })).toBe(
+      '- **12** km : hier',
+    );
+    expect(was({ kind: 'text', title: 'T', body: 'mots' })).toBe('mots');
+    expect(loneFence(Visual.parse({ kind: 'document', body: drawn }))).toBe('mermaid');
+    expect(loneFence(Visual.parse({ kind: 'document', body: `x\n${drawn}` }))).toBe(null);
     expect(Visual.safeParse({ kind: 'html', body: '<b>' }).success).toBe(false);
   });
 });

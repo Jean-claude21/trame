@@ -7,6 +7,8 @@ export interface Run {
   italic?: boolean;
   strike?: boolean;
   code?: boolean;
+  /** A formula, in LaTeX. */
+  math?: boolean;
   link?: string;
   /** An entry of Trame these words open. */
   entry?: string;
@@ -46,6 +48,30 @@ const reader = new Marked({
     code: () => undefined,
     lheading: () => undefined,
   },
+  extensions: [
+    {
+      name: 'formula',
+      level: 'block',
+      start: (src) => /(?:^|\n) {0,3}(?:\$\$|\\\[)/.exec(src)?.index,
+      tokenizer(src) {
+        const m = /^ {0,3}(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n+|$)/.exec(src);
+        return m ? { type: 'formula', raw: m[0], text: (m[1] ?? m[2])!.trim() } : undefined;
+      },
+    },
+    {
+      name: 'sign',
+      level: 'inline',
+      start: (src) => /\$|\\\(/.exec(src)?.index,
+      tokenizer(src) {
+        // An amount is not a formula: « 5 $ et 10 $ », « $5 and $10 » stay as they are.
+        const m =
+          /^\$\$([^$\n]+)\$\$/.exec(src) ??
+          /^\$(?![\s\d.,]+(?:\s|$))(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/.exec(src) ??
+          /^\\\(([^\n]+?)\\\)/.exec(src);
+        return m ? { type: 'sign', raw: m[0], text: m[1]!.trim() } : undefined;
+      },
+    },
+  ],
 });
 
 const unescaped = (text: string) =>
@@ -69,6 +95,8 @@ function runsOf(tokens: Token[] | undefined, look: Omit<Run, 'text'> = {}): Run[
         return runsOf(t.tokens, { ...look, strike: true });
       case 'codespan':
         return [{ ...look, code: true, text: unescaped((t as Tokens.Codespan).text) }];
+      case 'sign':
+        return [{ ...look, math: true, text: String(t.text) }];
       case 'br':
         return [{ ...look, text: '\n' }];
       case 'link': {
@@ -126,6 +154,8 @@ export function blocksOf(markdown: string): Block[] {
             },
           ];
         }
+        case 'formula':
+          return [{ kind: 'code', lang: 'math', text: String(t.text), open: false, ...at }];
         case 'blockquote':
           return read((t as Tokens.Blockquote).tokens, here, { ...at, quote: true });
         case 'list': {

@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Icon } from '@trame/design';
-import { asDocument, fileFormats, type FileFormat, type Visual } from '@trame/contracts';
+import { asDocument, fileFormats, loneFence, type FileFormat } from '@trame/contracts';
 import { canApply, canPropose, dropFile, makeFile } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { saveFile } from './csv.ts';
 import { useTalk, type Shown } from './talk.ts';
-import { VisualBlock, visualName } from './VisualBlock.tsx';
+import { shapeOf, VisualBlock, visualName } from './VisualBlock.tsx';
+import { Touching } from '@/render/fences.tsx';
 import * as m from '@/paraglide/messages.js';
 
-/** Already Trame's own, or only a question: nothing to file, nothing to keep. */
-const LIVE = new Set<Visual['kind']>(['entries', 'view', 'question']);
-
-/** Nothing in them is an entry to be: they are read, or taken away. */
-const MADE = new Set<Visual['kind']>(['chart', 'figures', 'document', 'images']);
 const FORMAT: Record<FileFormat, string> = {
   pdf: 'PDF',
   docx: 'Word',
@@ -20,12 +16,6 @@ const FORMAT: Record<FileFormat, string> = {
   csv: 'CSV',
   md: 'Markdown',
 };
-
-/** Whether a drawing may become something real: not what already is, nor what already waits. */
-const canMake = (v: Visual) =>
-  v.kind === 'structure'
-    ? !v.held && !v.collections.some((c) => c.mark)
-    : !LIVE.has(v.kind) && !MADE.has(v.kind);
 
 /**
  * A drawing one works with (spec 054): touch a part to ask about it or change it, make it real, keep
@@ -48,7 +38,9 @@ export function Drawing({
   const [touched, setTouched] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { visual } = shown;
-  const live = LIVE.has(visual.kind);
+  const shape = shapeOf(visual);
+  const live = Boolean(shape.live);
+  const real = shape.make?.(visual) ?? null;
   const busy = talk.work !== null && !talk.call;
 
   useEffect(() => {
@@ -118,9 +110,10 @@ export function Drawing({
   const file = () => picture((png, name) => keep(new File([png], name, { type: 'image/png' })));
 
   // What it holds can also be taken as a file, in the formats that suit it.
-  const paper = asDocument(visual, visualName(visual, structure));
+  // A diagram alone is a picture, not a page.
+  const paper = loneFence(visual) ? null : asDocument(visual, visualName(visual, structure));
   const formats = paper ? fileFormats(paper) : [];
-  const isPaper = visual.kind === 'document';
+  const isPaper = paper?.kind === visual.kind;
   const [making, setMaking] = useState<FileFormat | 'keep' | null>(null);
   const make = async (format: FileFormat, use: (made: File) => Promise<void> | void) => {
     try {
@@ -154,7 +147,9 @@ export function Drawing({
           }
         }}
       >
-        <VisualBlock key={shown.id} visual={visual} />
+        <Touching.Provider value={!live}>
+          <VisualBlock key={shown.id} visual={visual} />
+        </Touching.Provider>
       </div>
       {live && !onGrow && !onClose ? null : (
         <div className="acts-d">
@@ -196,16 +191,14 @@ export function Drawing({
             </>
           ) : (
             <>
-              {canMake(visual) && canPropose(space.role) ? (
+              {real && canPropose(space.role) ? (
                 <button
                   type="button"
                   className="btn sm"
                   disabled={busy}
-                  onClick={() =>
-                    say(visual.kind === 'structure' ? m.talk_make_app_say() : m.talk_make_say())
-                  }
+                  onClick={() => say(real.say)}
                 >
-                  {visual.kind === 'structure' ? m.talk_make_app() : m.talk_make()}
+                  {real.label}
                 </button>
               ) : null}
               {formats.length ? <span className="take">{m.paper_take_in()}</span> : null}

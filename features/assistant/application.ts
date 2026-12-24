@@ -2,13 +2,12 @@ import { AppError, withAccount, withSystem, type Database } from '@trame/platfor
 import {
   chartGap,
   FILE_FORMATS,
-  tidyDiagram,
   Visual,
   wholeStructure,
   type FileDocument,
   type FileFormat,
 } from '@trame/contracts';
-import { placed, unplaced } from '@trame/render';
+import { picturesIn, placed, problemOf, problemsIn, TOLD, unplaced } from '@trame/render';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces } from '@trame/spaces';
 import { readStructure } from '@trame/structure';
@@ -201,7 +200,7 @@ export async function doTool(
             shown: [],
           };
         }
-        let visual = parsed.data.kind === 'diagram' ? tidyDiagram(parsed.data) : parsed.data;
+        let visual = parsed.data;
         if (visual.kind === 'structure' && !real) {
           const { drawn, missing } = wholeStructure(visual);
           if (missing.length)
@@ -217,6 +216,12 @@ export async function doTool(
         if (visual.kind === 'document') {
           if (!visual.body && !visual.sheets?.length)
             return { text: 'Not drawn: give body or sheets.', shown: [] };
+          const [bad] = await problemsIn(visual.body ?? '');
+          if (bad)
+            return {
+              text: `Not drawn: the ${bad.lang} block cannot be read. ${bad.problem}\nCorrect it and draw again.`,
+              shown: [],
+            };
           const read = await readSheets(deps, turn, untitled(visual), SHEET_SHOWN);
           if ('problem' in read) return { text: `Not drawn: ${read.problem}`, shown: [] };
           visual = read;
@@ -447,6 +452,7 @@ export async function instructionsOf(
     space: turn.space,
     on,
     tools,
+    formats: TOLD,
   });
 }
 
@@ -477,7 +483,11 @@ async function work(
       signal,
     });
     await spend(db, turn.account.id, thought.cost);
-    if (thought.text.trim()) said.push(thought.text.trim());
+    if (thought.text.trim()) {
+      const [text, cost] = await mended(brain, thought.text.trim(), tell, signal);
+      await spend(db, turn.account.id, cost);
+      said.push(text);
+    }
     if (!thought.calls.length) break;
     tell({ type: 'step' });
     items.push(...thought.kept.map((item): Item => ({ kind: 'kept', item })));
@@ -495,6 +505,47 @@ async function work(
     if (shown.some((s) => s.kind === 'visual' && s.visual.kind === 'question')) break;
   }
   return { text: mode === 'alone' ? (said.at(-1) ?? '') : said.join('\n\n'), shown: latest(shown) };
+}
+
+/** Tries at correcting one piece before its own words are left to stand for it. */
+const MENDS = 2;
+
+/**
+ * An answer whose diagrams and formulas can all be drawn: one that cannot is given back with what its
+ * reader says, alone, and takes its place once right. The person sees its words meanwhile.
+ */
+async function mended(
+  brain: Brain,
+  text: string,
+  tell: (event: TalkEvent) => void,
+  signal?: AbortSignal,
+): Promise<[text: string, cost: number]> {
+  let cost = 0;
+  for (const { lang, source, problem } of await problemsIn(text)) {
+    let [tried, wrong] = [source, problem];
+    for (let i = 0; i < MENDS; i++) {
+      const thought = await brain
+        .think({
+          instructions: `Correct this ${lang} block so that its reader takes it, changing nothing of what it says. Answer with the corrected block alone, no fence, no comment.`,
+          items: [{ kind: 'said', who: 'person', text: `${tried}\n\nThe reader says: ${wrong}` }],
+          tools: [],
+          cacheKey: `trame-mend-${lang}`,
+          signal,
+        })
+        .catch(() => null);
+      if (!thought) break;
+      cost += thought.cost;
+      tried = thought.text.trim().replace(/^```[\w-]*\n|\n```$/g, '');
+      const still = tried ? await problemOf(lang, tried) : 'empty';
+      if (still === null) {
+        text = text.replace(source, () => tried);
+        tell({ type: 'mended', from: source, to: tried });
+        break;
+      }
+      wrong = still;
+    }
+  }
+  return [text, cost];
 }
 
 /** A drawing redone under the same name is kept once, as it ended. */
@@ -554,6 +605,11 @@ export interface TalkMessage {
   spoken: boolean;
   at: string;
 }
+/** A drawing kept before today's shapes is read as one of them. */
+const readShown = (s: Shown): Shown => {
+  const now = s.kind === 'visual' ? Visual.safeParse(s.visual) : null;
+  return s.kind === 'visual' && now?.success ? { ...s, visual: now.data } : s;
+};
 export async function readTalk(db: Database, account: Account, id: string): Promise<TalkMessage[]> {
   return withAccount(db, account.id, async (c) => {
     const known = await c.query('select 1 from talks where id = $1 and account_id = $2', [
@@ -567,7 +623,9 @@ export async function readTalk(db: Database, account: Account, id: string): Prom
          where talk_id = $1 and account_id = $2 order by id desc limit 200`,
         [id, account.id],
       )
-    ).rows.reverse();
+    ).rows
+      .reverse()
+      .map((m) => ({ ...m, shown: m.shown.map(readShown) }));
   });
 }
 export async function listTalks(db: Database, account: Account, spaceId: string) {
@@ -638,17 +696,16 @@ export async function talk(
   tell({ type: 'talk', id });
   const before = parsed.data.talk ? await readTalk(db, account, id) : [];
   await keep(db, account, id, [{ who: 'person', text, shown: files }]);
-  const drawing = before
-    .flatMap((m) => m.shown)
-    .findLast(
-      (s): s is Extract<Shown, { kind: 'visual' }> =>
-        s.kind === 'visual' && s.id === parsed.data.drawing,
-    );
   const shown: Shown[] = [];
-  turn.drawn = (wanted) =>
-    [...before.flatMap((m) => m.shown), ...shown].findLast(
-      (s): s is Extract<Shown, { kind: 'visual' }> => s.kind === 'visual' && s.id === wanted,
-    )?.visual;
+  turn.drawn = (wanted) => {
+    for (const s of [...before.flatMap((m) => m.shown), ...shown].reverse())
+      if (s.kind === 'visual' && s.id === wanted) return s.visual;
+    // Or a diagram written in an answer.
+    const body = before.flatMap((m) => picturesIn(m.text)).find((p) => p.id === wanted)?.body;
+    return body === undefined ? undefined : { kind: 'document', title: '', body };
+  };
+  const looked = parsed.data.drawing;
+  const seen = looked ? turn.drawn(looked) : undefined;
   turn.given = new Set(
     [...before.flatMap((m) => m.shown), ...files].flatMap((s) => (s.kind === 'file' ? [s.id] : [])),
   );
@@ -658,6 +715,8 @@ export async function talk(
     if (event.type === 'shown') shown.push(event.shown);
     if (event.type === 'text') said[said.length - 1] += event.delta;
     if (event.type === 'step') said.push('');
+    if (event.type === 'mended')
+      said.forEach((s, i) => (said[i] = s.replace(event.from, () => event.to)));
     tell(event);
     // A drawing stands in the answer where it was made: its place is written there.
     if (event.type === 'shown' && event.shown.kind === 'visual')
@@ -678,7 +737,7 @@ export async function talk(
         {
           kind: 'said',
           who: 'person',
-          text: `${asked}${givenWords(files)}${drawing ? inSight(drawing.id, drawing.visual) : ''}`,
+          text: `${asked}${givenWords(files)}${looked && seen ? inSight(looked, seen) : ''}`,
         },
       ],
       listen,

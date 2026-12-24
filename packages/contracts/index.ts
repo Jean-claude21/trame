@@ -122,8 +122,7 @@ export {
   type FileFormat,
   type FileDocument,
   type FileSheet,
-  tidyDiagram,
+  loneFence,
   Visual,
-  VISUAL_TONES,
   type PlacedNode,
 } from './visual.ts';
