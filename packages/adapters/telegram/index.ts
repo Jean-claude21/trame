@@ -8,6 +8,8 @@ export interface Incoming {
   from: string;
   text: string;
   file: { id: string; name: string; mime: string; size: number } | null;
+  /** A message said aloud, to be written out. */
+  voice?: { id: string; mime: string; size: number; seconds: number };
 }
 
 interface Update {
@@ -18,6 +20,7 @@ interface Update {
     text?: string;
     caption?: string;
     photo?: { file_id: string; file_size?: number; width?: number }[];
+    voice?: { file_id: string; mime_type?: string; file_size?: number; duration?: number };
     document?: { file_id: string; file_name?: string; mime_type?: string; file_size?: number };
   };
 }
@@ -40,13 +43,24 @@ export function readUpdate(body: unknown): Incoming | null {
       ? { id: photo.file_id, name: 'photo.jpg', mime: 'image/jpeg', size: photo.file_size ?? 0 }
       : null;
   const text = (message.text ?? message.caption ?? '').trim();
-  if (!text && !file) return null;
+  const { voice } = message;
+  if (!text && !file && !voice) return null;
   return {
     updateId: update.update_id,
     chatId: String(message.chat.id),
     from: message.from?.first_name ?? '',
     text,
     file,
+    ...(voice
+      ? {
+          voice: {
+            id: voice.file_id,
+            mime: voice.mime_type ?? 'audio/ogg',
+            size: voice.file_size ?? 0,
+            seconds: voice.duration ?? 0,
+          },
+        }
+      : {}),
   };
 }
 
@@ -91,6 +105,10 @@ export function telegramBot(options: { token: string; fetch?: typeof fetch }) {
       const response = await send(`https://api.telegram.org/file/bot${options.token}/${file_path}`);
       if (!response.ok) throw new Error(`telegram file: ${response.status}`);
       return new Uint8Array(await response.arrayBuffer());
+    },
+    /** « is writing… », while a message said aloud is listened to. */
+    async working(chatId: string): Promise<void> {
+      await api('sendChatAction', { chat_id: chatId, action: 'typing' });
     },
     async listen(url: string): Promise<void> {
       await api('setWebhook', {

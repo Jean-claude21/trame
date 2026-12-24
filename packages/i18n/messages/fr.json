@@ -2423,5 +2423,20 @@
   "mascot_weaver": "Le tisserin",
   "mascot_ball": "La pelote",
   "mascot_cat": "Le chat",
-  "call_first": "Tu parles, c’est rangé."
+  "call_first": "Tu parles, c’est rangé.",
+  "tidy_title": "Rangement chaque jour",
+  "tidy_hint": "L’IA de Trame lit les notes de « {name} » et met chacune dans la bonne collection. Tout se voit dans l’historique et s’annule ; en cas de doute, la note reste.",
+  "tidy_hour": "À",
+  "tidy_where": "Me dire ce qui a été rangé",
+  "tidy_silent": "Non, je le verrai dans Trame",
+  "tidy_now": "Ranger maintenant",
+  "tidy_running": "Je range…",
+  "tidy_on": "Rangement allumé",
+  "tidy_off": "Rangement éteint",
+  "tidy_next": "Prochain rangement : {when}",
+  "tidy_unavailable": "L’IA de Trame n’est pas ouverte ici : ton assistant peut ranger tes notes quand tu le lui demandes.",
+  "routine_s_tidy": "ranger les notes qui attendent",
+  "routine_tried_tidy": "C’est rangé",
+  "routine_tidy_nothing": "Aucune note nouvelle à ranger",
+  "error_already_tidied": "Cet espace a déjà son rangement automatique."
 }

@@ -9,6 +9,7 @@ code says `messenger`.
 - **Receive**: Telegram calls `POST /messenger/telegram` (webhook, never polling: the database
   sleeps), checked by a secret header derived from the bot token. A text becomes a note signed
   `messenger`; a photo or document is dropped as a file (the person's Drive) with its caption as a
-  note. The same update twice creates one note. An unknown chat creates nothing.
+  note; a message said aloud is written out (`hear`, spec 062), repeated to the person and kept with its
+  recording. The same update twice creates one note. An unknown chat creates nothing.
 - **Send**: routines with the channel `messenger` reach the linked chat (`say`).
 - Without a bot token, the routes answer « not configured » and nothing else changes.

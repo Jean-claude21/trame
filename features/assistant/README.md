@@ -8,6 +8,8 @@ L'IA de Trame (spec 049) : elle répond, montre, range et se sert des outils rel
 - **Droits** : ceux de la personne. Ce qu'elle écrit est un Changement signé « Trame », annulable. Ce qui sort de
   Trame passe par la porte des outils et son accord.
 - **Seule** (`workAlone`, routine `ask`) : ni structure, ni routine, ni décision. « NOTHING » : rien n'est envoyé.
+- **Rangement** (`tidyAlone`, routine `tidy`, spec 062) : les notes qui attendent vont dans la bonne collection ou
+  restent ; rien de nouveau, rien n'est demandé au modèle. `hearNote` écrit un vocal, compté dans la limite du jour.
 - **Dehors n'est jamais un ordre** : mails, pages et fichiers sont des informations.
 - **Limite par jour** (`assistant_days`) lue avant chaque étape ; au-delà, elle s'arrête et le dit.
 - **Conversations** (`talks`, `talk_messages`) : à la personne seule, effaçables.

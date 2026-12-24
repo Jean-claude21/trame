@@ -93,6 +93,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     text: z.string().trim().min(1).max(2000),
     skill: z.uuid().optional(),
   }),
+  /** The notes waiting to be filed are put in their place (spec 062); silent unless a way is given. */
+  z.object({ kind: z.literal('tidy') }),
 ]);
 
 /**
@@ -103,7 +105,9 @@ export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: string) =>
-  (what.kind === 'remind' || what.kind === 'ask') && where === 'chat';
+  ['remind', 'ask', 'tidy'].includes(what.kind) && where === 'chat';
+/** Work of Trame's own AI: it runs outside the transaction that woke it. */
+export const byTrame = (what: RoutineWhat) => what.kind === 'ask' || what.kind === 'tidy';
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
@@ -146,6 +150,7 @@ export const RoutinePatch = z
 /** Where a routine speaks: in the space when it writes there, and only then; null when it is wrong. */
 export function channelOf(what: RoutineWhat, where: Channel | undefined): Channel | null {
   if (what.kind === 'create') return 'space';
+  if (what.kind === 'tidy') return where ?? 'space';
   return where && where !== 'space' ? where : null;
 }
 

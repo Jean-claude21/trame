@@ -513,7 +513,9 @@ export type RoutineWhat =
   | { kind: 'skill'; skill: string; text?: string }
   | { kind: 'create'; type: string; template: string }
   /** Work asked of Trame's own AI (spec 049). */
-  | { kind: 'ask'; text: string; skill?: string };
+  | { kind: 'ask'; text: string; skill?: string }
+  /** The notes that wait, filed by Trame's own AI (spec 062). */
+  | { kind: 'tidy' };
 
 export interface RoutineInput {
   when: RoutineWhen;

@@ -43,6 +43,13 @@ export interface Voice {
   price(heard: number, spoken: number): number;
 }
 
+/** Writes out what a recording says, word for word, written by an adapter. */
+export interface Ear {
+  hear(sound: { bytes: Uint8Array; mime: string }): Promise<{ text: string; cost: number }>;
+}
+/** A recording goes in one request, whose limit is 20 MB once encoded. */
+export const MAX_HEARD_BYTES = 14_000_000;
+
 /** Steps of one answer before Trame stops and says where it is. */
 export const MAX_STEPS = 14;
 /** Messages of a conversation the model reads again. */
