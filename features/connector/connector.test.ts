@@ -434,6 +434,22 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect((await call(ada, 'find', { space: 'Moi', files: 'all' })).text).toContain(id);
   });
 
+  it('tells what waits beside a note, so that an app can be offered (spec 059)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const note = (words: string) => call(ada, 'remember', { space: 'Moi', note: words });
+    const before = /(\d+) there now/.exec((await call(ada, 'find')).text)![1]!;
+    for (let i = Number(before); i < 2; i++) await note(`Une note ${i}`);
+    const third = await note('Lu Germinal, 4 sur 5');
+    expect(third.text).toContain('Notes waiting there');
+    expect(third.text).toContain('« Lu Germinal, 4 sur 5 »');
+    // An entry written in a collection of its own says nothing of the notes.
+    const filed = await call(ada, 'remember', {
+      space: 'Moi',
+      ops: [{ op: 'entry.create', type: 'Contacts', values: { title: 'Noé' } }],
+    });
+    expect(filed.text).not.toContain('Notes waiting there');
+  });
+
   it('gives whole field definitions, changes only what is sent, places collections, writes without twins (spec 030)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const shape = async (ops: unknown[]) => {

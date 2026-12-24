@@ -11,6 +11,7 @@ import {
   NEW_KINDS,
   type FieldDraft,
 } from './fieldDraft.tsx';
+import { AskForApp } from './AskForApp.tsx';
 import { useConsole } from './context.tsx';
 import { PageHead } from './Shell.tsx';
 import { keyFrom } from './views.ts';
@@ -70,6 +71,13 @@ export function NewAppView() {
     <>
       <PageHead title={m.app_new()} sub={m.app_new_sub()} />
       <div className="pb" style={{ maxWidth: 720 }}>
+        <section className="blk askapp-top">
+          <p className="hint">{m.idea_lead()}</p>
+          <AskForApp />
+        </section>
+        <div className="sec-h">
+          <h3>{m.idea_or()}</h3>
+        </div>
         <form className="form" onSubmit={create}>
           <div className="seg" role="radiogroup" aria-label={m.new_what()}>
             <button
