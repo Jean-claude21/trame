@@ -716,3 +716,10 @@ Un bouton en bas de la barre, hors des réglages et hors des espaces, visible du
 le lien de nouveau mot de passe reçu dessus ou par le compte Google qui la porte. Chaque appel revérifie la liste. L'écran
 montre des comptes, des quantités et des coûts, jamais un contenu. L'administrateur peut offrir un mois ou des minutes, et
 arrêter une période (la boutique n'annonce pas les remboursements) ; chaque geste est une ligne du journal.
+
+## D-065 — Le dépôt est public, et le reste
+
+Décidé le 24/12/2026 par le propriétaire (remplace « dépôt privé » du 20/12) : les contrôles GitHub tournent sans compte de
+facturation. Tout l'historique, les images et les textes des demandes de fusion ont été relus avant. GitHub refuse désormais un
+envoi qui contient une clé connue. Donc jamais de secret, de donnée d'une vraie personne, de coût ni de stratégie interne dans
+une spec, une capture, un commit ou une demande de fusion ; les captures se font avec des comptes de démonstration.

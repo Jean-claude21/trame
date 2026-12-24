@@ -13,6 +13,7 @@ The validated mockup is `docs/maquette/index.html`: screens reproduce it, class 
 - No visible text in components: messages live in `packages/i18n/messages/{fr,en}.json`.
 - Code, comments, routes and commits in English; `docs/` in French. No `Co-Authored-By` line.
 - No secret anywhere in the repository, logs or answers. `.env.example` documents each variable.
+- The repository is public (D-065): no real person's data, cost or internal strategy in specs, captures, commits or pull requests; captures use demo accounts.
 - `/health` never touches the database; nothing polls the database.
 - Every write to the person's data goes through the entries feature's single pipe (a Change).
 - **Generic everywhere** (constitution II bis): no use case in code (no review, task, expense,

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, canApply, read, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
+import { OnDevice } from './OnDevice.tsx';
 import { formatDay, formatTime, summaryOf, VIA_TEXT, whoOf } from './format.ts';
 import { PageHead } from './Shell.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
@@ -128,55 +129,58 @@ export function HistoryView({
         </div>
       </PageHead>
       <div className="pb" style={{ padding: 0 }}>
-        {list.length ? (
-          list.map((change) => {
-            const d = formatDay(change.createdAt);
-            const heading = d !== day ? <div className="day">{d}</div> : null;
-            day = d;
-            return (
-              <div key={change.id}>
-                {heading}
-                <div
-                  className={`jr${change.state === 'undone' || change.state === 'refused' ? ' undone' : ''}`}
-                >
-                  <ActorAvatar change={change} />
-                  <div>
-                    <b>{whoOf(change, viewer)}</b> ·{' '}
-                    <span className="dim">{summaryOf(change, structure, files)}</span>
+        {/* Days and hours are the person's: the server's clock says others. */}
+        <OnDevice>
+          {list.length ? (
+            list.map((change) => {
+              const d = formatDay(change.createdAt);
+              const heading = d !== day ? <div className="day">{d}</div> : null;
+              day = d;
+              return (
+                <div key={change.id}>
+                  {heading}
+                  <div
+                    className={`jr${change.state === 'undone' || change.state === 'refused' ? ' undone' : ''}`}
+                  >
+                    <ActorAvatar change={change} />
+                    <div>
+                      <b>{whoOf(change, viewer)}</b> ·{' '}
+                      <span className="dim">{summaryOf(change, structure, files)}</span>
+                    </div>
+                    <div className="right">
+                      <span className="num">{formatTime(change.createdAt)}</span>
+                      {change.state === 'proposed' ? (
+                        <Link className="btn sm" to="/s/$space" params={{ space: space.id }}>
+                          {m.to_decide()}
+                        </Link>
+                      ) : change.state === 'refused' ? (
+                        <span className="chip">{m.state_refused()}</span>
+                      ) : change.state === 'undone' ? (
+                        <span className="chip">{m.state_undone()}</span>
+                      ) : canApply(space.role) ? (
+                        <button className="btn sm ghost" type="button" onClick={() => undo(change)}>
+                          <Icon name="i-undo" />
+                          {m.undo()}
+                        </button>
+                      ) : null}
+                    </div>
+                    <p>
+                      {VIA_TEXT[change.via]()}
+                      {change.access && change.actor
+                        ? ` · ${m.history_for({ who: change.actor })}`
+                        : ''}
+                      {change.said ? ` · « ${change.said} »` : ''}
+                    </p>
                   </div>
-                  <div className="right">
-                    <span className="num">{formatTime(change.createdAt)}</span>
-                    {change.state === 'proposed' ? (
-                      <Link className="btn sm" to="/s/$space" params={{ space: space.id }}>
-                        {m.to_decide()}
-                      </Link>
-                    ) : change.state === 'refused' ? (
-                      <span className="chip">{m.state_refused()}</span>
-                    ) : change.state === 'undone' ? (
-                      <span className="chip">{m.state_undone()}</span>
-                    ) : canApply(space.role) ? (
-                      <button className="btn sm ghost" type="button" onClick={() => undo(change)}>
-                        <Icon name="i-undo" />
-                        {m.undo()}
-                      </button>
-                    ) : null}
-                  </div>
-                  <p>
-                    {VIA_TEXT[change.via]()}
-                    {change.access && change.actor
-                      ? ` · ${m.history_for({ who: change.actor })}`
-                      : ''}
-                    {change.said ? ` · « ${change.said} »` : ''}
-                  </p>
                 </div>
-              </div>
-            );
-          })
-        ) : (
-          <div className="empty">
-            {filter === 'all' && !app ? m.history_none() : m.history_empty()}
-          </div>
-        )}
+              );
+            })
+          ) : (
+            <div className="empty">
+              {filter === 'all' && !app ? m.history_none() : m.history_empty()}
+            </div>
+          )}
+        </OnDevice>
         {more ? (
           <div className="hmore">
             <button className="btn sm" type="button" disabled={busy} onClick={loadMore}>

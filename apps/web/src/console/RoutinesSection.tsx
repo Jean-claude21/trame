@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
+import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
@@ -106,11 +107,13 @@ export function RoutinesSection({
                 <small>
                   {`${where} · `}
                   {r.lastState === 'running' ? `${m.routine_running()} · ` : ''}
-                  {r.paused
-                    ? m.routine_paused()
-                    : !r.nextRunAt
-                      ? m.routine_over()
-                      : m.routine_next({ when: formatMoment(r.nextRunAt) })}
+                  {r.paused ? (
+                    m.routine_paused()
+                  ) : !r.nextRunAt ? (
+                    m.routine_over()
+                  ) : (
+                    <OnDevice>{m.routine_next({ when: formatMoment(r.nextRunAt) })}</OnDevice>
+                  )}
                 </small>
                 {failed ? (
                   <small className="err-line">
@@ -183,7 +186,9 @@ export function RoutinesSection({
           {m.routine_add()}
         </button>
       ) : null}
-      <p className="muted fnote">{m.routines_rule({ zone: myTimeZone() })}</p>
+      <p className="muted fnote">
+        <OnDevice>{m.routines_rule({ zone: myTimeZone() })}</OnDevice>
+      </p>
 
       <div className="sec-h">
         <h3>{m.sched_title()}</h3>

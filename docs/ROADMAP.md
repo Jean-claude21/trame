@@ -105,3 +105,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 064 plans-and-payment            | Gratuit et Plus, limites sur l'ajout seulement, minutes en plus, paiement par la boutique, fin de période annoncée                            | ✅   |
 | 065 public-page                  | maquette portée, `/fr` et `/en`, plan du site, dix pages d'aide et d'explication, pages légales à jour                                        | ✅   |
 | 066 administration               | espace Administration hors des espaces : personnes, coûts, ventes, connexions ; rôle donné à une adresse prouvée ; « Aide » dans la barre     | ✅   |
+| 067 trial                        | essai de bout en bout de 059 à 066 sur staging, critère par critère                                                                           | ✅   |

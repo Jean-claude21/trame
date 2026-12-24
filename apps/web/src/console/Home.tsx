@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
+import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Change, type Entry, type View } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import {
@@ -86,8 +87,8 @@ export function Home({
   return (
     <div className="pb">
       <div className="home">
-        <h2 className="hello" suppressHydrationWarning>
-          {viewer.name ? `${hello}, ${viewer.name}` : hello}
+        <h2 className="hello">
+          <OnDevice before={'\u00a0'}>{viewer.name ? `${hello}, ${viewer.name}` : hello}</OnDevice>
         </h2>
         {space.kind === 'shared' ? (
           <p className="spacetag">
@@ -95,8 +96,8 @@ export function Home({
             {m.home_space_shared({ space: space.name, count: space.members })}
           </p>
         ) : null}
-        <p className="lede" suppressHydrationWarning>
-          {formatDay(new Date().toISOString())}.{' '}
+        <p className="lede">
+          <OnDevice>{formatDay(new Date().toISOString())}. </OnDevice>
           {waiting
             ? decides
               ? m.home_waiting({ count: waiting })
@@ -216,37 +217,39 @@ export function Home({
           <span className="n">{m.home_14_days()}</span>
         </div>
         <section className="blk">
-          {soon.length ? (
-            soon.map((row) => {
-              const type = typeById(structure, row.entry.typeId);
-              return (
-                <HolderLink
-                  key={`${row.entry.id}-${row.label}`}
-                  className="it click"
-                  space={space.id}
-                  holder={holderOfType(structure, type!)}
-                  search={{ e: row.entry.id }}
-                >
-                  <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
-                  <span className="lead-ic warnc">
-                    <Icon name="i-bell" />
-                  </span>
-                  <span className="body">
-                    <b className="warnc">{titleOf(row.entry)}</b>
-                    <small>
-                      {row.label} · {type?.name} ·{' '}
-                      {row.days === 0 ? m.today() : m.in_days({ count: row.days })}
-                    </small>
-                  </span>
-                  <span className="end">
-                    <Icon name="i-chev" />
-                  </span>
-                </HolderLink>
-              );
-            })
-          ) : (
-            <div className="empty">{m.home_nothing_soon()}</div>
-          )}
+          <OnDevice>
+            {soon.length ? (
+              soon.map((row) => {
+                const type = typeById(structure, row.entry.typeId);
+                return (
+                  <HolderLink
+                    key={`${row.entry.id}-${row.label}`}
+                    className="it click"
+                    space={space.id}
+                    holder={holderOfType(structure, type!)}
+                    search={{ e: row.entry.id }}
+                  >
+                    <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
+                    <span className="lead-ic warnc">
+                      <Icon name="i-bell" />
+                    </span>
+                    <span className="body">
+                      <b className="warnc">{titleOf(row.entry)}</b>
+                      <small>
+                        {row.label} · {type?.name} ·{' '}
+                        {row.days === 0 ? m.today() : m.in_days({ count: row.days })}
+                      </small>
+                    </span>
+                    <span className="end">
+                      <Icon name="i-chev" />
+                    </span>
+                  </HolderLink>
+                );
+              })
+            ) : (
+              <div className="empty">{m.home_nothing_soon()}</div>
+            )}
+          </OnDevice>
         </section>
 
         {pinned.map((view) => (

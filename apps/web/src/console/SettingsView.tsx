@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { OnDevice } from './OnDevice.tsx';
 import { PlanSection } from './PlanSection.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
 import { Tidy } from './Tidy.tsx';
@@ -346,7 +347,11 @@ export function SettingsView({
         ) : null}
 
         {tab === 'account' ? <AccountSettings part="account" /> : null}
-        {tab === 'plan' ? <PlanSection {...(paid ? { paid } : {})} /> : null}
+        {tab === 'plan' ? (
+          <OnDevice>
+            <PlanSection {...(paid ? { paid } : {})} />
+          </OnDevice>
+        ) : null}
         {tab === 'data' ? (
           <>
             <AccountSettings part="data" />

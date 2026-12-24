@@ -45,8 +45,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # After a green gate on staging or main, Coolify rebuilds that environment from the private
-  # repository (deploy key); the job waits for the deployment and for /health on the new commit.
+  # After a green gate on staging or main, Coolify rebuilds that environment from the
+  # repository; the job waits for the deployment and for /health on the new commit.
   deploy:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main')
     needs: [check]

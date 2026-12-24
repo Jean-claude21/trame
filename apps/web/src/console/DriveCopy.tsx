@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
+import { OnDevice } from './OnDevice.tsx';
 import { call, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { connectDrive, useDrive } from './FilesView.tsx';
@@ -108,13 +109,15 @@ export function DriveCopy({ routines }: Readonly<{ routines: Routine[] }>) {
         ) : on ? (
           <div className="tidy-now">
             <small role="status">
-              {doing ||
-                [
-                  copy!.lastRunAt ? m.copy_last({ when: formatMoment(copy!.lastRunAt) }) : null,
-                  copy!.nextRunAt ? m.copy_next({ when: formatMoment(copy!.nextRunAt) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+              <OnDevice>
+                {doing ||
+                  [
+                    copy!.lastRunAt ? m.copy_last({ when: formatMoment(copy!.lastRunAt) }) : null,
+                    copy!.nextRunAt ? m.copy_next({ when: formatMoment(copy!.nextRunAt) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+              </OnDevice>
             </small>
             <button
               className="btn sm"

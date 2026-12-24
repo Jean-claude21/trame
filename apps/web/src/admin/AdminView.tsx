@@ -4,9 +4,11 @@ import { Icon, type IconName } from '@trame/design';
 import { call } from '@/console/api.ts';
 import { failure } from '@/console/context.tsx';
 import { OFFER_NAME, price } from '@/console/PlanSection.tsx';
+import { OnDevice } from '@/console/OnDevice.tsx';
 import { PageHead } from '@/console/Shell.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
+
 import type { Overview, People, Person, Service } from './data.ts';
 
 export const ADMIN_TABS = ['overview', 'people', 'install'] as const;
@@ -88,13 +90,15 @@ export function AdminView({
           <main className="panel" id="view" tabIndex={-1}>
             <PageHead title={TAB[tab].name()} />
             <div className="pb">
-              {tab === 'overview' ? (
-                <OverviewTab overview={overview} />
-              ) : tab === 'people' ? (
-                <PeopleTab q={q} people={people} />
-              ) : (
-                <InstallTab overview={overview} />
-              )}
+              <OnDevice>
+                {tab === 'overview' ? (
+                  <OverviewTab overview={overview} />
+                ) : tab === 'people' ? (
+                  <PeopleTab q={q} people={people} />
+                ) : (
+                  <InstallTab overview={overview} />
+                )}
+              </OnDevice>
             </div>
           </main>
         </div>
