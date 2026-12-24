@@ -100,13 +100,8 @@
   "cancel": "Annuler",
   "changes_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} changement",
         "countPlural=other": "{count} changements"
@@ -120,13 +115,8 @@
   "email_label": "Adresse e-mail",
   "entries_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée",
         "countPlural=other": "{count} entrées"
@@ -157,13 +147,8 @@
   "home_all_filed": "Tout est rangé.",
   "home_changes_today": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Trame a enregistré {count} changement ces dernières 24 heures, annulable.",
         "countPlural=other": "Trame a enregistré {count} changements ces dernières 24 heures, tous annulables."
@@ -179,13 +164,8 @@
   "home_soon": "Bientôt",
   "home_space_shared": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Espace « {space} » · {count} membre",
         "countPlural=other": "Espace « {space} » · {count} membres"
@@ -194,13 +174,8 @@
   ],
   "home_waiting": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} chose attend ton accord.",
         "countPlural=other": "{count} choses attendent ton accord."
@@ -209,13 +184,8 @@
   ],
   "in_days": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "dans {count} jour",
         "countPlural=other": "dans {count} jours"
@@ -276,13 +246,8 @@
   "state_undone": "annulé",
   "summary_add_entries": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "ajoute {count} entrée · {type}",
         "countPlural=other": "ajoute {count} entrées · {type}"
@@ -291,13 +256,8 @@
   ],
   "summary_add_notes": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "ajoute {count} note",
         "countPlural=other": "ajoute {count} notes"
@@ -336,13 +296,8 @@
   "undo": "Annuler",
   "value_files": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} fichier",
         "countPlural=other": "{count} fichiers"
@@ -351,13 +306,8 @@
   ],
   "value_links": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} lien",
         "countPlural=other": "{count} liens"
@@ -402,13 +352,8 @@
   "home_proposals": "Propositions en attente",
   "home_proposals_waiting": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} proposition attend un accord.",
         "countPlural=other": "{count} propositions attendent un accord."
@@ -423,13 +368,8 @@
   "app_no_types_lead": "Ouvrez Structure pour dire ce qu’une entrée contient.",
   "days_ago": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "il y a {count} jour",
         "countPlural=other": "il y a {count} jours"
@@ -447,13 +387,8 @@
   "filter_placeholder": "Mots à chercher dans cette app",
   "impact_add": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Ajoute « {label} » à {count} entrée de {type}.",
         "countPlural=other": "Ajoute « {label} » aux {count} entrées de {type}."
@@ -463,13 +398,8 @@
   "impact_hint": "Les changements attendent ici avec ce qu’ils touchent, puis s’appliquent ensemble en un seul Changement, annulable.",
   "impact_remove": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Retire « {label} » : sa valeur disparaît de {count} entrée. Annulable.",
         "countPlural=other": "Retire « {label} » : sa valeur disparaît de {count} entrées. Annulable."
@@ -478,13 +408,8 @@
   ],
   "impact_rename": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Renomme « {from} » en « {to} » sur {count} entrée.",
         "countPlural=other": "Renomme « {from} » en « {to} » sur {count} entrées."
@@ -510,13 +435,8 @@
   "structure": "Structure",
   "structure_apply": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Appliquer · {count} changement",
         "countPlural=other": "Appliquer · {count} changements"
@@ -526,13 +446,8 @@
   "structure_discard": "Tout abandonner",
   "structure_propose": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Proposer · {count} changement",
         "countPlural=other": "Proposer · {count} changements"
@@ -541,13 +456,8 @@
   ],
   "toast_structure_applied": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} changement de structure enregistré",
         "countPlural=other": "{count} changements de structure enregistrés"
@@ -561,13 +471,8 @@
   "type_create": "Créer la collection",
   "type_entries_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée dans cette collection",
         "countPlural=other": "{count} entrées dans cette collection"
@@ -613,13 +518,8 @@
   "files_missing_since": "Introuvable dans le Drive depuis le {date} : il a été supprimé ou déplacé hors de Trame. Les fiches gardent la référence ; dépose une nouvelle version pour le retrouver.",
   "files_used_by_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "utilisé par {count} fiche",
         "countPlural=other": "utilisé par {count} fiches"
@@ -1046,13 +946,8 @@
   "summary_new_collection": "une nouvelle collection",
   "home_capture": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée à ranger dans {name}",
         "countPlural=other": "{count} entrées à ranger dans {name}"
@@ -1087,13 +982,8 @@
   "pend_changed": "modifié",
   "impact_edit": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Change les réglages de « {label} » ; {count} entrée gardée.",
         "countPlural=other": "Change les réglages de « {label} » ; {count} entrées gardées."
@@ -1120,13 +1010,8 @@
   "view_pinned": "Épingler à l'accueil",
   "home_pinned_all": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée",
         "countPlural=other": "{count} entrées"
@@ -1174,13 +1059,8 @@
   "prov_confirmed": "Vérifié par une personne",
   "unsure_title": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} valeur à vérifier",
         "countPlural=other": "{count} valeurs à vérifier"
@@ -1193,13 +1073,8 @@
   "unsure_fix_save": "Corriger",
   "toast_confirmed": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Valeur vérifiée",
         "countPlural=other": "{count} valeurs vérifiées"
@@ -1217,13 +1092,8 @@
   "takeover_said": "Reprise de données",
   "takeover_toast": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} fichier déposé",
         "countPlural=other": "{count} fichiers déposés"
@@ -1232,13 +1102,8 @@
   ],
   "takeover_done": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} fichier déposé.",
         "countPlural=other": "{count} fichiers déposés."
@@ -1247,13 +1112,8 @@
   ],
   "takeover_known": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} était déjà là.",
         "countPlural=other": "{count} étaient déjà là."
@@ -1263,13 +1123,8 @@
   "takeover_see": "Voir les fichiers non rangés",
   "takeover_failed": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} fichier n’a pas pu l’être :",
         "countPlural=other": "{count} fichiers n’ont pas pu l’être :"
@@ -1291,13 +1146,8 @@
   "plugged_no_ai": "Aucune IA branchée : brancher",
   "plugged_routines": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} routine active",
         "countPlural=other": "{count} routines actives"
@@ -1307,13 +1157,8 @@
   "only_label": "Collection montrée",
   "only_all": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Toutes les collections ({count})",
         "countPlural=other": "Toutes les collections ({count})"
@@ -1326,14 +1171,8 @@
   "view_scope_pick": "Collection",
   "cal_sources_count": [
     {
-      "declarations": [
-        "input shown",
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input shown", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Sources : {shown} sur {count}",
         "countPlural=other": "Sources : {shown} sur {count}"
@@ -1414,9 +1253,7 @@
         "input type",
         "local countPlural = count: plural"
       ],
-      "selectors": [
-        "countPlural"
-      ],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Calcule « {label} » pour {count} entrée de {type}.",
         "countPlural=other": "Calcule « {label} » pour les {count} entrées de {type}, sans rien écrire."
@@ -1432,13 +1269,8 @@
   "map_findings_foot": "Lu à l’ouverture depuis la structure, rien n’est gardé à part. Un point disparaît quand la structure y répond.",
   "map_entries": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée",
         "countPlural=other": "{count} entrées"
@@ -1447,13 +1279,8 @@
   ],
   "map_fields": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} champ",
         "countPlural=other": "{count} champs"
@@ -1462,13 +1289,8 @@
   ],
   "map_in": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} lien reçu",
         "countPlural=other": "{count} liens reçus"
@@ -1477,13 +1299,8 @@
   ],
   "map_out": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} lien donné",
         "countPlural=other": "{count} liens donnés"
@@ -1492,13 +1309,8 @@
   ],
   "map_region_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} collection",
         "countPlural=other": "{count} collections"
@@ -1532,14 +1344,8 @@
   "map_f_hub_b": "Trois collections ou plus y pointent. C’est là que des totaux ont le plus de sens.",
   "map_f_empty_t": [
     {
-      "declarations": [
-        "input count",
-        "input all",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input all", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} collection sur {all} sans entrée",
         "countPlural=other": "{count} collections sur {all} sans entrée"
@@ -1551,13 +1357,8 @@
   "map_f_idle_b": "Aucune routine active, aucune compétence : rien ne se passe sans que quelqu’un agisse.",
   "map_apps": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} app",
         "countPlural=other": "{count} apps"
@@ -1566,13 +1367,8 @@
   ],
   "map_links_n": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} lien",
         "countPlural=other": "{count} liens"
@@ -1585,13 +1381,8 @@
   "bulk_label": "Actions sur la sélection",
   "bulk_count": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée choisie",
         "countPlural=other": "{count} entrées choisies"
@@ -1608,13 +1399,8 @@
   "bulk_left": "Ne suivent pas : {fields}. « Annuler » les rend.",
   "bulk_delete_ask": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Supprimer {count} entrée ?",
         "countPlural=other": "Supprimer {count} entrées ?"
@@ -1623,13 +1409,8 @@
   ],
   "toast_bulk_saved": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée modifiée",
         "countPlural=other": "{count} entrées modifiées"
@@ -1638,14 +1419,8 @@
   ],
   "toast_bulk_moved": [
     {
-      "declarations": [
-        "input count",
-        "input where",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "input where", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée déplacée dans {where}",
         "countPlural=other": "{count} entrées déplacées dans {where}"
@@ -1654,13 +1429,8 @@
   ],
   "toast_bulk_deleted": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée supprimée",
         "countPlural=other": "{count} entrées supprimées"
@@ -1749,13 +1519,8 @@
   "error_invalid_table": "Un réglage du tableau ne va pas avec un champ : complète les conditions, ou retire-le.",
   "grid_more": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Afficher la suite ({count} ligne)",
         "countPlural=other": "Afficher la suite ({count} lignes)"
@@ -1769,13 +1534,8 @@
   "cal_until": "jusqu’au {date}",
   "cal_earlier": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Voir {count} date d’avant",
         "countPlural=other": "Voir {count} dates d’avant"
@@ -1785,13 +1545,8 @@
   "cal_earlier_hide": "Cacher les dates d’avant",
   "cal_more": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Afficher la suite ({count} jour)",
         "countPlural=other": "Afficher la suite ({count} jours)"
@@ -1824,14 +1579,8 @@
   "error_value_at_most": "« {label} » : au plus {to}.",
   "impact_required": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural",
-        "input label"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural", "input label"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "« {label} » devient obligatoire : {count} entrée n’a pas encore de valeur, elle reste comme elle est.",
         "countPlural=other": "« {label} » devient obligatoire : {count} entrées n’ont pas encore de valeur, elles restent comme elles sont."
@@ -1877,13 +1626,8 @@
   "day_count": "Nombre de jours",
   "day_after_n": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} jour après",
         "countPlural=other": "{count} jours après"
@@ -1892,13 +1636,8 @@
   ],
   "day_before_n": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} jour avant",
         "countPlural=other": "{count} jours avant"
@@ -1985,13 +1724,8 @@
   "access_give": "Donner une clé",
   "access_apps_set": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "réglé pour {count} app ou collection",
         "countPlural=other": "réglé pour {count} apps ou collections"
@@ -2002,13 +1736,8 @@
   "access_used_of": "{used} sur {limit} appels aujourd’hui",
   "access_used_today": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} appel aujourd’hui",
         "countPlural=other": "{count} appels aujourd’hui"
@@ -2024,13 +1753,8 @@
   "error_access_not_found": "Cet accès n’existe plus.",
   "plugged_programs": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} programme actif",
         "countPlural=other": "{count} programmes actifs"
@@ -2041,13 +1765,8 @@
   "home_check_open": "Vérifier",
   "home_check_more": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Voir {count} autre entrée à vérifier",
         "countPlural=other": "Voir {count} autres entrées à vérifier"
@@ -2089,13 +1808,8 @@
   "sched_sheet": "Tâche planifiée",
   "home_checks": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée à vérifier.",
         "countPlural=other": "{count} entrées à vérifier."
@@ -2196,13 +1910,8 @@
   "error_invalid_layout": "Ce réglage demande au graphique ou au tableau de bord ce que les champs ne donnent pas.",
   "chart_undated": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée sans date, laissée de côté",
         "countPlural=other": "{count} entrées sans date, laissées de côté"
@@ -2211,13 +1920,8 @@
   ],
   "chart_before": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} entrée plus ancienne, laissée de côté",
         "countPlural=other": "{count} entrées plus anciennes, laissées de côté"
@@ -2226,13 +1930,8 @@
   ],
   "chart_days_active": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} jour actif sur 26 semaines",
         "countPlural=other": "{count} jours actifs sur 26 semaines"
@@ -2312,13 +2011,8 @@
   "feed_hint": "Les textes, l’un sous l’autre. Ce qui est fait quitte le fil.",
   "feed_left": [
     {
-      "declarations": [
-        "input count",
-        "local countPlural = count: plural"
-      ],
-      "selectors": [
-        "countPlural"
-      ],
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{count} reste",
         "countPlural=other": "{count} restent"
