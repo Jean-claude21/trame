@@ -700,3 +700,11 @@ que sur l'ajout : ce qui existe reste visible, modifiable et exportable. Un espa
 propriétaires ; les invités ne paient rien et utilisent leurs propres minutes. Les minutes achetées n'expirent pas. Une
 installation sans boutique n'a aucune limite, et un administrateur a toujours Plus. La boutique est un adaptateur : seul un
 message signé, compté une fois par numéro de vente, ouvre quelque chose.
+
+## D-063 — La page publique a une adresse par langue, et l'aide vit au même endroit
+
+`/fr` et `/en` sont de vraies pages, rendues par le serveur, chacune nommant sa jumelle ; `/` ne fait qu'orienter. L'adresse
+décide la langue et la garde. Les pages d'aide sont des données (titre, étapes, tableau, phrases à copier) dans un seul
+gabarit : en ajouter une n'est pas écrire un écran. Ce qui est dit d'un autre produit porte sa source et sa date. Les mots de
+ces pages peuvent nommer les prestataires, comme les pages légales ; leurs composants, non. Une installation d'essai se cache
+des moteurs avec `TRAME_HIDDEN=1`.

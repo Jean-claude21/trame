@@ -103,3 +103,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 062 voice-notes-and-daily-filing | vocaux Telegram écrits mot pour mot, notes rangées chaque jour par l’IA de Trame, réglage dans Réglages › Espace                              | ✅   |
 | 063 drive-copy                   | copie lisible de chaque espace dans le Drive de la personne, chaque nuit, seules les fiches changées sont réécrites                           | ✅   |
 | 064 plans-and-payment            | Gratuit et Plus, limites sur l'ajout seulement, minutes en plus, paiement par la boutique, fin de période annoncée                            | ✅   |
+| 065 public-page                  | maquette portée, `/fr` et `/en`, plan du site, dix pages d'aide et d'explication, pages légales à jour                                        | ✅   |

@@ -1,275 +1,205 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { assistantLogo, BRANDS, Icon, type IconName } from '@trame/design';
-import { LangSwitch, LegalFoot } from '@/shell/Entry.tsx';
-import * as m from '@/paraglide/messages.js';
+import { useState, type KeyboardEvent } from 'react';
+import { Assistants, Make, Mistakes, Shape } from './Apps.tsx';
+import { Call } from './Call.tsx';
+import { PublicFrame } from './Frame.tsx';
+import { Stage } from './Hero.tsx';
+import { c, useStill } from './motion.ts';
+import { Bird, Plus, Tick } from './parts.tsx';
+import { Day, Sort } from './Sort.tsx';
+import { LANDING, type Lang, type LandingTexts } from './texts.ts';
 
-/** What this installation has connected: a door is named only when it works here. */
+/** What this installation has open: the page sells nothing that is not. */
 export interface Capabilities {
-  messenger: boolean;
-  files: boolean;
+  /** The offers its store has. */
+  offers: string[];
+  /** Its public address, without a final slash. */
+  address: string;
 }
 
-interface Moment {
-  hour: string;
-  icon: IconName;
-  logo?: boolean;
-  text: string;
-  state: string;
-  tone: 'ok' | 'acc' | 'warn' | 'plain';
-}
-
-/** One ordinary day, hour by hour (synthetic, labelled « Exemple »). */
-function day(caps: Capabilities): Moment[] {
-  return [
-    {
-      hour: '07:00',
-      icon: 'i-repeat',
-      text: m.land_day_routine(),
-      state: m.land_state_sent(),
-      tone: 'plain',
-    },
-    caps.messenger
-      ? {
-          hour: '09:31',
-          icon: BRANDS.messenger!.icon,
-          logo: true,
-          text: m.land_day_phone(),
-          state: m.land_state_kept(),
-          tone: 'ok',
-        }
-      : {
-          hour: '09:31',
-          icon: 'i-note',
-          text: m.land_day_note(),
-          state: m.land_state_kept(),
-          tone: 'ok',
-        },
-    {
-      hour: '10:02',
-      icon: assistantLogo('Claude'),
-      logo: true,
-      text: m.land_day_ai(),
-      state: m.land_state_undoable(),
-      tone: 'plain',
-    },
-    {
-      hour: '18:00',
-      icon: 'i-bell',
-      text: m.land_day_deadline(),
-      state: m.land_state_soon(),
-      tone: 'warn',
-    },
-    {
-      hour: '19:40',
-      icon: 'i-code',
-      text: m.land_day_program(),
-      state: m.land_state_check(),
-      tone: 'acc',
-    },
-    {
-      hour: '21:00',
-      icon: 'i-check',
-      text: m.land_day_done(),
-      state: m.land_state_done(),
-      tone: 'ok',
-    },
-  ];
-}
-
-/**
- * The day ruler (signature): a « now » line steps from one moment to the next, lighting the one it
- * reaches; the hours between say Trame sleeps. Under reduced motion every moment stays lit.
- */
-function DayRuler({ caps }: Readonly<{ caps: Capabilities }>) {
-  const moments = day(caps);
-  const [now, setNow] = useState(-1);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setNow(0);
-    const tick = window.setInterval(() => setNow((n) => (n + 1) % moments.length), 2400);
-    return () => window.clearInterval(tick);
-  }, [moments.length]);
+const VIEWS = ['home', 'money', 'board', 'agenda'] as const;
+/** The same information, shown four ways: Trame's own screens, with example data. */
+function See({ t, lang }: Readonly<{ t: LandingTexts; lang: Lang }>) {
+  const [view, setView] = useState(0);
+  const [moved, setMoved] = useState(false);
+  const names = [t.v_home, t.v_money, t.v_board, t.v_agenda];
+  const pick = (i: number) => {
+    setView(i);
+    setMoved(true);
+  };
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = (view + step + VIEWS.length) % VIEWS.length;
+    pick(next);
+    (event.currentTarget.children[next] as HTMLElement).focus({ preventScroll: true });
+  }
   return (
-    <figure className="ruler" aria-label={m.land_day_label()}>
-      <figcaption>
-        <b>{m.land_day_title()}</b>
-        <span className="tag">{m.land_example()}</span>
-      </figcaption>
-      <ol>
-        {moments.map((mo, i) => (
-          <li
-            key={mo.hour}
-            className={now === -1 || now === i ? 'mo lit' : now > i ? 'mo past' : 'mo'}
-            aria-current={now === i ? 'step' : undefined}
-          >
-            <time>{mo.hour}</time>
-            <span className={mo.logo ? 'face logo-face' : 'face'}>
-              <Icon name={mo.icon} />
-            </span>
-            <span className="what">{mo.text}</span>
-            <span className={`state ${mo.tone}`}>
-              <i />
-              {mo.state}
-            </span>
-            {i < moments.length - 1 ? (
-              <span className="sleep" aria-hidden="true">
-                {m.land_sleeps()}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </figure>
-  );
-}
-
-function Shot({ name, alt }: Readonly<{ name: 'home' | 'history'; alt: string }>) {
-  return (
-    <span className="shot">
-      <img className="for-light" src={`/landing/${name}-light.webp`} alt={alt} loading="lazy" />
-      <img
-        className="for-dark"
-        src={`/landing/${name}-dark.webp`}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-      />
-    </span>
-  );
-}
-
-function Door({
-  icon,
-  title,
-  children,
-}: Readonly<{ icon: ReactNode; title: string; children: ReactNode }>) {
-  return (
-    <li>
-      <span className="face logo-face">{icon}</span>
-      <div>
-        <b>{title}</b>
-        <p>{children}</p>
+    <section className={c('band see')} id="see">
+      <div className={c('head')}>
+        <h2>{t.see_t}</h2>
+        <p>{t.see_p}</p>
       </div>
-    </li>
+      <div className={c('tabs')} role="tablist" onKeyDown={onKey}>
+        {names.map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={i === view}
+            aria-controls="see-panel"
+            tabIndex={i === view ? 0 : -1}
+            onClick={() => pick(i)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className={c('shot')} role="tabpanel" id="see-panel">
+        <picture key={view}>
+          {view === 0 ? (
+            <source media="(max-width: 640px)" srcSet={`/landing/phone-${lang}.webp`} />
+          ) : null}
+          <img
+            className={c(moved && 'in', view === 0 ? 'whole' : 'part')}
+            src={`/landing/${VIEWS[view]}-${lang}.webp`}
+            alt={`${t.shot} ${names[view]}`}
+            width={1280}
+            height={800}
+            loading="lazy"
+          />
+        </picture>
+      </div>
+    </section>
   );
 }
 
-export function Landing({ caps }: Readonly<{ caps: Capabilities }>) {
+/** Free, and Plus when this installation sells it. */
+function Prices({ t, lang, offers }: Readonly<{ t: LandingTexts; lang: Lang; offers: string[] }>) {
+  const [yearly, setYearly] = useState(false);
+  const euro = (n: number) => (lang === 'en' ? `€${n}` : `${n}\u00a0€`);
+  const list = (items: string[]) => (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>
+          <Tick />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div className="land">
-      <header className="land-top">
-        <a className="auth-home" href="/" aria-label={m.entry_home()}>
-          <span className="mark" aria-hidden="true">
-            <Icon name="m-trame" />
-          </span>
-          <b>{m.meta_title()}</b>
-        </a>
-        <div className="sp" />
-        <LangSwitch />
-        <a className="btn ghost" href="/sign-in">
-          {m.signin_submit()}
-        </a>
-      </header>
-
-      <main>
-        <section className="hero">
-          <div className="pitch">
-            <h1>
-              <span>{m.land_title_a()}</span> <span>{m.land_title_b()}</span>
-            </h1>
-            <p className="lede">{m.land_lede()}</p>
-            <div className="acts">
-              <a className="btn pri lg" href="/sign-up">
-                {m.land_cta()}
-              </a>
-              <a className="btn lg" href="/sign-in">
-                {m.signin_submit()}
-              </a>
-            </div>
-            <p className="fine">{m.land_fine()}</p>
+    <section className={c('band price')} id="price">
+      <div className={c('head')}>
+        <h2>{t.price_t}</h2>
+        {offers.includes('plus_year') ? (
+          <div className={c('per')}>
+            <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>
+              {t.month}
+            </button>
+            <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>
+              {t.year}
+            </button>
           </div>
-          <DayRuler caps={caps} />
-        </section>
-
-        <section className="land-two">
-          <h2>{m.land_split_title()}</h2>
-          <div className="cols">
-            <div>
-              <h3>{m.land_split_ai()}</h3>
-              <p>{m.land_split_ai_text()}</p>
-            </div>
-            <div>
-              <h3>{m.land_split_trame()}</h3>
-              <p>{m.land_split_trame_text()}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="doors">
-          <h2>{m.land_doors_title()}</h2>
-          <ul>
-            <Door
-              icon={
-                <>
-                  <Icon name={BRANDS.claude!.icon} />
-                  <Icon name={BRANDS.chatgpt!.icon} />
-                </>
-              }
-              title={m.land_door_ai()}
-            >
-              {m.land_door_ai_text()}
-            </Door>
-            {caps.messenger ? (
-              <Door icon={<Icon name={BRANDS.messenger!.icon} />} title={BRANDS.messenger!.name}>
-                {m.land_door_phone_text()}
-              </Door>
-            ) : null}
-            <Door icon={<Icon name="i-globe" />} title={m.land_door_web()}>
-              {m.land_door_web_text()}
-            </Door>
-            <Door icon={<Icon name="i-code" />} title={m.land_door_programs()}>
-              {m.land_door_programs_text()}
-            </Door>
-          </ul>
-        </section>
-
-        <section className="proof">
-          <div className="proof-text">
-            <h2>{m.land_proof_title()}</h2>
-            <p>{m.land_proof_text()}</p>
-            <p className="fine">{m.land_proof_fine()}</p>
-          </div>
-          <Shot name="home" alt={m.land_shot_home()} />
-        </section>
-
-        <section className="proof wide">
-          <div className="proof-text">
-            <h2>{m.land_history_title()}</h2>
-            <p>{m.land_history_text()}</p>
-          </div>
-          <Shot name="history" alt={m.land_shot_history()} />
-        </section>
-
-        <section className="refuse">
-          <h2>{m.land_refuse_title()}</h2>
-          <ul>
-            <li>{m.land_refuse_ai()}</li>
-            <li>{m.land_refuse_ads()}</li>
-            <li>{m.land_refuse_erase()}</li>
-            <li>{m.land_refuse_sleep()}</li>
-            {caps.files ? <li>{m.land_refuse_files()}</li> : null}
-          </ul>
-        </section>
-
-        <section className="close">
-          <h2>{m.land_close_title()}</h2>
-          <p>{m.land_close_text()}</p>
-          <a className="btn pri lg" href="/sign-up">
-            {m.land_cta()}
+        ) : null}
+      </div>
+      <div className={c('plans')}>
+        <div className={c('plan')}>
+          <h3>{t.free}</h3>
+          <p className={c('for')}>{t.free_for}</p>
+          <p className={c('amt')}>{euro(0)}</p>
+          {list(t.free_l)}
+          <a className={c('btn sec')} href="/sign-up">
+            {t.start}
           </a>
-        </section>
-      </main>
-      <LegalFoot />
-    </div>
+        </div>
+        <div className={c('plan p field')}>
+          <h3>{t.plus}</h3>
+          <p className={c('for')}>{t.plus_for}</p>
+          <p className={c('amt')} aria-live="polite">
+            {euro(yearly ? 70 : 7)}
+            <small>{yearly ? t.per_year : t.per_month}</small>
+          </p>
+          {list(t.plus_l)}
+          <a className={c('btn inv')} href="/sign-up">
+            {t.plus_cta}
+          </a>
+        </div>
+      </div>
+      <p className={c('fine')}>
+        {offers.includes('minutes') ? <b>{t.more_min} </b> : null}
+        <span>{t.price_fine}</span>
+      </p>
+    </section>
+  );
+}
+
+/** The public page (spec 065): the mockup validated on 2026-12-24, one address per language. */
+export function Landing({
+  lang,
+  caps,
+  signedIn,
+}: Readonly<{ lang: Lang; caps: Capabilities; signedIn: boolean }>) {
+  const t = LANDING[lang];
+  const still = useStill();
+  const sells = caps.offers.includes('plus_month');
+  const start = signedIn ? { href: '/', name: t.open } : { href: '/sign-up', name: t.start };
+  return (
+    <PublicFrame lang={lang} signedIn={signedIn} prices={sells} still={still} home>
+      <section className={c('hero')}>
+        <div className={c('pitch')}>
+          <h1>
+            <span>{t.h1a}</span> <span>{t.h1b}</span>
+          </h1>
+          <p className={c('os')}>{t.os}</p>
+          <p className={c('lede')}>{t.lede}</p>
+          <div className={c('acts')}>
+            <a className={c('btn pri')} href={start.href}>
+              {start.name}
+            </a>
+            {signedIn ? null : (
+              <a className={c('btn sec')} href="/sign-in">
+                {t.signin}
+              </a>
+            )}
+          </div>
+          <p className={c('fine')}>{t.fine}</p>
+        </div>
+        <Stage t={t} />
+      </section>
+      <Sort t={t} />
+      <Make t={t} lang={lang} />
+      <Shape t={t} />
+      <Assistants t={t} address={`${caps.address}/mcp`} />
+      <Call t={t} lang={lang} />
+      <Day t={t} />
+      <See t={t} lang={lang} />
+      <Mistakes t={t} />
+      {sells ? <Prices t={t} lang={lang} offers={caps.offers} /> : null}
+      <section className={c('band faq')} id="faq">
+        <h2>{t.faq_t}</h2>
+        <div>
+          {t.faq.map(([question, answer], i) => (
+            <details key={question} open={!i}>
+              <summary>
+                {question}
+                <Plus />
+              </summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section className={c('end field')}>
+        <div>
+          <h2>{t.end_t}</h2>
+          <a className={c('btn inv')} href={start.href}>
+            {start.name}
+          </a>
+        </div>
+        <div className={c('bird live')} aria-hidden="true">
+          <Bird mood="joy" />
+        </div>
+      </section>
+    </PublicFrame>
   );
 }

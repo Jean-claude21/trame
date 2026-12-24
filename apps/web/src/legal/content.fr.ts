@@ -17,7 +17,8 @@ export const legalFr: LegalPages = {
         title: 'Hébergement',
         html: `<ul><li><strong>Base de données :</strong> Neon, Inc. Les données sont stockées dans un centre de données situé à Francfort, en Allemagne (Union européenne).</li>
 <li><strong>Serveur de l’application :</strong> Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Allemagne.</li>
-<li><strong>Envoi des e-mails :</strong> Resend, Inc.</li></ul>`,
+<li><strong>Envoi des e-mails :</strong> Resend, Inc.</li>
+<li><strong>Paiement :</strong> Chariow, qui encaisse les achats pour Trame.</li></ul>`,
       },
       {
         id: 'propriete',
@@ -38,7 +39,20 @@ export const legalFr: LegalPages = {
       {
         id: 'acces',
         title: 'Accès au service',
-        html: '<p>On entre dans Trame avec une adresse e-mail et un mot de passe. Tu dois avoir l’âge requis par la loi de ton pays pour accepter ces conditions. Trame est en construction : la console ne propose aujourd’hui que ton compte. Aucun paiement n’est demandé.</p>',
+        html: '<p>On entre dans Trame avec une adresse e-mail et un mot de passe, ou avec son compte Google. Tu dois avoir l’âge requis par la loi de ton pays pour accepter ces conditions.</p>',
+      },
+      {
+        id: 'forfaits',
+        title: 'Forfaits et paiement',
+        html: `<p>Trame a un forfait gratuit, sans limite de durée, et un forfait payant, Plus, quand il est proposé dans Réglages › Forfait. Le contenu et le prix de chacun y sont affichés avant l’achat.</p>
+<ul>
+<li><strong>Une période, sans renouvellement :</strong> tu paies une période à l’avance. Rien n’est débité ensuite sans un nouvel achat de ta part. Trame te prévient par e-mail sept jours avant la fin.</li>
+<li><strong>Payer plus tôt :</strong> la nouvelle période commence quand l’actuelle finit.</li>
+<li><strong>À la fin :</strong> tu reviens au forfait gratuit. Rien n’est effacé ; tu ne peux plus ajouter au-delà de ses limites.</li>
+<li><strong>Minutes d’appel :</strong> celles de ton forfait valent pour le mois ; celles que tu achètes en plus n’expirent pas.</li>
+<li><strong>Le paiement</strong> se fait sur la page de Chariow, qui encaisse pour Trame. Trame ne reçoit jamais tes coordonnées bancaires.</li>
+<li><strong>Un achat par erreur, une rétractation ou un remboursement :</strong> écris à <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Les droits que la loi de ton pays te donne s’appliquent toujours.</li>
+</ul>`,
       },
       {
         id: 'compte',
@@ -58,7 +72,7 @@ export const legalFr: LegalPages = {
       {
         id: 'fin',
         title: 'Fin du compte',
-        html: '<p>Tu peux demander la suppression de ton compte à tout moment en écrivant à <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Kete peut fermer un compte utilisé contre ces conditions, après t’avoir prévenu quand c’est possible.</p>',
+        html: '<p>Tu peux supprimer ton compte à tout moment dans Réglages › Compte, ou le demander à <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Une période payée en cours s’arrête alors avec lui. Kete peut fermer un compte utilisé contre ces conditions, après t’avoir prévenu quand c’est possible.</p>',
       },
       {
         id: 'modification',
@@ -88,18 +102,19 @@ export const legalFr: LegalPages = {
 <li><strong>Ton adresse e-mail</strong>, pour te connecter et t’envoyer le lien de nouveau mot de passe quand tu le demandes.</li>
 <li><strong>Ton mot de passe</strong>, jamais en clair : seulement son empreinte (scrypt).</li>
 <li><strong>Ton compte Google</strong>, si tu choisis « Continuer avec Google » : son adresse, ton nom et l’identifiant que Google lui donne, pour t’ouvrir ton compte Trame. Trame ne reçoit ni ton mot de passe Google ni l’accès à tes données.</li>
-<li><strong>Ta langue</strong> et ton rôle (membre ou administrateur).</li>
+<li><strong>Ta langue</strong>, ta mascotte et ton rôle (membre ou administrateur).</li>
+<li><strong>Tes achats :</strong> l’offre, le montant, la date et le numéro de la vente chez Chariow, la fin de ta période et tes minutes d’appel. Le nom, le téléphone et le pays demandés pour payer sont transmis à Chariow et ne sont pas gardés par Trame.</li>
 <li><strong>Ton acceptation des conditions :</strong> la version acceptée et sa date.</li>
 <li><strong>Tes sessions :</strong> une empreinte de chaque session ouverte et sa date de fin, jamais la session elle-même.</li>
 <li><strong>Les liens de nouveau mot de passe :</strong> une empreinte de chaque lien, valable une heure et une seule fois.</li>
 <li><strong>Le journal :</strong> la création du compte, les connexions, les demandes de nouveau mot de passe et l’acceptation des conditions, datées.</li>
 <li><strong>Ce que tu ranges dans tes espaces :</strong> apps, types, entrées, vues et l’historique de chaque changement (qui, quand, par quel moyen), visibles des membres de l’espace selon leur rôle.</li>
 <li><strong>Tes fichiers :</strong> les originaux restent dans ton Google Drive (Mon Drive › Trame). Trame garde leur nom, leur taille, leur empreinte (SHA-256), leur emplacement dans le Drive, le texte lu dans les fichiers texte et PDF, et leurs versions.</li>
-<li><strong>Le lien avec ton Drive :</strong> l’adresse du compte Google et un jeton d’accès chiffré. Trame ne voit que les fichiers qu’il a créés lui-même (autorisation « drive.file ») et n’en supprime jamais.</li>
+<li><strong>Le lien avec ton Drive :</strong> l’adresse du compte Google et un jeton d’accès chiffré. Trame ne voit que les fichiers qu’il a créés lui-même (autorisation « drive.file ») et ne supprime jamais un fichier que tu as déposé. Si tu allumes la copie rangée, il écrit chaque nuit tes fiches dans un dossier de ton Drive, et met à la corbeille celles de ses copies qui n’ont plus de fiche.</li>
 <li><strong>Le lien avec ton Google Agenda</strong>, si tu le branches : l’adresse du compte Google et un jeton d’accès chiffré (autorisation « calendar.events »). Trame lit tes événements au moment où tu ouvres l’agenda et n’en garde aucun, sauf si tu choisis de synchroniser une collection : le titre et la date de ses fiches s’écrivent alors dans ton agenda et, si tu le demandes, le titre et la date de tes événements deviennent des fiches de cette collection.</li>
 <li><strong>Tes conversations avec l’IA de Trame :</strong> tes demandes, ses réponses et ce qu’elle a dessiné, en texte, jusqu’à ce que tu les supprimes ; le temps et le coût utilisés chaque jour.</li>
 <li><strong>Les IA que tu connectes</strong> (Claude, ChatGPT…) : leur nom, le droit que tu leur donnes, la date de connexion et de dernière utilisation, et des empreintes de leurs jetons (une heure pour l’accès, trente jours pour le renouvellement). Ce qu’une IA lit dans Trame passe ensuite par le service de cette IA, sous ton propre compte chez elle et selon ses conditions.</li>
-<li><strong>Le lien avec Telegram</strong>, si tu le relies : le numéro de ta conversation avec le bot de Trame et l’espace où arrivent tes messages ; le code de liaison n’est gardé que sous forme d’empreinte, dix minutes au plus ; le numéro de chaque message reçu, sept jours, pour ne pas le compter deux fois. Ce que tu envoies au bot (texte, photo, document) devient une note de ton espace.</li>
+<li><strong>Le lien avec Telegram</strong>, si tu le relies : le numéro de ta conversation avec le bot de Trame et l’espace où arrivent tes messages ; le code de liaison n’est gardé que sous forme d’empreinte, dix minutes au plus ; le numéro de chaque message reçu, sept jours, pour ne pas le compter deux fois. Ce que tu envoies au bot (texte, photo, document, message vocal) devient une note de ton espace ; un message vocal est d’abord mis par écrit par Google Gemini.</li>
 <li><strong>Tes appareils</strong>, si tu y reçois tes rappels : leur nom (navigateur et système), l’adresse d’envoi et les clés que le navigateur donne, la date du dernier envoi. Un appareil retiré, ou qui n’existe plus, est effacé.</li>
 <li><strong>Les accès que tu donnes</strong> (tes IA et tes programmes) : leur nom, leurs droits, leur limite par jour, l’empreinte de leur clé (jamais la clé elle-même) et le compte de leurs appels du jour.</li>
 </ul>`,
@@ -112,7 +127,7 @@ export const legalFr: LegalPages = {
       {
         id: 'duree',
         title: 'Combien de temps',
-        html: '<p>Ton compte et son journal tant que ton compte existe. Un fichier retiré de Trame y reste noté (pour pouvoir l’annuler) ; son original n’est jamais supprimé de ton Drive par Trame. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé.</p>',
+        html: '<p>Ton compte et son journal tant que ton compte existe. Un achat reste noté après la suppression du compte, sans ton nom ni ton adresse, pour la comptabilité. Un fichier retiré de Trame y reste noté (pour pouvoir l’annuler) ; son original n’est jamais supprimé de ton Drive par Trame. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé.</p>',
       },
       {
         id: 'acces',
@@ -123,8 +138,9 @@ export const legalFr: LegalPages = {
 <li><strong>Resend, Inc.</strong>, qui envoie les e-mails de Trame : il reçoit ton adresse et le contenu de l’e-mail.</li>
 <li><strong>Google LLC</strong>, si tu branches ton Drive : les originaux de tes fichiers y sont rangés, dans ton propre compte. Débrancher le Drive retire l’accès de Trame ; les fichiers restent dans ton Drive.</li>
 <li><strong>Google LLC</strong>, si tu branches ton Google Agenda : Trame y lit tes événements, et n’y écrit que les fiches des collections que tu choisis de synchroniser. Débrancher l’agenda retire l’accès de Trame chez Google.</li>
-<li><strong>OpenAI</strong>, si tu demandes quelque chose à l’IA de Trame : il reçoit ta demande et ce qu’il faut lire dans ton espace pour y répondre. Il reçoit aussi les photos et les fichiers que tu donnes dans la conversation, pour les lire : Trame les garde une heure au plus en mémoire, et ce qui y a été lu reste dans la conversation jusqu’à ce que tu l’effaces. Trame lui demande de ne pas conserver la réponse.</li>
-<li><strong>Google LLC</strong>, si tu parles à Trame à voix haute : ta voix, prise par ton navigateur, va directement à son service Gemini, avec ce qu’il faut de ton espace pour répondre. Trame ne reçoit ni ne garde aucun enregistrement ; seul le texte de la conversation est gardé.</li>
+<li><strong>OpenAI</strong>, si tu demandes quelque chose à l’IA de Trame : il reçoit ta demande et ce qu’il faut lire dans ton espace pour y répondre. Il reçoit aussi les photos et les fichiers que tu donnes dans la conversation, pour les lire : Trame les garde une heure au plus en mémoire, et ce qui y a été lu reste dans la conversation jusqu’à ce que tu l’effaces. Trame lui demande de ne pas conserver la réponse. Si tu allumes le rangement quotidien, il reçoit aussi chaque jour tes notes à ranger et la structure de ton espace.</li>
+<li><strong>Google LLC</strong>, si tu parles à Trame à voix haute : ta voix, prise par ton navigateur, va directement à son service Gemini, avec ce qu’il faut de ton espace pour répondre. Trame ne reçoit ni ne garde aucun enregistrement ; seul le texte de la conversation est gardé. Un message vocal envoyé au bot Telegram passe aussi par Gemini, pour être mis par écrit.</li>
+<li><strong>Chariow</strong>, si tu achètes : il reçoit ton adresse e-mail, ton nom, ton téléphone et son pays, et ce que tu achètes. Le paiement se fait chez lui, selon ses conditions.</li>
 <li><strong>Telegram Messenger</strong>, si tu relies ton téléphone : il transporte les messages entre toi et le bot de Trame, et les rappels que tu choisis d’y recevoir.</li>
 <li><strong>Le service de notifications de ton navigateur</strong> (Google pour Chrome, Apple pour Safari, Mozilla pour Firefox, Microsoft pour Edge), si tu reçois tes rappels sur un appareil : il les transporte chiffrés et ne peut pas les lire ; il sait qu’un message arrive, et quand.</li>
 </ul>
@@ -153,7 +169,7 @@ export const legalFr: LegalPages = {
         html: `<ul>
 <li><code>trame_session</code> : garde ta session ouverte, 30 jours. Déposé quand tu te connectes.</li>
 <li><code>trame_identity</code> et <code>trame_arrival</code> : si tu choisis « Continuer avec Google », vérifient que c’est bien toi qui reviens. Effacés dès que tu es entré, 10 et 15 minutes au plus.</li>
-<li><code>trame_locale</code> : retient ta langue, 400 jours. Déposé quand tu choisis une langue.</li>
+<li><code>trame_locale</code> : retient ta langue, 400 jours. Déposé quand tu ouvres une page publique dans une langue, ou quand tu en choisis une.</li>
 <li><code>trame_theme</code> : retient le thème clair ou sombre, 400 jours. Déposé quand tu changes de thème.</li>
 </ul>
 <p>Ces cookies servent seulement à faire marcher le service : aucun consentement n’est demandé pour eux.</p>`,

@@ -24,10 +24,10 @@ export const LEGAL_PATHS: Record<LegalKey, string> = {
 
 /** The date each page last changed. The terms' date equals TERMS_VERSION in accounts. */
 export const LEGAL_DATES: Record<LegalKey, string> = {
-  notice: '2026-12-20',
-  terms: '2026-12-20',
+  notice: '2026-12-24',
+  terms: '2026-12-24',
   privacy: '2026-12-24',
-  cookies: '2026-12-20',
+  cookies: '2026-12-24',
 };
 
 export const LEGAL_MAIL = 'contact@kete.digital';

@@ -17,7 +17,8 @@ export const legalEn: LegalPages = {
         title: 'Hosting',
         html: `<ul><li><strong>Database:</strong> Neon, Inc. Data is stored in a data centre in Frankfurt, Germany (European Union).</li>
 <li><strong>Application server:</strong> Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Germany.</li>
-<li><strong>E-mail delivery:</strong> Resend, Inc.</li></ul>`,
+<li><strong>E-mail delivery:</strong> Resend, Inc.</li>
+<li><strong>Payment:</strong> Chariow, which collects purchases for Trame.</li></ul>`,
       },
       {
         id: 'propriete',
@@ -38,7 +39,20 @@ export const legalEn: LegalPages = {
       {
         id: 'acces',
         title: 'Access to the service',
-        html: '<p>You enter Trame with an e-mail address and a password. You must be old enough under the law of your country to accept these terms. Trame is being built: the console offers only your account today. No payment is asked.</p>',
+        html: '<p>You enter Trame with an e-mail address and a password, or with your Google account. You must be old enough under the law of your country to accept these terms.</p>',
+      },
+      {
+        id: 'forfaits',
+        title: 'Plans and payment',
+        html: `<p>Trame has a free plan, with no time limit, and a paid plan, Plus, when it is offered in Settings › Plan. What each holds and its price are shown there before you buy.</p>
+<ul>
+<li><strong>One period, no renewal:</strong> you pay for a period in advance. Nothing is charged afterwards without a new purchase from you. Trame tells you by e-mail seven days before the end.</li>
+<li><strong>Paying early:</strong> the new period starts when the current one finishes.</li>
+<li><strong>At the end:</strong> you go back to the free plan. Nothing is erased; you can no longer add beyond its limits.</li>
+<li><strong>Call minutes:</strong> those of your plan are for the month; those you buy on top do not expire.</li>
+<li><strong>Payment</strong> is made on the page of Chariow, which collects for Trame. Trame never receives your bank details.</li>
+<li><strong>A purchase by mistake, a withdrawal or a refund:</strong> write to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. The rights your country’s law gives you always apply.</li>
+</ul>`,
       },
       {
         id: 'compte',
@@ -58,7 +72,7 @@ export const legalEn: LegalPages = {
       {
         id: 'fin',
         title: 'End of the account',
-        html: '<p>You can ask for your account to be deleted at any time by writing to <a href="mailto:contact@kete.digital">contact@kete.digital</a>. Kete may close an account used against these terms, after warning you when possible.</p>',
+        html: '<p>You can delete your account at any time in Settings › Account, or ask <a href="mailto:contact@kete.digital">contact@kete.digital</a> to do it. A paid period still running then ends with it. Kete may close an account used against these terms, after warning you when possible.</p>',
       },
       {
         id: 'modification',
@@ -88,18 +102,19 @@ export const legalEn: LegalPages = {
 <li><strong>Your e-mail address</strong>, to sign you in and send you the new-password link when you ask for it.</li>
 <li><strong>Your password</strong>, never in clear: only its fingerprint (scrypt).</li>
 <li><strong>Your Google account</strong>, if you choose “Continue with Google”: its address, your name and the identifier Google gives it, to open your Trame account. Trame receives neither your Google password nor access to your data.</li>
-<li><strong>Your language</strong> and your role (member or administrator).</li>
+<li><strong>Your language</strong>, your mascot and your role (member or administrator).</li>
+<li><strong>Your purchases:</strong> the offer, the amount, the date and the sale’s number at Chariow, the end of your period and your call minutes. The name, phone and country asked for to pay are passed to Chariow and not kept by Trame.</li>
 <li><strong>Your acceptance of the terms:</strong> the accepted version and its date.</li>
 <li><strong>Your sessions:</strong> a fingerprint of each open session and its end date, never the session itself.</li>
 <li><strong>New-password links:</strong> a fingerprint of each link, valid for one hour and once.</li>
 <li><strong>The journal:</strong> account creation, sign-ins, new-password requests and acceptance of the terms, dated.</li>
 <li><strong>What you keep in your spaces:</strong> apps, types, entries, views and the history of each change (who, when, by what means), visible to the space’s members according to their role.</li>
 <li><strong>Your files:</strong> the originals stay in your Google Drive (My Drive › Trame). Trame keeps their name, size, fingerprint (SHA-256), place in the Drive, the text read from text and PDF files, and their versions.</li>
-<li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes any.</li>
+<li><strong>The link with your Drive:</strong> the Google account’s address and an encrypted access token. Trame sees only the files it created itself (“drive.file” permission) and never deletes a file you dropped. If you turn on the tidy copy, it writes your records every night into a folder of your Drive, and bins those of its own copies whose record is gone.</li>
 <li><strong>The link with your Google Calendar</strong>, if you connect it: the Google account’s address and an encrypted access token (“calendar.events” permission). Trame reads your events when you open the agenda and keeps none of them, unless you choose to sync a collection: the title and date of its records are then written to your calendar and, if you ask for it, the title and date of your events become records of that collection.</li>
 <li><strong>Your conversations with Trame’s AI:</strong> your requests, its answers and what it drew, as text, until you delete them; the time and cost used each day.</li>
 <li><strong>The AIs you connect</strong> (Claude, ChatGPT…): their name, the right you give them, when they were connected and last used, and fingerprints of their tokens (one hour for access, thirty days for renewal). What an AI reads in Trame then goes through that AI’s service, under your own account there and its terms.</li>
-<li><strong>The link with Telegram</strong>, if you link it: the number of your conversation with Trame’s bot and the space your messages arrive in; the link code is kept only as a fingerprint, ten minutes at most; the number of each message received, seven days, so it is never counted twice. What you send to the bot (text, photo, document) becomes a note in your space.</li>
+<li><strong>The link with Telegram</strong>, if you link it: the number of your conversation with Trame’s bot and the space your messages arrive in; the link code is kept only as a fingerprint, ten minutes at most; the number of each message received, seven days, so it is never counted twice. What you send to the bot (text, photo, document, voice message) becomes a note in your space; a voice message is first written down by Google Gemini.</li>
 <li><strong>Your devices</strong>, if you receive your reminders there: their name (browser and system), the sending address and keys the browser gives, the date of the last message. A device you remove, or that no longer exists, is erased.</li>
 <li><strong>The accesses you give</strong> (your AIs and your programs): their name, their rights, their daily limit, their key’s fingerprint (never the key itself) and the count of their calls of the day.</li>
 </ul>`,
@@ -112,7 +127,7 @@ export const legalEn: LegalPages = {
       {
         id: 'duree',
         title: 'How long',
-        html: '<p>Your account and its journal as long as your account exists. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
+        html: '<p>Your account and its journal as long as your account exists. A purchase stays noted after the account is deleted, without your name or address, for the accounts. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
       },
       {
         id: 'acces',
@@ -123,8 +138,9 @@ export const legalEn: LegalPages = {
 <li><strong>Resend, Inc.</strong>, which sends Trame’s e-mails: it receives your address and the content of the e-mail.</li>
 <li><strong>Google LLC</strong>, if you connect your Drive: your files’ originals are kept there, in your own account. Disconnecting the Drive removes Trame’s access; the files stay in your Drive.</li>
 <li><strong>Google LLC</strong>, if you connect your Google Calendar: Trame reads your events there, and writes only the records of the collections you choose to sync. Disconnecting the calendar removes Trame’s access at Google.</li>
-<li><strong>OpenAI</strong>, if you ask Trame’s AI something: it receives your request and what must be read in your space to answer it. It also receives the photos and files you give in the conversation, so they can be read: Trame keeps them an hour in memory at most, and what was read stays in the conversation until you delete it. Trame asks it not to store the answer.</li>
-<li><strong>Google LLC</strong>, if you talk to Trame out loud: your voice, taken by your browser, goes straight to its Gemini service, with what is needed from your space to answer. Trame neither receives nor keeps any recording; only the text of the conversation is kept.</li>
+<li><strong>OpenAI</strong>, if you ask Trame’s AI something: it receives your request and what must be read in your space to answer it. It also receives the photos and files you give in the conversation, so they can be read: Trame keeps them an hour in memory at most, and what was read stays in the conversation until you delete it. Trame asks it not to store the answer. If you turn on daily filing, it also receives, every day, your notes to file and your space’s structure.</li>
+<li><strong>Google LLC</strong>, if you talk to Trame out loud: your voice, taken by your browser, goes straight to its Gemini service, with what is needed from your space to answer. Trame neither receives nor keeps any recording; only the text of the conversation is kept. A voice message sent to the Telegram bot goes through Gemini too, to be written down.</li>
+<li><strong>Chariow</strong>, if you buy: it receives your e-mail address, your name, your phone and its country, and what you buy. Payment is made there, under its terms.</li>
 <li><strong>Telegram Messenger</strong>, if you link your phone: it carries the messages between you and Trame’s bot, and the reminders you choose to receive there.</li>
 <li><strong>Your browser’s notification service</strong> (Google for Chrome, Apple for Safari, Mozilla for Firefox, Microsoft for Edge), if you receive your reminders on a device: it carries them encrypted and cannot read them; it knows that a message arrives, and when.</li>
 </ul>
@@ -153,7 +169,7 @@ export const legalEn: LegalPages = {
         html: `<ul>
 <li><code>trame_session</code>: keeps your session open, 30 days. Set when you sign in.</li>
 <li><code>trame_identity</code> and <code>trame_arrival</code>: if you choose “Continue with Google”, check that it is you coming back. Erased as soon as you are in, 10 and 15 minutes at most.</li>
-<li><code>trame_locale</code>: remembers your language, 400 days. Set when you choose a language.</li>
+<li><code>trame_locale</code>: remembers your language, 400 days. Set when you open a public page in a language, or when you choose one.</li>
 <li><code>trame_theme</code>: remembers the light or dark theme, 400 days. Set when you change the theme.</li>
 </ul>
 <p>These cookies only make the service work: no consent is asked for them.</p>`,

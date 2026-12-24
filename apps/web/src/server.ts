@@ -1,4 +1,5 @@
 import handler from '@tanstack/react-start/server-entry';
+import { robots, sitemap } from './landing/seo.ts';
 import { paraglideMiddleware } from './paraglide/server.js';
 
 /** Where the API listens; the console is its only public door (same origin, same cookies). */
@@ -41,9 +42,41 @@ async function relay(request: Request): Promise<Response> {
   }
 }
 
+/** For search engines (spec 065). `TRAME_HIDDEN=1` keeps a trial installation out of them. */
+async function forEngines(path: string): Promise<Response> {
+  const hidden = process.env.TRAME_HIDDEN === '1';
+  const answer = await fetch(`${API}/v1/capabilities`).catch(() => null);
+  if (!answer?.ok) return new Response(null, { status: 503 });
+  const { address, offers } = (await answer.json()) as { address: string; offers: string[] };
+  return path === '/robots.txt'
+    ? new Response(robots(address, hidden), { headers: { 'content-type': 'text/plain' } })
+    : new Response(sitemap(address, offers), { headers: { 'content-type': 'application/xml' } });
+}
+
+/** /fr and /en decide the language, and keep it: the sign-in and the console follow. */
+async function inLanguage(request: Request, lang: string): Promise<Response> {
+  const headers = new Headers(request.headers);
+  const others = (headers.get('cookie') ?? '')
+    .split(/;\s*/)
+    .filter((c) => c && !c.startsWith('trame_locale='));
+  headers.set('cookie', [...others, `trame_locale=${lang}`].join('; '));
+  const asked = new Request(request.url, { headers, signal: request.signal });
+  const answer = await paraglideMiddleware(asked, () => handler.fetch(asked));
+  const kept = new Response(answer.body, answer);
+  kept.headers.append(
+    'set-cookie',
+    `trame_locale=${lang}; Path=/; Max-Age=${400 * 24 * 60 * 60}; SameSite=Lax`,
+  );
+  return kept;
+}
+
 export default {
-  fetch(request: Request): Promise<Response> {
-    if (RELAYED.test(new URL(request.url).pathname)) return relay(request);
+  async fetch(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    if (RELAYED.test(path)) return relay(request);
+    if (path === '/robots.txt' || path === '/sitemap.xml') return forEngines(path);
+    const lang = /^\/(fr|en)(\/|$)/.exec(path)?.[1];
+    if (lang && request.method === 'GET') return inLanguage(request, lang);
     // The language is resolved before rendering, so server-rendered text matches it.
     return paraglideMiddleware(request, () => handler.fetch(request));
   },

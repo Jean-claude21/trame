@@ -21,6 +21,8 @@ import { Route as ResetRouteImport } from './routes/reset'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as LangIndexRouteImport } from './routes/$lang.index'
+import { Route as LangPageRouteImport } from './routes/$lang.$page'
 import { Route as CompanionIndexRouteImport } from './routes/companion.index'
 import { Route as CompanionSpaceRouteImport } from './routes/companion.$space'
 import { Route as LegalPageRouteImport } from './routes/legal.$page'
@@ -99,6 +101,16 @@ const SignUpRoute = SignUpRouteImport.update({
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangIndexRoute = LangIndexRouteImport.update({
+  id: '/$lang/',
+  path: '/$lang/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangPageRoute = LangPageRouteImport.update({
+  id: '/$lang/$page',
+  path: '/$lang/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompanionIndexRoute = CompanionIndexRouteImport.update({
@@ -210,9 +222,11 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/$lang/': typeof LangIndexRoute
   '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
@@ -243,8 +257,10 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/$lang': typeof LangIndexRoute
   '/companion': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
@@ -276,9 +292,11 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/$lang/': typeof LangIndexRoute
   '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
@@ -311,9 +329,11 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
     | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/$lang/'
     | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
@@ -344,8 +364,10 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
     | '/companion/$space'
     | '/legal/$page'
+    | '/$lang'
     | '/companion'
     | '/s/$space/agenda'
     | '/s/$space/all'
@@ -376,9 +398,11 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
     | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/$lang/'
     | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
@@ -410,9 +434,11 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   WelcomeRoute: typeof WelcomeRoute
+  LangPageRoute: typeof LangPageRoute
   CompanionSpaceRoute: typeof CompanionSpaceRoute
   LegalPageRoute: typeof LegalPageRoute
   SSpaceRoute: typeof SSpaceRouteWithChildren
+  LangIndexRoute: typeof LangIndexRoute
   CompanionIndexRoute: typeof CompanionIndexRoute
 }
 
@@ -500,6 +526,20 @@ declare module '@tanstack/react-router' {
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/': {
+      id: '/$lang/'
+      path: '/$lang'
+      fullPath: '/$lang/'
+      preLoaderRoute: typeof LangIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/$page': {
+      id: '/$lang/$page'
+      path: '/$lang/$page'
+      fullPath: '/$lang/$page'
+      preLoaderRoute: typeof LangPageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/companion/': {
@@ -690,9 +730,11 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   WelcomeRoute: WelcomeRoute,
+  LangPageRoute: LangPageRoute,
   CompanionSpaceRoute: CompanionSpaceRoute,
   LegalPageRoute: LegalPageRoute,
   SSpaceRoute: SSpaceRouteWithChildren,
+  LangIndexRoute: LangIndexRoute,
   CompanionIndexRoute: CompanionIndexRoute,
 }
 export const routeTree = rootRouteImport

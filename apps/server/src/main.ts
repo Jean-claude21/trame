@@ -312,6 +312,8 @@ const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
     messenger: Boolean(messenger),
     files: originals.kind !== 'none',
     calendar: calendar.kind !== 'none',
+    offers: store?.offers ?? [],
+    address: config.TRAME_PUBLIC_URL,
   }),
 );
 
