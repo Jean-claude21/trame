@@ -178,6 +178,35 @@ export async function openCheckout(deps: PlansDeps, account: Account, input: unk
   return { url: await store.checkout({ ...person, order, email: account.email, back }) };
 }
 
+/** Adds a period or minutes, paid or offered; answers the end of the period. */
+export async function giveIn(
+  c: Scoped,
+  accountId: string,
+  { months, seconds }: { months: number; seconds: number },
+  now = new Date(),
+): Promise<Date | null> {
+  await c.query('insert into plans (account_id) values ($1) on conflict do nothing', [accountId]);
+  const { until } = (
+    await c.query<{ until: Date | null }>(
+      'select paid_until as until from plans where account_id = $1 for update',
+      [accountId],
+    )
+  ).rows[0]!;
+  const next = months ? extended(until, months, now) : until;
+  await c.query(
+    `update plans set paid_until = $2, extra_seconds = extra_seconds + $3 where account_id = $1`,
+    [accountId, next, seconds],
+  );
+  return next;
+}
+
+/** Ends a period now (a refund, a mistake). Nothing the person made is touched. */
+export const stopIn = async (c: Scoped, accountId: string, now = new Date()) =>
+  void (await c.query(
+    `update plans set paid_until = $2, ended_for = $2 where account_id = $1 and paid_until > $2`,
+    [accountId, now],
+  ));
+
 /** What a sale led to: 'known' was already counted, 'nobody' has no account here. */
 export type Settled = 'paid' | 'known' | 'nobody';
 
@@ -223,19 +252,7 @@ export async function settle(
         [accountId, sale.offer, sale.id, sale.amount, sale.currency, now],
       );
     if (!accountId) return 'nobody' as const;
-    await c.query('insert into plans (account_id) values ($1) on conflict do nothing', [accountId]);
-    const { until } = (
-      await c.query<{ until: Date | null }>(
-        'select paid_until as until from plans where account_id = $1 for update',
-        [accountId],
-      )
-    ).rows[0]!;
-    const { months, seconds } = OFFERS[sale.offer];
-    const next = months ? extended(until, months, now) : until;
-    await c.query(
-      `update plans set paid_until = $2, extra_seconds = extra_seconds + $3 where account_id = $1`,
-      [accountId, next, seconds],
-    );
+    const next = await giveIn(c, accountId, OFFERS[sale.offer], now);
     const person = (
       await c.query<{ email: string; locale: 'fr' | 'en' }>(
         'select email, locale from accounts where id = $1',

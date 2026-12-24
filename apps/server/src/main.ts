@@ -30,6 +30,7 @@ import {
   type Store,
 } from '@trame/plans';
 import { chariowStore } from '@trame/adapter-chariow';
+import { administrationRoutes } from '@trame/administration';
 import { copySpace, dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
 import {
@@ -360,6 +361,23 @@ const features = db
         mailer,
         publicUrl: config.TRAME_PUBLIC_URL,
         onOdd: (message, details) => log.error(message, details),
+      }),
+      administrationRoutes({
+        db,
+        admins: config.TRAME_ADMINS,
+        version: config.APP_VERSION ?? null,
+        // What is connected here: a stand-in of development is not.
+        services: {
+          files: originals.kind === 'drive',
+          calendar: Boolean(googleClient) && calendar.kind !== 'none',
+          identity: Boolean(googleClient),
+          messenger: Boolean(config.TRAME_TELEGRAM_TOKEN),
+          assistant: Boolean(config.TRAME_AI_KEY),
+          voice: Boolean(config.TRAME_VOICE_KEY),
+          mail: Boolean(config.TRAME_MAIL_KEY),
+          push: Boolean(push),
+          store: Boolean(store && !store.local),
+        },
       }),
       dataRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       routinesRoutes({ db, deps: routineDeps }),

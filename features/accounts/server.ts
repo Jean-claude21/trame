@@ -18,6 +18,7 @@ import {
   LOCALES,
   MASCOTS,
   needsTerms,
+  roleFor,
   SESSION_COOKIE,
   SESSION_DAYS,
   type Account,
@@ -82,6 +83,18 @@ export function requireSession(
     c.set('account', account);
     await next();
   };
+}
+
+/** For the platform's own administrators: still listed today, whatever the last sign-in wrote. */
+export function requireAdmin(db: Database, admins: readonly string[]): MiddlewareHandler<Env> {
+  const signedIn = requireSession(db, { terms: true });
+  return (c, next) =>
+    signedIn(c, async () => {
+      const account = c.get('account');
+      if (account.role !== 'admin' || roleFor(account.email, admins) !== 'admin')
+        throw new AppError('forbidden', 403);
+      await next();
+    });
 }
 
 async function body(c: Context): Promise<Record<string, unknown>> {

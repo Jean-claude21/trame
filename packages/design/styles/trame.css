@@ -443,7 +443,7 @@ h3.sh{font-size:13px;font-weight:600;margin:8px 0 0}
 .menu{position:fixed;top:46px;right:10px;width:250px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop);padding:6px;display:none;z-index:45}
 .menu.on{display:block}
 .menu .mrow{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r2);font-size:13px;line-height:1.3}
-.menu button.mrow:hover{background:var(--sec)}
+.menu button.mrow:hover,.menu a.mrow:hover{background:var(--sec)}
 .menu .mrow .ico{color:var(--icon)}
 .menu hr{border:0;border-top:1px solid var(--b1);margin:4px 0}
 .side{padding-bottom:10px}
@@ -1942,3 +1942,17 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .plan-l{list-style:none;margin:8px 0 0;padding:0}.plan-l li{display:grid;grid-template-columns:1fr auto 80px;gap:16px;padding:9px 0;border-bottom:1px solid var(--b1)}.plan-l li>:last-child{text-align:right}
 .plan-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:760px){.plan-t td,.plan-t thead th{width:78px;padding-inline:6px}.plan-buy .btn{min-height:44px}}
+
+/* The platform's own space (spec 066) */
+.adm .frame{padding-top:10px}
+.adm-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.adm-now h2{font-size:13px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--b1)}
+.adm-now dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0}.adm-now dt,.adm-d dt{color:var(--text-2)}.adm-now dd,.adm-d dd{font-variant-numeric:tabular-nums;font-weight:550}
+.adm-now dl>div:first-child dd{font-size:20px;letter-spacing:-.02em}
+.adm-find{display:flex;gap:8px;max-width:520px}.adm-n{margin:12px 0;max-width:68ch}
+.adm-p{border-bottom:1px solid var(--b1)}.adm-p:last-child{border-bottom:0}.adm-p .it{border-bottom:0}.adm-p .it:hover{background:var(--section)}.adm-p .it b{overflow-wrap:anywhere}
+.adm-p [aria-expanded=true] .end .ico{transform:rotate(180deg)}
+.adm-d{padding:4px 14px 16px}.adm-d dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 20px}.adm-d dd{margin-top:2px}
+.adm-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.adm-d>p{margin-top:10px}
+@media (max-width:760px){.adm .frame{padding-top:0}.adm-now{grid-template-columns:1fr;gap:24px}.adm-d dl{grid-template-columns:1fr 1fr}.adm-acts .btn,.adm-find .btn,.adm-find .finp{min-height:44px}.adm .bnav .ni{height:auto;padding:0;border-radius:0;background:none}}
+@media (min-width:761px){.menu .m-only{display:none}}
+.auth-card h1+a.btn{margin-top:18px}

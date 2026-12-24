@@ -140,7 +140,8 @@ export async function signUp(
         [
           form.email,
           passwordHash,
-          roleFor(form.email, options.admins),
+          // Anyone can type an address: a listed one is an admin once it is proved (`roleNow`).
+          'member',
           form.locale,
           TERMS_VERSION,
           now,
@@ -179,13 +180,27 @@ export async function signIn(
   if (!row || !ok) throw new AppError('invalid_credentials', 401);
 
   return withSystem(db, async (c) => {
-    const role = roleFor(row.email, options.admins);
-    if (role !== row.role)
-      await c.query('update accounts set role = $2 where id = $1', [row.id, role]);
+    const role = await roleNow(c, row, options.admins);
     const token = await openSession(c, row.id, now);
     await recordJournal(c, { accountId: row.id, actor: row.email, kind: 'account.signed_in' });
     return { token, account: toAccount({ ...row, role }) };
   });
+}
+
+/** The role at this sign-in, written if it changed: listed, and the address proved to be theirs. */
+export async function roleNow(
+  c: Scoped,
+  account: Pick<Account, 'id' | 'email' | 'role'>,
+  admins: readonly string[],
+): Promise<Role> {
+  const proved = await c.query(
+    'select 1 from accounts where id = $1 and email_proved_at is not null',
+    [account.id],
+  );
+  const role = proved.rowCount ? roleFor(account.email, admins) : 'member';
+  if (role !== account.role)
+    await c.query('update accounts set role = $2 where id = $1', [account.id, role]);
+  return role;
 }
 
 /** An account by its id (the connector's bearer token names it), or null. */
@@ -292,10 +307,12 @@ export async function resetPassword(
       hashToken(token),
       now,
     ]);
-    await c.query('update accounts set password_hash = $2 where id = $1', [
-      row.account_id,
-      passwordHash,
-    ]);
+    // The link only went to that address: whoever opened it reads its mail.
+    await c.query(
+      `update accounts set password_hash = $2, email_proved_at = coalesce(email_proved_at, $3)
+       where id = $1`,
+      [row.account_id, passwordHash, now],
+    );
     await c.query('delete from sessions where account_id = $1', [row.account_id]);
     await recordJournal(c, {
       accountId: row.account_id,

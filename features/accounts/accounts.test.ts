@@ -198,9 +198,16 @@ describe.skipIf(!adminUrl)('accounts on a real Postgres', () => {
     ).rejects.toThrow();
   });
 
-  it('gives the admin role to listed addresses', async () => {
-    const response = await post('/auth/sign-up', signUpBody('root@example.com'));
-    expect(((await response.json()) as { role: string }).role).toBe('admin');
+  it('gives the admin role to a listed address once it is proved (spec 066)', async () => {
+    const role = async (response: Response) => ((await response.json()) as { role: string }).role;
+    // Anyone may type it: that alone gives nothing, at the first sign-in or the next.
+    expect(await role(await post('/auth/sign-up', signUpBody('root@example.com')))).toBe('member');
+    const again = { email: 'root@example.com', password: GOOD };
+    expect(await role(await post('/auth/sign-in', again))).toBe('member');
+    await post('/auth/forgot', { email: 'root@example.com' });
+    const token = /token=([\w-]+)/.exec(outbox.at(-1)!.text)![1]!;
+    await post('/auth/reset', { token, password: GOOD, confirm: GOOD });
+    expect(await role(await post('/auth/sign-in', again))).toBe('admin');
   });
 
   it('asks again for terms of a newer version (C11)', async () => {

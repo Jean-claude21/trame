@@ -708,3 +708,11 @@ décide la langue et la garde. Les pages d'aide sont des données (titre, étape
 gabarit : en ajouter une n'est pas écrire un écran. Ce qui est dit d'un autre produit porte sa source et sa date. Les mots de
 ces pages peuvent nommer les prestataires, comme les pages légales ; leurs composants, non. Une installation d'essai se cache
 des moteurs avec `TRAME_HIDDEN=1`.
+
+## D-064 — Un espace Administration, pour une adresse prouvée, qui compte et ne lit pas
+
+Un bouton en bas de la barre, hors des réglages et hors des espaces, visible du seul administrateur. Les adresses viennent de
+`TRAME_ADMINS`. Écrire une de ces adresses à l'inscription ne suffit pas : le rôle n'arrive qu'une fois l'adresse prouvée, par
+le lien de nouveau mot de passe reçu dessus ou par le compte Google qui la porte. Chaque appel revérifie la liste. L'écran
+montre des comptes, des quantités et des coûts, jamais un contenu. L'administrateur peut offrir un mois ou des minutes, et
+arrêter une période (la boutique n'annonce pas les remboursements) ; chaque geste est une ligne du journal.

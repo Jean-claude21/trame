@@ -15,7 +15,7 @@ const JUST_NOW = 10 * 60_000;
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
-const price = (amount: number | string, currency: string) => {
+export const price = (amount: number | string, currency: string) => {
   const n = Number(amount);
   // The store may write an amount or a currency its own way: shown as it came, then.
   try {
@@ -28,7 +28,7 @@ const price = (amount: number | string, currency: string) => {
     return `${amount} ${currency}`;
   }
 };
-const OFFER_NAME: Record<OfferId, () => string> = {
+export const OFFER_NAME: Record<OfferId, () => string> = {
   plus_month: m.plan_offer_month,
   plus_year: m.plan_offer_year,
   minutes: m.plan_offer_minutes,

@@ -2454,5 +2454,78 @@
   "error_plan_people": "Cet espace a atteint le nombre de personnes de son forfait. Voir Réglages › Forfait.",
   "error_plan_plus": "C’est compris dans Plus. Voir Réglages › Forfait.",
   "error_invalid_checkout": "Vérifie le nom, le pays et le téléphone.",
-  "error_store_unavailable": "Cet achat n’est pas ouvert sur cette installation."
+  "error_store_unavailable": "Cet achat n’est pas ouvert sur cette installation.",
+  "nav_admin": "Administration",
+  "nav_help": "Aide",
+  "adm_closed": "Cette page n’existe pas.",
+  "adm_overview": "Vue d’ensemble",
+  "adm_people": "Personnes",
+  "adm_install": "Connexions",
+  "adm_back": "Mon espace",
+  "adm_total": "Comptes",
+  "adm_fresh": "Nouveaux, 7 jours",
+  "adm_active": "Actifs, 7 jours",
+  "adm_plus_open": "Avec Plus",
+  "adm_spent": "Assistant et voix",
+  "adm_today": "Aujourd’hui",
+  "adm_month": "Ce mois",
+  "adm_calls": "Appels, ce mois",
+  "adm_sold": "Ventes du mois",
+  "adm_none": "Aucune",
+  "adm_last_sales": "Derniers achats",
+  "adm_nobody": "Aucun compte avec cette adresse",
+  "adm_no_sales": "Aucun achat pour l’instant.",
+  "adm_find": "Nom ou adresse e-mail",
+  "adm_first": "Les {shown} plus récents sur {total}. Cherche pour trouver les autres.",
+  "adm_private": "Tu vois des comptes et des quantités. Le contenu des espaces, les fichiers et les conversations ne s’affichent jamais ici.",
+  "adm_admin": "Administrateur",
+  "adm_since": "Inscription",
+  "adm_seen": "Dernière connexion",
+  "adm_spaces": "Espaces",
+  "adm_changes": "Changements, 30 jours",
+  "adm_extra": "Minutes en plus",
+  "adm_cost": "Coût, ce mois",
+  "adm_until": "Plus jusqu’au",
+  "adm_ended": "Plus terminé le",
+  "adm_offer_month": "Offrir un mois de Plus",
+  "adm_offered_month": "Un mois de Plus ajouté.",
+  "adm_offer_minutes": "Offrir 60 minutes",
+  "adm_offered_minutes": "60 minutes ajoutées.",
+  "adm_stop": "Arrêter Plus",
+  "adm_stop_sure": "Arrêter maintenant",
+  "adm_stopped": "Plus est arrêté.",
+  "adm_stop_hint": "La période s’arrête tout de suite. Rien n’est supprimé dans ses espaces, et l’argent se rend depuis la boutique.",
+  "adm_srv_mail": "E-mails",
+  "adm_srv_assistant": "Assistant de Trame",
+  "adm_srv_voice": "Appels et messages vocaux",
+  "adm_srv_files": "Fichiers dans le Drive de chacun",
+  "adm_srv_calendar": "Agenda extérieur",
+  "adm_srv_identity": "Connexion avec un compte extérieur",
+  "adm_srv_messenger": "Messagerie",
+  "adm_srv_push": "Notifications sur les appareils",
+  "adm_srv_store": "Paiement",
+  "adm_on": "Connecté",
+  "adm_off": "Pas connecté",
+  "adm_version": "Version {version}.",
+  "adm_install_hint": "Ces connexions se règlent sur le serveur. Aucune clé n’est affichée ici.",
+  "adm_sales": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} vente",
+        "countPlural=other": "{count} ventes"
+      }
+    }
+  ],
+  "adm_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} compte",
+        "countPlural=other": "{count} comptes"
+      }
+    }
+  ]
 }

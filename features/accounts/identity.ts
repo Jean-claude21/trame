@@ -5,10 +5,11 @@ import {
   hashPassword,
   hashToken,
   openSession,
+  roleNow,
   signIn,
   type AccountsOptions,
 } from './application.ts';
-import { ARRIVAL_MINUTES, LOCALES, roleFor, TERMS_VERSION, type Account } from './domain.ts';
+import { ARRIVAL_MINUTES, LOCALES, TERMS_VERSION, type Account } from './domain.ts';
 import type { OutsidePerson } from './ports.ts';
 
 /** What an arrival leads to: a session, or a step the person must still take. */
@@ -37,9 +38,7 @@ export async function arrive(
     const id = found.rows[0]?.account_id;
     if (id) {
       const account = (await accountIn(c, id))!;
-      const role = roleFor(account.email, options.admins);
-      if (role !== account.role)
-        await c.query('update accounts set role = $2 where id = $1', [id, role]);
+      await roleNow(c, account, options.admins);
       const token = await openSession(c, id, now);
       await recordJournal(c, {
         accountId: id,
@@ -120,15 +119,7 @@ export async function finishArrival(
     const made = await c.query<{ id: string }>(
       `insert into accounts (email, password_hash, name, role, locale, terms_version, terms_accepted_at)
        values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing returning id`,
-      [
-        waiting.email,
-        passwordHash,
-        waiting.name,
-        roleFor(waiting.email, options.admins),
-        locale,
-        TERMS_VERSION,
-        now,
-      ],
+      [waiting.email, passwordHash, waiting.name, 'member', locale, TERMS_VERSION, now],
     );
     if (!made.rows[0]) throw new AppError('email_taken', 409);
     const account = (await accountIn(c, made.rows[0].id))!;
@@ -139,7 +130,8 @@ export async function finishArrival(
       subject: TERMS_VERSION,
     });
     await join(c, sub, account, waiting.email);
-    return { token: await openSession(c, account.id, now), account };
+    const role = await roleNow(c, account, options.admins);
+    return { token: await openSession(c, account.id, now), account: { ...account, role } };
   });
 }
 
@@ -160,6 +152,11 @@ async function join(c: Scope, sub: string, account: Account, email: string): Pro
     [sub, account.id, email],
   );
   if (!joined.rowCount) throw new AppError('identity_taken', 409);
+  await c.query(
+    `update accounts set email_proved_at = coalesce(email_proved_at, now())
+     where id = $1 and lower(email) = lower($2)`,
+    [account.id, email],
+  );
   await recordJournal(c, {
     accountId: account.id,
     actor: account.email,

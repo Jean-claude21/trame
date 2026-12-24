@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ArriveRouteImport } from './routes/arrive'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotRouteImport } from './routes/forgot'
@@ -46,6 +47,11 @@ import { Route as SSpaceCTypeStructureRouteImport } from './routes/s.$space.c.$t
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArriveRoute = ArriveRouteImport.update({
@@ -211,6 +217,7 @@ const SSpaceCTypeStructureRoute = SSpaceCTypeStructureRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
@@ -281,6 +289,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/arrive'
     | '/connect'
     | '/forgot'
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/arrive'
     | '/connect'
     | '/forgot'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/arrive'
     | '/connect'
     | '/forgot'
@@ -423,6 +435,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   ArriveRoute: typeof ArriveRoute
   ConnectRoute: typeof ConnectRoute
   ForgotRoute: typeof ForgotRoute
@@ -449,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/arrive': {
@@ -719,6 +739,7 @@ const SSpaceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   ArriveRoute: ArriveRoute,
   ConnectRoute: ConnectRoute,
   ForgotRoute: ForgotRoute,

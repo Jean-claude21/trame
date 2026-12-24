@@ -145,6 +145,7 @@ export const legalEn: LegalPages = {
 <li><strong>Your browser’s notification service</strong> (Google for Chrome, Apple for Safari, Mozilla for Firefox, Microsoft for Edge), if you receive your reminders on a device: it carries them encrypted and cannot read them; it knows that a message arrives, and when.</li>
 </ul>
 <p>Members of a shared space see that space’s files: Trame shows them from the Drive of whoever dropped them.</p>
+<p>Trame’s administrator (Kete) has a screen that shows your address, your name, the dates you signed up and signed in, your plan, your purchases, and amounts: spaces, changes, minutes, cost. That screen does not show what your spaces, files and conversations contain.</p>
 <p>In Trame, each account is kept apart from the others by the database itself.</p>`,
       },
       {

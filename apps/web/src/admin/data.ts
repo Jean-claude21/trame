@@ -1,0 +1,48 @@
+import type { OfferId } from '@/console/plan.ts';
+
+/** What `GET /v1/admin/overview` answers. */
+export interface Overview {
+  people: { total: number; fresh: number; active: number; plus: number };
+  /** Millionths of a dollar, and seconds of calls. */
+  spent: { today: number; month: number; callSeconds: number };
+  sold: { currency: string; total: number; sales: number }[];
+  sales: {
+    id: string;
+    email: string | null;
+    offer: OfferId;
+    amount: string;
+    currency: string;
+    paidAt: string;
+  }[];
+  version: string | null;
+  services: { id: Service; on: boolean }[];
+}
+export type Service =
+  | 'mail'
+  | 'assistant'
+  | 'voice'
+  | 'files'
+  | 'calendar'
+  | 'identity'
+  | 'messenger'
+  | 'push'
+  | 'store';
+
+export interface Person {
+  id: string;
+  email: string;
+  name: string | null;
+  role: 'member' | 'admin';
+  createdAt: string;
+  signedInAt: string | null;
+  spaces: number;
+  changes: number;
+  paidUntil: string | null;
+  extraSeconds: number;
+  callSeconds: number;
+  cost: number;
+}
+export interface People {
+  total: number;
+  people: Person[];
+}

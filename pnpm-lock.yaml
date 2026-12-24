@@ -86,6 +86,9 @@ importers:
       '@trame/adapter-web-push':
         specifier: workspace:*
         version: link:../../packages/adapters/web-push
+      '@trame/administration':
+        specifier: workspace:*
+        version: link:../../features/administration
       '@trame/assistant':
         specifier: workspace:*
         version: link:../../features/assistant
@@ -270,6 +273,43 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
     devDependencies:
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/administration:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/assistant':
+        specifier: workspace:*
+        version: link:../assistant
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
