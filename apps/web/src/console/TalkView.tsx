@@ -11,7 +11,8 @@ import { Strand } from './Strand.tsx';
 import { drawings, useTalk, type Call, type Said, type Shown } from './talk.ts';
 import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
-import { VISUAL_ICON, VisualBlock, visualName } from './VisualBlock.tsx';
+import { Drawing } from './Drawing.tsx';
+import { VISUAL_ICON, visualName } from './VisualBlock.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WORK: Record<string, () => string> = {
@@ -42,26 +43,13 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
   const { structure } = useConsole();
   const all = drawings(talk.said);
   const shown = all.find((d) => d.id === talk.on);
-  const surface = useRef<HTMLDivElement>(null);
-  // In braces: a browser may answer a scroll with a promise, which is no cleanup.
-  useEffect(() => {
-    if (surface.current) surface.current.scrollTop = 0;
-  }, [talk.on]);
   return (
     <div className={`talk${shown ? ' shows' : ''}${page ? ' page' : ''}`}>
       <Head page={page} />
       <div className="talk-in">
         {shown ? (
           <div className="talk-see">
-            <div
-              className="surface"
-              ref={surface}
-              role="region"
-              aria-label={m.talk_shown()}
-              tabIndex={0}
-            >
-              <VisualBlock key={shown.id} visual={shown.visual} />
-            </div>
+            <Drawing shown={shown} className="surface" />
             {all.length > 1 ? (
               <div className="trail">
                 {all.map((d) => (
@@ -372,8 +360,18 @@ function Did({ id }: Readonly<{ id: string }>) {
     }
   }
   return (
-    <div className="did">
-      <Icon name={change?.state === 'undone' ? 'i-undo' : 'i-check'} />
+    <div className={`did${change?.state === 'proposed' ? ' asks' : ''}`}>
+      <Icon
+        name={
+          change?.state === 'undone'
+            ? 'i-undo'
+            : change?.state === 'proposed'
+              ? 'i-bell'
+              : change?.state === 'refused'
+                ? 'i-x'
+                : 'i-check'
+        }
+      />
       <span>
         {change ? summaryOf(change, structure, files) : m.talk_change()}
         {change?.state === 'proposed' ? <small>{m.talk_proposed()}</small> : null}
@@ -466,6 +464,11 @@ function Field() {
     // On a phone the keyboard would hide what is shown.
     if (matchMedia('(pointer:fine)').matches) field.current?.focus();
   }, []);
+  useEffect(() => {
+    if (!talk.draft) return;
+    setText(talk.draft.text);
+    field.current?.focus();
+  }, [talk.draft]);
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;

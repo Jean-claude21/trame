@@ -193,13 +193,14 @@ export async function createAppIn(
   account: Account,
   spaceId: string,
   input: unknown,
+  id: string = randomUUID(),
 ): Promise<App> {
   const app = parseOrThrow(AppInput, input, 'invalid_app');
   const row = (
     await c.query<App>(
-      `insert into apps (space_id, name, description, hue, position)
-       values ($1, $2, $3, $4, (select count(*) from apps where space_id = $1)) returning id, name, description, hue`,
-      [spaceId, app.name, app.description, app.hue],
+      `insert into apps (space_id, name, description, hue, id, position)
+       values ($1, $2, $3, $4, $5, (select count(*) from apps where space_id = $1)) returning id, name, description, hue`,
+      [spaceId, app.name, app.description, app.hue, id],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.app_created', row.id, { space: spaceId, after: row });
@@ -273,6 +274,7 @@ const known = (types: Type[]): KnownType[] =>
 async function checkFields(c: Scoped, spaceId: string, fields: Field[], self?: string) {
   const types = await typesOf(c, spaceId);
   const ids = new Set(types.map((t) => t.id));
+  if (self) ids.add(self);
   // Rollups read the fields of other collections (spec 029).
   const others = new Map(types.map((t) => [t.id, t.fields]));
   const problem = fieldsProblem(fields, ids, others, self);
@@ -381,6 +383,7 @@ export async function createTypeIn(
   spaceId: string,
   input: unknown,
   decision?: CloseDecision,
+  id: string = randomUUID(),
 ): Promise<CreateTypeResult> {
   const type = parseOrThrow(TypeInput, input, 'invalid_type');
   {
@@ -392,7 +395,7 @@ export async function createTypeIn(
       ]);
       if (!app.rowCount) throw new AppError('app_not_found', 404);
     }
-    await checkFields(c, spaceId, type.fields);
+    await checkFields(c, spaceId, type.fields, id);
     const types = await typesOf(c, spaceId);
     const guard = guardType(type, known(types));
     if (guard.verdict === 'taken') {
@@ -435,7 +438,7 @@ export async function createTypeIn(
       guard.verdict === 'close' && decision && 'keepBoth' in decision
         ? decision.keepBoth.trim()
         : null;
-    const row = await insertType(c, spaceId, randomUUID(), type, kept);
+    const row = await insertType(c, spaceId, id, type, kept);
     const created = toType(row);
     await journal(c, account, 'structure.type_created', created.id, {
       space: spaceId,
@@ -718,6 +721,7 @@ export async function createViewIn(
   account: Account,
   spaceId: string,
   input: unknown,
+  id: string = randomUUID(),
 ): Promise<View> {
   const view = parseOrThrow(ViewInput, input, 'invalid_view');
   await checkViewKind(c, spaceId, view, view.kind);
@@ -725,8 +729,8 @@ export async function createViewIn(
   await checkLayout(c, spaceId, view, view.kind, view.layout);
   const row = (
     await c.query<View>(
-      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, layout, position)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+      `insert into views (space_id, app_id, type_id, name, kind, filter, tables, pinned, mode, layout, id, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
          (select count(*) from views where space_id = $1 and app_id is not distinct from $2
             and type_id is not distinct from $3))
        returning ${VIEW_COLUMNS}`,
@@ -741,6 +745,7 @@ export async function createViewIn(
         view.pinned,
         view.mode,
         view.layout,
+        id,
       ],
     )
   ).rows[0]!;

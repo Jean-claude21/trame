@@ -63,10 +63,15 @@ export const Operation = z.discriminatedUnion('op', [
     values: Patch,
     provenance: ProvenanceMap.default({}),
   }),
-  z.object({ op: z.literal('app.create'), app: AppInput }),
+  /**
+   * `id` lets a Change name what it is about to make (spec 054): collections that point to each
+   * other, their views and their app then hold in one Change. Left out, Trame gives one.
+   */
+  z.object({ op: z.literal('app.create'), id: Id.optional(), app: AppInput }),
   z.object({ op: z.literal('app.update'), app: Id, values: AppPatch }),
   z.object({
     op: z.literal('type.create'),
+    id: Id.optional(),
     type: TypeInput,
     /** Puts the type in an app created earlier in this Change (replaces `type.appId`). */
     appOp: Earlier,
@@ -79,6 +84,7 @@ export const Operation = z.discriminatedUnion('op', [
   z.object({ op: z.literal('type.copy'), type: Id, name: z.string().trim().min(1).max(60) }),
   z.object({
     op: z.literal('view.create'),
+    id: Id.optional(),
     view: ViewInput,
     /** Puts the view in an app created earlier in this Change (replaces `view.appId`). */
     appOp: Earlier,

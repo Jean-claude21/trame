@@ -1,10 +1,12 @@
 import { AppError, withAccount, withSystem, type Database } from '@trame/platform';
-import { tidyDiagram, Visual } from '@trame/contracts';
+import { tidyDiagram, Visual, wholeStructure } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces } from '@trame/spaces';
+import { readStructure } from '@trame/structure';
 import { fileContent } from '@trame/files';
 import {
   callTool as callTrame,
+  drawnOf,
   INSTRUCTIONS,
   TOOLS as TRAME_TOOLS,
   type ConnectorDeps,
@@ -28,6 +30,7 @@ import {
   LOOK,
   MAX_LOOK_BYTES,
   MAX_STEPS,
+  inSight,
   meantVisual,
   MEMORY,
   recall,
@@ -124,13 +127,26 @@ export async function doTool(
   turn: Turn,
   name: string,
   args: Record<string, unknown>,
+  /** The drawing the person looks at, for work given aloud. */
+  seen?: { id: string; visual: Visual },
 ): Promise<{ text: string; shown: Shown[] }> {
   const { db } = deps;
   const { account, space } = turn;
   try {
     switch (name) {
       case 'draw': {
-        const parsed = Visual.safeParse(meantVisual(args));
+        const meant = meantVisual(args) as Record<string, unknown>;
+        // What exists is read, never recited.
+        const real =
+          meant.kind === 'structure' && !meant.collections
+            ? drawnOf(await readStructure(db, account, space.id), {
+                ...(meant.app ? { app: String(meant.app) } : {}),
+                ...(meant.type ? { type: String(meant.type) } : {}),
+              })
+            : undefined;
+        if (real === null)
+          return { text: 'Not drawn: no such app or collection, or it is empty.', shown: [] };
+        const parsed = Visual.safeParse(real ?? meant);
         if (!parsed.success) {
           const issue = parsed.error.issues[0];
           return {
@@ -138,10 +154,24 @@ export async function doTool(
             shown: [],
           };
         }
-        const visual = parsed.data.kind === 'diagram' ? tidyDiagram(parsed.data) : parsed.data;
+        let visual = parsed.data.kind === 'diagram' ? tidyDiagram(parsed.data) : parsed.data;
+        if (visual.kind === 'structure' && !real) {
+          const { drawn, missing } = wholeStructure(visual);
+          if (missing.length)
+            return {
+              text: `Not drawn yet, the person must be able to judge it. Draw it again at once, whole, with: ${missing.join('; ')}.`,
+              shown: [],
+            };
+          visual = drawn;
+        }
         const id = String(args.id ?? visual.kind).slice(0, 40);
         return {
-          text: 'Drawn, the person sees it.',
+          text:
+            visual.kind === 'question'
+              ? 'Asked, the person sees it: stop here, their answer comes next.'
+              : real
+                ? `Drawn, the person sees it:\n${JSON.stringify(real).slice(0, 8000)}`
+                : 'Drawn, the person sees it.',
           shown: [{ kind: 'visual', id, visual }],
         };
       }
@@ -152,7 +182,13 @@ export async function doTool(
           turn,
           'text',
           await instructionsOf(deps, turn, 'text'),
-          [{ kind: 'said', who: 'person', text: String(args.work ?? '').slice(0, 8000) }],
+          [
+            {
+              kind: 'said',
+              who: 'person',
+              text: `${String(args.work ?? '').slice(0, 8000)}${seen ? inSight(seen.id, seen.visual) : ''}`,
+            },
+          ],
           () => undefined,
         );
         return { text: `${text}${recall(shown)}`, shown };
@@ -213,10 +249,21 @@ export async function doTool(
         );
         const text = result.content.map((c) => c.text).join('\n');
         const change = result.isError ? null : CHANGE.exec(text);
+        // What a structure would become is drawn from the Change itself, before anyone accepts it.
+        const drawn = Visual.safeParse(result.structuredContent?.drawn);
         return {
           text,
           shown: change
             ? [
+                ...(drawn.success
+                  ? [
+                      {
+                        kind: 'visual' as const,
+                        id: `structure-${change[2]!.slice(0, 8)}`,
+                        visual: drawn.data,
+                      },
+                    ]
+                  : []),
                 {
                   kind: 'change',
                   id: change[2]!,
@@ -350,6 +397,8 @@ async function work(
       }
       items.push({ kind: 'result', id: call.id, text: done.text });
     }
+    // A question ends the answer: the next words are the person's.
+    if (shown.some((s) => s.kind === 'visual' && s.visual.kind === 'question')) break;
   }
   return { text: mode === 'alone' ? (said.at(-1) ?? '') : said.join('\n\n'), shown: latest(shown) };
 }
@@ -493,6 +542,12 @@ export async function talk(
   tell({ type: 'talk', id });
   const before = parsed.data.talk ? await readTalk(db, account, id) : [];
   await keep(db, account, id, [{ who: 'person', text }]);
+  const drawing = before
+    .flatMap((m) => m.shown)
+    .findLast(
+      (s): s is Extract<Shown, { kind: 'visual' }> =>
+        s.kind === 'visual' && s.id === parsed.data.drawing,
+    );
   const shown: Shown[] = [];
   const said: string[] = [''];
   const listen = (event: TalkEvent) => {
@@ -511,7 +566,11 @@ export async function talk(
         ...before
           .slice(-MEMORY)
           .map((m): Item => ({ kind: 'said', who: m.who, text: `${m.text}${recall(m.shown)}` })),
-        { kind: 'said', who: 'person', text: asked },
+        {
+          kind: 'said',
+          who: 'person',
+          text: `${asked}${drawing ? inSight(drawing.id, drawing.visual) : ''}`,
+        },
       ],
       listen,
       signal,
@@ -621,12 +680,12 @@ export async function doAloud(
 ): Promise<{ text: string; shown: Shown[] }> {
   const parsed = AloudInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  const { name, args, timeZone } = parsed.data;
+  const { name, args, timeZone, drawing } = parsed.data;
   if (!toolsFor('voice').some((t) => t.name === name))
     return { text: `No tool ${name}.`, shown: [] };
   await checkLimit(deps, account.id);
   const space = await spaceFor(deps.db, account, spaceId);
-  return doTool(deps, { account, space, via: 'voice', timeZone }, name, args);
+  return doTool(deps, { account, space, via: 'voice', timeZone }, name, args, drawing);
 }
 
 /** What was said aloud, kept like the rest of the conversation, and what it cost. */

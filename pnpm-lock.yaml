@@ -171,6 +171,9 @@ importers:
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
+      html-to-image:
+        specifier: ^2.3.2
+        version: 2.3.2
       react:
         specifier: ^19.3.0
         version: 19.3.1
@@ -273,6 +276,9 @@ importers:
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
       '@trame/tools':
         specifier: workspace:*
         version: link:../tools
@@ -289,9 +295,6 @@ importers:
       '@trame/routines':
         specifier: workspace:*
         version: link:../routines
-      '@trame/structure':
-        specifier: workspace:*
-        version: link:../structure
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -2044,6 +2047,9 @@ packages:
   hono@4.13.27:
     resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
+
+  html-to-image@2.3.2:
+    resolution: {integrity: sha512-Q1hwtdathFJx85RAgx8y4o8Hfp1jEJYJ3WGWLLos7lxTRbVDzji0yozN19Hk9sbfcdF/45CKCkPsVFs6NVRgog==}
 
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
@@ -4056,6 +4062,8 @@ snapshots:
   has-flag@4.0.0: {}
 
   hono@4.13.27: {}
+
+  html-to-image@2.3.2: {}
 
   ignore@5.3.2: {}
 

@@ -518,7 +518,10 @@ async function applyOp(
       };
     }
     case 'app.create':
-      return { kind: 'app.created', id: (await createAppIn(c, account, spaceId, op.app)).id };
+      return {
+        kind: 'app.created',
+        id: (await createAppIn(c, account, spaceId, op.app, op.id)).id,
+      };
     case 'app.update': {
       const { before, after } = await updateAppIn(c, account, spaceId, op.app, op.values);
       return { kind: 'app.updated', id: op.app, before, after };
@@ -527,7 +530,7 @@ async function applyOp(
       const before =
         op.decision && 'use' in op.decision ? await typeIn(c, spaceId, op.decision.use) : null;
       templatesFor(op.type.fields, op.type.templates, []);
-      const result = await createTypeIn(c, account, spaceId, op.type, op.decision);
+      const result = await createTypeIn(c, account, spaceId, op.type, op.decision, op.id);
       if ('aliased' in result)
         return { kind: 'type.aliased', id: result.aliased.id, before, after: result.aliased };
       return { kind: 'type.created', id: result.created.id };
@@ -547,7 +550,10 @@ async function applyOp(
         id: (await copyTypeIn(c, account, spaceId, op.type, op.name)).id,
       };
     case 'view.create':
-      return { kind: 'view.created', id: (await createViewIn(c, account, spaceId, op.view)).id };
+      return {
+        kind: 'view.created',
+        id: (await createViewIn(c, account, spaceId, op.view, op.id)).id,
+      };
     case 'view.update': {
       const { before, after } = await updateViewIn(c, account, spaceId, op.view, op.values);
       return { kind: 'view.updated', id: op.view, before, after };

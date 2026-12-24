@@ -92,3 +92,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 051 conversation | parler à Trame par écrit ou à la voix ; ce dont on parle s'affiche en même temps, schémas compris     | ✅   |
 | 052 desktop      | application Windows : icône près de l'heure, raccourci, petite fenêtre toujours prête                 | ✅   |
 | 053 trial        | essai de bout en bout sur le staging, critère par critère                                             | ✅   |
+| 054 drawings     | la structure d'une app dessinée avant d'exister, un accord pour tout ; toucher, garder, rendre réel   | ✅   |

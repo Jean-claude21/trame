@@ -82,6 +82,8 @@ button.plain{flex:1;min-width:0;border:0;padding:0;background:none;text-align:le
 .tc.on i{background:var(--acc);border-color:var(--acc);color:var(--on-acc);opacity:1}.tc.open i{border-style:dashed;border-color:var(--acc)}.tc:disabled{opacity:1}.tc:disabled:not(.on):not(.open) i{opacity:.28}
 @media (max-width:480px){.tr0{grid-template-columns:repeat(7,1fr) 0;padding-top:6px}.tn{grid-column:1/6}.tt{grid-column:6/9;grid-row:1}.tr0:first-child .tn,.tr0:first-child .tt{display:none}.tc{grid-row:2}}
 details{margin-top:8px;font-size:12.5px}summary{color:var(--text-2);cursor:pointer}.still tr,.tbl.still tr:hover{cursor:default;background:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.col{border:1px solid var(--b1);border-radius:4px;overflow:hidden}.cn{display:flex;gap:8px;align-items:baseline;margin:0;padding:8px 10px;font-weight:600;background:var(--bg);border-bottom:1px solid var(--b1)}.cn small{font-weight:400;color:var(--text-3)}
+.cf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:5px 10px;font-size:13px}.cf small{color:var(--text-3)}.cf .opt{flex-basis:100%}.cf.gone span{text-decoration:line-through;color:var(--text-3)}.cf.new span{color:var(--acc);font-weight:550}
 .files{margin:0;padding-left:18px;font-size:13px}
 @media (max-width:420px){dl{grid-template-columns:1fr}dt{margin-top:4px}}
 `;
@@ -119,6 +121,22 @@ request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'trame-${scr
 `;
 
 const showRender = `
+function made(d,app){
+  const g=d.drawn;app.replaceChildren(head((g&&g.title)||t('screen_structure'),d.state==='proposed'?t('screen_waiting'):''));
+  if(g){const s=el('div','sec cols');
+    for(const c of g.collections){const b=el('div','col');const h=el('p','cn',c.name);if(c.mark==='changed')h.append(el('small',null,t('screen_mark_changed')));b.append(h);
+      for(const f of c.fields){const r=el('div','cf'+(f.mark==='gone'?' gone':f.mark&&c.mark==='changed'?' new':''));r.append(el('span',null,f.label));
+        r.append(el('small',null,f.kind==='link'?'→ '+(f.to||''):t('screen_kind_'+f.kind)+(f.to?' · '+f.to:'')));
+        if(f.options)r.append(el('small','opt',f.options.join(' · ')));b.append(r);}
+      s.append(b);}
+    app.append(s);
+    if(g.views&&g.views.length)app.append(el('p','sec mute',t('screen_views')+' : '+g.views.map((v)=>v.name).join(', ')));}
+  const a=el('div','sec acts');
+  if(d.state==='proposed'&&d.canDecide){const yes=el('button','pri',t('screen_accept'));const no=el('button',null,t('screen_refuse'));
+    const go=async(answer)=>{yes.disabled=no.disabled=true;const r=await call('decide',{space:d.space,change:d.change,answer});result(a,r.ok?{ok:true,text:t('screen_done_'+(r.data.state||answer))}:r);if(!r.ok)yes.disabled=no.disabled=false;};
+    yes.onclick=()=>go('accept');no.onclick=()=>go('refuse');a.append(yes,no);}
+  a.append(linkButton(d.link));app.append(a);resize();
+}
 function linkedBox(d,g){
   const box=el('div','sec');const count=el('small','mute');const h=el('p','lk');h.append(el('b',null,g.name),count);box.append(h);
   const say=()=>{const n=g.entries.length;count.textContent=g.counts&&g.total===n?t('screen_done',{done:g.entries.filter((e)=>e.done).length,n}):String(g.total);};
@@ -226,6 +244,7 @@ function timeline(d,app){
 }
 function render(d){
   const app=document.getElementById('app');
+  if(d.kind==='structure')return made(d,app);
   if(d.kind==='feed'||d.kind==='timeline'||d.kind==='tree'){app.replaceChildren(head(d.title,t('screen_count',{n:d.total})));if(d.total)({feed,timeline,tree})[d.kind](d,app);else{const s=el('div','sec');s.append(el('p','mute',t('screen_empty')));app.append(s);}const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
   if(d.kind==='tracker'){app.replaceChildren(head(d.title,t('screen_week_of',{d:day(d.days[0])})));app.append(tracker(d));const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
   if(d.kind==='charts'){app.replaceChildren(head(d.title));for(const c of d.charts)app.append(chart(c,d.charts.length===1));const a=el('div','sec acts');a.append(linkButton(d.link));app.append(a);resize();return;}
