@@ -110,7 +110,7 @@ export async function copySpace(
     );
     const there = new Set(sheets.map((s) => s.id));
     const gone = [...known.values()].filter((row) => !there.has(row.sheet));
-    const todo = sheets.filter((s) => {
+    const toWrite = sheets.filter((s) => {
       const had = known.get(s.id);
       return had?.hash !== hashOf(s) || had.place !== [...s.path, s.name].join('/');
     });
@@ -132,8 +132,8 @@ export async function copySpace(
     let failed: unknown;
     await Promise.all(
       Array.from({ length: AT_ONCE }, async () => {
-        while (next < todo.length && !failed && Date.now() < until) {
-          const sheet = todo[next++]!;
+        while (next < toWrite.length && !failed && Date.now() < until) {
+          const sheet = toWrite[next++]!;
           try {
             const ref = await shelf.write(known.get(sheet.id)?.ref ?? null, sheet);
             await withAccount(db, accountId, (c) =>
@@ -160,7 +160,7 @@ export async function copySpace(
       }),
     );
     if (failed) throw failed;
-    copied.left = todo.length - copied.written + (gone.length - copied.removed);
+    copied.left = toWrite.length - copied.written + (gone.length - copied.removed);
     return copied;
   } finally {
     running.delete(key);
