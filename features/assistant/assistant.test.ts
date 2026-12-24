@@ -1,4 +1,4 @@
-import { placed } from '@trame/render';
+import { pictureId, placed } from '@trame/render';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
@@ -255,6 +255,25 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     // Nobody else reads it.
     expect((await call('GET', `/v1/me/talks/${talk}`, undefined, other)).status).toBe(404);
     expect((await call('POST', `/v1/spaces/${space}/talk`, { text: 'x' }, other)).status).toBe(200);
+  });
+
+  it('057: a diagram that cannot be read is put right before it is kept; touched, it is seen whole', async () => {
+    const [bad, good] = ['flowchart LR\n  A[ (((', 'flowchart LR\n  A["Un"] --> B["Deux"]'];
+    const fence = (t: string) => `\`\`\`mermaid\n${t}\n\`\`\``;
+    steps = [{ text: `Voici.\n\n${fence(bad!)}` }, { text: bad! }, { text: fence(good!) }];
+    asked.length = 0;
+    const events = await say({ text: 'Dessine' });
+    expect(events.find((e) => e.type === 'mended')).toMatchObject({ from: bad, to: good });
+    // It is told what is wrong, and where.
+    expect(JSON.stringify(asked[1]!.items)).toMatch(/The reader says: .*line 2/);
+    const talk = events.find((e) => e.type === 'talk')!.id;
+    asked.length = 0;
+    await say({ talk, text: 'Détaille « Un »', drawing: pictureId(good!) });
+    expect(JSON.stringify(asked[0]!.items)).toContain('The drawing in front of them');
+    expect(JSON.stringify(asked[0]!.items)).not.toContain('(((');
+    // Never right: its own words stay, and nothing breaks.
+    steps = [{ text: fence(bad!) }, { text: bad! }, { text: bad! }];
+    expect((await say({ text: 'Encore' })).some((e) => e.type === 'mended')).toBe(false);
   });
 
   it('C3: a wrong drawing or a refusal is told to the model, never to the person as done', async () => {

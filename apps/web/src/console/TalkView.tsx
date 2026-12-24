@@ -15,7 +15,7 @@ import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
 import { Drawing } from './Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
-import { VISUAL_ICON, visualName } from './VisualBlock.tsx';
+import { shapeOf, visualName } from './VisualBlock.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WORK: Record<string, () => string> = {
@@ -68,7 +68,7 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
                     aria-pressed={d.id === talk.on}
                     onClick={() => talk.look(d.id)}
                   >
-                    <Icon name={VISUAL_ICON[d.visual.kind]} />
+                    <Icon name={shapeOf(d.visual).icon} />
                     <span>{visualName(d.visual, structure)}</span>
                   </button>
                 ))}
@@ -338,9 +338,10 @@ function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
   const text = placedOnce(said.text.trim());
   const inside = new Set(placedIn(text));
   // Beside one opened large, the others are only named.
+  const here = drawings([said]);
   const draw = (id: string) => {
-    const shown = said.shown.find((s) => s.kind === 'visual' && s.id === id);
-    if (shown?.kind !== 'visual') return null;
+    const shown = here.find((s) => s.id === id);
+    if (!shown) return undefined;
     return (
       <div className="drawn" data-drawing={id}>
         {talk.on || talk.call ? (
@@ -399,7 +400,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
         className={`drew${talk.on === shown.id ? ' on' : ''}`}
         onClick={() => talk.look(shown.id)}
       >
-        <Icon name={VISUAL_ICON[shown.visual.kind]} />
+        <Icon name={shapeOf(shown.visual).icon} />
         {visualName(shown.visual, structure)}
       </button>
     );

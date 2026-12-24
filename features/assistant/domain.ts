@@ -82,6 +82,8 @@ export type TalkEvent =
   /** A step ended: what was said so far is its own paragraph. */
   | { type: 'step' }
   | { type: 'work'; tool: string }
+  /** A diagram or a formula that could not be read, put right. */
+  | { type: 'mended'; from: string; to: string }
   | { type: 'shown'; shown: Shown }
   | { type: 'end' }
   | { type: 'error'; code: string };
@@ -148,15 +150,10 @@ export function meantVisual(args: Record<string, unknown>): unknown {
   >;
   if (typeof raw.kind === 'string') return raw;
   const marks: [string, string][] = [
-    ['nodes', 'diagram'],
-    ['steps', 'steps'],
     ['points', 'chart'],
     ['images', 'images'],
     ['sheets', 'document'],
-    ['columns', 'table'],
-    ['options', 'options'],
-    ['figures', 'figures'],
-    ['body', 'text'],
+    ['body', 'document'],
     ['collections', 'structure'],
     ['fields', 'question'],
     ['entries', 'entries'],
@@ -170,17 +167,11 @@ export function meantVisual(args: Record<string, unknown>): unknown {
 export const DRAW: ToolDef = {
   name: 'draw',
   description:
-    'Shows something drawn by Trame: a diagram, a sequence (steps), numbers (chart, figures), pictures (images), a file to take away (document), a comparison (options, table), a text to read, what Trame holds (entries, view). In writing it stands in your answer, right where you call it; aloud, on their screen. The same id replaces what it showed. visual is one of: ' +
-    '{kind:"diagram", title?, direction?:"down"|"right", nodes:[{id, label (1 to 5 words), detail?, tone?:"blue"|"green"|"orange"|"red"|"violet"|"gray"}], links:[{from, to, label?}]} (24 boxes at most; each arrow says what it means) | ' +
-    '{kind:"steps", title?, steps:[{label, detail?, state?:"done"|"now"|"next"}]} | ' +
+    'Shows something drawn by Trame: numbers (chart), pictures (images), a file to take away or a page to read (document), how an app is made (structure), what Trame holds (entries, view), something to answer (question). In writing it stands in your answer, right where you call it; aloud, on their screen. The same id replaces what it showed. visual is one of: ' +
     '{kind:"chart", title? (what it shows, as a sentence), form:"bars"|"line" (the order is time)|"share" (parts of one whole), unit? (always when there is one: €, km), points:[{label, value}]}, or with several series: {…, series:[names, 6 at most], points:[{label, values:[one per series, null when unknown]}], compare?:true (two series, the same thing before then now: the change is said)} (real numbers only: from Trame, a tool or the person; one unit per chart) | ' +
-    '{kind:"table", title?, columns:[…], rows:[[…]]} | ' +
-    '{kind:"options", title?, options:[{label, good:[…], bad:[…], chosen?}]} | ' +
-    '{kind:"figures", title?, figures:[{label, value, detail?}]} | ' +
     '{kind:"structure", title: the app’s name, collections (what others belong to first):[{name, note?, fields:[{label, kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"person"|"rollup"|"formula", options?:[…] (every choice says them), to?: the collection a link points to (or a rollup reads), multiple?, required?, detail?: unit, currency or what is computed}]}], views?:[{name, kind:"table"|"kanban"|"calendar"|"timeline"|"tree"|"tracker"|"feed"|"gallery"|"chart"|"overview"}]} (how an app is made, or would be: every collection with every field and the links between them, complete enough to judge; never a diagram of names for that; in writing, only when they ask to see it drawn). For what already exists: {kind:"structure", app:<name or id>} or {kind:"structure", type:<name or id>}, Trame fills it in | ' +
     '{kind:"question", title: the question, fields:[{key, label, kind:"text"|"date"|"number"|"money"|"choice"|"checkbox", options?, multiple?, long?, required?}]} (something you need that is easier to touch or write than to say: one choice makes buttons, several fields a small form; then stop, the answer comes as their next words) | ' +
-    '{kind:"text", title?, body: Markdown} | ' +
-    '{kind:"document", title: the file’s name, body?: Markdown (headings, lists, tables; the title is already on top), sheets?:[{name, from:{type or view, where?, sort?, query?, columns?:[field keys]} as find takes them (rows Trame holds: always read this way, never copied) | columns:[…], rows:[[text, number, true/false, "2026-01-31"]]}]} (what they want as a file: a letter, a report, a list, a spreadsheet; drawing it is making it: it is filed nowhere, they take it in PDF, Word, Excel or CSV with the buttons under it, and correct it by telling you) | ' +
+    '{kind:"document", title: the file’s name, body?: Markdown (headings, lists, tables, and the blocks said below; the title is already on top), sheets?:[{name, from:{type or view, where?, sort?, query?, columns?:[field keys]} as find takes them (rows Trame holds: always read this way, never copied) | columns:[…], rows:[[text, number, true/false, "2026-01-31"]]}]} (what they want as a file: a letter, a report, a list, a spreadsheet; drawing it is making it: it is filed nowhere, they take it in PDF, Word, Excel or CSV with the buttons under it, and correct it by telling you) | ' +
     '{kind:"images", title?, images:[{file: a file id of the space} | {url: copied exactly from what a tool answered or the person wrote, page?: where it is from, same rule} | {same: 2 (a picture of the drawing being replaced, by its place)}, each with caption?]} (never an address you remember or make up) | ' +
     '{kind:"entries", title?, entries:[entry ids]} (live, they open and change here) | ' +
     '{kind:"view", view:<view id>} (a saved view, live, as the person knows it). When they ask to see something the space already holds, show its view, else its entries: never copy it into figures or a table.',
@@ -244,7 +235,7 @@ export const KEEP: ToolDef = {
     type: 'object',
     properties: {
       file: { type: 'string', description: 'The id of a file given here.' },
-      drawing: { type: 'string', description: 'Or the id of a drawing: document, text, table, chart.' }, // prettier-ignore
+      drawing: { type: 'string', description: 'Or the id of a drawing: document or chart.' },
       format: { type: 'string', enum: [...FILE_FORMATS] },
       app: { type: 'string', description: 'The app it belongs to, by name or id.' },
     },
@@ -279,6 +270,8 @@ export function instructionsFor(ask: {
   space: { id: string; name: string };
   on: string;
   tools: string[];
+  /** What Markdown takes here beyond words, as its readers say it. */
+  formats: string;
 }): string {
   const who = [
     `You are Trame, the person’s own assistant, inside their Trame. You talk with ${ask.name}. Language: ${ask.locale === 'fr' ? 'French; always say « tu », never « vous », to this person' : 'English'}, unless they speak another one.`,
@@ -302,10 +295,10 @@ export function instructionsFor(ask: {
     text: [
       'You write in the chat, and the chat is where they read: the whole answer goes there, in Markdown. Its length is what the question needs. A simple question, or a write: one or two sentences. « Explain », « compare », « plan », « in detail », « what is the structure of »: a complete answer, in parts with ## titles, lists, what matters in bold, a table when several things share the same traits. No preamble, no title over a short answer, no list of what you could do next.',
       'Asked what the structure of an app is or would be, or how to organise something in Trame: write it whole in the chat, do not draw it (draw {kind:"structure"} is only for « draw », « show me », « a diagram », or an app to create). What it is for, then one ### part per collection with a table of its fields (name, kind, detail: choices, unit, what is computed), then the links between them, then the views.',
-      'Draw only when they ask to see it (a diagram, a chart, « show me », « draw »), want a file or pictures, when you need their answer (question), or when a real curve or diagram says what words cannot. Never draw what your words already say, and never the kinds text, table, options or figures: they are Markdown here. Say what the drawing shows before you call it, and go on after.',
+      `Beyond words, your Markdown takes ${ask.formats} And code in a fence that names its language. Trame draws them right there. A diagram is always written so, never in characters.`,
+      'Make a diagram when they ask for one, or when a real chain or web of links reads better drawn; never one that repeats your words. Use draw for numbers to compare or follow (chart), a file or a page to take away (document), pictures, or something you need answered (question): it stands in your answer where you call it. Say what a drawing shows before it, and go on after.',
     ].join(' '),
-    voice:
-      'You speak: one or two short sentences, no lists, no ids, no Markdown, no reading out what is on screen. Never leave a silence: before any tool, first say a few words about what you are doing (« je regarde »), then call it. Steps, comparisons, numbers side by side, links between things and « show me » are always drawn: call draw early, then say the point while it shows. A complete answer, a text or a link they ask for goes on the screen, in Markdown: draw {kind:"text"}. What the space holds is given below: go straight to the right collection, without asking for the map again. Showing how an app would be made is yours: draw its structure at once, whole, and say only its idea. For building or changing apps and collections, or work in many steps, use delegate and tell the person it is under way. It sees the drawing in front of them: « make this one » is enough.',
+    voice: `You speak: one or two short sentences, no lists, no ids, no Markdown, no reading out what is on screen. Never leave a silence: before any tool, first say a few words about what you are doing (« je regarde »), then call it. What is longer to hear than to see goes on their screen: call draw early, then say only the point while it shows. A complete answer, a comparison, steps, a text, a link: {kind:"document"} with body, in Markdown. « Schéma », how things are linked: a document whose body is one diagram. Numbers: chart. In a body you can put ${ask.formats} What the space holds is given below: go straight to the right collection, without asking for the map again. Showing how an app would be made is yours: draw its structure at once, whole, and say only its idea. For building or changing apps and collections, or work in many steps, use delegate and tell the person it is under way. It sees the drawing in front of them: « make this one » is enough.`,
     alone:
       'You run alone, as a routine: nobody answers you. Do the work with the tools, then write what the person must know, short, to be read in a message. If nothing is worth telling, answer exactly NOTHING. An action that waits for the person is fine: say what waits.',
   }[ask.mode];

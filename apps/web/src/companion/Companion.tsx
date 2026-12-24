@@ -14,13 +14,14 @@ import { Icon } from '@trame/design';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
+import { Placing } from '@/render/fences.tsx';
 import { Markdown } from '@/render/Markdown.tsx';
 import { OpenElsewhere, useOpenEntry } from '@/console/open.ts';
 import { Strand } from '@/console/Strand.tsx';
 import { drawings, lastDrawn, useTalk, type Shown } from '@/console/talk.ts';
 import { Beside, toTheEnd, workText } from '@/console/TalkView.tsx';
 import type { ToolCall } from '@/console/tools.ts';
-import { VISUAL_ICON, visualName } from '@/console/VisualBlock.tsx';
+import { shapeOf, visualName } from '@/console/VisualBlock.tsx';
 import { Drawing } from '@/console/Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from '@/console/Giving.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -283,7 +284,7 @@ export function Companion() {
                 aria-pressed={d.id === shown?.id}
                 onClick={() => talk.look(d.id)}
               >
-                <Icon name={VISUAL_ICON[d.visual.kind]} />
+                <Icon name={shapeOf(d.visual).icon} />
                 <span>{visualName(d.visual, structure)}</span>
               </button>
             ))}
@@ -439,7 +440,10 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
       ) : null}
       {it?.text.trim() ? (
         <div className="it">
-          <Markdown text={it.text.trim()} onEntry={open} />
+          {/* What it draws stands above, larger. */}
+          <Placing.Provider value={() => null}>
+            <Markdown text={it.text.trim()} onEntry={open} />
+          </Placing.Provider>
         </div>
       ) : null}
       {recap

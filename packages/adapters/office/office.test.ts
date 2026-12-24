@@ -82,6 +82,20 @@ describe('office files (spec 055)', () => {
       // prettier-ignore
       expect(text.replace(/\s+/g, ' ')).toContain(part.replace(/\s+/g, ' '));
   });
+  it('draws a diagram in both, writes a formula in signs, keeps one that is wrong as words (057)', async () => {
+    const body =
+      '```mermaid\nflowchart LR\n  A["Début"] --> B["Fin"]\n```\n\n$$x^2 \\in A$$\n\n```mermaid\nflowchart LR\n A[ (((\n```';
+    const drawn: FileDocument = { kind: 'document', title: 'Dessin', body };
+    const word = unzipSync((await writeOffice(drawn, 'docx', style)).bytes);
+    expect([...word['word/media/1.png']!.slice(1, 4)]).toEqual([80, 78, 71]);
+    expect(word['word/media/2.png']).toBeUndefined();
+    const written = strFromU8(word['word/document.xml']!);
+    expect(written).toContain('x² ∈ A');
+    expect(written).toContain('A[ (((');
+    const pdf = await getDocumentProxy((await writeOffice(drawn, 'pdf', style)).bytes);
+    const { text } = await extractText(pdf, { mergePages: true });
+    for (const part of ['Début', 'Fin', '∈', 'A[ (((']) expect(text).toContain(part);
+  });
   it('says what it cannot read, and refuses a file that opens too large', () => {
     expect(readOffice(new Uint8Array([1, 2]), 'a.bin')).toBeNull();
     expect(() => readOffice(new Uint8Array([1, 2]), 'a.docx')).toThrow();

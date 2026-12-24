@@ -1,6 +1,6 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { blocksOf, type Block, type Run } from '@trame/render';
-import { fence } from './fences.tsx';
+import { fence, Sign } from './fences.tsx';
 
 /**
  * Markdown read as a page (spec 022, 056): long texts, `.md` files, what Trame answers. Drawn as React
@@ -34,7 +34,13 @@ const words = (text: string) =>
     </Fragment>
   ));
 function look(r: Run): ReactNode {
-  let out: ReactNode = r.code ? <code>{r.text}</code> : words(r.text);
+  let out: ReactNode = r.math ? (
+    <Sign text={r.text} />
+  ) : r.code ? (
+    <code>{r.text}</code>
+  ) : (
+    words(r.text)
+  );
   if (r.strike) out = <del>{out}</del>;
   if (r.italic) out = <em>{out}</em>;
   return r.bold ? <strong>{out}</strong> : out;

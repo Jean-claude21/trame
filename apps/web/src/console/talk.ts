@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Visual } from '@trame/contracts';
+import { picturesIn } from '@trame/render';
 
 /** What was shown or done beside the words (spec 049). */
 export type Shown =
@@ -35,6 +36,7 @@ export type TalkEvent =
   | { type: 'text'; delta: string }
   | { type: 'step' }
   | { type: 'work'; tool: string }
+  | { type: 'mended'; from: string; to: string }
   | { type: 'shown'; shown: Shown }
   | { type: 'end' }
   | { type: 'error'; code: string };
@@ -59,10 +61,20 @@ export const NOTHING: TalkState = {
   error: null,
 };
 
+type Drawn = Extract<Shown, { kind: 'visual' }>;
+/** The pictures an answer draws in its own words, as drawings one can open and touch. */
+const written = (text: string): Drawn[] =>
+  picturesIn(text).map((p) => ({
+    kind: 'visual',
+    id: p.id,
+    visual: { kind: 'document', title: '', body: p.body },
+  }));
+
 /** The drawings of a conversation, once each, as they ended. */
-export function drawings(said: Said[]): Extract<Shown, { kind: 'visual' }>[] {
-  const all = new Map<string, Extract<Shown, { kind: 'visual' }>>();
-  for (const s of said.flatMap((x) => x.shown)) if (s.kind === 'visual') all.set(s.id, s);
+export function drawings(said: Said[]): Drawn[] {
+  const all = new Map<string, Drawn>();
+  for (const s of said.flatMap((x) => [...x.shown, ...(x.who === 'trame' ? written(x.text) : [])]))
+    if (s.kind === 'visual') all.set(s.id, s);
   return [...all.values()];
 }
 
@@ -114,6 +126,11 @@ export function told(state: TalkState, event: TalkEvent): TalkState {
     }
     case 'work':
       return { ...state, work: event.tool };
+    case 'mended':
+      return {
+        ...state,
+        said: state.said.map((s) => ({ ...s, text: s.text.replace(event.from, () => event.to) })),
+      };
     case 'shown':
       return { ...heard(state, 'trame', { shown: event.shown }), work: '' };
     case 'end':

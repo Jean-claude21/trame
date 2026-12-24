@@ -1,17 +1,15 @@
 import { z } from 'zod';
 import { VIEW_KINDS } from './layout.ts';
+import { modern } from './visual.before.ts';
 
 /**
- * What Trame shows while it talks (spec 049, 051): a small set of shapes the console draws itself, in
- * its own style. The model fills one; it never writes a page. Live data (`view`, `entries`) is named,
+ * What Trame shows beside plain Markdown (specs 049, 057): the few shapes that hold live data, numbers
+ * or something to answer, drawn by the console in its own style. The rest is Markdown and its pieces. Live data (`view`, `entries`) is named,
  * not copied, so what is shown is what Trame holds.
  */
 const word = z.string().trim().min(1).max(80);
 const line = z.string().trim().max(240);
-const id = z.string().trim().min(1).max(40);
 const title = z.string().trim().max(120).optional();
-export const VISUAL_TONES = ['blue', 'green', 'orange', 'red', 'violet', 'gray'] as const;
-const tone = z.enum(VISUAL_TONES).optional().catch(undefined);
 
 /** The kinds of field a question may hold: those one can answer on the spot. */
 export const ASK_KINDS = ['text', 'date', 'number', 'money', 'choice', 'checkbox'] as const;
@@ -35,36 +33,7 @@ const sheet = z.object({
   partial: z.boolean().optional(),
 });
 
-export const Visual = z.discriminatedUnion('kind', [
-  /** Boxes and named arrows: how things are linked, or what follows what. */
-  z.object({
-    kind: z.literal('diagram'),
-    title,
-    direction: z.enum(['down', 'right']).default('down').catch('down'),
-    nodes: z
-      .array(z.object({ id, label: word, detail: line.optional(), tone }))
-      .min(1)
-      .max(24),
-    links: z
-      .array(z.object({ from: id, to: id, label: z.string().trim().max(40).optional() }))
-      .max(40)
-      .default([]),
-  }),
-  /** An order to follow, or how far something is. */
-  z.object({
-    kind: z.literal('steps'),
-    title,
-    steps: z
-      .array(
-        z.object({
-          label: word,
-          detail: line.optional(),
-          state: z.enum(['done', 'now', 'next']).optional().catch(undefined),
-        }),
-      )
-      .min(1)
-      .max(16),
-  }),
+const Shape = z.discriminatedUnion('kind', [
   /** Numbers to see: one series (`value`), several (`series` and `values`), or parts of a whole. */
   z.object({
     kind: z.literal('chart'),
@@ -84,36 +53,6 @@ export const Visual = z.discriminatedUnion('kind', [
       )
       .min(1)
       .max(40),
-  }),
-  z.object({
-    kind: z.literal('table'),
-    title,
-    columns: z.array(z.string().trim().max(60)).min(1).max(8),
-    rows: z.array(z.array(z.string().max(240)).max(8)).max(40),
-  }),
-  /** Choices side by side, for a decision. */
-  z.object({
-    kind: z.literal('options'),
-    title,
-    options: z
-      .array(
-        z.object({
-          label: word,
-          good: z.array(line).max(6).default([]),
-          bad: z.array(line).max(6).default([]),
-          chosen: z.boolean().optional(),
-        }),
-      )
-      .min(2)
-      .max(4),
-  }),
-  z.object({
-    kind: z.literal('figures'),
-    title,
-    figures: z
-      .array(z.object({ label: word, value: z.string().trim().max(40), detail: line.optional() }))
-      .min(1)
-      .max(6),
   }),
   /**
    * How something is filed (spec 054): collections, every field with its kind, what each points to.
@@ -181,12 +120,13 @@ export const Visual = z.discriminatedUnion('kind', [
         all.map((f) => (f.kind === 'choice' && !f.options ? { ...f, kind: 'text' as const } : f)),
       ),
   }),
-  /** Words worth reading rather than hearing, in Markdown. */
-  z.object({ kind: z.literal('text'), title, body: z.string().trim().min(1).max(6000) }),
-  /** A file to be: words in Markdown, sheets of rows, or both. It is made when the person takes it. */
+  /**
+   * Words in Markdown (with its diagrams, formulas and code), sheets of rows, or both: read as it is,
+   * or taken as a file, which is made then.
+   */
   z.object({
     kind: z.literal('document'),
-    title: z.string().trim().min(1).max(120),
+    title: z.string().trim().max(120).default(''),
     body: z.string().trim().max(40_000).optional(),
     sheets: z.array(sheet).max(6).optional(),
   }),
@@ -218,14 +158,8 @@ export const Visual = z.discriminatedUnion('kind', [
   /** A view the person already has, by id. */
   z.object({ kind: z.literal('view'), title, view: z.uuid() }),
 ]);
-export type Visual = z.infer<typeof Visual>;
-
-/** A diagram without links to boxes that do not exist, and with each box once. */
-export function tidyDiagram<T extends Extract<Visual, { kind: 'diagram' }>>(d: T): T {
-  const nodes = [...new Map(d.nodes.map((n) => [n.id, n])).values()];
-  const known = new Set(nodes.map((n) => n.id));
-  return { ...d, nodes, links: d.links.filter((l) => known.has(l.from) && known.has(l.to)) };
-}
+export const Visual = z.preprocess(modern, Shape);
+export type Visual = z.infer<typeof Shape>;
 
 export interface PlacedNode {
   id: string;
@@ -354,6 +288,12 @@ export function chartGap(d: Charted): string | null {
     : null;
 }
 
+/** The language of the one piece a document is made of (a diagram, a formula…): it is that piece. */
+export const loneFence = (d: Visual): string | null =>
+  d.kind === 'document' && !d.sheets?.length
+    ? (/^```([\w-]+)\n(?:(?!```)[\s\S])*\n```$/.exec(d.body ?? '')?.[1] ?? null)
+    : null;
+
 export type FileDocument = Extract<Visual, { kind: 'document' }>;
 export const FILE_FORMATS = ['pdf', 'docx', 'xlsx', 'csv', 'md'] as const;
 export type FileFormat = (typeof FILE_FORMATS)[number];
@@ -368,11 +308,7 @@ export function asDocument(d: Visual, name: string): FileDocument | null {
   });
   switch (d.kind) {
     case 'document':
-      return d;
-    case 'text':
-      return { kind: 'document', title, body: d.body };
-    case 'table':
-      return one(d.columns, d.rows);
+      return { ...d, title };
     case 'chart': {
       const { series, rows } = chartRows(d);
       return one(

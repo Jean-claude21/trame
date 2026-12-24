@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "@trame/contracts": "workspace:*",
     "@trame/render": "workspace:*",
     "fflate": "^0.8.4",
+    "katex": "^0.19.1",
     "pdfmake": "^0.3.16"
   },
   "devDependencies": {

@@ -639,3 +639,13 @@ le demande. Un dessin l'accompagne quand on le demande ou quand les mots ne suff
 a été fait, à une place que le serveur écrit lui-même. Le Markdown est lu une seule fois, par `@trame/render`,
 pour l'écran, les PDF et Word : deux lecteurs finissent par lire deux choses. Un document est donné avec son
 lien : vers son Drive à qui le possède, vers Trame à tout autre membre, pour que ses droits soient vérifiés.
+
+## D-055 · Un format connu de tous plutôt qu'une forme à nous
+
+Un schéma s'écrit en Mermaid, une formule en LaTeX, un tableau en Markdown : le texte se copie dans GitHub,
+Notion ou Obsidian et s'y dessine. Six formes maison disparaissent (texte, tableau, options, chiffres, schéma,
+étapes) ; sept restent, celles qui portent des données vivantes, des nombres ou une réponse à donner. Chaque
+format est une pièce de `@trame/render` : ce que l'IA doit en savoir, comment le dessiner, ses mots quand on ne
+peut pas. Le serveur vérifie chaque pièce avec le lecteur qui la dessinera, et rend à l'IA ce qui est faux avec
+la raison exacte. Un dessin qui irait chercher une image, ouvrir un lien ou lancer du code n'est pas montré. Les
+anciennes formes sont lues une seule fois, dans `packages/contracts/visual.before.ts`.
