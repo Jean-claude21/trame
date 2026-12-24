@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { call, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
 import { titleOf, typeById } from './format.ts';
-import { Markdown } from './Markdown.tsx';
+import { Markdown } from '@/render/Markdown.tsx';
 
 export interface TextEditorProps {
   value: string;

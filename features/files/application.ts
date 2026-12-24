@@ -662,6 +662,24 @@ export interface FileHit {
   mime: string;
   path: string;
   snippet: string;
+  store: 'drive' | 'local';
+  link: string;
+  ownerId: string | null;
+}
+
+/**
+ * Where a file opens, written as a link. Its owner goes straight to their Drive, which knows them; anyone
+ * else goes through Trame, which checks what they may read.
+ */
+export function fileLink(
+  base: string,
+  account: string,
+  spaceId: string,
+  file: Pick<FileRow, 'id' | 'name' | 'store' | 'link' | 'ownerId'>,
+): string {
+  const own = file.store === 'drive' && file.link && file.ownerId === account;
+  const name = file.name.replace(/[\\[\]]/g, '\\$&');
+  return `[${name}](${own ? file.link : `${base}/s/${spaceId}?f=${file.id}`})`;
 }
 
 /**
@@ -677,9 +695,9 @@ export async function searchFilesIn(
   if (!words.length) return [];
   const rows = await c.query<FileHit>(
     `with hay as (
-       select id, name, mime, path, text, created_at, trame_fold(name) as n, trame_fold(text) as t
+       select id, name, mime, path, store, link, owner_id, text, created_at, trame_fold(name) as n, trame_fold(text) as t
        from files where space_id = $1 and forgotten_at is null)
-     select id, name, mime, path,
+     select id, name, mime, path, store, link, owner_id as "ownerId",
        case when strpos(t, ($2::text[])[1]) > 0
          then substr(text, greatest(1, strpos(t, ($2::text[])[1]) - 60), 160) else '' end as snippet
      from hay

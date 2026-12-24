@@ -29,12 +29,19 @@ const canMake = (v: Visual) =>
 
 /**
  * A drawing one works with (spec 054): touch a part to ask about it or change it, make it real, keep
- * its picture. The same beside the page, on the page and in the desktop window.
+ * its picture. The same in an answer, opened large and in the desktop window.
  */
 export function Drawing({
   shown,
   className,
-}: Readonly<{ shown: Extract<Shown, { kind: 'visual' }>; className: string }>) {
+  onGrow,
+  onClose,
+}: Readonly<{
+  shown: Extract<Shown, { kind: 'visual' }>;
+  className: string;
+  onGrow?: () => void;
+  onClose?: () => void;
+}>) {
   const talk = useTalk();
   const { space, structure, submit, toast } = useConsole();
   const surface = useRef<HTMLDivElement>(null);
@@ -58,7 +65,9 @@ export function Drawing({
     // Words being selected are not a touch.
     if (!at || live || String(getSelection() ?? '')) return;
     e.preventDefault();
-    setTouched((was) => (was === at.dataset.part ? null : (at.dataset.part ?? null)));
+    const next = touched === at.dataset.part ? null : (at.dataset.part ?? null);
+    setTouched(next);
+    talk.mind(next ? shown.id : null);
   };
   const say = (words: string) => {
     setTouched(null);
@@ -141,12 +150,13 @@ export function Drawing({
           if (e.key === 'Escape' && touched) {
             e.stopPropagation();
             setTouched(null);
+            talk.mind(null);
           }
         }}
       >
         <VisualBlock key={shown.id} visual={visual} />
       </div>
-      {live ? null : (
+      {live && !onGrow && !onClose ? null : (
         <div className="acts-d">
           {touched ? (
             <>
@@ -176,7 +186,10 @@ export function Drawing({
                 className="iconbtn"
                 aria-label={m.talk_part_close()}
                 title={m.talk_part_close()}
-                onClick={() => setTouched(null)}
+                onClick={() => {
+                  setTouched(null);
+                  talk.mind(null);
+                }}
               >
                 <Icon name="i-x" />
               </button>
@@ -214,7 +227,7 @@ export function Drawing({
                 </button>
               ))}
               <span className="sp" />
-              {canApply(space.role) ? (
+              {canApply(space.role) && !live ? (
                 <button
                   type="button"
                   className="iconbtn"
@@ -230,7 +243,7 @@ export function Drawing({
                   <Icon name="i-file" />
                 </button>
               ) : null}
-              {isPaper ? null : (
+              {isPaper || live ? null : (
                 <button
                   type="button"
                   className="iconbtn"
@@ -242,6 +255,11 @@ export function Drawing({
                   <Icon name="i-save" />
                 </button>
               )}
+              {onGrow || onClose ? (
+                <button type="button" className="btn sm ghost" onClick={onGrow ?? onClose}>
+                  {onGrow ? m.drawn_grow() : m.drawn_shrink()}
+                </button>
+              ) : null}
             </>
           )}
         </div>

@@ -83,7 +83,7 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
           prompt_cache_key: ask.cacheKey,
           reasoning: { effort: 'low' },
           include: ['reasoning.encrypted_content'],
-          max_output_tokens: 6000,
+          max_output_tokens: 12_000,
           input: ask.items.map((i) =>
             i.kind === 'said'
               ? { role: i.who === 'person' ? 'user' : 'assistant', content: i.text }

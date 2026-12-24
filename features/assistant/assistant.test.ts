@@ -1,3 +1,4 @@
+import { placed } from '@trame/render';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
@@ -226,6 +227,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       'work',
       'shown',
       'text',
+      'text',
       'end',
     ]);
     const change = events.find((e) => e.shown?.kind === 'change')!.shown;
@@ -241,13 +243,15 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       { who: 'person', text: 'Note d’appeler le plombier' },
       {
         who: 'trame',
-        text: 'Je note.\n\nC’est noté.',
+        text: `Je note.${placed('plan')}C’est noté.`,
         shown: [{ kind: 'change' }, { id: 'plan' }],
       },
     ]);
     // The next message reads the first ones, and knows what was drawn.
     await say({ talk, text: 'Et ensuite ?' });
     expect(JSON.stringify(asked.at(-1)!.items)).toContain('drew plan');
+    // Its place in the text is Trame's own business: the model never reads nor learns it.
+    expect(JSON.stringify(asked.at(-1)!.items)).not.toContain('```');
     // Nobody else reads it.
     expect((await call('GET', `/v1/me/talks/${talk}`, undefined, other)).status).toBe(404);
     expect((await call('POST', `/v1/spaces/${space}/talk`, { text: 'x' }, other)).status).toBe(200);

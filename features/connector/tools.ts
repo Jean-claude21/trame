@@ -65,7 +65,15 @@ import {
   type Change,
   type Entry,
 } from '@trame/entries';
-import { dropFile, listFiles, MAX_FILE_BYTES, readFile, type Originals } from '@trame/files';
+import {
+  dropFile,
+  fileLink,
+  listFiles,
+  MAX_FILE_BYTES,
+  readFile,
+  type FileRow,
+  type Originals,
+} from '@trame/files';
 import {
   fieldDefinition,
   findingLine,
@@ -1192,7 +1200,8 @@ async function run(
           ...files
             .slice(0, 500)
             .map(
-              (f) => `- ${f.name} · ${f.mime} · ${f.size} bytes · ${f.uses} use(s) · file ${f.id}`,
+              (f) =>
+                `- ${fileLink(base, account.id, space.id, f)} · ${f.mime} · ${f.size} bytes · ${f.uses} use(s) · file ${f.id}`,
             ),
           files.length > 500 ? `… and ${files.length - 500} more.` : null,
         ]);
@@ -1393,7 +1402,7 @@ async function run(
           .map((e) => `- ${titleOf(e)} · ${where(structure, e)} · entry ${e.id}`),
         ...found.files.map(
           (f) =>
-            `- file ${f.name} · ${f.path} · file ${f.id}${f.snippet ? ` · “${f.snippet}”` : ''}`,
+            `- file ${fileLink(base, account.id, space.id, f)} · ${f.path} · file ${f.id}${f.snippet ? ` · “${f.snippet}”` : ''}`,
         ),
         !found.entries.length && !found.files.length && 'Nothing found.',
       ]);
@@ -1446,7 +1455,7 @@ async function run(
           if (!seen) return fail('File not found.');
         }
         return text([
-          `File ${file.name} (${file.mime}, ${file.size} bytes) at ${file.path}, id ${file.id}.`,
+          `File ${fileLink(base, account.id, space.id, file)} (${file.mime}, ${file.size} bytes) at ${file.path}, id ${file.id}.`,
           `Used by ${usedBy.length} entr${usedBy.length === 1 ? 'y' : 'ies'}${
             usedBy.length
               ? `: ${usedBy.map((u) => `${titleOf({ values: u.values } as Entry).slice(0, 60)} (${u.entry}, field ${u.key})`).join(', ')}`
@@ -1477,8 +1486,8 @@ async function run(
             account.id,
             async (c) =>
               (
-                await c.query<{ id: string; name: string }>(
-                  'select id, name from files where id = any($1::uuid[])',
+                await c.query<Pick<FileRow, 'id' | 'name' | 'store' | 'link' | 'ownerId'>>(
+                  'select id, name, store, link, owner_id as "ownerId" from files where id = any($1::uuid[])',
                   [files.map((f) => f.file)],
                 )
               ).rows,
@@ -1527,7 +1536,7 @@ async function run(
             },
           ];
         }),
-        files: fileNames,
+        files: fileNames.map(({ id, name }) => ({ id, name })),
         fields: type.fields
           .filter(
             (f) =>
@@ -1555,6 +1564,8 @@ async function run(
                 how ? ` [${how.how}${how.from ? `: ${how.from}` : ''}]` : ''
               }`;
             }),
+          fileNames.length > 0 &&
+            `Files: ${fileNames.map((f) => `${fileLink(base, account.id, space.id, f)} (file ${f.id})`).join(', ')}`,
           ...linkedHere
             .filter((l) => readsType(person, structure, l.typeId))
             .map((l) => {

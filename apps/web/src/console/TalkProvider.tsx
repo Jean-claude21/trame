@@ -4,7 +4,7 @@ import { openVoice, type VoiceSession } from '@trame/adapter-voice/browser';
 import { ApiError, call, giveFile } from './api.ts';
 import { useConsole } from './context.tsx';
 import {
-  drawings,
+  inMind,
   listen,
   NOTHING,
   TalkContext,
@@ -109,6 +109,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       setState((s) => ({
         ...s,
         error: null,
+        about: null,
         work: '',
         said:
           'text' in what
@@ -133,7 +134,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
             on,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             ...(state.id ? { talk: state.id } : {}),
-            ...(state.on ? { drawing: state.on } : {}),
+            ...(inMind(state) ? { drawing: inMind(state)!.id } : {}),
           }),
           signal: mine.signal,
         });
@@ -235,7 +236,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       });
       let working = 0;
       // What they look at, for the quiet half: it is asked for work without having seen it.
-      const seen = () => drawings(sight.current.said).find((d) => d.id === sight.current.on);
+      const seen = () => inMind(sight.current);
       try {
         const session = await openVoice(ticket, {
           heard: (who, text) => mine.hear(who, { text }),
@@ -351,7 +352,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       stop,
       draft,
       write: (text) => setDraft({ text }),
-      look: (id) => setState((s) => ({ ...s, on: id })),
+      look: (id) => setState((s) => ({ ...s, on: id, about: null })),
+      mind: (id) => setState((s) => ({ ...s, about: id })),
       start: () => {
         setGiving([]);
         stop();
@@ -362,7 +364,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         stop();
         line.current?.end();
         const { messages } = await call<{ messages: Said[] }>('GET', `/v1/me/talks/${id}`);
-        setState({ ...NOTHING, id, said: messages, on: drawings(messages).at(-1)?.id ?? null });
+        setState({ ...NOTHING, id, said: messages });
       },
       forget: async (id) => {
         await call('DELETE', `/v1/me/talks/${id}`);

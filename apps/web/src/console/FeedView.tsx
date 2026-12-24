@@ -4,7 +4,7 @@ import { doneOf, doneOption, feedFields, isDone } from '@trame/contracts';
 import { canPropose, fileUrl, isImage, type Entry, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatDay, formatWhen, titleOf } from './format.ts';
-import { Markdown } from './Markdown.tsx';
+import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { dateField } from './views.ts';
 import * as m from '@/paraglide/messages.js';

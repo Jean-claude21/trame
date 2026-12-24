@@ -631,3 +631,11 @@ des dessins comme les autres : on les voit, on les corrige en parlant, le fichie
 moment de le prendre. Ses lignes sont relues dans Trame à ce moment-là : l'IA dit quoi lire, jamais les
 valeurs. Une image du dehors n'est montrée que si son adresse est venue telle quelle d'un outil ou de la
 personne, et elle passe par le serveur : une adresse inventée pourrait emporter ce que l'IA sait.
+
+## D-054 · La réponse est dans le chat, et un seul lecteur la lit
+
+On parle à Trame surtout dans le chat : la réponse y est entière, en Markdown, aussi longue que la question
+le demande. Un dessin l'accompagne quand on le demande ou quand les mots ne suffisent pas ; il se tient là où il
+a été fait, à une place que le serveur écrit lui-même. Le Markdown est lu une seule fois, par `@trame/render`,
+pour l'écran, les PDF et Word : deux lecteurs finissent par lire deux choses. Un document est donné avec son
+lien : vers son Drive à qui le possède, vers Trame à tout autre membre, pour que ses droits soient vérifiés.

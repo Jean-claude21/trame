@@ -14,11 +14,11 @@ import { Icon } from '@trame/design';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
-import { Markdown } from '@/console/Markdown.tsx';
-import { OpenElsewhere } from '@/console/open.ts';
+import { Markdown } from '@/render/Markdown.tsx';
+import { OpenElsewhere, useOpenEntry } from '@/console/open.ts';
 import { Strand } from '@/console/Strand.tsx';
-import { drawings, useTalk, type Shown } from '@/console/talk.ts';
-import { Beside, workText } from '@/console/TalkView.tsx';
+import { drawings, lastDrawn, useTalk, type Shown } from '@/console/talk.ts';
+import { Beside, toTheEnd, workText } from '@/console/TalkView.tsx';
 import type { ToolCall } from '@/console/tools.ts';
 import { VISUAL_ICON, visualName } from '@/console/VisualBlock.tsx';
 import { Drawing } from '@/console/Drawing.tsx';
@@ -182,7 +182,8 @@ export function Companion() {
   }, [talk.call]);
 
   const all = drawings(talk.said);
-  const shown = recap ? undefined : all.find((d) => d.id === talk.on);
+  // No room to draw inside the words: what is drawn stands above them.
+  const shown = recap ? undefined : (all.find((d) => d.id === talk.on) ?? lastDrawn(talk.said));
   const count = waiting.shown.length + waiting.talks.length;
   const back = !recap && !talk.said.length && !inCall && count > 0;
   const surface = useRef<HTMLDivElement>(null);
@@ -278,8 +279,8 @@ export function Companion() {
               <button
                 key={d.id}
                 type="button"
-                className={d.id === talk.on ? 'on' : ''}
-                aria-pressed={d.id === talk.on}
+                className={d.id === shown?.id ? 'on' : ''}
+                aria-pressed={d.id === shown?.id}
                 onClick={() => talk.look(d.id)}
               >
                 <Icon name={VISUAL_ICON[d.visual.kind]} />
@@ -418,8 +419,9 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
   const me = last?.who === 'person' ? last : talk.said.filter((s) => s.who === 'person').at(-1);
   const it = last?.who === 'trame' ? last : undefined;
   useLayoutEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [talk.said]);
+    if (box.current) toTheEnd(box.current, talk.call !== null);
+  }, [talk.said, talk.call]);
+  const open = useOpenEntry();
   const state = talk.call
     ? talk.call.state === 'opening'
       ? m.voice_opening()
@@ -437,7 +439,7 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
       ) : null}
       {it?.text.trim() ? (
         <div className="it">
-          <Markdown text={it.text.trim()} onEntry={() => undefined} />
+          <Markdown text={it.text.trim()} onEntry={open} />
         </div>
       ) : null}
       {recap

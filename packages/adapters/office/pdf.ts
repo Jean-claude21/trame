@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import type { FileDocument } from '@trame/contracts';
-import { blocksOf, type Run } from './blocks.ts';
+import { blocksOf, type Run } from '@trame/render';
 import { tableOf, type Style } from './write.ts';
 
 type Node = Record<string, unknown>;

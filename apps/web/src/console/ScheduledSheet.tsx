@@ -26,7 +26,7 @@ export function ScheduledSheet({ skill }: Readonly<{ skill?: string | undefined 
 
   async function copy() {
     await navigator.clipboard.writeText(prompt!).catch(() => null);
-    toast(m.sched_copied());
+    toast(m.copied());
   }
 
   return (
@@ -79,7 +79,7 @@ export function ScheduledSheet({ skill }: Readonly<{ skill?: string | undefined 
             <span>{prompt}</span>
             <button className="btn sm" type="button" onClick={() => void copy()}>
               <Icon name="i-copy" />
-              {m.sched_copy()}
+              {m.copy()}
             </button>
           </div>
         ) : (

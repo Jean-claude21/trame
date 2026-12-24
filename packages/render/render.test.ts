@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { blocksOf, placed, placedIn, placedOnce, unplaced } from './index.ts';
+
+const kinds = (md: string) => blocksOf(md).map((b) => b.kind);
+
+describe('Markdown read once for every surface (spec 056)', () => {
+  it('says the line of every box, nested or quoted, whatever comes before', () => {
+    const md =
+      '# T\n\ntexte\nsuite\n\n- [ ] a\n  - [x] b\n\n    mot\n  - [ ] c\n- d\n\n> - [ ] e\n';
+    const lines = md.split('\n');
+    const boxes = blocksOf(md).filter((b) => b.kind === 'item' && b.checked !== undefined);
+    expect(boxes).toHaveLength(4);
+    for (const b of boxes) if (b.kind === 'item') expect(lines[b.line]).toContain(b.runs[0]!.text);
+    expect(boxes.map((b) => b.depth)).toEqual([0, 1, 1, 0]);
+  });
+  it('keeps what people write: indents, dashes under a line, a break in a cell', () => {
+    expect(kinds('    en retrait')).toEqual(['words']);
+    expect(kinds('Titre\n---\nsuite')).toEqual(['words', 'rule', 'words']);
+    const [t] = blocksOf('| A | Prix |\n|---|---|\n| x<br>y | 1 200,50 € |\n| z | 3 |');
+    expect(t).toMatchObject({ kind: 'table', right: [false, true] });
+    expect(t!.kind === 'table' && t!.rows[0]![0]!.map((r) => r.text).join('')).toBe('x\ny');
+  });
+  it('opens entries and safe addresses only, and runs nothing', () => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    const [b] = blocksOf(`[a](trame:${id}) [b](javascript:x) https://a.b <script>x</script>`);
+    expect(b!.kind === 'words' && b!.runs.filter((r) => r.entry || r.link)).toEqual([
+      { text: 'a', entry: id },
+      { text: 'https://a.b', link: 'https://a.b' },
+    ]);
+  });
+  it('knows a fence that is still coming', () => {
+    expect(blocksOf('```mermaid\na-->b')[0]).toMatchObject({ lang: 'mermaid', open: true });
+    expect(blocksOf('```mermaid\na-->b\n```')[0]).toMatchObject({ open: false, text: 'a-->b' });
+  });
+  it('places a drawing where it was last made', () => {
+    const text = `Un.${placed('a')}Deux.${placed('b')}Trois.${placed('a')}`;
+    expect(placedIn(placedOnce(text))).toEqual(['b', 'a']);
+    expect(unplaced(text)).toBe('Un.\n\nDeux.\n\nTrois.');
+    expect(unplaced(text, (id) => `[${id}]`)).toContain('Deux.\n\n[b]\n\nTrois.');
+  });
+});

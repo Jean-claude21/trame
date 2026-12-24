@@ -1,0 +1,15 @@
+{
+  "name": "@trame/render",
+  "private": true,
+  "type": "module",
+  "description": "What Trame shows, whatever shows it: Markdown read once, as blocks every surface draws.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "marked": "^18.4.4"
+  }
+}

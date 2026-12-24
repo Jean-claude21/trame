@@ -9,7 +9,7 @@ import { formatDate, formatSize, titleOf, typeById } from './format.ts';
 import { useDrop, whereOf } from './FilesView.tsx';
 import * as m from '@/paraglide/messages.js';
 import { holderOfType, HolderLink } from './holders.tsx';
-import { isMarkdown } from './Markdown.tsx';
+import { isMarkdown } from '@/render/Markdown.tsx';
 import { LongText, TextEditor } from './TextEditor.tsx';
 
 /**

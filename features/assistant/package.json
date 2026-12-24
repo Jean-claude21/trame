@@ -16,6 +16,7 @@
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
     "@trame/platform": "workspace:*",
+    "@trame/render": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",
