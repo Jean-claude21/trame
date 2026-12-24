@@ -83,26 +83,26 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 
 ## P6 · Un bureau qui se tient à jour (D-049, 23/12/2026)
 
-| Spec                             | Contenu                                                                                                                                       | État     |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 047 moments                      | plusieurs rappels pour une même chose, chacun à son moment et sur son canal ; plus tard ; c'est fait                                          | ✅       |
-| 048 tools                        | outils reliés : adresse MCP, API ou catalogue ; droits par geste ; accord avant d'écrire ; historique                                         | ✅       |
-| 049 assistant                    | l'IA de Trame : lit, range, appelle les outils ; routine « demander à Trame » ; limite par jour                                               | ✅       |
-| 050 calendar                     | agenda synchronisé dans les deux sens                                                                                                         | ✅       |
-| 051 conversation                 | parler à Trame par écrit ou à la voix ; ce dont on parle s'affiche en même temps, schémas compris                                             | ✅       |
-| 052 desktop                      | application Windows : icône près de l'heure, raccourci, petite fenêtre toujours prête                                                         | ✅       |
-| 053 trial                        | essai de bout en bout sur le staging, critère par critère                                                                                     | ✅       |
-| 054 drawings                     | la structure d'une app dessinée avant d'exister, un accord pour tout ; toucher, garder, rendre réel                                           | ✅       |
-| 055 give receive                 | photos et fichiers lus dans la conversation, documents à prendre (PDF, Word, Excel), images, graphiques à plusieurs séries                    | ✅       |
-| 056 render                       | réponses complètes en Markdown dans le chat, dessins dans la réponse, liens des documents, un seul lecteur (`packages/render`)                | ✅       |
-| 057 pieces                       | schémas Mermaid, formules LaTeX et code coloré dans la réponse, corrigés tout seuls ; six formes maison en moins, un seul dessin de graphique | ✅       |
-| 058 framed-page                  | petite page interactive (simulateur, comparaison à régler) dans un cadre fermé : ni compte, ni Internet, ni action                            | ✅       |
-| 059 first-app                    | « Crée ta première app » à l’accueil, phrases à dire, l’IA propose une app quand des notes se ressemblent ; plus de barres à gauche           | ✅       |
-| 060 google-sign-in               | « Continuer avec Google » à la connexion et à l’inscription, relier et délier dans les réglages                                               | ✅       |
-| 061 call-and-mascot              | écran d’appel avec mascotte au choix, carte « Appeler » au téléphone, bilan de fin d’appel, minutes du mois, rappels proposés et qui restent  | ✅       |
-| 062 voice-notes-and-daily-filing | vocaux Telegram écrits mot pour mot, notes rangées chaque jour par l’IA de Trame, réglage dans Réglages › Espace                              | ✅       |
-| 063 drive-copy                   | copie lisible de chaque espace dans le Drive de la personne, chaque nuit, seules les fiches changées sont réécrites                           | ✅       |
-| 064 plans-and-payment            | Gratuit et Plus, limites sur l'ajout seulement, minutes en plus, paiement par la boutique, fin de période annoncée                            | ✅       |
-| 065 public-page                  | maquette portée, `/fr` et `/en`, plan du site, dix pages d'aide et d'explication, pages légales à jour                                        | ✅       |
-| 066 administration               | espace Administration hors des espaces : personnes, coûts, ventes, connexions ; rôle donné à une adresse prouvée ; « Aide » dans la barre     | ✅       |
-| 067 trial                        | essai de bout en bout de 059 à 066 sur staging, critère par critère                                                                           | en cours |
+| Spec                             | Contenu                                                                                                                                       | État |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 047 moments                      | plusieurs rappels pour une même chose, chacun à son moment et sur son canal ; plus tard ; c'est fait                                          | ✅   |
+| 048 tools                        | outils reliés : adresse MCP, API ou catalogue ; droits par geste ; accord avant d'écrire ; historique                                         | ✅   |
+| 049 assistant                    | l'IA de Trame : lit, range, appelle les outils ; routine « demander à Trame » ; limite par jour                                               | ✅   |
+| 050 calendar                     | agenda synchronisé dans les deux sens                                                                                                         | ✅   |
+| 051 conversation                 | parler à Trame par écrit ou à la voix ; ce dont on parle s'affiche en même temps, schémas compris                                             | ✅   |
+| 052 desktop                      | application Windows : icône près de l'heure, raccourci, petite fenêtre toujours prête                                                         | ✅   |
+| 053 trial                        | essai de bout en bout sur le staging, critère par critère                                                                                     | ✅   |
+| 054 drawings                     | la structure d'une app dessinée avant d'exister, un accord pour tout ; toucher, garder, rendre réel                                           | ✅   |
+| 055 give receive                 | photos et fichiers lus dans la conversation, documents à prendre (PDF, Word, Excel), images, graphiques à plusieurs séries                    | ✅   |
+| 056 render                       | réponses complètes en Markdown dans le chat, dessins dans la réponse, liens des documents, un seul lecteur (`packages/render`)                | ✅   |
+| 057 pieces                       | schémas Mermaid, formules LaTeX et code coloré dans la réponse, corrigés tout seuls ; six formes maison en moins, un seul dessin de graphique | ✅   |
+| 058 framed-page                  | petite page interactive (simulateur, comparaison à régler) dans un cadre fermé : ni compte, ni Internet, ni action                            | ✅   |
+| 059 first-app                    | « Crée ta première app » à l’accueil, phrases à dire, l’IA propose une app quand des notes se ressemblent ; plus de barres à gauche           | ✅   |
+| 060 google-sign-in               | « Continuer avec Google » à la connexion et à l’inscription, relier et délier dans les réglages                                               | ✅   |
+| 061 call-and-mascot              | écran d’appel avec mascotte au choix, carte « Appeler » au téléphone, bilan de fin d’appel, minutes du mois, rappels proposés et qui restent  | ✅   |
+| 062 voice-notes-and-daily-filing | vocaux Telegram écrits mot pour mot, notes rangées chaque jour par l’IA de Trame, réglage dans Réglages › Espace                              | ✅   |
+| 063 drive-copy                   | copie lisible de chaque espace dans le Drive de la personne, chaque nuit, seules les fiches changées sont réécrites                           | ✅   |
+| 064 plans-and-payment            | Gratuit et Plus, limites sur l'ajout seulement, minutes en plus, paiement par la boutique, fin de période annoncée                            | ✅   |
+| 065 public-page                  | maquette portée, `/fr` et `/en`, plan du site, dix pages d'aide et d'explication, pages légales à jour                                        | ✅   |
+| 066 administration               | espace Administration hors des espaces : personnes, coûts, ventes, connexions ; rôle donné à une adresse prouvée ; « Aide » dans la barre     | ✅   |
+| 067 trial                        | essai de bout en bout de 059 à 066 sur staging, critère par critère                                                                           | ✅   |

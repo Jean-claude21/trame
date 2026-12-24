@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
+import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, timeText } from './routines.ts';
@@ -129,7 +130,9 @@ export function Tidy({ routines, name }: Readonly<{ routines: Routine[]; name: s
           </div>
           <div className="tidy-now">
             <small>
-              {tidy.nextRunAt ? m.tidy_next({ when: formatMoment(tidy.nextRunAt) }) : null}
+              <OnDevice>
+                {tidy.nextRunAt ? m.tidy_next({ when: formatMoment(tidy.nextRunAt) }) : null}
+              </OnDevice>
             </small>
             {canApply(space.role) ? (
               <button
