@@ -19,7 +19,8 @@ import { Strand } from '@/console/Strand.tsx';
 import { drawings, useTalk, type Shown } from '@/console/talk.ts';
 import { Beside, workText } from '@/console/TalkView.tsx';
 import type { ToolCall } from '@/console/tools.ts';
-import { VISUAL_ICON, VisualBlock, visualName } from '@/console/VisualBlock.tsx';
+import { VISUAL_ICON, visualName } from '@/console/VisualBlock.tsx';
+import { Drawing } from '@/console/Drawing.tsx';
 import * as m from '@/paraglide/messages.js';
 import { drag, fit, isDesk, onAsked, openTrame } from './desk.ts';
 
@@ -214,7 +215,9 @@ export function Companion() {
   return (
     <OpenElsewhere.Provider value={(id) => openTrame(`/s/${space.id}?e=${id}`)}>
       <Frame state={back ? 'back' : 'open'}>
-        {shown || recap || back ? (
+        {shown && !recap ? (
+          <Drawing shown={shown} className="comp-see" />
+        ) : recap || back ? (
           <div
             className="comp-see"
             ref={surface}
@@ -230,10 +233,6 @@ export function Companion() {
                     <Beside key={`${s.kind}-${s.id}`} shown={s} />
                   ))}
                 </div>
-              </div>
-            ) : shown ? (
-              <div className="comp-in" key={shown.id}>
-                <VisualBlock visual={shown.visual} />
               </div>
             ) : (
               <div className="comp-in" key="back">
@@ -458,6 +457,11 @@ function Type({
   const talk = useTalk();
   const [text, setText] = useState('');
   const busy = talk.work !== null && !talk.call;
+  useEffect(() => {
+    if (!talk.draft) return;
+    setText(talk.draft.text);
+    field.current?.focus();
+  }, [talk.draft, field]);
   async function send(e: FormEvent) {
     e.preventDefault();
     const words = text.trim();

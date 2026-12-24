@@ -7,6 +7,9 @@ import { formatNumber, titleOf, typeById } from './format.ts';
 import { Pinned } from './Home.tsx';
 import { Markdown } from './Markdown.tsx';
 import { useOpenEntry } from './open.ts';
+import { part } from './part.ts';
+import { Question } from './Question.tsx';
+import { StructureDrawing } from './StructureDrawing.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Lasting = Extract<Visual, { kind: 'entries' | 'view' }>;
@@ -19,6 +22,8 @@ const VISUAL_NAME: Record<Visual['kind'], () => string> = {
   table: m.talk_v_table,
   options: m.talk_v_options,
   figures: m.talk_v_figures,
+  structure: m.talk_v_structure,
+  question: m.talk_v_question,
   text: m.talk_v_text,
   entries: m.talk_v_entries,
   view: m.talk_v_view,
@@ -30,6 +35,8 @@ export const VISUAL_ICON: Record<Visual['kind'], IconName> = {
   table: 'i-table',
   options: 'i-kanban',
   figures: 'i-chart',
+  structure: 'i-layers',
+  question: 'i-chat',
   text: 'i-note',
   entries: 'i-list',
   view: 'i-layers',
@@ -58,6 +65,10 @@ export function VisualBlock({ visual }: Readonly<{ visual: Visual }>) {
         <Options d={visual} />
       ) : visual.kind === 'figures' ? (
         <Figures d={visual} />
+      ) : visual.kind === 'structure' ? (
+        <StructureDrawing d={visual} />
+      ) : visual.kind === 'question' ? (
+        <Question d={visual} />
       ) : visual.kind === 'text' ? (
         <Words body={visual.body} />
       ) : (
@@ -179,7 +190,12 @@ function Diagram({ d }: Readonly<{ d: Of<'diagram'> }>) {
     const watch = new ResizeObserver(draw);
     watch.observe(el);
     void document.fonts?.ready.then(draw);
-    return () => watch.disconnect();
+    // The boxes come in with a small move: measured again where they land.
+    el.addEventListener('animationend', draw);
+    return () => {
+      watch.disconnect();
+      el.removeEventListener('animationend', draw);
+    };
     // Drawn again when the drawing or its room changes.
   }, [d, across]);
   const around = d.links.some((l) => rankOf.get(l.to)! - rankOf.get(l.from)! !== 1);
@@ -215,6 +231,7 @@ function Diagram({ d }: Readonly<{ d: Of<'diagram'> }>) {
             <div
               key={n.id}
               data-node={n.id}
+              {...part(n.label)}
               className={`dia-n${n.tone ? ` t-${n.tone}` : ''}`}
               style={{ animationDelay: `${r * 90}ms` }}
             >
@@ -256,7 +273,12 @@ function Steps({ d }: Readonly<{ d: Of<'steps'> }>) {
   return (
     <ol className="stp">
       {d.steps.map((s, i) => (
-        <li key={i} className={s.state ?? ''} style={{ animationDelay: `${i * 60}ms` }}>
+        <li
+          key={i}
+          {...part(s.label)}
+          className={s.state ?? ''}
+          style={{ animationDelay: `${i * 60}ms` }}
+        >
           <span className="num" aria-hidden="true">
             {s.state === 'done' ? <Icon name="i-check" /> : i + 1}
           </span>
@@ -292,7 +314,7 @@ function Chart({ d }: Readonly<{ d: Of<'chart'> }>) {
     return (
       <div className="vbars">
         {d.points.map((p, i) => (
-          <div key={i}>
+          <div key={i} {...part(p.label)}>
             <span>{p.label}</span>
             <i>
               <em
@@ -374,7 +396,7 @@ function Table({ d }: Readonly<{ d: Of<'table'> }>) {
         </thead>
         <tbody>
           {d.rows.map((r, i) => (
-            <tr key={i}>
+            <tr key={i} {...part(r.find(Boolean) ?? '')}>
               {d.columns.map((_, j) => (
                 <td key={j} className={numeric[j] ? 'r num' : ''}>
                   {r[j] ?? ''}
@@ -390,9 +412,9 @@ function Table({ d }: Readonly<{ d: Of<'table'> }>) {
 
 function Options({ d }: Readonly<{ d: Of<'options'> }>) {
   return (
-    <div className="vopt">
+    <div className="vpick">
       {d.options.map((o, i) => (
-        <section key={i} className={o.chosen ? 'chosen' : ''}>
+        <section key={i} {...part(o.label)} className={o.chosen ? 'chosen' : ''}>
           <h4>
             {o.label}
             {o.chosen ? <span>{m.talk_chosen()}</span> : null}
@@ -423,7 +445,7 @@ function Figures({ d }: Readonly<{ d: Of<'figures'> }>) {
   return (
     <dl className="vfig">
       {d.figures.map((f, i) => (
-        <div key={i}>
+        <div key={i} {...part(f.label)}>
           <dt>{f.label}</dt>
           <dd>
             <b className="num">{f.value}</b>

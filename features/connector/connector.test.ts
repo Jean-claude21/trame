@@ -282,6 +282,22 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       ],
     });
     expect(shaped.text).toMatch(/^Proposed/);
+    // Drawn for the person, and in words for an assistant without screens (spec 054).
+    expect(shaped.screen).toMatchObject({
+      kind: 'structure',
+      state: 'proposed',
+      canDecide: true,
+      drawn: { title: 'Maison', collections: [{ name: 'Facture', mark: 'new' }] },
+    });
+    expect(shaped.text).toContain('  · Montant: money (EUR)');
+    // Trame puts the list in order: a refusal names what is wrong instead of its place.
+    const wrong = await call(ada, 'shape', {
+      ops: [
+        { op: 'view.create', view: { name: 'Colonnes', kind: 'nothing-known' } },
+        { op: 'app.create', app: { name: 'Autre' } },
+      ],
+    });
+    expect(wrong.text).toContain('view.create “Colonnes”');
     const waiting = await call(ada, 'decide', {});
     expect(waiting.text).toContain(changeId(shaped.text));
     expect(waiting.text).toContain('by Claude');

@@ -298,6 +298,62 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
   });
 
+  it('054: a whole app is drawn as it would be, accepted once, undone whole', async () => {
+    const title = { key: 'title', label: 'Nom', kind: 'text' };
+    const link = (key: string, target: string) => ({ key, label: key, kind: 'link', target });
+    const shape = {
+      ops: [
+        { op: 'app.create', app: { name: 'Fonds' } },
+        {
+          op: 'type.create',
+          appOp: 0,
+          type: {
+            name: 'Parent',
+            fields: [
+              title,
+              link('first', 'Enfant'),
+              { key: 'n', label: 'Combien', kind: 'rollup', from: { type: 'Enfant', link: 'of' }, op: 'count' }, // prettier-ignore
+            ],
+          },
+        },
+        { op: 'type.create', appOp: 0, type: { name: 'Enfant', fields: [title, link('of', 'Parent')] } }, // prettier-ignore
+        { op: 'view.create', view: { name: 'Vue des enfants', kind: 'table', typeId: 'Enfant' } },
+      ],
+    };
+    steps = [{ calls: [['shape', shape]] }, { text: 'À toi de voir.' }];
+    const events = await say({ text: 'Crée-la' });
+    const shown = events.filter((e) => e.type === 'shown').map((e) => e.shown);
+    expect(shown.map((s) => s.kind)).toEqual(['visual', 'change']);
+    expect(shown[0].visual).toMatchObject({
+      kind: 'structure',
+      title: 'Fonds',
+      collections: [
+        { name: 'Parent', mark: 'new', fields: [{}, { to: 'Enfant' }, { to: 'Enfant' }] },
+        { name: 'Enfant', mark: 'new', fields: [{}, { to: 'Parent' }] },
+      ],
+      views: [{ name: 'Vue des enfants', kind: 'table' }],
+    });
+    // The drawing in front of the person goes with their next words, whole.
+    const talk = events.find((e) => e.type === 'talk')!.id;
+    steps = [{ text: 'Oui.' }];
+    await say({ talk, text: 'Et ça ?', drawing: shown[0].id });
+    const heard = asked.at(-1)!.items.at(-1) as { text: string };
+    expect(heard.text).toContain('"to":"Enfant"');
+
+    const at = `/v1/spaces/${space}/changes/${shown[1].id}`;
+    expect((await call('POST', `${at}/accept`)).status).toBe(200);
+    const names = async () =>
+      ((await json('GET', `/v1/spaces/${space}/structure`)).types as Json[]).map((t) => t.name);
+    expect(await names()).toEqual(expect.arrayContaining(['Parent', 'Enfant']));
+    // What exists is read from Trame, never recited.
+    steps = [{ calls: [['draw', { visual: { kind: 'structure', app: 'fonds' } }]] }, { text: '.' }];
+    const real = (await say({ text: 'Montre-la' })).find((e) => e.type === 'shown')!.shown.visual;
+    expect(real).toMatchObject({ held: true, title: 'Fonds' });
+    expect(real.collections).toHaveLength(2);
+    expect((await call('POST', `${at}/undo`)).status).toBe(200);
+    expect(await names()).not.toContain('Parent');
+  });
+
   it('C5: the day has a limit, said and kept', async () => {
     deps.dailyLimit = 60_000;
     steps = Array.from({ length: 6 }, () => ({ calls: [['find', {}]] as [string, Json][] }));

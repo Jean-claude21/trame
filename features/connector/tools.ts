@@ -1,4 +1,6 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
+import { drawnChange, drawnLines } from './drawn.ts';
+import { wholeOps } from './whole.ts';
 import {
   chartOf,
   chartProblem,
@@ -44,7 +46,7 @@ import {
   type ViewLayout,
 } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
-import { listSpaces, type Space } from '@trame/spaces';
+import { can, listSpaces, type Space } from '@trame/spaces';
 import { readStructure, type Field, type Structure } from '@trame/structure';
 import {
   acceptChange,
@@ -1093,6 +1095,14 @@ export async function callTool(
   }
 }
 
+/** An operation as the assistant wrote it: « view.create “Tout” ». */
+const opName = (op: unknown): string => {
+  const o = (op ?? {}) as Record<string, unknown>;
+  const on = o[String(o.op).split('.')[0]!];
+  const said = typeof on === 'object' && on !== null ? (on as { name?: unknown }).name : on;
+  return typeof said === 'string' ? `${String(o.op)} “${said}”` : String(o.op);
+};
+
 async function run(
   deps: ConnectorDeps,
   account: Account,
@@ -1516,11 +1526,9 @@ async function run(
     case 'shape': {
       const space = await spaceOf(db, account, args.space, person);
       const said = Array.isArray(args.ops) ? (args.ops as { op?: unknown }[]) : [];
-      const ops = (
-        said.length
-          ? lenientOps((await readStructure(db, account, space.id)).types, said)
-          : [...said]
-      ) as { op?: unknown }[];
+      const known = said.length ? await readStructure(db, account, space.id) : null;
+      const put = known ? lenientOps(known.types, said) : [...said];
+      const ops = (name === 'shape' && known ? wholeOps(known, put) : put) as { op?: unknown }[];
       if (name === 'remember' && typeof args.note === 'string' && args.note.trim()) {
         const capture = await readStructure(db, account, space.id).then((st) =>
           st.types.find((t) => t.id === space.captureTypeId),
@@ -1571,7 +1579,40 @@ async function run(
         // Every structure change waits for a person's OK (D-012).
         propose: name === 'shape',
         ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
+      }).catch((error: unknown) => {
+        // The list was put in order: what is refused is told by its name, not by a place.
+        if (name !== 'shape' || !(error instanceof AppError)) throw error;
+        const { op, path } = error.details ?? {};
+        const deep = /^ops\.(\d+)(?:\.(.*))?$/.exec(String(path));
+        const at = typeof op === 'number' ? op : deep ? Number(deep[1]) : undefined;
+        if (at === undefined) throw error;
+        throw new AppError(error.code, error.status, {
+          ...error.details,
+          op: opName(ops[at]),
+          ...(deep ? { path: deep[2] ?? '' } : {}),
+        });
       });
+      // What it would make, drawn from the Change itself: never from what the assistant believes.
+      const drawn = name === 'shape' && known ? drawnChange(known, change.ops) : null;
+      if (name === 'shape')
+        return withScreen(
+          text([
+            ...changeText(change, `${base}/s/${space.id}`),
+            ...(drawn
+              ? ['What it makes, to show the person before they decide:', ...drawnLines(drawn)]
+              : []),
+          ]),
+          {
+            screen: 'show',
+            kind: 'structure',
+            state: change.state,
+            change: change.id,
+            space: space.id,
+            link: `${base}/s/${space.id}`,
+            canDecide: can(space.role, 'apply') && !person.key,
+            ...(drawn ? { drawn } : {}),
+          },
+        );
       return withScreen(text(changeText(change, `${base}/s/${space.id}`)), {
         state: change.state,
         ids: change.effects.flatMap((e) => (e.kind === 'entry.created' ? [e.id] : [])),

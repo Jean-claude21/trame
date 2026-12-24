@@ -55,8 +55,12 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { space, refresh } = useConsole();
   const [state, setState] = useState(NOTHING);
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Talk['draft']>(null);
   const [about, setAbout] = useState<{ available: boolean; used: number; voice: boolean }>();
   const on = useOnScreen();
+  // The call outlives a drawing: it reads the conversation as it is when it acts.
+  const sight = useRef(state);
+  sight.current = state;
   const running = useRef<AbortController | null>(null);
   const line = useRef<Line | null>(null);
   const restart = useRef<(() => Promise<void>) | null>(null);
@@ -109,6 +113,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
             on,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             ...(state.id ? { talk: state.id } : {}),
+            ...(state.on ? { drawing: state.on } : {}),
           }),
           signal: mine.signal,
         });
@@ -209,6 +214,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         return r;
       });
       let working = 0;
+      // What they look at, for the quiet half: it is asked for work without having seen it.
+      const seen = () => drawings(sight.current.said).find((d) => d.id === sight.current.on);
       try {
         const session = await openVoice(ticket, {
           heard: (who, text) => mine.hear(who, { text }),
@@ -223,6 +230,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
                 name,
                 args,
                 timeZone,
+                ...(name === 'delegate' && seen() ? { drawing: seen() } : {}),
               });
               for (const shown of done.shown) mine.hear('trame', { shown });
               if (done.shown.some((s) => s.kind !== 'visual')) void refresh();
@@ -292,6 +300,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       available: about?.available,
       used: about?.used ?? 0,
       stop,
+      draft,
+      write: (text) => setDraft({ text }),
       look: (id) => setState((s) => ({ ...s, on: id })),
       start: () => {
         stop();
@@ -327,7 +337,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         return true;
       },
     };
-  }, [state, open, about, on, spoken, space.id, refresh, readAbout]);
+  }, [state, open, draft, about, on, spoken, space.id, refresh, readAbout]);
   restart.current = talk.startCall;
 
   return <TalkContext.Provider value={talk}>{children}</TalkContext.Provider>;

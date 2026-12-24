@@ -611,3 +611,13 @@ Trame reste, sans sa date. Ce qui vient de l'agenda passe par le tuyau unique, a
 événements qui se répètent ne sont pas copiés : ils restent affichés. Rien n'interroge : Google
 frappe à la porte quand quelque chose change, Trame part après chaque écriture, et ouvrir l'agenda
 rattrape le reste. L'autorisation passe de lecture seule à `calendar.events`.
+
+## D-052 · Ce qui est proposé se dessine depuis la proposition
+
+Une structure d'app se montre avant d'exister, avec tous ses champs, ses choix et ses liens. Tant que
+ce n'est qu'une idée, l'IA la dessine, et Trame refuse un dessin incomplet (un choix sans options, un
+lien sans cible). Dès que c'est une proposition ou une chose qui existe, le dessin vient de la donnée,
+jamais de l'IA : ce qu'on accepte est ce qu'on voit. Une app entière est un seul Changement : un
+accord, une annulation. Trame range lui-même les étapes dans l'ordre (liens dans les deux sens,
+calculs, vues) au lieu de refuser. Les gestes sur un dessin (toucher, garder, rendre réel) valent pour
+toutes les formes.

@@ -140,6 +140,9 @@ export interface Talk extends TalkState {
   follow: (after: After, text?: string) => Promise<boolean>;
   stop: () => void;
   look: (id: string | null) => void;
+  /** Words put in the field for the person to finish. */
+  draft: { text: string } | null;
+  write: (text: string) => void;
   start: () => void;
   load: (id: string) => Promise<void>;
   forget: (id: string) => Promise<void>;

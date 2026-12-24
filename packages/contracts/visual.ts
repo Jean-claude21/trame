@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VIEW_KINDS } from './layout.ts';
 
 /**
  * What Trame shows while it talks (spec 049, 051): a small set of shapes the console draws itself, in
@@ -11,6 +12,12 @@ const id = z.string().trim().min(1).max(40);
 const title = z.string().trim().max(120).optional();
 export const VISUAL_TONES = ['blue', 'green', 'orange', 'red', 'violet', 'gray'] as const;
 const tone = z.enum(VISUAL_TONES).optional().catch(undefined);
+
+/** The kinds of field a question may hold: those one can answer on the spot. */
+export const ASK_KINDS = ['text', 'date', 'number', 'money', 'choice', 'checkbox'] as const;
+const DRAWN_KINDS = [...ASK_KINDS, 'file', 'link', 'person', 'rollup', 'formula'] as const;
+/** In a change that waits: what it would add, change or take away. */
+const mark = z.enum(['new', 'changed', 'gone']).optional().catch(undefined);
 
 export const Visual = z.discriminatedUnion('kind', [
   /** Boxes and named arrows: how things are linked, or what follows what. */
@@ -82,6 +89,72 @@ export const Visual = z.discriminatedUnion('kind', [
       .min(1)
       .max(6),
   }),
+  /**
+   * How something is filed (spec 054): collections, every field with its kind, what each points to.
+   * Drawn from what Trame holds, from a change that waits, or from what the AI has in mind.
+   */
+  z.object({
+    kind: z.literal('structure'),
+    title,
+    /** Read from Trame as it is, not something to make. */
+    held: z.boolean().optional(),
+    collections: z
+      .array(
+        z.object({
+          name: word,
+          note: line.optional(),
+          mark,
+          fields: z
+            .array(
+              z.object({
+                label: word,
+                kind: z.enum(DRAWN_KINDS).catch('text'),
+                /** The options of a choice. */
+                options: z.array(z.string().trim().max(60)).max(60).optional(),
+                /** The collection a link points to, or a rollup reads, by its name. */
+                to: z.string().trim().max(80).optional(),
+                multiple: z.boolean().optional(),
+                required: z.boolean().optional(),
+                /** A unit, a currency, a formula, or the field a rollup reads. */
+                detail: line.optional(),
+                /** How a rollup reads the entries of `to`. */
+                op: z.string().max(10).optional(),
+                mark,
+              }),
+            )
+            .max(80),
+        }),
+      )
+      .min(1)
+      .max(24),
+    views: z
+      .array(z.object({ name: word, kind: z.enum(VIEW_KINDS), mark }))
+      .max(40)
+      .optional(),
+  }),
+  /** Something Trame needs from the person: buttons for one choice, else fields to fill. */
+  z.object({
+    kind: z.literal('question'),
+    title,
+    fields: z
+      .array(
+        z.object({
+          key: z.string().trim().min(1).max(60),
+          label: word,
+          kind: z.enum(ASK_KINDS).catch('text'),
+          options: z.array(z.string().trim().min(1).max(80)).min(1).max(30).optional(),
+          multiple: z.boolean().optional(),
+          long: z.boolean().optional(),
+          required: z.boolean().optional(),
+        }),
+      )
+      .min(1)
+      .max(8)
+      // A choice without its options is a line to write.
+      .transform((all) =>
+        all.map((f) => (f.kind === 'choice' && !f.options ? { ...f, kind: 'text' as const } : f)),
+      ),
+  }),
   /** Words worth reading rather than hearing, in Markdown. */
   z.object({ kind: z.literal('text'), title, body: z.string().trim().min(1).max(6000) }),
   /** Entries of Trame, by id: they open, and are read as they are now. */
@@ -147,4 +220,47 @@ export function placeDiagram(
     row.forEach((id, i) => place.set(id, i - (row.length - 1) / 2));
   }
   return nodes.map((n) => ({ id: n.id, rank: rank.get(n.id)!, place: place.get(n.id)! }));
+}
+
+type Drawn = Extract<Visual, { kind: 'structure' }>;
+/** The links between the collections drawn, each by the name of its field. */
+export function structureLinks(d: Drawn): { from: string; to: string; label: string }[] {
+  const byName = new Map(d.collections.map((c) => [c.name.toLowerCase(), c.name]));
+  return d.collections.flatMap((c) =>
+    c.fields.flatMap((f) => {
+      const to = f.kind === 'link' && f.to ? byName.get(f.to.toLowerCase()) : undefined;
+      return to ? [{ from: c.name, to, label: f.label }] : [];
+    }),
+  );
+}
+
+/** Two names of the same thing, but for an accent, a capital or a plural. */
+const bare = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .replace(/[sx]$/, '');
+
+/**
+ * A structure one can judge: a link without its collection finds it by its own name, and what is
+ * still missing is said, so that it is drawn again whole.
+ */
+export function wholeStructure(d: Drawn): { drawn: Drawn; missing: string[] } {
+  const missing: string[] = [];
+  const named = (name: string | undefined) =>
+    name ? d.collections.find((c) => bare(c.name) === bare(name))?.name : undefined;
+  const collections = d.collections.map((c) => ({
+    ...c,
+    fields: c.fields.map((f) => {
+      if (f.kind === 'choice' && !f.options?.length)
+        missing.push(`${c.name} › ${f.label}: its options`);
+      if (f.kind !== 'link') return f;
+      const to = named(f.to) ?? (f.to || named(f.label));
+      if (!to) missing.push(`${c.name} › ${f.label}: to, the collection it points to`);
+      return to ? { ...f, to } : f;
+    }),
+  }));
+  return { drawn: { ...d, collections }, missing };
 }
