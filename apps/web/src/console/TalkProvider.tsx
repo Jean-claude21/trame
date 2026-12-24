@@ -14,6 +14,8 @@ import {
   type Talk,
   heard,
   type Call,
+  type Calls,
+  type Recap,
   type GivenFile,
   type Giving,
   type Shown,
@@ -56,6 +58,13 @@ const givenWords = (f: GivenFile) =>
 const MOST_FILES = 6;
 const IDLE_MS = 3 * 60_000;
 
+interface About {
+  available: boolean;
+  used: number;
+  voice: boolean;
+  calls: Calls;
+}
+
 /** The conversation with Trame, kept while the person goes from screen to screen (spec 049). */
 export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { space, refresh } = useConsole();
@@ -65,7 +74,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [giving, setGiving] = useState<Giving[]>([]);
   // Pictures of what was given, shown until the page is closed.
   const previews = useRef(new Map<string, string>());
-  const [about, setAbout] = useState<{ available: boolean; used: number; voice: boolean }>();
+  const [about, setAbout] = useState<About>();
+  const [recap, setRecap] = useState<Recap | null>(null);
   const on = useOnScreen();
   // The call outlives a drawing: it reads the conversation as it is when it acts.
   const sight = useRef(state);
@@ -86,7 +96,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const readAbout = useCallback(
     () =>
-      call<{ available: boolean; used: number; voice: boolean }>('GET', '/v1/me/assistant')
+      call<About>('GET', '/v1/me/assistant')
         .then(setAbout)
         .catch(() => undefined),
     [],
@@ -97,6 +107,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
     running.current?.abort();
     line.current?.end();
     setState(NOTHING);
+    setRecap(null);
     setGiving([]);
   }, [space.id]);
 
@@ -182,6 +193,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       let kept: TalkState = NOTHING;
       let active = Date.now();
       let ended = false;
+      const done = new Map<string, Shown>();
       const since = Date.now();
       const flush = () => {
         const said = kept.said.filter((s) => s.text.trim() || s.shown.length);
@@ -195,14 +207,16 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ said, ...spent }),
         })
-          .then((r) => (r.ok ? (r.json() as Promise<{ over: boolean }>) : { over: false }))
-          .then(({ over }) => over && mine.end('assistant_day_spent'))
+          .then((r) => (r.ok ? (r.json() as Promise<{ over: string | null }>) : { over: null }))
+          .then(({ over }) => over && mine.end(over))
           .catch(() => undefined);
       };
       const mine: Line = {
         session: null,
         hear: (who, add) => {
           active = Date.now();
+          if (add.shown && add.shown.kind !== 'visual' && who === 'trame')
+            done.set(add.shown.id, add.shown);
           kept = heard(kept, who, { ...add, spoken: true });
           setState((s) => heard(s, who, { ...add, spoken: true }));
         },
@@ -212,6 +226,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           clearInterval(watch);
           flush();
           mine.session?.close();
+          if (mine.session)
+            setRecap({ seconds: (Date.now() - since) / 1000, done: [...done.values()] });
           line.current = null;
           setSpoken(null);
           setState((s) => ({ ...s, work: null, error: why ?? null }));
@@ -223,6 +239,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       }, 5000);
       line.current = mine;
       setState((s) => ({ ...s, error: null, work: null }));
+      setRecap(null);
       setSpoken({ state: 'opening', since, muted: false, who: () => null, level: () => 0 });
       const ticket = post<{ talk: string; addresses: string[] }>('call', {
         on,
@@ -341,6 +358,9 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       setOpen,
       voice: about?.voice ?? false,
       call: spoken,
+      calls: about?.calls ?? { seconds: 0, allowed: null },
+      recap,
+      closeRecap: () => setRecap(null),
       startCall,
       hangUp: () => line.current?.end(),
       mute: (muted) => {
@@ -355,6 +375,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       look: (id) => setState((s) => ({ ...s, on: id, about: null })),
       mind: (id) => setState((s) => ({ ...s, about: id })),
       start: () => {
+        setRecap(null);
         setGiving([]);
         stop();
         line.current?.end();
@@ -363,6 +384,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       load: async (id) => {
         stop();
         line.current?.end();
+        setRecap(null);
         const { messages } = await call<{ messages: Said[] }>('GET', `/v1/me/talks/${id}`);
         setState({ ...NOTHING, id, said: messages });
       },
@@ -402,7 +424,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         return true;
       },
     };
-  }, [state, giving, open, draft, about, on, spoken, space.id, refresh, readAbout]);
+  }, [state, giving, open, draft, about, on, spoken, recap, space.id, refresh, readAbout]);
   restart.current = talk.startCall;
 
   return <TalkContext.Provider value={talk}>{children}</TalkContext.Provider>;

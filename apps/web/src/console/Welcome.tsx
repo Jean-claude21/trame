@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
+import { CallCard } from './Calling.tsx';
 import { AskForApp } from './AskForApp.tsx';
 import { titleOf, typeById } from './format.ts';
 import { holderOfType, HolderLink } from './holders.tsx';
@@ -73,6 +74,7 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
           {viewer.name ? m.welcome_hello_name({ name: viewer.name }) : m.welcome_hello()}
         </h2>
         <p className="lede">{m.welcome_steps_lead()}</p>
+        <CallCard />
         <section className="blk wsteps">
           {step(
             ai,

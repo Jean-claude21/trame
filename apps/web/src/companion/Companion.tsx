@@ -10,7 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { Icon, Mascot } from '@trame/design';
+import { useFace } from '@/console/Calling.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
@@ -86,13 +87,12 @@ interface Waiting {
 export function Companion() {
   const talk = useTalk();
   const giving = useGiving();
-  const { space, spaces, structure, revision } = useConsole();
+  const { space, spaces, structure, revision, viewer } = useConsole();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [waiting, setWaiting] = useState<Waiting>({ shown: [], talks: [] });
-  // Where the call began in what was said: its end tells what it changed.
-  const began = useRef(0);
-  const [recap, setRecap] = useState<Shown[] | null>(null);
+  const face = useFace(talk.call, talk.work !== null);
+  const recap = talk.recap?.done.length ? talk.recap.done : null;
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => localStorage.setItem(SPACE_KEY, space.id), [space.id]);
@@ -138,8 +138,6 @@ export function Companion() {
   const speak = () => {
     setOpen(true);
     if (talk.call) return;
-    setRecap(null);
-    began.current = talk.said.length;
     if (talk.voice) void talk.startCall();
     else field.current?.focus();
   };
@@ -149,7 +147,7 @@ export function Companion() {
     requestAnimationFrame(() => field.current?.focus());
   };
   const rest = () => {
-    setRecap(null);
+    talk.closeRecap();
     setOpen(false);
   };
   const asked = useRef({ speak, write });
@@ -159,20 +157,7 @@ export function Companion() {
     [],
   );
 
-  // The call ends: what it changed is said once, each with its way back.
   const inCall = talk.call !== null;
-  const was = useRef(false);
-  useEffect(() => {
-    if (was.current && !inCall) {
-      const done = talk.said
-        .slice(Math.max(0, began.current - 1))
-        .flatMap((s) => s.shown)
-        .filter((s) => s.kind !== 'visual');
-      setRecap(done.length ? done : null);
-    }
-    was.current = inCall;
-  }, [inCall]);
-
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       // Never hangs up by accident.
@@ -203,7 +188,7 @@ export function Companion() {
             aria-label={talk.voice ? m.comp_talk() : m.comp_write()}
             onClick={speak}
           >
-            <Mark />
+            <Mascot kind={viewer.mascot} mood={face.mood} />
             <Strand who={talk.work === null ? null : 'trame'} />
             {count ? <span className="comp-n">{m.comp_waiting({ count })}</span> : null}
           </button>
@@ -291,9 +276,13 @@ export function Companion() {
           </div>
         ) : null}
         <Say recap={recap !== null} />
-        <Type field={field} onSent={() => setRecap(null)} />
+        <Type field={field} onSent={talk.closeRecap} />
         <div className="comp-pill">
-          <Mark />
+          <Mascot
+            kind={viewer.mascot}
+            mood={recap && !inCall ? 'joy' : face.mood}
+            className={inCall && !shown ? 'grown' : ''}
+          />
           {inCall ? <InCall /> : <Strand who={talk.work === null ? null : 'trame'} />}
           {inCall ? null : (
             <>
@@ -319,10 +308,7 @@ export function Companion() {
                   type="button"
                   aria-label={m.talk_new()}
                   title={m.talk_new()}
-                  onClick={() => {
-                    setRecap(null);
-                    talk.start();
-                  }}
+                  onClick={talk.start}
                 >
                   <Icon name="i-plus" />
                 </button>

@@ -672,3 +672,10 @@ adresse qui a déjà un compte n'est jamais ouverte sur la seule parole de Googl
 pas l'adresse : le mot de passe est demandé une fois, puis l'identifiant Google (pas l'adresse) ouvre le compte. Trame
 ne demande que l'identité ; le Drive et l'agenda restent des accords séparés. Le code parle d'« identité » : le nom du
 fournisseur ne vit que dans son adaptateur, qui donne l'adresse de retour (`/auth/google/callback`).
+
+## D-059 — Un visage quand on parle, la conversation quand on écrit
+
+L'appel montre une mascotte (tisserin par défaut, pelote ou chat au choix, gardé sur le compte), sa dernière phrase et le
+bouton pour raccrocher ; un dessin ou une liste prend la place et la mascotte se range en haut. Sur ordinateur elle ne vit
+que dans la conversation et la petite fenêtre. La durée d'appel est celle du micro ouvert, comptée par jour et lue par
+mois ; le plafond est un port de `features/assistant`, posé par les forfaits.

@@ -8,6 +8,7 @@ import {
   resetPassword,
   resolveSession,
   setLocale,
+  setMascot,
   setName,
   signIn,
   signOut,
@@ -15,11 +16,13 @@ import {
 } from './application.ts';
 import {
   LOCALES,
+  MASCOTS,
   needsTerms,
   SESSION_COOKIE,
   SESSION_DAYS,
   type Account,
   type Locale,
+  type Mascot,
 } from './domain.ts';
 import { identityRoutes } from './identity-routes.ts';
 import type { Identity, Mailer } from './ports.ts';
@@ -159,6 +162,13 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
     return c.body(null, 204);
   });
 
+  app.post('/v1/me/mascot', requireAccount, async (c) => {
+    const mascot = (await body(c)).mascot;
+    if (!MASCOTS.includes(mascot as Mascot)) throw new AppError('invalid_mascot', 400);
+    await setMascot(db, c.get('account'), mascot as Mascot);
+    return c.body(null, 204);
+  });
+
   return app;
 }
 
@@ -169,6 +179,7 @@ function toMe(account: Account): MeResponse {
     name: account.name,
     role: account.role,
     locale: account.locale,
+    mascot: account.mascot,
     termsAccepted: !needsTerms(account),
     termsAcceptedAt: account.termsAcceptedAt.toISOString(),
   };

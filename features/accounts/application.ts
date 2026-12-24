@@ -19,6 +19,7 @@ import {
   TERMS_VERSION,
   type Account,
   type Locale,
+  type Mascot,
   type Role,
 } from './domain.ts';
 import { resetMail } from './mail.ts';
@@ -30,11 +31,12 @@ interface AccountRow {
   name: string | null;
   role: Role;
   locale: Locale;
+  mascot: Mascot;
   terms_version: string;
   terms_accepted_at: Date;
 }
 
-const COLUMNS = 'id, email, name, role, locale, terms_version, terms_accepted_at';
+const COLUMNS = 'id, email, name, role, locale, mascot, terms_version, terms_accepted_at';
 const PREFIXED = COLUMNS.split(', ')
   .map((column) => `a.${column}`)
   .join(', ');
@@ -46,6 +48,7 @@ function toAccount(row: AccountRow): Account {
     name: row.name,
     role: row.role,
     locale: row.locale,
+    mascot: row.mascot,
     termsVersion: row.terms_version,
     termsAcceptedAt: row.terms_accepted_at,
   };
@@ -335,6 +338,12 @@ export async function setName(
     c.query('update accounts set name = $2 where id = $1', [account.id, name || null]),
   );
   return name || null;
+}
+
+export async function setMascot(db: Database, account: Account, mascot: Mascot): Promise<void> {
+  await withAccount(db, account.id, (c) =>
+    c.query('update accounts set mascot = $2 where id = $1', [account.id, mascot]),
+  );
 }
 
 export async function setLocale(db: Database, account: Account, locale: Locale): Promise<void> {

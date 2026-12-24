@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BRANDS, Icon } from '@trame/design';
+import { useRouter } from '@tanstack/react-router';
+import { BRANDS, Icon, Mascot, MASCOT_KINDS, type MascotKind } from '@trame/design';
 import { ApiError, call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
@@ -121,6 +122,7 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
             {m.account_theme_switch()}
           </button>
         </div>
+        <MascotRow />
         <IdentityRow />
       </div>
       <MyDevices />
@@ -282,6 +284,53 @@ function IdentityRow() {
           {m.identity_row_join()}
         </a>
       )}
+    </div>
+  );
+}
+
+const MASCOT_NAME: Record<MascotKind, () => string> = {
+  weaver: m.mascot_weaver,
+  ball: m.mascot_ball,
+  cat: m.mascot_cat,
+};
+
+/** The face one speaks to, the same on every device (spec 061). */
+function MascotRow() {
+  const { viewer, toast } = useConsole();
+  const router = useRouter();
+  const [chosen, setChosen] = useState<MascotKind>(viewer.mascot);
+  async function choose(mascot: MascotKind) {
+    const before = chosen;
+    setChosen(mascot);
+    try {
+      await call('POST', '/v1/me/mascot', { mascot });
+      await router.invalidate();
+    } catch (error) {
+      setChosen(before);
+      toast(failure(error), { refused: true });
+    }
+  }
+  return (
+    <div className="srow mascots">
+      <div className="body">
+        <b>{m.mascot_title()}</b>
+        <small>{m.mascot_hint()}</small>
+      </div>
+      <div role="radiogroup" aria-label={m.mascot_title()}>
+        {MASCOT_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={kind === chosen}
+            className={kind === chosen ? 'on' : ''}
+            onClick={() => void choose(kind)}
+          >
+            <Mascot kind={kind} mood={kind === chosen ? 'joy' : 'listen'} />
+            {MASCOT_NAME[kind]()}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

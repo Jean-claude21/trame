@@ -16,12 +16,18 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       data: { path: notice.path || '/' },
+      // It stays until it is seen, and each one is kept beside the others (spec 061).
+      requireInteraction: true,
+      vibrate: [120, 60, 120],
+      timestamp: Date.now(),
     }),
   );
+  self.navigator.setAppBadge?.().catch(() => undefined);
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  self.navigator.clearAppBadge?.().catch(() => undefined);
   // Only ever a page of Trame, whatever the message says.
   const asked = new URL(event.notification.data?.path || '/', self.location.origin);
   const url = asked.origin === self.location.origin ? asked.href : self.location.origin;

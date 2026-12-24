@@ -1,0 +1,203 @@
+import { useEffect, useState } from 'react';
+import { Icon, Mascot, type Mood } from '@trame/design';
+import { errorText } from '@/account/errors.ts';
+import { useConsole } from './context.tsx';
+import { Drawing } from './Drawing.tsx';
+import { drawings, secondsLeft, useTalk, type Call } from './talk.ts';
+import { Beside, workText } from './TalkView.tsx';
+import * as m from '@/paraglide/messages.js';
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** What the face does, ten times a second: the mouth opens with the sound itself. */
+export function useFace(call: Call | null, working: boolean): { mood: Mood; seconds: number } {
+  const [now, setNow] = useState<{ mood: Mood; seconds: number }>({ mood: 'rest', seconds: 0 });
+  useEffect(() => {
+    if (!call) return;
+    const read = () => {
+      const who = call.who();
+      const mood: Mood =
+        call.state === 'opening' || (call.muted && who !== 'trame')
+          ? 'rest'
+          : who === 'trame'
+            ? call.level() > 0.12
+              ? 'speak'
+              : 'quiet'
+            : working
+              ? 'think'
+              : 'listen';
+      const seconds = Math.floor((Date.now() - call.since) / 1000);
+      setNow((was) => (was.mood === mood && was.seconds === seconds ? was : { mood, seconds }));
+    };
+    read();
+    const t = setInterval(read, 100);
+    return () => clearInterval(t);
+  }, [call, working]);
+  return call ? now : { mood: working ? 'think' : 'rest', seconds: 0 };
+}
+
+/** « 8 min restantes », or what was used when nothing caps the calls. */
+export function minutesText(calls: ReturnType<typeof useTalk>['calls'], during = 0): string {
+  const left = secondsLeft(calls);
+  if (left === null)
+    return calls.seconds ? m.call_used({ minutes: Math.ceil(calls.seconds / 60) }) : m.call_first();
+  const now = Math.max(0, left - during);
+  return now > 0 ? m.call_left({ minutes: Math.ceil(now / 60) }) : m.call_none_left();
+}
+
+/** The last sentences of what is being said: the whole of it is in the conversation. */
+export function lastWords(text: string, most = 180): string {
+  const sentences = text.trim().match(/[^.!?…]+[.!?…]*\s*/g) ?? [];
+  let kept = '';
+  for (const s of sentences.reverse()) {
+    if (kept && (kept + s).length > most) break;
+    kept = s + kept;
+  }
+  return kept.trim();
+}
+
+/** The call (spec 061): the face, what it says, what it shows, and the way out. */
+export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
+  const talk = useTalk();
+  const { viewer } = useConsole();
+  const c = talk.call!;
+  const { mood, seconds } = useFace(c, talk.work !== null);
+  const shown = drawings(talk.said).find((d) => d.id === talk.on);
+  const last = talk.said.at(-1);
+  const left = secondsLeft(talk.calls);
+  const state =
+    talk.work !== null
+      ? workText(talk.work)
+      : c.state === 'opening'
+        ? m.voice_opening()
+        : c.muted
+          ? m.voice_muted()
+          : m.voice_listening();
+  return (
+    <div className={shown ? 'callv shows' : 'callv'}>
+      <div className="callv-top">
+        <Mascot kind={viewer.mascot} mood={mood} />
+        <div className="callv-say" role="log" aria-live="polite">
+          {last?.text.trim() ? (
+            <p className={last.who}>{lastWords(last.text, shown ? 110 : 180)}</p>
+          ) : null}
+          <small role="status">
+            {state} · <span className="num">{clock(seconds)}</span>
+          </small>
+        </div>
+      </div>
+      {last?.who === 'trame'
+        ? last.shown
+            .filter((s) => s.kind !== 'visual')
+            .slice(-2)
+            .map((s) => <Beside key={`${s.kind}-${s.id}`} shown={s} />)
+        : null}
+      {shown ? <Drawing shown={shown} className="surface" onClose={() => talk.look(null)} /> : null}
+      {left !== null && left - seconds < 120 ? (
+        <p className="callv-left">{minutesText(talk.calls, seconds)}</p>
+      ) : null}
+      <div className="callv-acts">
+        <button
+          className={c.muted ? 'btn lg off' : 'btn lg'}
+          type="button"
+          aria-pressed={c.muted}
+          aria-label={c.muted ? m.voice_unmute() : m.voice_mute()}
+          title={c.muted ? m.voice_unmute() : m.voice_mute()}
+          disabled={c.state === 'opening'}
+          onClick={() => talk.mute(!c.muted)}
+        >
+          <Icon name={c.muted ? 'i-micoff' : 'i-mic'} />
+        </button>
+        <button
+          className="btn lg"
+          type="button"
+          aria-label={m.call_words()}
+          title={m.call_words()}
+          onClick={onWords}
+        >
+          <Icon name="i-pen" />
+        </button>
+        <button className="btn lg hang" type="button" onClick={talk.hangUp}>
+          <Icon name="i-call" />
+          {m.voice_end()}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** After the call: what was done, each with its way back. */
+export function CallEnd() {
+  const talk = useTalk();
+  const { viewer } = useConsole();
+  const recap = talk.recap!;
+  const minutes = Math.floor(recap.seconds / 60);
+  return (
+    <div className="callv ended">
+      <div className="callv-top">
+        <Mascot kind={viewer.mascot} mood="joy" />
+        <div className="callv-say">
+          <p className="trame">{recap.done.length ? m.call_done() : m.call_done_none()}</p>
+          <small>
+            {minutes ? m.call_lasted({ minutes }) : m.call_lasted_short()} ·{' '}
+            {minutesText(talk.calls)}
+          </small>
+        </div>
+      </div>
+      {talk.error ? (
+        <p className="err" role="alert">
+          {errorText(talk.error)}
+        </p>
+      ) : null}
+      <div className="callv-did">
+        {recap.done.map((s) => (
+          <Beside key={`${s.kind}-${s.id}`} shown={s} />
+        ))}
+      </div>
+      <div className="callv-acts">
+        <button className="btn lg" type="button" onClick={talk.closeRecap}>
+          {m.call_words()}
+        </button>
+        <button
+          className="btn lg pri"
+          type="button"
+          onClick={() => {
+            talk.closeRecap();
+            talk.setOpen(false);
+          }}
+        >
+          {m.call_close()}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** On a phone, the home starts with it: one button, and how much is left (spec 061). */
+export function CallCard() {
+  const talk = useTalk();
+  const { viewer } = useConsole();
+  if (!talk.voice) return null;
+  const left = secondsLeft(talk.calls);
+  return (
+    <section className="callcard">
+      <Mascot kind={viewer.mascot} mood={left === 0 ? 'rest' : 'listen'} />
+      <div>
+        <b>{m.call_title()}</b>
+        <small>{minutesText(talk.calls)}</small>
+      </div>
+      <button
+        className="btn pri lg full"
+        type="button"
+        disabled={left === 0}
+        onClick={() => {
+          talk.setOpen(true);
+          void talk.startCall();
+        }}
+      >
+        <Icon name="i-call" />
+        {m.call_start()}
+      </button>
+    </section>
+  );
+}

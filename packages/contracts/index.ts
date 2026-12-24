@@ -24,6 +24,7 @@ export const MeResponse = z.object({
   name: z.string().nullable(),
   role: z.enum(['member', 'admin']),
   locale: z.enum(['fr', 'en']),
+  mascot: z.enum(['weaver', 'ball', 'cat']),
   /** False until the current terms are accepted: the console then asks for them first. */
   termsAccepted: z.boolean(),
   /** When the terms were accepted (shown in the account settings, spec 011). */

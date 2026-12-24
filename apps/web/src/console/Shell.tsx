@@ -149,6 +149,26 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const talk = useTalk();
   const { open: talking, setOpen: setTalking } = talk;
   const onTalk = path === `${base}/talk`;
+  // « Appeler » from the phone's home screen: Trame opens on the call (spec 061).
+  const { voice, startCall } = talk;
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('call') !== '1' || !voice) return;
+    url.searchParams.delete('call');
+    window.history.replaceState(window.history.state, '', url);
+    setTalking(true);
+    void startCall();
+  }, [voice, startCall, setTalking]);
+  // Opened and seen: the mark left on the icon by a notification goes.
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === 'visible')
+        void navigator.clearAppBadge?.().catch(() => undefined);
+    };
+    seen();
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
   // Ctrl J opens and closes the conversation from anywhere (spec 049).
   useEffect(() => {
     const toggle = (e: KeyboardEvent) => {

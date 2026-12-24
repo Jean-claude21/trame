@@ -6,6 +6,7 @@ export {
   instructionsOf,
   talk,
   toolsFor,
+  callsOf,
   usageOf,
   workAlone,
   type AssistantDeps,

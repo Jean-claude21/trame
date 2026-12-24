@@ -22,12 +22,17 @@ export const SESSION_COOKIE = 'trame_session';
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 200;
 
+/** The face a person speaks to: a weaver bird, a ball of thread or a cat. */
+export const MASCOTS = ['weaver', 'ball', 'cat'] as const;
+export type Mascot = (typeof MASCOTS)[number];
+
 export interface Account {
   id: string;
   email: string;
   name: string | null;
   role: Role;
   locale: Locale;
+  mascot: Mascot;
   termsVersion: string;
   termsAcceptedAt: Date;
 }
