@@ -34,6 +34,7 @@ import {
   lookAtGiven,
   makeFile,
   readSheets,
+  notKept,
   sealPictures,
   untitled,
 } from './give.ts';
@@ -96,6 +97,8 @@ export interface Turn {
   drawn?: (id: string) => Visual | undefined;
   /** The person's own words in this conversation. */
   said?: string;
+  /** The files given in this conversation. */
+  given?: Set<string>;
 }
 
 const TRAME: ToolDef[] = TRAME_TOOLS.map((t) => ({
@@ -301,6 +304,7 @@ export async function doTool(
               text: 'This file is no longer held (an hour at most): ask them to give it again.',
               shown: [],
             };
+          file.settled = true;
         } else {
           const visual = turn.drawn?.(String(args.drawing)) ?? seen?.visual;
           if (!visual) return { text: 'No such drawing. Give file, or drawing.', shown: [] };
@@ -341,7 +345,7 @@ export async function doTool(
         // What a structure would become is drawn from the Change itself, before anyone accepts it.
         const drawn = Visual.safeParse(result.structuredContent?.drawn);
         return {
-          text,
+          text: change && name === 'remember' ? `${notKept(account, turn.given)}${text}` : text,
           shown: change
             ? [
                 ...(drawn.success
@@ -644,6 +648,9 @@ export async function talk(
     [...before.flatMap((m) => m.shown), ...shown].findLast(
       (s): s is Extract<Shown, { kind: 'visual' }> => s.kind === 'visual' && s.id === wanted,
     )?.visual;
+  turn.given = new Set(
+    [...before.flatMap((m) => m.shown), ...files].flatMap((s) => (s.kind === 'file' ? [s.id] : [])),
+  );
   turn.said = [...before.filter((m) => m.who === 'person').map((m) => m.text), text].join('\n');
   const said: string[] = [''];
   const listen = (event: TalkEvent) => {

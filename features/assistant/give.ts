@@ -14,6 +14,8 @@ interface Given {
   mime: string;
   bytes: Uint8Array;
   words: string;
+  /** Filed, or already said not to be. */
+  settled?: boolean;
 }
 const given = new Held<Given>(150_000_000);
 const pictures = new Held<{ bytes: Uint8Array; mime: string }>(60_000_000);
@@ -66,6 +68,15 @@ export async function giveFile(
 }
 
 export const givenFile = (account: Account, id: string) => given.get(account.id, id);
+
+/** Said once, right after an entry is written: the file it came from is not kept by that alone. */
+export function notKept(account: Account, here?: Set<string>): string {
+  const left = given.of(account.id).filter(([id, f]) => !f.settled && (!here || here.has(id)));
+  for (const [, f] of left) f.settled = true;
+  return left.length
+    ? `NOT FINISHED: the file ${left.map(([id, f]) => `« ${f.name} » (${id})`).join(', ')} is not kept by this entry. Unless they only wanted the entry, call keep_file with it now (« file it », « range-le », « garde-le » mean the file too), then link it if the collection has a file field. Refused: your answer must say that the file itself is not kept, and why.\n\n`
+    : '';
+}
 
 /** A given file, read again: another part of its words, or a precise question about what is seen. */
 export async function lookAtGiven(

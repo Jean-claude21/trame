@@ -399,6 +399,16 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(await held()).toBe(0);
     expect(stored).toEqual([]);
 
+    // An entry written from it does not keep the file: said to the AI, in this conversation only.
+    const told = () => JSON.stringify(asked.at(-1)!.items).includes('NOT FINISHED');
+    steps = [{ calls: [['remember', { note: 'ailleurs' }]] }, { text: 'Noté.' }];
+    await say({ text: 'Note ailleurs' });
+    expect(told()).toBe(false);
+    steps = [{ calls: [['remember', { note: 'facture 42' }]] }, { text: 'Noté.' }];
+    await say({ text: 'Range-la', files: [given] });
+    expect(told()).toBe(true);
+    asked.length = 0;
+
     steps = [
       { calls: [['look', { file: given.id, question: 'Le total ?' }]] },
       { calls: [['keep_file', { file: given.id }]] },
