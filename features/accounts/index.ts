@@ -13,6 +13,7 @@ export {
   resetPassword,
   resolveSession,
   setLocale,
+  setMascot,
   setName,
   signIn,
   signOut,

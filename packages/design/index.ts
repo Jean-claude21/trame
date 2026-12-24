@@ -9,3 +9,4 @@ export {
   type Theme,
 } from './theme.ts';
 export { assistantLogo, BRANDS, SCHEDULERS_AT } from './icons/brands.ts';
+export { Mascot, MASCOT_KINDS, type MascotKind, type Mood } from './mascot.tsx';

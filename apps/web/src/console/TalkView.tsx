@@ -9,6 +9,7 @@ import { failure, useConsole } from './context.tsx';
 import { summaryOf } from './format.ts';
 import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
+import { CallEnd, CallView } from './Calling.tsx';
 import { Strand } from './Strand.tsx';
 import { drawings, useTalk, type Call, type Said, type Shown } from './talk.ts';
 import type { ToolCall } from './tools.ts';
@@ -48,12 +49,24 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
   const all = drawings(talk.said);
   const shown = all.find((d) => d.id === talk.on);
   const giving = useGiving();
+  // Aloud, the face first; the written conversation is one touch away, until the next call.
+  const [words, setWords] = useState(false);
+  const inCall = talk.call !== null;
+  useEffect(() => setWords(false), [inCall]);
+  const face = inCall ? !words : talk.recap !== null;
+  if (face)
+    return (
+      <div className={`talk${page ? ' page' : ''}${giving.over ? ' over' : ''}`} {...giving.drop}>
+        <Head page={page} />
+        {inCall ? <CallView onWords={() => setWords(true)} /> : <CallEnd />}
+      </div>
+    );
   return (
     <div
       className={`talk${shown ? ' shows' : ''}${page ? ' page' : ''}${giving.over ? ' over' : ''}`}
       {...giving.drop}
     >
-      <Head page={page} />
+      <Head page={page} bar />
       <div className="talk-in">
         {shown ? (
           <div className="talk-see">
@@ -85,7 +98,7 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
   );
 }
 
-function Head({ page }: Readonly<{ page: boolean }>) {
+function Head({ page, bar = false }: Readonly<{ page: boolean; bar?: boolean }>) {
   const talk = useTalk();
   const { space } = useConsole();
   const navigate = useNavigate();
@@ -97,10 +110,13 @@ function Head({ page }: Readonly<{ page: boolean }>) {
           <use href="#m-trame" />
         </svg>
       </span>
-      {talk.call ? (
+      {talk.call && bar ? (
         <CallBar call={talk.call} />
       ) : (
-        <Strand who={talk.work === null ? null : 'trame'} />
+        <Strand
+          who={talk.call?.who() ?? (talk.work === null ? null : 'trame')}
+          level={talk.call?.level}
+        />
       )}
       <button
         className="iconbtn"

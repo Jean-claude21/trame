@@ -20,6 +20,7 @@ const MESSAGES: Record<string, () => string> = {
   invalid_tool: m.error_invalid_tool,
   assistant_unavailable: m.error_assistant_unavailable,
   assistant_day_spent: m.error_assistant_day_spent,
+  calls_spent: m.error_calls_spent,
   assistant_failed: m.error_assistant_failed,
   file_unread: m.error_file_unread,
   sheet_unreadable: m.error_sheet_unreadable,

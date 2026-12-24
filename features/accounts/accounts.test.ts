@@ -215,6 +215,18 @@ describe.skipIf(!adminUrl)('accounts on a real Postgres', () => {
     expect(((await accepted.json()) as { termsAccepted: boolean }).termsAccepted).toBe(true);
   });
 
+  it('keeps the chosen mascot, one of three (spec 061)', async () => {
+    const signedIn = await post('/auth/sign-in', { email: 'bob@example.com', password: GOOD });
+    const cookie = `trame_session=${sessionOf(signedIn)}`;
+    const mine = async () =>
+      ((await (await app.request('/v1/me', { headers: { cookie } })).json()) as { mascot: string })
+        .mascot;
+    expect(await mine()).toBe('weaver');
+    expect((await post('/v1/me/mascot', { mascot: 'cat' }, cookie)).status).toBe(204);
+    expect(await mine()).toBe('cat');
+    expect((await post('/v1/me/mascot', { mascot: 'dog' }, cookie)).status).toBe(400);
+  });
+
   it('refuses writes from another origin or as a form', async () => {
     const forged = await app.request('/auth/sign-in', {
       method: 'POST',

@@ -12,6 +12,7 @@ import {
   readTalk,
   seeTalk,
   talk,
+  callsOf,
   usageOf,
   type AssistantDeps,
 } from './application.ts';
@@ -27,11 +28,13 @@ export function assistantRoutes(
   const member = requireSession(db, { terms: true });
 
   app.get('/v1/me/assistant', member, async (c) => {
-    const used = await usageOf(db, c.get('account').id);
+    const { id } = c.get('account');
+    const [used, calls] = await Promise.all([usageOf(db, id), callsOf(deps, id)]);
     return c.json({
       available: Boolean(deps.brain),
       voice: Boolean(deps.voice),
       used: Math.min(1, used.cost / deps.dailyLimit),
+      calls,
     });
   });
   app.get('/v1/spaces/:space{[0-9a-f-]{36}}/talks', member, async (c) =>

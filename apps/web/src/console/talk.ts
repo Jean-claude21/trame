@@ -174,10 +174,26 @@ export interface Call {
   who: () => 'person' | 'trame' | null;
   level: () => number;
 }
+/** The month's calls, in seconds; `allowed` is null when nothing caps them. */
+export interface Calls {
+  seconds: number;
+  allowed: number | null;
+}
+/** A call that ended: how long it lasted, and what was done or waits because of it. */
+export interface Recap {
+  seconds: number;
+  done: Shown[];
+}
+export const secondsLeft = (calls: Calls) =>
+  calls.allowed === null ? null : Math.max(0, calls.allowed - calls.seconds);
+
 export interface Talk extends TalkState {
   /** Whether one can speak here. */
   voice: boolean;
   call: Call | null;
+  calls: Calls;
+  recap: Recap | null;
+  closeRecap: () => void;
   startCall: () => Promise<void>;
   hangUp: () => void;
   mute: (muted: boolean) => void;

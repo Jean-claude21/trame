@@ -92,6 +92,8 @@ export interface AssistantDeps {
   /** A picture at an outside address, or null when there is none. */
   picture?: (address: string) => Promise<{ bytes: Uint8Array; mime: string } | null>;
   onError?: ((error: unknown) => void) | undefined;
+  /** How many seconds of calls the person may have this month; null when nothing caps them. */
+  callSeconds?: (accountId: string) => Promise<number | null>;
   /** What one person may use in a day, in millionths of a dollar. */
   dailyLimit: number;
 }
@@ -144,15 +146,21 @@ export async function usageOf(db: Database, accountId: string) {
     return { cost: Number(row?.cost ?? 0), seconds: row?.seconds ?? 0 };
   });
 }
-export async function spend(db: Database, accountId: string, cost: number, seconds = 0) {
+export async function spend(
+  db: Database,
+  accountId: string,
+  cost: number,
+  { seconds = 0, call = 0 }: { seconds?: number; call?: number } = {},
+) {
   if (cost <= 0 && seconds <= 0) return;
   await withSystem(db, (c) =>
     c.query(
-      `insert into assistant_days (account_id, day, cost, spoken_seconds)
-       values ($1, current_date, $2, $3)
+      `insert into assistant_days (account_id, day, cost, spoken_seconds, call_seconds)
+       values ($1, current_date, $2, $3, $4)
        on conflict (account_id, day) do update set cost = assistant_days.cost + excluded.cost,
-         spoken_seconds = assistant_days.spoken_seconds + excluded.spoken_seconds`,
-      [accountId, Math.ceil(cost), Math.round(seconds)],
+         spoken_seconds = assistant_days.spoken_seconds + excluded.spoken_seconds,
+         call_seconds = assistant_days.call_seconds + excluded.call_seconds`,
+      [accountId, Math.ceil(cost), Math.round(seconds), Math.round(call)],
     ),
   );
 }
@@ -160,6 +168,27 @@ export async function checkLimit(deps: AssistantDeps, accountId: string) {
   if ((await usageOf(deps.db, accountId)).cost >= deps.dailyLimit)
     throw new AppError('assistant_day_spent', 429);
 }
+
+/** The month's calls in seconds, and how many the person may have (null: as many as they want). */
+export async function callsOf(
+  deps: Pick<AssistantDeps, 'db' | 'callSeconds'>,
+  accountId: string,
+): Promise<{ seconds: number; allowed: number | null }> {
+  const [seconds, allowed] = await Promise.all([
+    withAccount(deps.db, accountId, async (c) => {
+      const row = await c.query<{ seconds: string }>(
+        `select coalesce(sum(call_seconds), 0) as seconds from assistant_days
+         where account_id = $1 and day >= date_trunc('month', current_date)`,
+        [accountId],
+      );
+      return Number(row.rows[0]!.seconds);
+    }),
+    deps.callSeconds ? deps.callSeconds(accountId) : null,
+  ]);
+  return { seconds, allowed };
+}
+const noneLeft = (calls: { seconds: number; allowed: number | null }) =>
+  calls.allowed !== null && calls.seconds >= calls.allowed;
 
 /** Rows of a sheet shown before its file is made. */
 const SHEET_SHOWN = 50;
@@ -827,6 +856,7 @@ export async function openCall(
   const parsed = CallInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
   await checkLimit(deps, account.id);
+  if (noneLeft(await callsOf(deps, account.id))) throw new AppError('calls_spent', 429);
   const turn: Turn = {
     account,
     space: await spaceFor(db, account, spaceId),
@@ -895,7 +925,7 @@ export async function keepHeard(
   account: Account,
   id: string,
   input: unknown,
-): Promise<{ over: boolean }> {
+): Promise<{ over: 'assistant_day_spent' | 'calls_spent' | null }> {
   const parsed = HeardInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
   const { said, heard, spoken } = parsed.data;
@@ -909,6 +939,12 @@ export async function keepHeard(
     id,
     said.map((s) => ({ ...s, spoken: true })),
   );
-  await spend(deps.db, account.id, deps.voice?.price(heard, spoken) ?? 0, heard + spoken);
-  return { over: (await usageOf(deps.db, account.id)).cost >= deps.dailyLimit };
+  await spend(deps.db, account.id, deps.voice?.price(heard, spoken) ?? 0, {
+    seconds: heard + spoken,
+    // The microphone is open for the whole call: what it heard is how long the call lasted.
+    call: heard,
+  });
+  const over = (await usageOf(deps.db, account.id)).cost >= deps.dailyLimit;
+  if (over) return { over: 'assistant_day_spent' };
+  return { over: noneLeft(await callsOf(deps, account.id)) ? 'calls_spent' : null };
 }

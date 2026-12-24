@@ -358,7 +358,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     ];
     expect(
       await json('POST', `/v1/me/talks/${talk}/heard`, { said, heard: 20, spoken: 5 }),
-    ).toEqual({ over: false });
+    ).toEqual({ over: null });
     const { messages } = await json('GET', `/v1/me/talks/${talk}`);
     expect(messages).toMatchObject([
       { text: 'Note le pain', spoken: true },
@@ -367,6 +367,28 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     // 60 s counted at the start, then 20 heard and 5 spoken, and two steps of the written AI.
     expect((await json('GET', '/v1/me/assistant')).used).toBeCloseTo(0.17);
     expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
+  });
+
+  it('061: the month of calls is counted, and a ceiling ends the call and refuses the next', async () => {
+    const talks = `/v1/spaces/${space}/talk`;
+    const before = (await json('GET', '/v1/me/assistant')).calls;
+    expect(before).toMatchObject({ allowed: null });
+    const { talk } = await json('POST', `${talks}/call`, { title: 'Appel' });
+    const lasted = (heard: number) =>
+      json('POST', `/v1/me/talks/${talk}/heard`, { said: [], heard, spoken: 1 });
+    expect(await lasted(30)).toEqual({ over: null });
+    deps.callSeconds = async () => before.seconds + 60;
+    expect((await json('GET', '/v1/me/assistant')).calls).toEqual({
+      seconds: before.seconds + 30,
+      allowed: before.seconds + 60,
+    });
+    expect(await lasted(30)).toEqual({ over: 'calls_spent' });
+    const refused = await call('POST', `${talks}/call`, { title: 'Appel' });
+    expect([
+      refused.status,
+      ((await refused.json()) as { error: { code: string } }).error.code,
+    ]).toEqual([429, 'calls_spent']);
+    delete deps.callSeconds;
   });
 
   it('054: a whole app is drawn as it would be, accepted once, undone whole', async () => {

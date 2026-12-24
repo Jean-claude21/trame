@@ -16,6 +16,8 @@ import {
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import type { ToolCall } from './tools.ts';
+import { CallCard } from './Calling.tsx';
+import { RemindHere } from './RemindHere.tsx';
 import { Plugged } from './Plugged.tsx';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
@@ -103,6 +105,8 @@ export function Home({
               ? m.home_checks({ count: checks.length })
               : m.home_nothing_waiting()}
         </p>
+        <CallCard />
+        <RemindHere />
         <Plugged {...plugged} />
 
         <div className="sec-h">
