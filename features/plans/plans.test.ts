@@ -1,7 +1,5 @@
-import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
-import { chariowStore } from '@trame/adapter-chariow';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -24,7 +22,9 @@ import {
   plansRoutes,
   sellPlans,
   tellEnds,
+  OFFER_IDS,
   type OfferId,
+  type Store,
 } from './index.ts';
 
 describe('periods and minutes', () => {
@@ -47,7 +47,13 @@ describe('periods and minutes', () => {
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 const PUBLIC = 'https://console.test';
 const PASSWORD = 'un-mot-de-passe-long';
-const SECRET = 'whsec_test';
+const SECRET = 'good';
+/** The stand-in store's products: the real one is tested in its adapter. */
+const PRODUCTS: Record<string, OfferId> = {
+  prd_month: 'plus_month',
+  prd_year: 'plus_year',
+  prd_min: 'minutes',
+};
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec 064)', () => {
@@ -87,12 +93,11 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
       product: { id: over.product ?? 'prd_month' },
       customer: { email: over.email ?? 'ada@example.com' },
     });
-    const signature = createHmac('sha256', secret).update(body).digest('hex');
     return app.request('/v1/store/events', {
       method: 'POST',
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'x-chariow-signature': `sha256=${signature}`,
+        'x-signature': secret,
       },
       body,
     });
@@ -107,17 +112,22 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
       SPACES_MIGRATIONS,
       PLANS_MIGRATIONS,
     ]);
-    const store = chariowStore<OfferId>({
-      apiKey: 'key',
-      secrets: ['whsec_old', SECRET],
-      products: { plus_month: 'prd_month', plus_year: 'prd_year', minutes: 'prd_min' },
-      fetch: (async (_url: string, init: RequestInit) => {
-        asked.push(JSON.parse(String(init.body)) as Json);
-        return Response.json({
-          data: { step: 'payment', payment: { checkout_url: 'https://store.test/pay' } },
-        });
-      }) as typeof fetch,
-    });
+    const store: Store = {
+      offers: OFFER_IDS,
+      checkout: async (input) => {
+        asked.push(input);
+        return 'https://store.test/pay';
+      },
+      read: (body, header) => {
+        if (header('x-signature') !== SECRET) return 'forged';
+        const { sale, product, customer } = JSON.parse(body) as Json;
+        const offer = PRODUCTS[product.id];
+        if (!offer) return null;
+        const { value, currency } = sale.amount;
+        const order = sale.custom_metadata?.order ?? null;
+        return { id: sale.id, offer, order, email: customer.email, amount: `${value}`, currency };
+      },
+    };
     app = new Hono();
     app.route(
       '/',
@@ -192,23 +202,24 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
       );
     expect(await json(buy())).toEqual({ url: 'https://store.test/pay' });
     expect(asked[0]).toMatchObject({
-      product_id: 'prd_month',
+      offer: 'plus_month',
       email: 'ada@example.com',
-      phone: { number: '0612345678', country_code: 'FR' },
-      redirect_url: `${PUBLIC}/s/${space}/settings?tab=plan&paid=plus_month`,
+      phone: '0612345678',
+      country: 'FR',
+      back: `${PUBLIC}/s/${space}/settings?tab=plan&paid=plus_month`,
     });
     expect((await buy({ phone: 'abc' })).status).toBe(400);
     expect((await planOf(db, ids.ada!)).plan).toBe('free');
   });
 
   it('refuses an event that is not signed by the store', async () => {
-    expect((await pulse({}, 'whsec_wrong')).status).toBe(401);
+    expect((await pulse({}, 'wrong')).status).toBe(401);
     expect(odd).toEqual(['a store event without a good signature']);
     expect((await planOf(db, ids.ada!)).plan).toBe('free');
   });
 
   it('counts a sale once, for the order it answers, even sent twice at once', async () => {
-    const sale = { custom_metadata: { order: asked[0]!.custom_metadata.order } };
+    const sale = { custom_metadata: { order: asked[0]!.order } };
     // Another address at the store: the order says whose it is.
     const both = await Promise.all([
       json(pulse({ sale, email: 'other@example.com' })),

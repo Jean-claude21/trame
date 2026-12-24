@@ -16,7 +16,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@trame/adapter-chariow": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/testing": "workspace:*"
   }

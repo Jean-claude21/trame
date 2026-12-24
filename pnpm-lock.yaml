@@ -609,9 +609,6 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
     devDependencies:
-      '@trame/adapter-chariow':
-        specifier: workspace:*
-        version: link:../../packages/adapters/chariow
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
