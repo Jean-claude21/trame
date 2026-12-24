@@ -15,6 +15,14 @@ export interface DriveClient {
     input: { parent: string; name: string; mime: string; bytes: Uint8Array },
   ): Promise<{ id: string; link: string }>;
   download(access: string, id: string): Promise<Uint8Array | null>;
+  /** Writes again a file Trame made, moved and renamed if need be; false when it is gone. */
+  rewrite(
+    access: string,
+    id: string,
+    input: { parent: string; name: string; mime: string; bytes: Uint8Array },
+  ): Promise<boolean>;
+  /** Puts a file Trame made in the bin, where the person can still take it back. */
+  bin(access: string, id: string): Promise<void>;
 }
 
 /** A folder standing in for the Drive in development and tests. */
@@ -26,6 +34,13 @@ export interface LocalStore {
     bytes: Uint8Array;
   }): Promise<{ ref: string; link: string }>;
   get(ref: string): Promise<Uint8Array | null>;
+  /** Writes a file at its very place, over the one before (the tidy copy, spec 063). */
+  write?(input: {
+    account: string;
+    path: string[];
+    name: string;
+    bytes: Uint8Array;
+  }): Promise<string>;
   /** Removes an original, when its account is deleted (spec 011). */
   remove?(ref: string): Promise<void>;
 }

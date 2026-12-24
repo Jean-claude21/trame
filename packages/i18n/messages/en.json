@@ -2438,5 +2438,21 @@
   "routine_s_tidy": "file the notes that wait",
   "routine_tried_tidy": "All filed",
   "routine_tidy_nothing": "No new note to file",
-  "error_already_tidied": "This space already has its automatic filing."
+  "error_routine_exists": "This is already set in this space.",
+  "error_copy_running": "The copy is already running.",
+  "routine_s_copy": "copy the space in my Drive",
+  "routine_tried_copy": "Copy up to date",
+  "copy_title": "Tidy copy in your Drive",
+  "copy_hint": "Each night, “{space}” is copied as readable sheets in Trame › Copy › {space}, one folder per app and per collection. Files you dropped are linked, not doubled.",
+  "copy_one_way": "The copy goes from Trame to your Drive: what you change over there does not come back here.",
+  "copy_on": "Copy turned on",
+  "copy_off": "Copy turned off; what is already in your Drive stays there",
+  "copy_now": "Copy now",
+  "copy_doing": "{done} sheets copied, {left} left…",
+  "copy_done": "Copy up to date: {count} sheets written",
+  "copy_same": "Copy up to date, nothing had changed",
+  "copy_last": "Last copy: {when}",
+  "copy_next": "Next copy: {when}",
+  "copy_connect": "Connect your Google Drive first: the copy is made at your place, not ours.",
+  "copy_unavailable": "Google Drive is not connected on this installation."
 }

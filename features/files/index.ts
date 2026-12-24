@@ -6,6 +6,8 @@ export {
   addFileIn,
   driveDisconnect,
   dropFile,
+  openShelf,
+  type Shelf,
   fileContent,
   fileLink,
   fileNamesIn,

@@ -128,6 +128,7 @@ export function routineWhat(r: RoutineInput, structure: Structure): string {
     });
   }
   if (r.what.kind === 'tidy') return m.routine_s_tidy();
+  if (r.what.kind === 'copy') return m.routine_s_copy();
   if (r.what.kind === 'ask')
     return m.routine_s_ask({
       text: r.what.text.length > 90 ? `${r.what.text.slice(0, 87)}…` : r.what.text,

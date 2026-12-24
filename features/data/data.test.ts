@@ -8,6 +8,7 @@ import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
   createLogger,
+  createVault,
   PLATFORM_MIGRATIONS,
   runMigrations,
   toErrorBody,
@@ -19,9 +20,9 @@ import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
-import { FILES_MIGRATIONS, filesRoutes } from '@trame/files';
+import { FILES_MIGRATIONS, filesRoutes, type DriveClient } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
-import { dataRoutes } from './index.ts';
+import { copySpace, DATA_MIGRATIONS, dataRoutes } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 const PUBLIC = 'https://console.test';
@@ -49,6 +50,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
+      DATA_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-data-'));
     const originals = { kind: 'local' as const, local: localFiles(dir) };
@@ -288,6 +290,103 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect(names.some((n) => n.startsWith('Maison/Maison/Achat/'))).toBe(true);
     expect(names.some((n) => n.startsWith('Club/'))).toBe(true);
     expect((await call('GET', '/v1/me/export', undefined, 'nobody')).status).toBe(401);
+  });
+
+  it('063: the copy in the Drive holds each sheet once, and writes only what changed', async () => {
+    const drive = new Map<string, { name: string; path: string; text: string }>();
+    const paths = new Map<string, string>();
+    const calls: string[] = [];
+    const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+    const client = {
+      folder: async (_a: string, path: string[]) => {
+        calls.push('folder');
+        paths.set(path.join('/'), path.join('/'));
+        return path.join('/');
+      },
+      upload: async (_a: string, f: { parent: string; name: string; bytes: Uint8Array }) => {
+        const id = `d${drive.size + 1}`;
+        calls.push('upload');
+        drive.set(id, { name: f.name, path: f.parent, text: text(f.bytes) });
+        return { id, link: '' };
+      },
+      rewrite: async (
+        _a: string,
+        id: string,
+        f: { parent: string; name: string; bytes: Uint8Array },
+      ) => {
+        calls.push('rewrite');
+        if (!drive.has(id)) return false;
+        drive.set(id, { name: f.name, path: f.parent, text: text(f.bytes) });
+        return true;
+      },
+      bin: async (_a: string, id: string) => void (calls.push('bin'), drive.delete(id)),
+      refresh: async () => ({ accessToken: 'a', expiresAt: Date.now() + 3_600_000 }),
+    } as unknown as DriveClient;
+    const vault = createVault(Buffer.alloc(32, 7).toString('base64'));
+    const deps = {
+      db,
+      originals: { kind: 'drive' as const, drive: client, vault },
+      publicUrl: PUBLIC,
+    };
+    const ask = { accountId: ids.pia!, spaceId: spaces.club! };
+    await expect(copySpace(deps, ask)).rejects.toMatchObject({ code: 'drive_not_connected' });
+    await withSystem(db, (c) =>
+      c.query("insert into drive_links (account_id, email, sealed) values ($1, 'p@x', $2)", [
+        ids.pia,
+        vault.seal('r', `drive:${ids.pia}`),
+      ]),
+    );
+    const change = async (ops: Json[]) =>
+      (await (
+        await app.request(`/v1/spaces/${spaces.club}/changes`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: PUBLIC, cookie: cookies.pia! },
+          body: JSON.stringify({ ops }),
+        })
+      ).json()) as Json;
+    const made = await change([
+      { op: 'app.create', app: { name: 'Sorties' } },
+      {
+        op: 'type.create',
+        appOp: 0,
+        type: { name: 'Lieux', fields: [{ key: 'title', label: 'Nom', kind: 'text' }] },
+      },
+      { op: 'entry.create', type: null, typeOp: 1, values: { title: 'Lac' } },
+      { op: 'entry.create', type: null, typeOp: 1, values: { title: 'Forêt' } },
+    ]);
+    const [lac, foret] = made.effects.slice(2).map((e: Json) => e.id as string);
+    const first = await copySpace(deps, ask);
+    expect(first.left).toBe(0);
+    const places = () => [...drive.values()].map((f) => `${f.path}/${f.name}`);
+    expect(places()).toEqual(
+      expect.arrayContaining([
+        'Trame/Copie/Club/README.md',
+        'Trame/Copie/Club/Sorties/Lieux/Lac.md',
+        'Trame/Copie/Club/Sorties/Lieux/Forêt.md',
+      ]),
+    );
+    // Nothing changed: the Drive is not even asked for a folder.
+    calls.length = 0;
+    expect(await copySpace(deps, ask)).toEqual({ written: 0, removed: 0, left: 0 });
+    expect(calls).toEqual([]);
+    // Renamed: the same file, under its new name; deleted: in the bin.
+    const count = drive.size;
+    await change([
+      { op: 'entry.update', entry: lac, values: { title: 'Grand lac' } },
+      { op: 'entry.delete', entry: foret },
+    ]);
+    expect(await copySpace(deps, ask)).toEqual({ written: 1, removed: 1, left: 0 });
+    expect(drive.size).toBe(count - 1);
+    expect(places()).toContain('Trame/Copie/Club/Sorties/Lieux/Grand lac.md');
+    // Taken away by the person in their Drive: written again when it changes.
+    drive.clear();
+    await change([{ op: 'entry.update', entry: lac, values: { title: 'Lac noir' } }]);
+    expect((await copySpace(deps, ask)).written).toBe(1);
+    expect(places()).toEqual(['Trame/Copie/Club/Sorties/Lieux/Lac noir.md']);
+    // Someone outside the space copies nothing of it.
+    await expect(
+      copySpace(deps, { accountId: ids.pia!, spaceId: spaces.moi! }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('deletes the account only after the word, never a space others still share (C5, C6, C7)', async () => {

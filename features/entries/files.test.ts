@@ -64,6 +64,8 @@ function fakeDrive() {
       return { id, link: `https://drive.test/file/${id}` };
     },
     download: async (_access, id) => stored.get(id)?.bytes ?? null,
+    rewrite: async () => false,
+    bin: async () => undefined,
   };
   return { client, stored, folders, calls };
 }

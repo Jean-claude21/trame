@@ -237,6 +237,63 @@ async function getOriginal(
   return originals.drive.download(token, file.ref);
 }
 
+/** A place where Trame keeps files it writes itself, in the person's Drive (spec 063). */
+export interface Shelf {
+  /** Writes the file, over `ref` when it is still there; gives where it is now. */
+  write(ref: string | null, file: { path: string[]; name: string; text: string }): Promise<string>;
+  remove(ref: string): Promise<void>;
+}
+
+export async function openShelf(
+  db: Database,
+  originals: Originals,
+  accountId: string,
+): Promise<Shelf> {
+  if (originals.kind === 'none') throw new AppError('drive_unavailable', 409);
+  const mime = 'text/markdown';
+  if (originals.kind === 'local') {
+    const { local } = originals;
+    if (!local.write) throw new AppError('drive_unavailable', 409);
+    const write = local.write.bind(local);
+    return {
+      async write(ref, { path, name, text }) {
+        const bytes = new TextEncoder().encode(text);
+        const at = await write({ account: accountId, path, name, bytes });
+        if (ref && ref !== at) await local.remove?.(ref);
+        return at;
+      },
+      remove: async (ref) => local.remove?.(ref),
+    };
+  }
+  const token = async () => {
+    const found = await accessToken(db, originals, accountId);
+    if (!found) throw new AppError('drive_not_connected', 409);
+    return found;
+  };
+  await token();
+  // Each folder is looked for once, and by one at a time: two would make it twice.
+  const folders = new Map<string, Promise<string>>();
+  let line: Promise<unknown> = Promise.resolve();
+  const folder = (path: string[]) => {
+    const key = path.join('/');
+    const known = folders.get(key);
+    if (known) return known;
+    const found = line.then(async () => originals.drive.folder(await token(), path));
+    line = found.catch(() => undefined);
+    folders.set(key, found);
+    return found;
+  };
+  return {
+    async write(ref, { path, name, text }) {
+      const parent = await folder(path);
+      const file = { parent, name, mime, bytes: new TextEncoder().encode(text) };
+      if (ref && (await originals.drive.rewrite(await token(), ref, file))) return ref;
+      return (await originals.drive.upload(await token(), file)).id;
+    },
+    remove: async (ref) => originals.drive.bin(await token(), ref),
+  };
+}
+
 // ---------------------------------------------------------------- dropping a file
 
 /** The words of a file, or nothing when it has none of its own (a photo, a scan). */

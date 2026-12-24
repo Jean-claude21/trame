@@ -19,6 +19,8 @@ const REASON: Record<string, () => string> = {
   ask_failed: m.routine_failed_ask,
   assistant_unavailable: m.routine_failed_ask,
   assistant_day_spent: m.routine_failed_day_spent,
+  drive_not_connected: m.copy_connect,
+  drive_unavailable: m.copy_unavailable,
 };
 
 /** Where a routine speaks, as its line says it: to me, or to someone else. */
@@ -61,9 +63,11 @@ export function RoutinesSection({
             ? m.routine_tried_created()
             : r.what.kind === 'tidy'
               ? m.routine_tried_tidy()
-              : r.what.kind === 'ask'
-                ? m.routine_tried_ask()
-                : m.routine_tried_sent()
+              : r.what.kind === 'copy'
+                ? m.routine_tried_copy()
+                : r.what.kind === 'ask'
+                  ? m.routine_tried_ask()
+                  : m.routine_tried_sent()
           : result.state === 'nothing'
             ? r.what.kind === 'tidy'
               ? m.routine_tidy_nothing()

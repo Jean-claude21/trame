@@ -2438,5 +2438,21 @@
   "routine_s_tidy": "ranger les notes qui attendent",
   "routine_tried_tidy": "C’est rangé",
   "routine_tidy_nothing": "Aucune note nouvelle à ranger",
-  "error_already_tidied": "Cet espace a déjà son rangement automatique."
+  "error_routine_exists": "C’est déjà réglé dans cet espace.",
+  "error_copy_running": "La copie est déjà en cours.",
+  "routine_s_copy": "copier l’espace dans mon Drive",
+  "routine_tried_copy": "Copie à jour",
+  "copy_title": "Copie rangée dans ton Drive",
+  "copy_hint": "Chaque nuit, « {space} » est recopié en fiches lisibles dans Trame › Copie › {space}, un dossier par app et par collection. Tes fichiers déposés y sont liés, pas doublés.",
+  "copy_one_way": "La copie va de Trame vers ton Drive : ce que tu changes là-bas n’est pas repris ici.",
+  "copy_on": "Copie allumée",
+  "copy_off": "Copie éteinte ; ce qui est déjà dans ton Drive y reste",
+  "copy_now": "Copier maintenant",
+  "copy_doing": "{done} fiches copiées, {left} restent…",
+  "copy_done": "Copie à jour : {count} fiches écrites",
+  "copy_same": "Copie à jour, rien n’avait changé",
+  "copy_last": "Dernière copie : {when}",
+  "copy_next": "Prochaine copie : {when}",
+  "copy_connect": "Relie d’abord ton Google Drive : la copie est faite chez toi, pas chez nous.",
+  "copy_unavailable": "Google Drive n’est pas branché sur cette installation."
 }

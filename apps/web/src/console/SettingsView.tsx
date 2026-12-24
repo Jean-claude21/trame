@@ -11,6 +11,7 @@ import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
+import { DriveCopy } from './DriveCopy.tsx';
 import { Tidy } from './Tidy.tsx';
 import { ToolsSection } from './ToolsSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
@@ -331,7 +332,12 @@ export function SettingsView({
         ) : null}
 
         {tab === 'account' ? <AccountSettings part="account" /> : null}
-        {tab === 'data' ? <AccountSettings part="data" /> : null}
+        {tab === 'data' ? (
+          <>
+            <AccountSettings part="data" />
+            <DriveCopy routines={routines} />
+          </>
+        ) : null}
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
         {tab === 'services' ? (
