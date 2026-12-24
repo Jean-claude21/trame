@@ -78,11 +78,24 @@ const look = (l: Look) => {
   };
 };
 
+/** Where quotes would be read aloud as part of the words, they go: only boxes need them. */
+const unquoted = (source: string): string => {
+  const kind = /^\s*(sequenceDiagram|gantt|timeline|mindmap|journey)\b/m.exec(source)?.[1];
+  if (!kind) return source;
+  if (kind === 'mindmap') return source.replace(/^(\s*)"([^"()[\]{}]+)"\s*$/gm, '$1$2');
+  if (kind === 'sequenceDiagram')
+    return source.replace(/(\bas\s+|:\s*|\b(?:participant|actor)\s+)"([^"]*)"\s*$/gm, '$1$2');
+  return source
+    .replace(/^(\s*(?:title\s+|section\s+)?)"([^":]*)"/gm, '$1$2')
+    .replace(/(:\s*)"([^"]*)"/g, '$1$2');
+};
+
 /** Diagrams, by the text many tools share: https://mermaid.js.org. Drawn without a browser. */
 export const mermaid: Piece = {
   lang: 'mermaid',
   tell: 'a diagram, as a ```mermaid block: flowchart (LR or TD) for how things follow or are linked, sequenceDiagram for exchanges, gantt or timeline for time, mindmap for ideas, erDiagram, stateDiagram-v2, classDiagram… Every label in double quotes ("Loyer (euros)"), 1 to 6 words, a <br/> for a second line; each arrow says what it means (A -->|"reçoit"| B); at most some 20 boxes; no axisFormat, no colours, no click, no picture, no init line.',
-  async svg(source, l, room) {
+  async svg(written, l, room) {
+    const source = unquoted(written);
     const { default: engine } = await import('mermaid');
     const made = await engine.render(`d${hash(source + l)}`, source, {
       config: look(l),

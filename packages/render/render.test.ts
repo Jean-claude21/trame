@@ -67,6 +67,21 @@ describe('formats an answer may hold (spec 057)', () => {
       expect(plain).not.toMatch(/var\(|color\(|filter=/);
     }
   });
+  it('shows no quote around the words of any kind of diagram', async () => {
+    const all = [
+      'sequenceDiagram\n participant A as "Toi"\n participant B as "La banque"\n A->>B: "Demande"\n Note over A,B: "Vite"',
+      'gantt\n dateFormat YYYY-MM-DD\n section "Avant"\n "Lire" :a1, 2026-01-01, 3d',
+      'timeline\n title "Histoire"\n "1789" : "Prise" : "Droits"',
+      'mindmap\n  root(("Voyage"))\n    "Budget"\n    "Vols"',
+      'flowchart LR\n A["Toi (moi)"] -->|"dit"| B["Lui"]',
+    ];
+    for (const source of all) {
+      const { svg } = await PIECES.mermaid!.svg!(source, 'light');
+      const seen = [...svg.matchAll(/>([^<]+)</g)].map((m) => m[1]).join(' ');
+      expect(seen, source).not.toMatch(/"|&quot;|&#34;/);
+    }
+  });
+
   it('says what is wrong in a piece, and where', async () => {
     const [bad] = await problemsIn(
       'x\n\n```mermaid\nflowchart LR\n A[truc (a)] --> \n```\n\n```js\n(\n```',

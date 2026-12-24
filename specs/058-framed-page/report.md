@@ -18,3 +18,7 @@ du serveur.
 
 Limite connue : l'appel direct entre navigateurs (WebRTC) est retiré par le code du cadre, faute de règle suivie par
 tous les navigateurs. Firefox et Safari n'ont pas été essayés.
+
+Sur staging, avec la vraie IA : `staging.png`, le simulateur à 1280 et 390 px ; deux schémas demandés par écrit
+dans la bonne forme ; un PDF et un Word fabriqués. Défaut vu là et corrigé ensuite : des guillemets restaient
+autour des noms dans un schéma d'échanges (test ajouté pour cinq sortes de schémas).
