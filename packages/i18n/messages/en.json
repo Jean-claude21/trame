@@ -2596,5 +2596,7 @@
   "save_trame_hint": "Kept in Files, on your Drive.",
   "save_both": "Both",
   "saved_here": "“{name}” is in your downloads.",
-  "nav_search": "Search"
+  "nav_search": "Search",
+  "comp_open": "Open the conversation",
+  "comp_open_or_move": "Click to open, hold to move"
 }

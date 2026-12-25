@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon, Mascot } from '@trame/design';
+import { Icon, Mascot, type Mood } from '@trame/design';
 import { useFace } from '@/console/Calling.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from '@/console/api.ts';
@@ -26,7 +26,7 @@ import { shapeOf, visualName } from '@/console/VisualBlock.tsx';
 import { Drawing } from '@/console/Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from '@/console/Giving.tsx';
 import * as m from '@/paraglide/messages.js';
-import { drag, fit, isDesk, onAsked, openTrame } from './desk.ts';
+import { drag, fit, isDesk, onAsked, onSide, openTrame } from './desk.ts';
 
 /** The space the companion was last in, kept on this device. */
 export const SPACE_KEY = 'trame.companion.space';
@@ -46,11 +46,15 @@ export function Frame({
     // The window is as small as this box: only the screen tells how far it may grow.
     document.documentElement.style.setProperty('--screen', `${screen.availHeight}px`);
     const el = box.current!;
-    const tell = () => fit(el.offsetWidth, el.offsetHeight);
+    const tell = () => void fit(el.offsetWidth, el.offsetHeight);
     const watch = new ResizeObserver(tell);
     watch.observe(el);
     tell();
-    return () => watch.disconnect();
+    const side = onSide();
+    return () => {
+      watch.disconnect();
+      side();
+    };
   }, []);
   const outside = (e: MouseEvent) => {
     const link = (e.target as Element).closest('a[href]');
@@ -179,31 +183,12 @@ export function Companion() {
 
   if (!open)
     return (
-      <Frame state="rest">
-        <div className="comp-pill">
-          <button
-            className="comp-call"
-            type="button"
-            title={talk.voice ? m.comp_talk_keys() : m.comp_write()}
-            aria-label={talk.voice ? m.comp_talk() : m.comp_write()}
-            onClick={speak}
-          >
-            <Mascot kind={viewer.mascot} mood={face.mood} />
-            <Strand who={talk.work === null ? null : 'trame'} />
-            {count ? <span className="comp-n">{m.comp_waiting({ count })}</span> : null}
-          </button>
-          <button
-            className="iconbtn"
-            type="button"
-            aria-label={m.comp_write()}
-            title={m.comp_write()}
-            onClick={write}
-          >
-            <Icon name="i-pen" />
-          </button>
-          {isDesk() ? <Grip /> : null}
-        </div>
-      </Frame>
+      <Rest
+        mood={recap && !inCall ? 'joy' : face.mood}
+        count={count + (recap ? 1 : 0)}
+        onOpen={write}
+        onTalk={speak}
+      />
     );
 
   return (
@@ -344,6 +329,17 @@ export function Companion() {
               </button>
             </>
           )}
+          {inCall ? (
+            <button
+              className="iconbtn less"
+              type="button"
+              aria-label={m.comp_rest()}
+              title={m.comp_rest()}
+              onClick={() => setOpen(false)}
+            >
+              <Icon name="i-chev" />
+            </button>
+          ) : null}
           {isDesk() ? <Grip /> : null}
         </div>
       </Frame>
@@ -351,7 +347,133 @@ export function Companion() {
   );
 }
 
-/** Six dots to hold the window by. */
+/** How long the two gestures stay once the mouse has left, in milliseconds. */
+const LINGER = 280;
+
+/**
+ * At rest (spec 074): the mascot alone. It is held to be moved and pressed to open; beside it, when one
+ * comes near, talking and writing, or hanging up while a call goes on.
+ */
+function Rest({
+  mood,
+  count,
+  onOpen,
+  onTalk,
+}: Readonly<{ mood: Mood; count: number; onOpen: () => void; onTalk: () => void }>) {
+  const talk = useTalk();
+  const { viewer } = useConsole();
+  const [near, setNear] = useState(false);
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const moved = useRef(false);
+  const come = () => {
+    clearTimeout(leaving.current);
+    setNear(true);
+  };
+  const leave = () => {
+    clearTimeout(leaving.current);
+    leaving.current = setTimeout(() => setNear(false), LINGER);
+  };
+  useEffect(() => () => clearTimeout(leaving.current), []);
+  return (
+    <Frame
+      state={near ? 'near' : 'rest'}
+      onMouseEnter={come}
+      onMouseLeave={leave}
+      onFocus={come}
+      onBlur={leave}
+    >
+      <div className="comp-pill">
+        {near ? (
+          talk.call ? (
+            <button
+              className="iconbtn hang"
+              type="button"
+              aria-label={m.voice_end()}
+              title={m.voice_end()}
+              onClick={talk.hangUp}
+            >
+              <Icon name="i-call" />
+            </button>
+          ) : (
+            <>
+              {talk.voice ? (
+                <button
+                  className="iconbtn speak"
+                  type="button"
+                  aria-label={m.comp_talk()}
+                  title={m.comp_talk_keys()}
+                  onClick={onTalk}
+                >
+                  <Icon name="i-mic" />
+                </button>
+              ) : null}
+              <button
+                className="iconbtn"
+                type="button"
+                aria-label={m.comp_write()}
+                title={m.comp_write()}
+                onClick={onOpen}
+              >
+                <Icon name="i-pen" />
+              </button>
+            </>
+          )
+        ) : null}
+        <button
+          className="comp-face"
+          type="button"
+          aria-label={count ? `${m.comp_open()}, ${m.comp_waiting({ count })}` : m.comp_open()}
+          title={isDesk() ? m.comp_open_or_move() : m.comp_open()}
+          onMouseDown={(e) => {
+            if (e.button) return;
+            from.current = { x: e.screenX, y: e.screenY };
+            moved.current = false;
+          }}
+          onMouseMove={(e) => {
+            const at = from.current;
+            if (!at || !e.buttons || !isDesk()) return;
+            // A hand is never quite still: under four pixels it is a click.
+            if (Math.hypot(e.screenX - at.x, e.screenY - at.y) < 4) return;
+            from.current = null;
+            moved.current = true;
+            drag();
+          }}
+          onClick={() => {
+            const held = moved.current;
+            moved.current = false;
+            if (!held) onOpen();
+          }}
+        >
+          {talk.call ? <Ring /> : null}
+          <Mascot kind={viewer.mascot} mood={mood} />
+          {count ? <span className="comp-n">{count > 9 ? '9+' : count}</span> : null}
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** Around the mascot during a call, it follows the voice, read at each frame. */
+function Ring() {
+  const { call: c } = useTalk();
+  const ring = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!c) return;
+    let frame = 0;
+    let size = 0;
+    const draw = () => {
+      size += ((c.who() ? 0.35 + Math.min(1, c.level()) : 0) - size) * 0.2;
+      ring.current?.style.setProperty('--loud', size.toFixed(3));
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [c]);
+  return <span className="comp-ring" data-who={c?.muted ? 'muted' : 'on'} ref={ring} />;
+}
+
+/** Six dots to hold the open window by. */
 const Grip = () => (
   <span className="comp-grip" aria-hidden="true" title={m.comp_move()} onMouseDown={drag} />
 );
