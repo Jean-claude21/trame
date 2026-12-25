@@ -10,6 +10,7 @@ public static class W {
   public struct R { public int L, T, Ri, B; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
@@ -19,8 +20,9 @@ public static class W {
 New-Item -ItemType Directory -Force $Shots | Out-Null
 function Get-Box {
   $h = [W]::FindWindow('Tauri Window', 'Trame'); if ($h -eq [IntPtr]::Zero) { $h = [W]::FindWindow([NullString]::Value, 'Trame') }
-  $r = New-Object W+R; [void][W]::GetWindowRect($h, [ref]$r)
-  [pscustomobject]@{ L = $r.L; T = $r.T; W = $r.Ri - $r.L; H = $r.B - $r.T; R = $r.Ri; B = $r.B }
+  $r = New-Object W+R; [void][W]::GetWindowRect($h, [ref]$r); $i = New-Object W+R; [void][W]::GetClientRect($h, [ref]$i)
+  # W and H: what is seen; the rest: the window as Windows counts it, its shadow included.
+  [pscustomobject]@{ L = $r.L; T = $r.T; W = $i.Ri; H = $i.B; R = $r.Ri; B = $r.B }
 }
 function Save-Shot($name) {
   $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -39,14 +41,14 @@ function Test-That($what, $ok, $seen) { "$(if ($ok) { 'ok ' } else { 'NO ' }) $w
 
 $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $run = Start-Process $Exe -PassThru
-foreach ($i in 1..100) { Start-Sleep -Milliseconds 100; $first = Get-Box; if ($first.W -gt 0) { break } }
+foreach ($i in 1..100) { Start-Sleep -Milliseconds 100; $first = Get-Box; if ($first.W -gt 0 -and $first.B -eq $area.Bottom) { break } }
 Test-That 'W1 at rest, 56 by 56' ($first.W -eq 56 -and $first.H -eq 56) $first
 Start-Sleep 8; $b = Get-Box; Save-Shot 'waits'
 Test-That 'it grows to say why it waits, its corner staying' ($b.W -eq 268 -and $b.R -eq $first.R -and $b.B -eq $first.B) $b
 Move-Held 300 300; $b = Get-Box; Save-Shot 'left'
-Test-That 'W4 let go on the left half, it joins the left edge' ($b.L -eq $area.Left + 8 -and [Math]::Abs($b.T - 272) -lt 12) $b
+Test-That 'W4 let go on the left half, it joins the left edge' ($b.L -eq $area.Left -and [Math]::Abs($b.T - 272) -lt 12) $b
 Move-Held ($area.Right - 300) 420; $r = Get-Box; Save-Shot 'right'
-Test-That 'W4 let go on the right half, it joins the right edge' ($r.R -eq $area.Right - 8) $r
+Test-That 'W4 let go on the right half, it joins the right edge' ($r.R -eq $area.Right) $r
 Move-Held 200 420; $kept = Get-Box
 Stop-Process $run; Start-Sleep 2; $run = Start-Process $Exe -PassThru; Start-Sleep 9; $b = Get-Box; Save-Shot 'again'
 Test-That 'W5 started again, it is where it was' ($b.L -eq $kept.L -and $b.B -eq $kept.B) $b

@@ -41,10 +41,12 @@ const BY: Record<
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */
 export function RoutinesSection({
-  routines,
+  routines: every,
   members,
 }: Readonly<{ routines: Routine[]; members: Member[] }>) {
   const { viewer, space, structure, submit, toast } = useConsole();
+  // One's own message of the morning is set just above.
+  const routines = every.filter((r) => r.what.kind !== 'morning' || r.accountId !== viewer.id);
   const navigate = useNavigate();
   const router = useRouter();
   const [trying, setTrying] = useState<string | null>(null);

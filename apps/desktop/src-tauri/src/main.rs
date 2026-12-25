@@ -18,8 +18,9 @@ const HOME: &str = env!("TRAME_URL");
 const WINDOW: &str = "companion";
 /// Its side at rest: the mascot alone.
 const REST: f64 = 56.0;
-/// The space left between the window and the edges of the screen, in screen pixels at 100 %.
-const EDGE: f64 = 8.0;
+/// The space left between the window and the edges of the screen, in screen pixels at 100 %. Windows
+/// already leaves some around what is seen, where its shadow falls.
+const EDGE: f64 = 0.0;
 
 fn is_home(url: &Url) -> bool {
     Url::parse(HOME).is_ok_and(|home| home.origin() == url.origin())
@@ -109,8 +110,12 @@ fn fit(window: WebviewWindow, width: f64, height: f64) -> Result<&'static str, S
         let size = LogicalSize::new(width.clamp(40.0, 900.0), height.clamp(40.0, 1200.0))
             .to_physical::<i32>(screen.scale_factor());
         let (_, top, ..) = edges(&screen);
-        let x = if place.left { place.x } else { place.x - size.width };
-        let y = (place.bottom - size.height).max(top);
+        // Around what is shown, Windows counts a frame that is not seen.
+        let (outer, inner) = (window.outer_size()?, window.inner_size()?);
+        let width = size.width + outer.width.saturating_sub(inner.width) as i32;
+        let height = size.height + outer.height.saturating_sub(inner.height) as i32;
+        let x = if place.left { place.x } else { place.x - width };
+        let y = (place.bottom - height).max(top);
         window.set_size(tauri::PhysicalSize::new(size.width as u32, size.height as u32))?;
         window.set_position(PhysicalPosition::new(x, y))?;
         Ok(if place.left { "left" } else { "right" })
