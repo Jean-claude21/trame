@@ -114,6 +114,7 @@ const MESSAGES: Record<string, () => string> = {
   file_too_large: m.error_file_too_large,
   file_empty: m.error_file_empty,
   file_duplicate: m.error_file_duplicate,
+  invalid_talk_name: m.error_invalid_talk_name,
   invalid_habit: m.error_invalid_habit,
   habits_full: m.error_habits_full,
   habit_not_found: m.error_habit_not_found,

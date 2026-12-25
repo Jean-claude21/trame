@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Icon } from '@trame/design';
 import { asDocument, fileFormats, loneFence, type FileFormat } from '@trame/contracts';
-import { canApply, canPropose, dropFile, makeFile } from './api.ts';
+import { ApiError, canApply, canPropose, dropFile, makeFile } from './api.ts';
+import { Drop } from './Drop.tsx';
 import { failure, useConsole } from './context.tsx';
 import { saveFile } from './csv.ts';
 import { useTalk, type Shown } from './talk.ts';
@@ -10,6 +11,7 @@ import { Touching } from '@/render/fences.tsx';
 import { pageFile, Saying } from '@/render/Framed.tsx';
 import * as m from '@/paraglide/messages.js';
 
+type As = FileFormat | 'image' | 'page';
 const FORMAT: Record<FileFormat, string> = {
   pdf: 'PDF',
   docx: 'Word',
@@ -67,38 +69,28 @@ export function Drawing({
     setTouched(null);
     void talk.send(words);
   };
-  const picture = async (use: (png: Blob, name: string) => Promise<void> | void) => {
+  /** The drawing alone, as a picture, without what is being touched. */
+  const picture = async (): Promise<File> => {
     const el = surface.current?.querySelector<HTMLElement>('.vis');
-    if (!el || saving) return;
-    setSaving(true);
-    // The picture is the drawing alone, without what is being touched.
+    if (!el) throw new Error('empty');
     setTouched(null);
     (document.activeElement as HTMLElement | null)?.blur();
     await new Promise(requestAnimationFrame);
-    try {
-      const { toBlob } = await import('html-to-image');
-      const png = await toBlob(el, {
-        pixelRatio: 2,
-        width: el.scrollWidth + 48,
-        height: el.scrollHeight + 48,
-        backgroundColor: getComputedStyle(document.body).getPropertyValue('--panel').trim(),
-        style: { padding: '24px', margin: '0' },
-      });
-      if (!png) throw new Error('empty');
-      const name = visualName(visual, structure)
-        .replace(/[\\/:*?"<>|]+/g, ' ')
-        .slice(0, 80)
-        .trim();
-      await use(png, `${name}.png`);
-    } catch (error) {
-      toast(error instanceof Error && 'code' in error ? failure(error) : m.talk_keep_failed(), {
-        refused: true,
-      });
-    } finally {
-      setSaving(false);
-    }
+    const { toBlob } = await import('html-to-image');
+    const png = await toBlob(el, {
+      pixelRatio: 2,
+      width: el.scrollWidth + 48,
+      height: el.scrollHeight + 48,
+      backgroundColor: getComputedStyle(document.body).getPropertyValue('--panel').trim(),
+      style: { padding: '24px', margin: '0' },
+    });
+    if (!png) throw new Error('empty');
+    const name = visualName(visual, structure)
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .slice(0, 80)
+      .trim();
+    return new File([png], `${name}.png`, { type: 'image/png' });
   };
-  const download = () => picture((png, name) => saveFile(name, png));
   const keep = async (made: File) => {
     const { name } = made;
     const kept = await dropFile(space.id, made);
@@ -109,21 +101,33 @@ export function Drawing({
         m.toast_file_added({ name }),
       );
   };
-  const file = () => picture((png, name) => keep(new File([png], name, { type: 'image/png' })));
 
   // What it holds can also be taken as a file, in the formats that suit it.
   // A diagram alone is a picture, not a page.
   const paper = loneFence(visual) ? null : asDocument(visual, visualName(visual, structure));
   const formats = paper ? fileFormats(paper) : [];
   const isPaper = paper?.kind === visual.kind;
-  const [making, setMaking] = useState<FileFormat | 'keep' | null>(null);
-  const make = async (format: FileFormat, use: (made: File) => Promise<void> | void) => {
+  const choices: As[] = [
+    ...(isPaper || live ? [] : framed === null ? (['image'] as const) : (['page'] as const)),
+    ...formats,
+  ];
+  const save = async (as: As, to: { here: boolean; trame: boolean }) => {
+    if (saving) return;
+    setSaving(true);
     try {
-      await use(await makeFile(space.id, paper!, format));
+      const made =
+        as === 'image'
+          ? await picture()
+          : as === 'page'
+            ? new File([pageFile(framed!)], `${m.talk_v_page()}.html`, { type: 'text/html' })
+            : await makeFile(space.id, paper!, as);
+      if (to.here) saveFile(made.name, made);
+      if (to.trame) await keep(made);
+      else toast(m.saved_here({ name: made.name }));
     } catch (error) {
-      toast(failure(error), { refused: true });
+      toast(error instanceof ApiError ? failure(error) : m.talk_keep_failed(), { refused: true });
     } finally {
-      setMaking(null);
+      setSaving(false);
     }
   };
 
@@ -205,57 +209,15 @@ export function Drawing({
                   {real.label}
                 </button>
               ) : null}
-              {formats.length ? <span className="take">{m.paper_take_in()}</span> : null}
-              {formats.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  className="btn sm"
-                  aria-label={m.paper_take({ format: FORMAT[f] })}
-                  title={m.paper_take({ format: FORMAT[f] })}
-                  aria-busy={making === f}
-                  disabled={making !== null}
-                  onClick={() => {
-                    setMaking(f);
-                    void make(f, (made) => saveFile(made.name, made));
-                  }}
-                >
-                  {FORMAT[f]}
-                </button>
-              ))}
               <span className="sp" />
-              {canApply(space.role) && !live && framed === null ? (
-                <button
-                  type="button"
-                  className="iconbtn"
-                  aria-label={isPaper ? m.paper_keep() : m.talk_keep_file()}
-                  title={isPaper ? m.paper_keep() : m.talk_keep_file()}
-                  disabled={saving || making !== null}
-                  onClick={() => {
-                    if (!isPaper) return void file();
-                    setMaking('keep');
-                    void make(formats[0]!, keep);
-                  }}
-                >
-                  <Icon name="i-file" />
-                </button>
+              {choices.length ? (
+                <SaveButton
+                  choices={choices}
+                  busy={saving}
+                  keeps={canApply(space.role)}
+                  onSave={(as, to) => void save(as, to)}
+                />
               ) : null}
-              {isPaper || live ? null : (
-                <button
-                  type="button"
-                  className="iconbtn"
-                  aria-label={framed === null ? m.talk_keep_image() : m.page_take()}
-                  title={framed === null ? m.talk_keep_image() : m.page_take()}
-                  disabled={saving}
-                  onClick={() =>
-                    framed === null
-                      ? void download()
-                      : saveFile(`${m.talk_v_page()}.html`, pageFile(framed))
-                  }
-                >
-                  <Icon name="i-save" />
-                </button>
-              )}
               {onGrow || onClose ? (
                 <button type="button" className="btn sm ghost" onClick={onGrow ?? onClose}>
                   {onGrow ? m.drawn_grow() : m.drawn_shrink()}
@@ -265,6 +227,92 @@ export function Drawing({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+const AS = (as: As) =>
+  as === 'image' ? m.save_as_image() : as === 'page' ? m.save_as_page() : FORMAT[as];
+
+/** One button, its choices written: in what format, and where (spec 073). */
+function SaveButton({
+  choices,
+  busy,
+  keeps,
+  onSave,
+}: Readonly<{
+  choices: As[];
+  busy: boolean;
+  keeps: boolean;
+  onSave: (as: As, to: { here: boolean; trame: boolean }) => void;
+}>) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [as, setAs] = useState<As>(choices[0]!);
+  const picked = choices.includes(as) ? as : choices[0]!;
+  const go = (here: boolean, trame: boolean) => () => {
+    setOpen(false);
+    onSave(picked, { here, trame });
+  };
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="btn sm"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-busy={busy}
+        disabled={busy}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="i-save" />
+        {m.save()}
+      </button>
+      {open ? (
+        <Drop label={m.save()} anchor={anchor} onClose={() => setOpen(false)}>
+          {choices.length > 1 ? (
+            <div className="drop-as" role="radiogroup" aria-label={m.save_format()}>
+              {choices.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={c === picked}
+                  className={c === picked ? 'on' : ''}
+                  onClick={() => setAs(c)}
+                >
+                  {AS(c)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <button className="opt" type="button" onClick={go(true, false)}>
+            <Icon name="i-save" />
+            <span>
+              <b>{m.save_here()}</b>
+              <small>{m.save_here_hint()}</small>
+            </span>
+          </button>
+          {keeps && picked !== 'page' ? (
+            <>
+              <button className="opt" type="button" onClick={go(false, true)}>
+                <Icon name="i-file" />
+                <span>
+                  <b>{m.save_trame()}</b>
+                  <small>{m.save_trame_hint()}</small>
+                </span>
+              </button>
+              <button className="opt" type="button" onClick={go(true, true)}>
+                <Icon name="i-copy" />
+                <span>
+                  <b>{m.save_both()}</b>
+                </span>
+              </button>
+            </>
+          ) : null}
+        </Drop>
+      ) : null}
     </>
   );
 }

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
-import { formatValue } from './format.ts';
+import { formatValue, whereOf } from './format.ts';
 import {
   ApiError,
   type Field,
@@ -20,7 +20,9 @@ import {
   type Space,
   type Structure,
   type FileItem,
+  fileUrl,
 } from './api.ts';
+import { openTrame } from '@/companion/desk.ts';
 import { errorText } from '@/account/errors.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -33,6 +35,8 @@ interface Toast {
   /** What the write changed elsewhere (spec 070). */
   impact?: Impact[];
   refused?: boolean;
+  /** The file just kept: where it is, and the way to it (spec 073). */
+  file?: string;
   /** A limit of the free plan was met: the way to Plus is beside it. */
   plan?: boolean;
 }
@@ -136,7 +140,11 @@ export function ConsoleProvider({
         });
         await refresh();
         if (change.state === 'applied')
-          show(done ?? m.toast_saved(), { undo: change.id, impact: change.impact ?? [] });
+          show(done ?? m.toast_saved(), {
+            undo: change.id,
+            impact: change.impact ?? [],
+            file: change.effects.find((e) => e.kind === 'file.added')?.id,
+          });
         else show(m.toast_proposed());
         return change;
       } catch (error) {
@@ -180,6 +188,7 @@ export function ConsoleProvider({
             <span className="toast-t">
               {toast.text}
               {toast.impact?.length ? <ImpactLines impact={toast.impact} /> : null}
+              {toast.file ? <KeptFile id={toast.file} /> : null}
             </span>
             {toast.plan ? (
               <a className="btn sm ghost" href={`/s/${space.id}/settings?tab=plan`}>
@@ -221,6 +230,37 @@ function ImpactLines({ impact }: Readonly<{ impact: Impact[] }>) {
         </span>
       ))}
       {shown.length > 3 ? <span>{m.impact_more({ count: shown.length - 3 })}</span> : null}
+    </span>
+  );
+}
+
+/** Where a file was kept, and the ways to it (spec 073): never a file one has to look for. */
+export function KeptFile({ id }: Readonly<{ id: string }>) {
+  const { space, files } = useConsole();
+  const router = useRouter();
+  const file = files.find((f) => f.id === id);
+  if (!file) return null;
+  const there = `/s/${space.id}/files?f=${file.id}`;
+  return (
+    <span className="kept">
+      <small>{whereOf(file)}</small>
+      <span>
+        <a
+          className="btn sm"
+          href={there}
+          onClick={(e) => {
+            e.preventDefault();
+            // The small window has no room for it: it opens in Trame.
+            if (document.documentElement.classList.contains('companion')) openTrame(there);
+            else void router.navigate({ href: there });
+          }}
+        >
+          {m.file_open()}
+        </a>
+        <a className="btn sm ghost" href={fileUrl(space.id, file, true)} download={file.name}>
+          {m.file_download()}
+        </a>
+      </span>
     </span>
   );
 }

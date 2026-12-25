@@ -9,6 +9,8 @@ import {
   keepHeard,
   openCall,
   listTalks,
+  nameCalls,
+  nameTalk,
   readTalk,
   seeTalk,
   talk,
@@ -38,12 +40,23 @@ export function assistantRoutes(
     });
   });
   app.get('/v1/spaces/:space{[0-9a-f-]{36}}/talks', member, async (c) =>
-    c.json({ talks: await listTalks(db, c.get('account'), c.req.param('space')) }),
+    c.json({
+      talks: await listTalks(db, c.get('account'), c.req.param('space'), c.req.query('q') ?? ''),
+    }),
+  );
+  // The calls still without a name get theirs; said how many, the list is read again.
+  app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talks/names', member, async (c) =>
+    c.json({ named: await nameCalls(deps, c.get('account'), c.req.param('space')) }),
+  );
+  app.patch('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) =>
+    c.json(
+      await nameTalk(db, c.get('account'), c.req.param('id'), await c.req.json().catch(() => ({}))),
+    ),
   );
   app.get('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) => {
     const messages = await readTalk(db, c.get('account'), c.req.param('id'));
-    await seeTalk(db, c.get('account'), c.req.param('id'));
-    return c.json({ messages });
+    const title = await seeTalk(db, c.get('account'), c.req.param('id'));
+    return c.json({ title, messages });
   });
   app.delete('/v1/me/talks/:id{[0-9a-f-]{36}}', member, async (c) => {
     await forgetTalk(db, c.get('account'), c.req.param('id'));

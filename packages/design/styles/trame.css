@@ -1976,3 +1976,57 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .sources a{max-width:min(100%,320px);gap:7px;text-decoration:none}.sources a b{flex:none;white-space:nowrap;font-weight:600;color:var(--text)}.sources a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sources a:hover{background:var(--section);color:var(--text)}
 @media (pointer:coarse){.sources a{min-height:40px}}
+
+/* Add, call and find again (spec 073). */
+.callb{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r2);color:var(--acc-ink)}
+.callb:hover{background:var(--acc-soft)}
+.callb .ico{width:16px;height:16px}
+.callb.on{background:var(--green);color:var(--on-acc)}
+.plus{display:none}
+.drop-catch{position:fixed;inset:0;z-index:59}
+.drop{position:fixed;z-index:60;width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop)}
+.drop .opt{border:0;background:none;box-shadow:none;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r2);text-align:left}
+.drop .opt:hover{background:var(--section)}
+.drop .opt>.ico{flex:none;color:var(--text-2)}
+.drop .opt>span:last-child{display:grid;min-width:0}
+.drop .opt b{font-weight:550}
+.drop .opt small{color:var(--text-3);font-size:12px}
+.drop-t{padding:8px 10px;font-weight:600}
+.drop-as{display:flex;flex-wrap:wrap;gap:4px;padding:4px 4px 8px;margin-bottom:4px;border-bottom:1px solid var(--b1)}
+.drop-as button{padding:5px 9px;border-radius:var(--r2);border:1px solid var(--b1);font-size:12.5px;color:var(--text-2)}
+.drop-as button.on{border-color:var(--acc-ink);color:var(--acc-ink);background:var(--acc-soft);font-weight:550}
+.drop-note{padding:8px}
+.drop-note textarea{width:100%;height:auto;resize:vertical;padding:10px 12px;line-height:1.5}
+.drop-note .acts{display:flex;gap:8px;margin-top:10px}
+.talk-name{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:32px;padding:0 6px;border-radius:var(--r2);font-weight:550;text-align:left}
+.talk-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk-name .ico{width:13px;height:13px;flex:none;color:var(--text-3);opacity:0}
+.talk-name:hover{background:var(--section)}.talk-name:hover .ico,.talk-name:focus-visible .ico{opacity:1}
+.talk-naming{flex:1;min-width:0;height:32px}
+.talk-find{display:flex;align-items:center;gap:8px;padding:0 10px;margin-bottom:6px;border:1px solid var(--b1);border-radius:var(--r2);color:var(--text-3);position:sticky;top:0;background:var(--popover);z-index:1}
+.talk-find input{flex:1;min-width:0;height:34px;background:none;border:0;outline:0;color:var(--text)}
+.talk-find:focus-within{border-color:var(--acc-ink)}
+.talk-past{max-height:min(560px,70dvh);width:min(360px,calc(100% - 16px))}
+.talk-past ul{list-style:none;margin:0;padding:0}
+.talk-past li{display:flex;align-items:center;border-radius:var(--r2);padding-right:2px}
+.talk-past li:hover,.talk-past li.on{background:var(--section)}
+.talk-row{display:flex;gap:10px;flex:1;min-width:0;padding:8px 10px;text-align:left}
+.talk-row>.ico{flex:none;margin-top:2px;color:var(--text-3)}
+.talk-row>span{display:grid;gap:1px;min-width:0}
+.talk-row b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk-row small{color:var(--text-3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kept{display:grid;gap:6px;margin-top:4px}
+.kept>span{display:flex;flex-wrap:wrap;gap:6px}
+.did .kept small{margin:0}
+@media (max-width:760px){
+ .callb{width:44px;height:44px}.callb .ico{width:20px;height:20px}
+ .plus{display:grid;place-items:center;flex:1}
+ .bnav .plus span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--acc-fill);color:var(--on-acc)}
+ .drop{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-height:70dvh;animation:drop-up var(--dur-slow) var(--ease-enter)}
+ .drop-catch{background:oklch(0% 0 0/.32)}
+ .drop .opt{min-height:52px}.drop-as button{min-height:44px;padding:0 14px}
+ .drop-note textarea{font-size:16px}
+ .talk-past{max-height:70dvh}.talk-find input{height:44px;font-size:16px}.talk-name{height:44px}.talk-name .ico{opacity:1}.talk-naming{height:44px;font-size:16px}
+}
+@keyframes drop-up{from{transform:translateY(16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.drop{animation:none}}

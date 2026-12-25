@@ -427,3 +427,10 @@ export function formatSize(bytes: number): string {
     maximumFractionDigits: n < 10 ? 1 : 0,
   }).format(n);
 }
+
+/** Where the original is, as the person reads it: « Drive › Trame › Logement ». */
+export function whereOf(file: FileItem): string {
+  return file.store === 'drive'
+    ? `${m.files_drive()} › ${file.path}`
+    : `${m.files_local()} › ${file.path}`;
+}

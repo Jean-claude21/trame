@@ -7,6 +7,7 @@ import { LangSwitch } from '@/shell/Entry.tsx';
 import { useTalk } from './talk.ts';
 import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
+import { CallButton, Plus } from './Plus.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { silenceHere } from './push.ts';
@@ -407,6 +408,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
             </button>
             <div className="sp" />
+            <CallButton />
             {onTalk ? null : (
               <button
                 className={`askb${talking ? ' on' : ''}`}
@@ -482,7 +484,17 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           onNew={openNew}
         />
         <hr />
-        {/* The phone has no side bar: these two are here for it. */}
+        {/* The phone has no side bar: these are here for it. */}
+        <Link
+          className="mrow m-only"
+          role="menuitem"
+          to="/s/$space/history"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-hist" />
+          {m.nav_history()}
+        </Link>
         <a className="mrow m-only" role="menuitem" href={help}>
           <Icon name="i-quote" />
           {m.nav_help()}
@@ -512,6 +524,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-cal" />
           <span>{m.nav_agenda()}</span>
         </Link>
+        <Plus key={space.id} />
         <Link
           className={on(`${base}/apps`).trim()}
           to="/s/$space/apps"
@@ -521,14 +534,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <span>{m.nav_collections_short()}</span>
         </Link>
         <Link
-          className={on(`${base}/history`).trim()}
-          to="/s/$space/history"
-          params={{ space: space.id }}
-        >
-          <Icon name="i-hist" />
-          <span>{m.nav_history()}</span>
-        </Link>
-        <Link
           className={on(`${base}/settings`).trim()}
           to="/s/$space/settings"
           params={{ space: space.id }}
@@ -536,10 +541,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-gear" />
           <span>{m.nav_settings()}</span>
         </Link>
-        <button type="button" onClick={() => setPalette(true)}>
-          <Icon name="i-search" />
-          <span>{m.nav_search()}</span>
-        </button>
       </nav>
       {palette ? <Palette onClose={() => setPalette(false)} /> : null}
       {newSpace ? <NewSpace onClose={() => setNewSpace(false)} /> : null}

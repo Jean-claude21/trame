@@ -760,3 +760,13 @@ accepter.
 Les outils comprennent les petites fautes d'une IA au lieu de refuser : un identifiant recopié avec une lettre fausse désigne la
 seule chose qui commence pareil, un réglage dit un cran trop haut est remis à sa place, un lien se dit par son nom jusque dans un
 modèle. Un refus dit quoi corriger, avec les identifiants à employer. Un rappel seul ne suffit plus à une note sans place.
+
+## D-070 — Un nom choisi reste, un appel se nomme à la fin
+
+Une conversation écrite porte ses premiers mots. Un appel est nommé une seule fois, quand il finit, à partir de ce qui a été dit ;
+sans IA ou la limite du jour atteinte, ses premiers mots suffisent. Les appels d'avant reçoivent leur nom à l'ouverture de la liste,
+huit à la fois : rien ne tourne en fond pour cela. Le nom donné par la personne n'est jamais remplacé.
+
+Au téléphone, « + » prend le centre de la barre. « Chercher » reste en haut et « Historique » passe dans le menu du compte : cinq
+places, c'est ce que le pouce atteint. Un document s'enregistre par un seul bouton qui écrit le format et l'endroit, et tout
+rangement dit le chemin, avec Ouvrir et Télécharger.

@@ -111,3 +111,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 070 impact                       | l'effet d'une écriture dit partout ; totaux par période sans lien ; taux des devises ; apps mal reliées repérées et réparées sur demande      | ✅   |
 | 071 look-and-search              | photos et scans rangés lus à la demande ; recherche internet avec ses sources, question seule ; un champ ajouté et rempli d'un oui            | ✅   |
 | 072 habits                       | habitudes de rangement retenues, visibles et modifiables ; le rangement quotidien propose une place et un rappel                              | ✅   |
+| 073 phone-talks-files            | « + » au centre au téléphone, Appeler partout ; appels nommés, conversations renommées et cherchées ; un seul Enregistrer, le chemin dit      | ✅   |
