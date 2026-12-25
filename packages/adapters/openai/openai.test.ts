@@ -16,7 +16,7 @@ const ask = { instructions: '', items: [], tools: [], cacheKey: 'k' };
 afterEach(() => vi.unstubAllGlobals());
 
 it('waits out a limit reached for an instant, and says other failures at once (spec 069)', async () => {
-  const brain = openaiBrain({ apiKey: 'k', model: 'm', price: { input: 1, cached: 1, output: 1 } });
+  const brain = openaiBrain({ apiKey: 'k', model: 'm', price: { input: 1, output: 1 } });
   const answers = [busy(), says('Bonjour')];
   const calls = vi.fn(async () => answers.shift()!);
   vi.stubGlobal('fetch', calls);
