@@ -770,3 +770,9 @@ huit à la fois : rien ne tourne en fond pour cela. Le nom donné par la personn
 Au téléphone, « + » prend le centre de la barre. « Chercher » reste en haut et « Historique » passe dans le menu du compte : cinq
 places, c'est ce que le pouce atteint. Un document s'enregistre par un seul bouton qui écrit le format et l'endroit, et tout
 rangement dit le chemin, avec Ouvrir et Télécharger.
+
+## D-071 — Le compagnon est la mascotte, et sa place est un bord
+
+Au repos la fenêtre n'est que la mascotte : la tenir la déplace, la cliquer ouvre la conversation, s'en approcher montre Parler et
+Écrire. Lâchée, elle va au bord le plus proche, à gauche ou à droite, et tout s'ouvre vers l'intérieur de l'écran. Le programme retient
+le coin choisi, pas la dernière position : ouvrir puis réduire ramène toujours au même endroit. Un appel se réduit sans être coupé.

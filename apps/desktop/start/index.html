@@ -68,6 +68,8 @@
           await fetch(home + '/health', { mode: 'no-cors', cache: 'no-store' });
           location.replace(home + '/companion');
         } catch {
+          // At rest the window only holds the sign: it grows to say why it waits.
+          window.__TAURI__?.core.invoke('fit', { width: 268, height: 56 });
           say.textContent = fr ? 'Pas de connexion. Je réessaie.' : 'No connection. Trying again.';
           setTimeout(go, 5000);
         }

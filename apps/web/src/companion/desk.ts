@@ -13,7 +13,18 @@ const invoke = (command: string, args?: Record<string, unknown>) =>
 
 export const isDesk = () => typeof window !== 'undefined' && Boolean(window.__TAURI__);
 /** The window takes the size of what it shows, its bottom right corner staying in place. */
-export const fit = (width: number, height: number) => invoke('fit', { width, height });
+export const fit = async (width: number, height: number) => {
+  // The first program (0.1) answers nothing: it only knows the right side.
+  const side = await window.__TAURI__!.core.invoke('fit', { width, height }).catch(() => undefined);
+  document.documentElement.classList.toggle('on-left', side === 'left');
+};
+/** Let go against the other edge, it opens the other way. */
+export function onSide() {
+  const turn = (e: Event) =>
+    document.documentElement.classList.toggle('on-left', (e as CustomEvent).detail === 'left');
+  window.addEventListener('trame-side', turn);
+  return () => window.removeEventListener('trame-side', turn);
+}
 /** Moves the window with the mouse. */
 export const drag = () => invoke('drag');
 /**

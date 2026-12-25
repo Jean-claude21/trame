@@ -1734,15 +1734,13 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 /* the companion, its own window (spec 052, mockup « conversation ») */
 .companion body{overflow:hidden}
 .comp{position:fixed;right:24px;bottom:24px;width:468px;max-width:calc(100vw - 48px);max-height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--b1);border-radius:6px;box-shadow:var(--sh-pop);overflow:hidden}
-.comp[data-state=rest]{width:268px}.comp[data-state=back]{width:420px}.comp[data-state=sign]{width:360px}
+.comp[data-state=back]{width:420px}.comp[data-state=sign]{width:360px}
 /* on the desk the window is the frame: it follows this box, whose limit is the screen's and not its own */
 .desk .comp{position:static;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:min(760px,calc(var(--screen,900px) - 80px))}.desk body{background:var(--panel)}
 .comp-pill{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 10px;flex:none}
 .comp .mark{width:36px;height:36px;border-radius:var(--r3);flex:none}.comp .mark svg{width:24px;height:24px}
 .comp .strand{max-width:none;height:40px;margin:0 6px 0 10px}
 .comp-pill .iconbtn{width:36px;height:36px;border-radius:var(--r3);flex:none}
-.comp-call{flex:1;min-width:0;display:flex;align-items:center;height:44px;border-radius:var(--r3);text-align:left}
-.comp-n{font-size:12px;font-weight:550;color:var(--acc-ink);white-space:nowrap;padding-right:6px}
 .comp .off{background:color-mix(in oklab,var(--orange) 16%,transparent);color:var(--orange)}
 .comp .hang{background:oklch(52% .19 25);color:#fff}.comp .hang:hover{background:oklch(47% .19 25)}.comp .hang .ico{transform:rotate(135deg)}
 .comp .speak{background:var(--acc-fill);color:var(--on-acc)}
@@ -2030,3 +2028,19 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 }
 @keyframes drop-up{from{transform:translateY(16px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.drop{animation:none}}
+
+/* The companion at rest (spec 074): the mascot alone, two gestures when one comes near. */
+.comp[data-state=rest],.comp[data-state=near]{width:max-content}
+.comp[data-state=rest] .comp-pill,.comp[data-state=near] .comp-pill{padding:0 6px;gap:4px}
+.comp-face{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;cursor:pointer;touch-action:none}
+.desk .comp-face:active{cursor:grabbing}
+.comp-face .mascot{width:40px;position:relative}
+.comp-n{position:absolute;top:-2px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--acc-fill);color:var(--on-acc);font-size:11px;font-weight:600;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}
+.comp-ring{position:absolute;inset:1px;border-radius:50%;border:2px solid var(--green);opacity:calc(.55 + .45*var(--loud,0));transform:scale(calc(.94 + .12*var(--loud,0)));background:color-mix(in oklab,var(--green) calc(10% + 24%*var(--loud,0)),transparent)}
+.comp-ring[data-who=muted]{border-color:var(--orange);background:none}
+.comp[data-state=near] .iconbtn{animation:near .16s var(--ease-enter)}@keyframes near{from{opacity:0}}
+.desk body{display:flex;justify-content:flex-end}.desk.on-left body{justify-content:flex-start}
+.desk .comp{flex:none}
+.on-left .comp-pill{flex-direction:row-reverse}
+@media (max-width:560px){html:not(.desk) .comp[data-state=rest],html:not(.desk) .comp[data-state=near]{inset:auto 12px 12px auto;width:max-content;border:1px solid var(--b1);border-radius:6px}}
+@media (prefers-reduced-motion:reduce){.comp-ring{transform:none}.comp[data-state=near] .iconbtn{animation:none}}

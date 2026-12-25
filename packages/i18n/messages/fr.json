@@ -2596,5 +2596,7 @@
   "save_trame_hint": "Rangé dans Fichiers, sur ton Drive.",
   "save_both": "Les deux",
   "saved_here": "« {name} » est dans tes téléchargements.",
-  "nav_search": "Chercher"
+  "nav_search": "Chercher",
+  "comp_open": "Ouvrir la conversation",
+  "comp_open_or_move": "Clique pour ouvrir, tiens pour déplacer"
 }
