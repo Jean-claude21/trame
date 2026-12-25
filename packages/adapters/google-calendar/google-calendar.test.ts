@@ -17,6 +17,30 @@ describe('google calendar adapter', () => {
     expect(url.searchParams.get('access_type')).toBe('offline');
   });
 
+  it('lists the calendars, the main one first, with the colours the person sees', async () => {
+    const calendars = await client((url) => {
+      expect(url).toContain('/users/me/calendarList?');
+      return Response.json({
+        items: [
+          { id: 'b', summary: 'Zoé', summaryOverride: 'École', backgroundColor: '#7BD148' },
+          { id: 'busy', summary: 'Salle', accessRole: 'freeBusyReader' },
+          { id: 'old', summary: 'Ancien', deleted: true },
+          { id: 'me', summary: 'ada@exemple.fr', primary: true, backgroundColor: '#123456' },
+        ],
+      });
+    }).calendars('a');
+    expect(calendars).toEqual([
+      { id: 'me', name: 'ada@exemple.fr', color: '#123456', primary: true },
+      { id: 'b', name: 'École', color: '#7cb342', primary: false },
+    ]);
+    let asked = '';
+    await client((url) => {
+      asked = url;
+      return Response.json({ items: [] });
+    }).events('a', { from: '2027-01-11', to: '2027-01-11', tz: 'UTC' }, 'x@group.calendar');
+    expect(asked).toContain('/calendars/x%40group.calendar/events?');
+  });
+
   it('reads a period, expands nothing itself and leaves cancelled events out', async () => {
     let asked = '';
     const events = await client((url) => {

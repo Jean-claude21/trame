@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { deleteCookie } from 'hono/cookie';
 import type { Database } from '@trame/platform';
-import { requireSession, SESSION_COOKIE, type AccountEnv } from '@trame/accounts';
+import { requireSession, SESSION_COOKIE, type Account, type AccountEnv } from '@trame/accounts';
 import type { Originals } from '@trame/files';
 import { deleteAccount, exportArchive } from './application.ts';
 import { copySpace } from './copy.ts';
@@ -9,6 +9,8 @@ import { copySpace } from './copy.ts';
 export interface DataRoutesOptions {
   db: Database;
   originals: Originals;
+  /** What the account holds elsewhere (its calendar), withdrawn before it is deleted. */
+  leave?: (account: Account) => Promise<void>;
   /** The console's public address, for the copy's words. */
   publicUrl?: string;
 }
@@ -47,6 +49,7 @@ export function dataRoutes(options: DataRoutesOptions): Hono<AccountEnv> {
       originals,
       c.get('account'),
       typeof body.confirm === 'string' ? body.confirm : '',
+      options.leave,
     );
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json(result);

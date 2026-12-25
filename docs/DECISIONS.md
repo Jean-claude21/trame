@@ -789,3 +789,11 @@ après l'écriture, la note peut arriver deux fois : mieux vaut un double qu'une
 l'appareil.
 
 Ce qu'une autre application partage passe par une page qui demande quoi en faire : rien n'entre dans un espace sans ce geste.
+
+## D-073 — Débrancher un service Google ne coupe pas l'autre
+
+Google ne connaît qu'un accord par application : retirer un jeton retire tout. Débrancher l'agenda ou le Drive efface donc la clé que
+Trame garde, et l'accord n'est retiré chez Google qu'avec le dernier service du même compte. Supprimer son compte retire tout.
+
+L'agenda ouvert se relit au retour sur la page puis chaque minute. C'est la seule relecture régulière de Trame : elle n'existe que
+devant quelqu'un, et s'arrête après un quart d'heure sans geste, pour que la base dorme.

@@ -216,6 +216,8 @@ export async function deleteAccount(
   originals: Originals,
   account: Account,
   confirm: string,
+  /** What else the account holds elsewhere, withdrawn before it goes. */
+  leave?: (account: Account) => Promise<void>,
 ): Promise<{ removedSpaces: number; leftSpaces: number }> {
   if (!(DELETE_WORDS as readonly string[]).includes(confirm.trim()))
     throw new AppError('confirm_mismatch', 400);
@@ -238,6 +240,7 @@ export async function deleteAccount(
   // Checked before anything is undone, then again inside the deletion.
   await withSystem(db, check);
   await driveDisconnect(db, originals, account);
+  await leave?.(account);
 
   const { refs, removed, left } = await withSystem(db, async (c) => {
     const rows = await check(c);

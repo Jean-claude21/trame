@@ -4,7 +4,7 @@ import { BRANDS, Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import { canPropose, type CalendarMode, type Entry, type Field, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, relative, titleOf } from './format.ts';
+import { appColor, daysUntil, formatDate, relative, titleOf } from './format.ts';
 import { openProps } from './press.ts';
 import {
   addDays,
@@ -30,6 +30,9 @@ export interface OuterEvent {
   end: string;
   allDay: boolean;
   link: string | null;
+  /** Which of the person's calendars it is in, and the colour it has there (spec 076). */
+  calendar?: string;
+  color?: string;
 }
 
 export const MODES: CalendarMode[] = ['day', 'week', 'month', 'list'];
@@ -59,6 +62,8 @@ interface Item {
   outer?: OuterEvent;
   /** A routine's run (spec 025): shown where it happens, opened in Settings › Routines. */
   mark?: boolean;
+  /** Its app's colour, or its calendar's. */
+  color?: string | undefined;
 }
 
 /** A routine's run on the calendar: when, and the sentence that says what it does. */
@@ -94,6 +99,8 @@ function itemsOf(
   types: Type[],
   events: OuterEvent[],
   marks: RoutineMark[],
+  /** The colour of each app, by its id. */
+  colors: Map<string, string>,
 ): Item[] {
   const out: Item[] = [];
   for (const r of marks)
@@ -120,6 +127,7 @@ function itemsOf(
         deadline: field.deadline,
         entry,
         field,
+        color: type?.appId ? colors.get(type.appId) : undefined,
       });
     }
   }
@@ -132,6 +140,7 @@ function itemsOf(
       title: e.title || m.agenda_untitled(),
       deadline: false,
       outer: e,
+      color: e.color,
     });
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
@@ -190,7 +199,7 @@ export function Calendar({
   /** How a view opens it (spec 034); else the mode this device chose last. */
   opens?: CalendarMode | null;
 }>) {
-  const { space, submit } = useConsole();
+  const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const today = iso(new Date());
   const [mode, setMode] = useState<CalendarMode>(opens ?? 'week');
@@ -224,8 +233,15 @@ export function Calendar({
   useEffect(() => onRange?.(from, to), [from, to, onRange]);
   const toPlace = useMemo(() => placeable(entries, types, today), [entries, types, today]);
   const items = useMemo(
-    () => itemsOf(entries, types, events, marks),
-    [entries, types, events, marks],
+    () =>
+      itemsOf(
+        entries,
+        types,
+        events,
+        marks,
+        new Map(structure.apps.map((a) => [a.id, appColor(a.hue)])),
+      ),
+    [entries, types, events, marks, structure.apps],
   );
   // The grid opens an hour before now (or at 7 h on other days), but never below the first event
   // of the days shown: the morning is not hidden in the evening (audit 028).
@@ -367,12 +383,13 @@ export function Calendar({
         type="button"
         className={[
           className,
+          item.color && !item.deadline ? 'tint' : '',
           item.outer ? 'outer' : '',
           item.mark ? 'mark' : '',
           item.deadline ? 'warnc' : '',
           moves ? 'moves' : '',
         ].join(' ')}
-        style={style}
+        style={item.color ? { ...style, ['--cc' as string]: item.color } : style}
         title={`${span}${item.title}${item.field ? ` · ${item.field.label}` : ''}`}
         draggable={moves}
         onDragStart={(e) => {
@@ -547,7 +564,10 @@ export function Calendar({
           {timed(i.start) && there ? i.start.slice(11, 16) : m.agenda_all_day()}
         </span>
         <span className="body">
-          <b className={warn ? 'warnc' : undefined}>{i.title}</b>
+          <b className={warn ? 'warnc' : undefined}>
+            {i.color ? <i className="cal-dot" style={{ background: i.color }} /> : null}
+            {i.title}
+          </b>
           <small>{said.filter(Boolean).join(' · ')}</small>
         </span>
       </div>

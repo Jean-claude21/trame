@@ -63,13 +63,19 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
       expiresAt: Date.now() + 3600_000,
       email: 'agenda.local@exemple.com',
       writes: true,
+      lists: true,
     }),
     refresh: async (refreshToken) => {
       if (refreshToken === 'expired') throw new CalendarRefused(400, true);
       return { accessToken: 'local-access', expiresAt: Date.now() + 3600_000 };
     },
     revoke: async () => undefined,
-    events: async (_access, range) => {
+    calendars: async () => [
+      { id: 'local', name: 'agenda.local@exemple.com', color: '#039be5', primary: true },
+      { id: 'local-home', name: 'Famille', color: '#7cb342', primary: false },
+      { id: 'local-work', name: 'Équipe', color: '#f4511e', primary: false },
+    ],
+    events: async (_access, range, calendar) => {
       const out: CalendarEvent[] = [];
       const first = Date.parse(`${range.from}T00:00:00Z`);
       const last = Date.parse(`${range.to}T00:00:00Z`);
@@ -77,6 +83,11 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
         const d = new Date(t);
         const iso = d.toISOString().slice(0, 10);
         const weekday = d.getUTCDay();
+        if (calendar === 'local-home' && weekday === 3)
+          out.push(timed(`${iso}-d`, 'Piscine des enfants', iso, '14:00', '15:30'));
+        if (calendar === 'local-work' && weekday === 5)
+          out.push(timed(`${iso}-e`, 'Démonstration', iso, '11:00', '12:00'));
+        if (calendar) continue;
         if (weekday === 2) out.push(timed(`${iso}-a`, 'Réunion d’équipe', iso, '09:30', '10:30'));
         if (weekday === 4) out.push(timed(`${iso}-b`, 'Sport', iso, '18:00', '19:00'));
         if (d.getUTCDate() === 15)
@@ -91,7 +102,7 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
           });
       }
       // What was written here shows as in the person's own calendar.
-      for (const e of store.values())
+      for (const e of calendar ? [] : store.values())
         if (!e.cancelled && e.start.slice(0, 10) <= range.to && e.end.slice(0, 10) >= range.from) {
           const { id, title, start, end, allDay } = e;
           out.push({ id, title, start, end, allDay, link: null });

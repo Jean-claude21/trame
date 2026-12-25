@@ -6,16 +6,25 @@ import { connectCalendar, type CalendarState } from './AgendaView.tsx';
 import { call, canApply, type CalendarSync } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate, formatTime } from './format.ts';
+import { Sure } from './Sure.tsx';
 
 interface Status {
   state: CalendarState;
   email: string;
   writes: boolean;
+  lists: boolean;
+}
+interface Own {
+  id: string;
+  name: string;
+  color: string;
+  primary: boolean;
+  chosen: boolean;
 }
 /** The hour today; the day before that. */
 const lastTime = (iso: string) =>
   Date.now() - Date.parse(iso) < 86_400_000 ? formatTime(iso) : formatDate(iso);
-const OFF: Status = { state: 'off', email: '', writes: false };
+const OFF: Status = { state: 'off', email: '', writes: false, lists: false };
 
 /** The person's own calendar: beside the agenda (spec 017), and followed both ways (spec 050). */
 export function CalendarSection() {
@@ -26,7 +35,9 @@ export function CalendarSection() {
       .then(setStatus)
       .catch(() => setStatus({ ...OFF, state: 'unavailable' }));
   }, []);
+  const [sure, setSure] = useState(false);
   async function disconnect() {
+    setSure(false);
     try {
       await call('DELETE', '/v1/me/calendar');
       setStatus(OFF);
@@ -36,7 +47,7 @@ export function CalendarSection() {
     }
   }
   if (!status) return null;
-  const { state, email, writes } = status;
+  const { state, email, writes, lists } = status;
   const consent = () =>
     void connectCalendar().catch((e: unknown) => toast(failure(e), { refused: true }));
   return (
@@ -69,6 +80,16 @@ export function CalendarSection() {
             <p>
               {m.drive_connected_as()} <b>{email}</b>
             </p>
+            {lists ? (
+              <Chosen />
+            ) : (
+              <>
+                <p>{m.calendar_main_only()}</p>
+                <button className="btn sm cal-more" type="button" onClick={consent}>
+                  {m.calendar_allow_list()}
+                </button>
+              </>
+            )}
             {writes ? (
               <Syncs />
             ) : (
@@ -92,7 +113,7 @@ export function CalendarSection() {
       {state === 'unavailable' ? null : (
         <div className="crow-acts">
           {state === 'connected' || state === 'broken' ? (
-            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
+            <button className="btn sm ghost" type="button" onClick={() => setSure(true)}>
               {m.calendar_disconnect()}
             </button>
           ) : null}
@@ -103,7 +124,57 @@ export function CalendarSection() {
           )}
         </div>
       )}
+      {sure ? (
+        <Sure
+          title={m.calendar_sure()}
+          stops={[m.calendar_stops_shown(), m.calendar_stops_synced(), m.calendar_stops_morning()]}
+          stays={[m.calendar_stays_here(), m.calendar_stays_there(), m.calendar_stays_drive()]}
+          action={m.calendar_disconnect()}
+          onYes={disconnect}
+          onClose={() => setSure(false)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** The person's calendars, ticked one by one; the choice follows them on every device (spec 076). */
+function Chosen() {
+  const { toast } = useConsole();
+  const [own, setOwn] = useState<Own[] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    call<{ calendars: Own[] }>('GET', '/v1/me/calendar/list')
+      .then((r) => setOwn(r.calendars))
+      .catch((e: unknown) => setFailed(failure(e)));
+  }, []);
+  async function tick(id: string) {
+    if (!own) return;
+    const next = own.map((c) => (c.id === id ? { ...c, chosen: !c.chosen } : c));
+    setOwn(next);
+    try {
+      await call('PUT', '/v1/me/calendar/list', {
+        calendars: next.filter((c) => c.chosen).map((c) => c.id),
+      });
+    } catch (error) {
+      setOwn(own);
+      toast(failure(error), { refused: true });
+    }
+  }
+  if (failed) return <p className="err">{failed}</p>;
+  if (!own) return <p className="muted">{m.calendar_listing()}</p>;
+  return (
+    <fieldset className="cal-own">
+      <legend>{m.calendar_own()}</legend>
+      {own.map((c) => (
+        <label className="check" key={c.id}>
+          <input type="checkbox" checked={c.chosen} onChange={() => void tick(c.id)} />
+          <i className="cal-dot" style={{ background: c.color }} />
+          <span className="cut">{c.name}</span>
+          {c.primary ? <small>{m.calendar_main()}</small> : null}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

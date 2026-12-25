@@ -9,6 +9,8 @@ export const CalendarEvent = z.object({
   end: z.string(),
   allDay: z.boolean(),
   link: z.string().nullable(),
+  /** Which of the person's calendars it is in; the main one without it. */
+  calendar: z.string().optional(),
 });
 export type CalendarEvent = z.infer<typeof CalendarEvent>;
 
@@ -28,6 +30,19 @@ export const AgendaRange = z
   });
 export type AgendaRange = z.infer<typeof AgendaRange>;
 
+/** One of the person's calendars, as the service names and colours it. */
+export interface OwnCalendar {
+  id: string;
+  name: string;
+  /** `#rrggbb`, as the person sees it there. */
+  color: string;
+  primary: boolean;
+}
+/** The calendars to show, by their ids. */
+export const ChosenCalendars = z.object({
+  calendars: z.array(z.string().min(1).max(300)).max(30),
+});
+
 /** What the agenda can say about the calendar: off, connected, or to reconnect. */
 export type CalendarState = 'unavailable' | 'off' | 'connected' | 'broken';
 
@@ -35,6 +50,10 @@ export type CalendarState = 'unavailable' | 'off' | 'connected' | 'broken';
 export interface CalendarRead {
   state: CalendarState | 'unreachable';
   events: CalendarEvent[];
+  /** The calendars read; empty when Trame may not list them. */
+  calendars?: OwnCalendar[];
+  /** The names of those that did not answer. */
+  missing?: string[];
 }
 
 /**
@@ -50,10 +69,19 @@ export interface CalendarClient {
     email: string;
     /** Whether the person let Trame write events too. */
     writes: boolean;
+    /** Whether the person let Trame read the list of their calendars. */
+    lists: boolean;
   }>;
   refresh(refreshToken: string): Promise<{ accessToken: string; expiresAt: number }>;
   revoke(refreshToken: string): Promise<void>;
-  events(access: string, range: { from: string; to: string; tz: string }): Promise<CalendarEvent[]>;
+  /** The person's calendars, the main one first. */
+  calendars(access: string): Promise<OwnCalendar[]>;
+  /** The events of a period in one calendar; the main one without an id. */
+  events(
+    access: string,
+    range: { from: string; to: string; tz: string },
+    calendar?: string,
+  ): Promise<CalendarEvent[]>;
   /** What changed since `cursor`, or every event from a day on without one. */
   changes(
     access: string,

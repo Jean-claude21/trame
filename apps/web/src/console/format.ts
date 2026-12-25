@@ -434,3 +434,6 @@ export function whereOf(file: FileItem): string {
     ? `${m.files_drive()} › ${file.path}`
     : `${m.files_local()} › ${file.path}`;
 }
+
+/** An app's colour, wherever it is shown. */
+export const appColor = (hue: number): string => `oklch(65% .13 ${hue})`;

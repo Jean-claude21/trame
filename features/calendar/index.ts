@@ -5,6 +5,7 @@ export {
   calendarCallback,
   calendarConnectUrl,
   calendarDisconnect,
+  calendarEmail,
   calendarEvents,
   calendarStatus,
   forgetCalendarAccess,

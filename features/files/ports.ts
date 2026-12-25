@@ -10,6 +10,8 @@ export interface DriveClient {
   refresh(refreshToken: string): Promise<{ accessToken: string; expiresAt: number }>;
   revoke(refreshToken: string): Promise<void>;
   folder(access: string, path: string[]): Promise<string>;
+  /** The address of a folder Trame already made, or null: it makes none. */
+  folderLink(access: string, name: string): Promise<string | null>;
   upload(
     access: string,
     input: { parent: string; name: string; mime: string; bytes: Uint8Array },

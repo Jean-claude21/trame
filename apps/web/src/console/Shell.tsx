@@ -9,6 +9,7 @@ import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
 import { CallButton, Plus } from './Plus.tsx';
 import { Waiting } from './Outbox.tsx';
+import { appColor } from './format.ts';
 import { outbox } from './outbox.ts';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
@@ -18,7 +19,7 @@ import * as m from '@/paraglide/messages.js';
 
 /** The colour dot of an app (mockup `dot`). */
 export function Dot({ hue }: Readonly<{ hue: number }>) {
-  return <span className="dotc" style={{ background: `oklch(65% .13 ${hue})` }} />;
+  return <span className="dotc" style={{ background: appColor(hue) }} />;
 }
 
 /** A page head (mockup `ph`). */
