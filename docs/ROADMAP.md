@@ -112,3 +112,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 071 look-and-search              | photos et scans rangés lus à la demande ; recherche internet avec ses sources, question seule ; un champ ajouté et rempli d'un oui            | ✅   |
 | 072 habits                       | habitudes de rangement retenues, visibles et modifiables ; le rangement quotidien propose une place et un rappel                              | ✅   |
 | 073 phone-talks-files            | « + » au centre au téléphone, Appeler partout ; appels nommés, conversations renommées et cherchées ; un seul Enregistrer, le chemin dit      | ✅   |
+| 074 small-companion              | compagnon Windows réduit à la mascotte, gestes au survol, bord et place retenus, appel réduit avec son anneau                                 | ✅   |
