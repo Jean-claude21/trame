@@ -52,7 +52,7 @@ export function deviceLabel(agent: string, touchPoints = 0): string {
 const keyBytes = (key: string) =>
   Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-const myLabel = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints);
+export const myLabel = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints);
 
 /** What this browser gave Trame, or null: asked without installing anything. */
 async function subscriptionHere(): Promise<PushSubscription | null> {

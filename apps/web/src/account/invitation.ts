@@ -26,12 +26,22 @@ export function safeNext(raw: unknown): string | undefined {
 /** After signing up or in from an invitation: joins the space, then opens the application. */
 export async function joinAfterEntry(token: string, next?: string): Promise<void> {
   if (token) {
-    await fetch('/v1/invitations/accept', {
+    const response = await fetch('/v1/invitations/accept', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token }),
     }).catch(() => null);
+    // Entered with another address, or too late: the invitation's page says it and what to do.
+    if (!response?.ok) {
+      window.location.href = `/invite?token=${encodeURIComponent(token)}`;
+      return;
+    }
+    if (!next) {
+      const { spaceId } = (await response.json()) as { spaceId: string };
+      window.location.href = `/s/${spaceId}`;
+      return;
+    }
   }
   window.location.href = next ?? '/';
 }

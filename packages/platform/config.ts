@@ -15,6 +15,8 @@ const Env = z.object({
   APP_VERSION: optional,
   // The console's public address: identity providers and links in e-mails come back there.
   TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
+  /** Where the Windows installer is kept; a trial installation has its own (spec 077). */
+  TRAME_WINDOWS_APP: optional,
   // 32 random bytes in base64: seals the tokens of connected services (the vault).
   TRAME_SECRETS_KEY: optional,
   // Sends the e-mails (password reset); without it, development keeps them in a local outbox.

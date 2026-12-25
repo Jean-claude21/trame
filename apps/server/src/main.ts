@@ -477,6 +477,9 @@ const app = createApp({
   ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),
   ...(db ? { pingDatabase: () => pingDatabase(db) } : {}),
   features,
+  windowsApp:
+    config.TRAME_WINDOWS_APP ??
+    'https://github.com/Jean-claude21/trame/releases/download/desktop-main/trame-windows.exe',
   onUnexpected: (error, route) => log.error('unexpected error', { route, error }),
 });
 

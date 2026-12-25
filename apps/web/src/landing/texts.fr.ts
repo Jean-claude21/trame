@@ -235,6 +235,7 @@ export const fr = {
     ],
   ],
   end_t: 'La prochaine chose que tu diras ne se perdra pas.',
+  windows: 'Trame pour Windows',
   legal: 'Mentions légales',
   terms: 'Conditions d’utilisation',
   privacy: 'Confidentialité',

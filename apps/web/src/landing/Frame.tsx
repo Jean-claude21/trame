@@ -76,6 +76,7 @@ export function PublicFrame({
       <footer>
         <Logo href={signedIn ? '/' : `/${lang}`} label={t.home} />
         <a href={`/${lang}/help`}>{t.help}</a>
+        <a href="/download/windows">{t.windows}</a>
         <a href="/legal/notice">{t.legal}</a>
         <a href="/legal/terms">{t.terms}</a>
         <a href="/legal/privacy">{t.privacy}</a>

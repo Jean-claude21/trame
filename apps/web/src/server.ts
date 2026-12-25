@@ -6,7 +6,7 @@ import { paraglideMiddleware } from './paraglide/server.js';
 const API = process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
 // The assistant's doors too (spec 011): OAuth, its metadata and the MCP server; and the health
 // checks (spec 019), so one public address proves both processes answer.
-const RELAYED = /^\/(auth|v1|relay|oauth|mcp|\.well-known|health|messenger)(\/|$)/;
+const RELAYED = /^\/(auth|v1|relay|oauth|mcp|\.well-known|health|messenger|download)(\/|$)/;
 
 const HOP = [
   'host',

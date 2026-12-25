@@ -56,3 +56,13 @@ describe('unexpected errors (spec 013, C2)', () => {
     expect(seen).toEqual(['/boom']);
   });
 });
+
+describe('download', () => {
+  it('leads to the Windows installer (077 A3)', async () => {
+    const response = await createApp({ windowsApp: 'https://files.test/trame.exe' }).request(
+      '/download/windows',
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://files.test/trame.exe');
+  });
+});
