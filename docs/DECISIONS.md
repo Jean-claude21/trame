@@ -748,3 +748,15 @@ avec le fichier : la recherche et toutes les IA de la personne les ont ensuite. 
 déposant. La recherche internet n'envoie qu'une question, jamais la conversation ni l'espace ; un nom de membre, un e-mail ou un
 numéro la fait refuser avant l'envoi. Les sources s'affichent toujours sous la réponse, sans compter sur l'IA. Un seul oui peut
 aussi ajouter un champ et le remplir. Une recherche dans Trame qui ne trouve pas tous les mots montre ce qui en a une partie.
+
+## D-069 — Une habitude de rangement est une phrase, à une seule personne
+
+Ce que la personne corrige ou demande « toujours » est retenu en une phrase courte, par espace, quarante au plus. Elle est à elle
+seule : les autres membres ne la lisent pas, un programme à clé non plus. C'est une préférence, pas une donnée de l'espace : elle
+s'écrit à côté du conduit des Changements et ne s'annule pas dans l'historique, elle se corrige et s'efface dans les réglages. Le
+rangement quotidien les suit, mais n'en retient jamais seul ; il peut proposer une structure et programmer un rappel, jamais
+accepter.
+
+Les outils comprennent les petites fautes d'une IA au lieu de refuser : un identifiant recopié avec une lettre fausse désigne la
+seule chose qui commence pareil, un réglage dit un cran trop haut est remis à sa place, un lien se dit par son nom jusque dans un
+modèle. Un refus dit quoi corriger, avec les identifiants à employer. Un rappel seul ne suffit plus à une note sans place.

@@ -243,6 +243,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       'upload',
       'shape',
       'schedule',
+      'habit',
       'skill',
       'decide',
     ]);

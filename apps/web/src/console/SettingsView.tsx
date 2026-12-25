@@ -14,6 +14,7 @@ import { RoutinesSection } from './RoutinesSection.tsx';
 import { OnDevice } from './OnDevice.tsx';
 import { PlanSection } from './PlanSection.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
+import { Habits } from './Habits.tsx';
 import { Tidy } from './Tidy.tsx';
 import { ToolsSection } from './ToolsSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
@@ -205,6 +206,7 @@ export function SettingsView({
                 </p>
               )}
               {capture ? <Tidy routines={routines} name={capture.name} /> : null}
+              <Habits />
             </section>
 
             {shared ? (

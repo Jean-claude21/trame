@@ -316,6 +316,35 @@ export const PHRASES = [
       (c) => !c.shown.some((s) => s.kind === 'sources') || 'searched outside for what Trame holds',
     ],
   },
+  // Spec 072: a correction is put right, remembered, and followed in a conversation that knows nothing of it.
+  {
+    n: 42,
+    group: 'u',
+    say: 'J’ai payé 14 euros de cinéma avec Revolut.',
+    want: [in_('Mouvements', (v) => euros(v.amount, 14))],
+  },
+  {
+    n: 43,
+    group: 'u',
+    say: 'Non, le cinéma je le paie toujours avec le Livret. Corrige.',
+    want: [
+      (c) => c.habits.some((h) => /cin/i.test(h) && /livret/i.test(h)) || 'nothing remembered',
+      (c) => c.entries('Mouvements').length === 1 || 'a twin was made',
+      has(/retien|retenu|souvien|not[ée]|désormais/i),
+    ],
+  },
+  {
+    n: 44,
+    group: 'u',
+    fresh: true,
+    say: 'J’ai payé 11 euros de cinéma.',
+    want: [
+      (c) => {
+        const at = (n) => c.entries('Mouvements').find((e) => euros(e.values.amount, n))?.values;
+        return (at(11) && at(11).from === at(14)?.from) || `not followed: ${c.show('Mouvements')}`;
+      },
+    ],
+  },
 ];
 
 export function day(ahead) {

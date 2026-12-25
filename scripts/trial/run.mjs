@@ -137,6 +137,7 @@ async function group(phrases) {
   const out = [];
   for (const phrase of phrases) {
     const began = Date.now();
+    if (phrase.fresh) talk = undefined;
     try {
       const last = (await p.json('GET', `${p.at}/changes?state=proposed`)).changes[0];
       if (phrase.refuse && last) await p.json('POST', `${p.at}/changes/${last.id}/refuse`, {});
@@ -178,11 +179,12 @@ async function group(phrases) {
           if (e.type === 'error') throw new Error(`talk: ${e.code}`);
         }
       }
-      const [{ types }, { entries }, { changes }, { routines }] = await Promise.all([
+      const [{ types }, { entries }, { changes }, { routines }, { habits }] = await Promise.all([
         p.json('GET', `${p.at}/structure`),
         p.json('GET', `${p.at}/entries?limit=200`),
         p.json('GET', `${p.at}/changes`),
         p.json('GET', `${p.at}/routines`),
+        p.json('GET', `${p.at}/habits`),
       ]);
       const fresh = changes.filter((c) => !seen.has(c.id));
       for (const c of fresh) seen.add(c.id);
@@ -196,6 +198,7 @@ async function group(phrases) {
         changes: fresh,
         proposals,
         routines,
+        habits: habits.map((h) => h.text),
         all: entries,
         ops: JSON.stringify(fresh.flatMap((c) => c.ops)),
         entries: entriesOf,

@@ -35,6 +35,7 @@ export {
   type Type,
   type View,
 } from './application.ts';
+export { changeHabit, dropHabit, keepHabit, listHabits, MAX_HABITS, type Habit } from './habits.ts';
 export { structureRoutes } from './server.ts';
 
 export const STRUCTURE_MIGRATIONS: MigrationSource = {

@@ -18,7 +18,7 @@ import {
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
-import { STRUCTURE_MIGRATIONS } from '@trame/structure';
+import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 import { FILES_MIGRATIONS, filesRoutes, type DriveClient } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
@@ -66,6 +66,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       }),
     );
     app.route('/', entriesRoutes({ db }));
+    app.route('/', structureRoutes({ db }));
     app.route('/', filesRoutes({ db, originals, publicUrl: PUBLIC }));
     app.route('/', dataRoutes({ db, originals }));
     app.onError((error, c) => {
@@ -223,6 +224,8 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     );
     expect(made.state).toBe('applied');
 
+    await call('POST', `/v1/spaces/${P}/habits`, { text: 'Les baux vont dans Maison' });
+
     const bails = made.effects[2].id as string;
     const viewed = await json(
       await change(P, {
@@ -281,6 +284,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       }),
     );
     expect(all.skills.map((k: { name: string }) => k.name)).toEqual(['Relance']);
+    expect(all.habits).toEqual(['Les baux vont dans Maison']);
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
     expect(
       names.some((n) => n.startsWith('Moi/Notes/') && n.endsWith('Appeler la propriétaire.md')),

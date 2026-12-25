@@ -52,6 +52,36 @@ describe('a whole app in one Change (spec 054)', () => {
     ]) as Raw[];
     expect(one).toMatchObject({ type: HELD, values: { fields: [{ target: 'Nulle part' }] } });
   });
+  it('understands small slips: a setting one level too high, a key said as a word', () => {
+    const [made, plan] = wholeOps(known, [
+      {
+        op: 'type.create',
+        type: {
+          name: 'Mois',
+          fields: [
+            title,
+            { key: 'n', label: 'N', kind: 'rollup', from: { type: HELD, link: 'by' }, via: 'what', during: { field: 'at', by: 'on', span: 'month' }, op: 'count' }, // prettier-ignore
+          ],
+          templates: [{ key: 'Été-suivant', name: 'Été', values: {} }],
+        },
+      },
+      { op: 'routine.create', routine: { what: { kind: 'write', type: 'Mois', template: 'Été-suivant' } } }, // prettier-ignore
+    ]) as [Raw, Raw];
+    expect(made.type.fields[1]).toEqual({
+      key: 'n',
+      label: 'N',
+      kind: 'rollup',
+      op: 'count',
+      from: {
+        type: HELD,
+        link: 'by',
+        via: 'what',
+        during: { field: 'at', by: 'on', span: 'month' },
+      },
+    });
+    expect(made.type.templates[0].key).toBe('ete_suivant');
+    expect(plan.routine.what).toMatchObject({ type: made.id, template: 'ete_suivant' });
+  });
   it('draws what the Change makes, and what it takes away', () => {
     const type = (id: string, name: string, fields: Raw[]) => ({ id, name, description: '', appId: null, aliases: [], fields }); // prettier-ignore
     const structure = { apps: [], views: [], types: [type(HELD, 'Lieu', [title, { key: 'old', label: 'Vieux', kind: 'text' }])] } as unknown as Structure; // prettier-ignore
