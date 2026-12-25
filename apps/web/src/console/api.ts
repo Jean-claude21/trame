@@ -219,6 +219,7 @@ export type Operation =
   | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
   | {
       op: 'type.create';
+      id?: string;
       appOp?: number;
       type: { name: string; appId?: string; fields: Field[] };
     }

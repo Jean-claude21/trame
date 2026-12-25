@@ -72,10 +72,20 @@ function momentsSentence(
     : base;
 }
 
+/** When a routine speaks, in the middle of a sentence: « 30 jours avant de « Fin » (Contrats), à 09:00 ». */
+export function routineWhen(r: RoutineInput, structure: Structure): string {
+  const said = whenOf(r, structure);
+  const small = (text: string) => text.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase());
+  const and = m.routine_s_and();
+  return said.split(and).map(small).join(and);
+}
+
 /** A routine as the sentence the mockup shows: « Chaque jour à 07:00, suivre « Point de la semaine » ». */
-export function routineSentence(r: RoutineInput, structure: Structure): string {
-  if (r.when.kind === 'moments')
-    return `${momentsSentence(r.when, structure)}, ${routineWhat(r, structure)}`;
+export const routineSentence = (r: RoutineInput, structure: Structure): string =>
+  `${whenOf(r, structure)}, ${routineWhat(r, structure)}`;
+
+function whenOf(r: RoutineInput, structure: Structure): string {
+  if (r.when.kind === 'moments') return momentsSentence(r.when, structure);
   const hour = timeText(r.when.hour, r.when.minute);
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
@@ -112,7 +122,7 @@ export function routineSentence(r: RoutineInput, structure: Structure): string {
       hour,
     });
   }
-  return `${when}, ${routineWhat(r, structure)}`;
+  return when;
 }
 
 /** What a routine does, as the end of its sentence: « suivre « Point de la semaine » ». */

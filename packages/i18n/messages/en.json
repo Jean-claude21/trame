@@ -979,7 +979,7 @@
   "skills_sub": "How to do one thing, written once. Your AIs and routines follow it.",
   "skills_import": "Import a SKILL.md",
   "skills_new": "New skill",
-  "skills_empty": "No skill yet.",
+  "skills_empty": "None of yours yet. Those below already work.",
   "skills_name": "Name",
   "skills_when": "When to use it",
   "skills_when_hint": "E.g.: when I ask where I stand this week",
@@ -2529,5 +2529,13 @@
         "countPlural=other": "{count} accounts"
       }
     }
-  ]
+  ],
+  "skills_base": "Provided with Trame",
+  "skills_adapt": "Adapt",
+  "skills_base_text": "Trame and your assistant already follow it. Adapt it: yours takes its place in this space, and deleting yours brings this one back.",
+  "summary_whole_app": "creates the app “{name}” (collections: {count})",
+  "summary_whole_types": "creates the collections {names}",
+  "summary_whole_one": "files “{title}” in it",
+  "summary_whole_entries": "files {count} entries in it",
+  "summary_whole_reminders": "and tells you: {when}"
 }

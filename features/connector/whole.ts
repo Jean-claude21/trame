@@ -92,6 +92,19 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
 
   const ops = said.map((op, i): unknown => {
     if (!isRaw(op)) return op;
+    // What is filed or planned beside the structure names a collection like the rest (spec 069).
+    if (String(op.op).startsWith('entry.') && op.type !== undefined)
+      return { ...op, type: find('type', op.type) };
+    if (op.op === 'routine.create' && isRaw(op.routine)) {
+      const part = (value: unknown) =>
+        isRaw(value) && value.type !== undefined
+          ? { ...value, type: find('type', value.type) }
+          : value;
+      return {
+        ...op,
+        routine: { ...op.routine, when: part(op.routine.when), what: part(op.routine.what) },
+      };
+    }
     const [what, does] = String(op.op).split('.') as ['app' | 'type' | 'view', string];
     if (!(what in maps)) return op;
     if (does !== 'create')
@@ -150,12 +163,115 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
   // A dashboard shows other views: it comes after them.
   const board = (op: Raw) => (op.view as Raw | undefined)?.kind === 'overview';
   const moved = new Set(['app.create', 'type.create', 'view.create']);
+  // Nothing is filed or planned before its place is whole.
+  const filed = (op: unknown) => isRaw(op) && /^(entry|routine)\./.test(String(op.op));
   return [
     ...is('app.create'),
     ...first,
     ...later,
-    ...ops.filter((op) => !isRaw(op) || !moved.has(String(op.op))),
+    ...ops.filter((op) => (!isRaw(op) || !moved.has(String(op.op))) && !filed(op)),
     ...views.filter((op) => !board(op)),
     ...views.filter(board),
+    ...ops.filter(filed),
   ];
+}
+
+/** The same thing both written and moved: the note becomes it, with all that was said of it. */
+function onceEach(ops: unknown[]): unknown[] {
+  const same = (a: Raw, b: Raw) =>
+    a.type === b.type &&
+    isRaw(a.values) &&
+    isRaw(b.values) &&
+    Boolean(plain(a.values.title)) &&
+    plain(a.values.title) === plain(b.values.title);
+  const twins = new Map<unknown, Raw>();
+  for (const move of ops)
+    if (isRaw(move) && move.op === 'entry.move') {
+      const twin = ops.find((o) => isRaw(o) && o.op === 'entry.create' && same(o, move));
+      if (twin) twins.set(move, twin as Raw);
+    }
+  const gone = new Set<unknown>(twins.values());
+  return ops
+    .filter((op) => !gone.has(op))
+    .map((op) =>
+      twins.has(op)
+        ? {
+            ...(op as Raw),
+            values: { ...(twins.get(op)!.values as Raw), ...((op as Raw).values as Raw) },
+          }
+        : op,
+    );
+}
+
+/**
+ * New entries of one list that name each other (spec 069): a link says the other's title, the list
+ * writes the one pointed to first. What names nothing of the list is left as said.
+ */
+export function linkedOps(
+  known: { id: string; fields: { key: string; kind: string; target?: string }[] }[],
+  said: unknown[],
+): unknown[] {
+  const ops = onceEach(said);
+  const fields = new Map<string, Raw[]>(known.map((t) => [t.id, t.fields as unknown as Raw[]]));
+  for (const op of ops) {
+    if (!isRaw(op)) continue;
+    const of = op.op === 'type.create' ? op.type : op.op === 'type.update' ? op.values : null;
+    const id = op.op === 'type.create' ? op.id : op.type;
+    if (isRaw(of) && Array.isArray(of.fields)) fields.set(String(id), of.fields.filter(isRaw));
+  }
+  const fresh = (op: unknown): op is Raw =>
+    isRaw(op) && op.op === 'entry.create' && op.match === undefined && isRaw(op.values);
+  const made = ops.filter(fresh).map((op) => ({ op, id: op.id ? String(op.id) : randomUUID() }));
+  if (made.length < 2 && !ops.some((o) => isRaw(o) && o.op === 'entry.move')) return ops;
+  const named = new Map<string, string>();
+  for (const { op, id } of made)
+    named.set(`${String(op.type)} ${plain((op.values as Raw).title)}`, id);
+  // A note moved in the list is one of those the others can name.
+  for (const op of ops)
+    if (isRaw(op) && op.op === 'entry.move' && isRaw(op.values) && typeof op.entry === 'string')
+      named.set(`${String(op.type)} ${plain(op.values.title)}`, op.entry);
+  const moved = new Set(
+    ops.flatMap((op) => (isRaw(op) && op.op === 'entry.move' ? [String(op.entry)] : [])),
+  );
+  const ids = new Map(made.map((m) => [m.op, m.id]));
+  const needs = new Map<unknown, Set<string>>();
+  const put = ops.map((op) => {
+    if (!isRaw(op) || !isRaw(op.values) || !String(op.op).startsWith('entry.')) return op;
+    const wants = new Set<string>();
+    const point = (target: unknown, value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map((v) => point(target, v));
+      const id =
+        typeof value === 'string' && !UUID.test(value)
+          ? named.get(`${String(target)} ${plain(value)}`)
+          : typeof value === 'string' && (made.some((m) => m.id === value) || moved.has(value))
+            ? value
+            : undefined;
+      if (id) wants.add(id);
+      return id ?? value;
+    };
+    const links = (fields.get(String(op.type)) ?? []).filter((f) => f.kind === 'link');
+    const values = { ...op.values };
+    for (const f of links)
+      if (values[String(f.key)] !== undefined)
+        values[String(f.key)] = point(f.target, values[String(f.key)]);
+    const id = ids.get(op);
+    const next = { ...op, ...(id ? { id } : {}), values };
+    needs.set(next, wants);
+    return next;
+  });
+  // Those pointed to come first; a circle is left in its order, and refused where it breaks.
+  const out: unknown[] = [];
+  const done = new Set<string>();
+  let rest = put;
+  while (rest.length) {
+    const ready = rest.filter((op) => [...(needs.get(op) ?? [])].every((id) => done.has(id)));
+    if (!ready.length) return [...out, ...rest];
+    for (const op of ready) {
+      if (isRaw(op) && op.op === 'entry.create' && op.id) done.add(String(op.id));
+      if (isRaw(op) && op.op === 'entry.move') done.add(String(op.entry));
+    }
+    out.push(...ready);
+    rest = rest.filter((op) => !ready.includes(op));
+  }
+  return out;
 }

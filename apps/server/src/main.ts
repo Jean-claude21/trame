@@ -268,6 +268,13 @@ const assistant: AssistantDeps | null = db
       office: writeOffice,
       picture: pictureOpener({ local: config.NODE_ENV !== 'production' }),
       onError: (error) => log.error('assistant: a part failed', { error }),
+      // What people say is never logged: only on a developer’s own machine, to follow the AI.
+      ...(config.NODE_ENV === 'development' && config.LOG_LEVEL === 'debug'
+        ? {
+            onTool: (name: string, args: Record<string, unknown>, answer: string) =>
+              log.debug('assistant gesture', { name, args, answer }),
+          }
+        : {}),
       connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
       tools,
       callSeconds: (accountId, used) => callSeconds(db, accountId, used),
