@@ -97,6 +97,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('tidy') }),
   /** The space is copied, readable, in the Drive of who set it (spec 063); always silent. */
   z.object({ kind: z.literal('copy') }),
+  /** The person's day across their spaces, in one message (spec 075); one for each person. */
+  z.object({ kind: z.literal('morning') }),
 ]);
 
 /**
@@ -107,9 +109,10 @@ export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: string) =>
-  ['remind', 'ask', 'tidy'].includes(what.kind) && where === 'chat';
-/** Work that takes a while (Trame's AI, a copy): it runs outside the transaction that woke it. */
-export const byTrame = (what: RoutineWhat) => ['ask', 'tidy', 'copy'].includes(what.kind);
+  ['remind', 'ask', 'tidy', 'morning'].includes(what.kind) && where === 'chat';
+/** Work that takes a while (Trame's AI, a copy, the calendar read afar): it runs outside the transaction that woke it. */
+export const byTrame = (what: RoutineWhat) =>
+  ['ask', 'tidy', 'copy', 'morning'].includes(what.kind);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**

@@ -5,9 +5,11 @@ import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
+import { Morning } from './Morning.tsx';
 import * as m from '@/paraglide/messages.js';
 
-const REASON: Record<string, () => string> = {
+/** Why a routine did not reach the person. */
+export const REASON: Record<string, () => string> = {
   not_a_member: m.routine_failed_not_a_member,
   messenger_not_linked: m.routine_failed_messenger_not_linked,
   no_device: m.routine_failed_no_device,
@@ -88,6 +90,7 @@ export function RoutinesSection({
 
   return (
     <>
+      <Morning />
       <div className="sec-h">
         <h3>{m.settings_routines()}</h3>
         <span className="n">{routines.length}</span>

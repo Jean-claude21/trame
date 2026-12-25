@@ -16,7 +16,14 @@ import {
 } from '@trame/entries';
 import { accessRoutes } from '@trame/access';
 import { filesRoutes, type Originals } from '@trame/files';
-import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from '@trame/calendar';
+import {
+  calendarEvents,
+  calendarRoutes,
+  localCalendar,
+  mirroredEvents,
+  startCalendarSync,
+  type Calendar,
+} from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { connectorRoutes, type SeenFile } from '@trame/connector';
 import {
@@ -297,6 +304,20 @@ const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
   entries: { lock: lockChanges, create: createByRoutineIn },
+  // What Trame itself wrote in that calendar is already said from its entries.
+  ...(db
+    ? {
+        today: async ({ accountId, day, timeZone }) => {
+          const { events } = await calendarEvents(db, calendar, { id: accountId } as never, {
+            from: day,
+            to: day,
+            tz: timeZone,
+          });
+          const ours = await mirroredEvents(db, accountId);
+          return events.filter((e) => !ours.has(e.id));
+        },
+      }
+    : {}),
   ...(assistant?.brain
     ? {
         ask: (work) => workAlone(assistant, work),

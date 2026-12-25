@@ -35,6 +35,17 @@ jobs:
         shell: bash
         working-directory: apps/desktop
         run: npx --yes @tauri-apps/cli@2.13.1 build --config ../../name.json
+      # Trame made unreachable, the window is tried with a real mouse: size, edges, place kept.
+      - name: Try it
+        shell: pwsh
+        run: |
+          Add-Content "$env:SystemRoot/System32/drivers/etc/hosts" "`n127.0.0.1 $(([Uri]$env:TRAME_URL).Host)"
+          ./apps/desktop/try.ps1 -Exe apps/desktop/src-tauri/target/release/trame-desktop.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tried
+          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: trame-windows

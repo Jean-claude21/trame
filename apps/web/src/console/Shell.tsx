@@ -8,6 +8,8 @@ import { useTalk } from './talk.ts';
 import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
 import { CallButton, Plus } from './Plus.tsx';
+import { Waiting } from './Outbox.tsx';
+import { outbox } from './outbox.ts';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { silenceHere } from './push.ts';
@@ -161,6 +163,27 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     setTalking(true);
     void startCall();
   }, [voice, startCall, setTalking]);
+  // What another app shared, to be filed by Trame (spec 075): put in the conversation, sent by the person.
+  const { give, write } = talk;
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('shared') !== '1' || talk.available === undefined) return;
+    url.searchParams.delete('shared');
+    window.history.replaceState(window.history.state, '', url);
+    void (async () => {
+      const box = await outbox();
+      const shared = await box.share();
+      if (!shared) return;
+      setTalking(true);
+      if (shared.files.length) give(shared.files);
+      write([m.share_ask_words(), shared.text].filter(Boolean).join('\n\n'));
+      await box.dropShare();
+    })().catch(() => undefined);
+  }, [talk.available, give, write, setTalking]);
+  // The page to write on without a network, and what other apps share, need this worker.
+  useEffect(() => {
+    void navigator.serviceWorker?.register('/sw.js').catch(() => undefined);
+  }, []);
   // Opened and seen: the mark left on the icon by a notification goes.
   useEffect(() => {
     const seen = () => {
@@ -408,6 +431,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
             </button>
             <div className="sp" />
+            <Waiting />
             <CallButton />
             {onTalk ? null : (
               <button

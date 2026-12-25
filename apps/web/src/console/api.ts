@@ -538,7 +538,9 @@ export type RoutineWhat =
   /** The notes that wait, filed by Trame's own AI (spec 062). */
   | { kind: 'tidy' }
   /** The space, copied readable in the person's Drive (spec 063). */
-  | { kind: 'copy' };
+  | { kind: 'copy' }
+  /** The person's day in one message (spec 075). */
+  | { kind: 'morning' };
 
 export interface RoutineInput {
   when: RoutineWhen;
@@ -551,6 +553,7 @@ export interface RoutineInput {
 
 export interface Routine extends RoutineInput {
   id: string;
+  spaceId: string;
   accountId: string;
   paused: boolean;
   nextRunAt: string | null;

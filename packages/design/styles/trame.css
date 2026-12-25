@@ -2044,3 +2044,12 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .on-left .comp-pill{flex-direction:row-reverse}
 @media (max-width:560px){html:not(.desk) .comp[data-state=rest],html:not(.desk) .comp[data-state=near]{inset:auto 12px 12px auto;width:max-content;border:1px solid var(--b1);border-radius:6px}}
 @media (prefers-reduced-motion:reduce){.comp-ring{transform:none}.comp[data-state=near] .iconbtn{animation:none}}
+
+/* What another app shared, and what waits for the network (spec 075). */
+.shared{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.shared li{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--b1);border-radius:var(--r2)}
+.shared img{width:56px;height:56px;object-fit:cover;border-radius:var(--r2);flex:none}
+.shared .ico{width:22px;height:22px;margin:8px;flex:none;color:var(--text-2)}
+.shared span{display:grid;min-width:0}.shared b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shared small{color:var(--text-3)}
+.queue{color:var(--orange);white-space:nowrap}
+@media (max-width:760px){.queue{font-size:0;gap:0;width:44px;padding:0;justify-content:center}.queue .ico{width:20px;height:20px}}

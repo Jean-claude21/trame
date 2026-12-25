@@ -75,6 +75,8 @@
         }
       }
       go();
+      // Held anywhere, the window moves, even before Trame answers.
+      document.body.addEventListener('mousedown', () => window.__TAURI__?.core.invoke('drag'));
     </script>
   </body>
 </html>

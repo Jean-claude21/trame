@@ -10,6 +10,7 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
 import { formatValue, whereOf } from './format.ts';
+import { keepForLater, unreached } from './outbox.ts';
 import {
   ApiError,
   type Field,
@@ -148,12 +149,16 @@ export function ConsoleProvider({
         else show(m.toast_proposed());
         return change;
       } catch (error) {
+        if (unreached(error) && (await keepForLater(viewer.id, space.id, body.ops))) {
+          show(m.queue_kept());
+          return null;
+        }
         const plan = error instanceof ApiError && error.code.startsWith('plan_');
         show(failure(error), { refused: true, plan });
         return null;
       }
     },
-    [space.id, refresh, show],
+    [viewer.id, space.id, refresh, show],
   );
 
   async function undo(id: string) {
