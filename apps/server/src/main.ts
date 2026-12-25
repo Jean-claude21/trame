@@ -15,8 +15,10 @@ import {
   submitChange,
 } from '@trame/entries';
 import { accessRoutes } from '@trame/access';
-import { filesRoutes, type Originals } from '@trame/files';
+import { driveEmail, filesRoutes, type Originals } from '@trame/files';
 import {
+  calendarDisconnect,
+  calendarEmail,
   calendarEvents,
   calendarRoutes,
   localCalendar,
@@ -119,6 +121,8 @@ const originals: Originals =
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
         }),
         vault: createVault(config.TRAME_SECRETS_KEY),
+        // The same OAuth client for both: withdrawing one consent would withdraw the other.
+        shared: async (id, email) => Boolean(db) && (await calendarEmail(db!, id)) === email,
         ...readers,
       }
     : config.NODE_ENV === 'production'
@@ -138,6 +142,7 @@ const calendar: Calendar =
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
         }),
         vault: createVault(config.TRAME_SECRETS_KEY),
+        shared: async (id, email) => Boolean(db) && (await driveEmail(db!, id)) === email,
       }
     : config.NODE_ENV !== 'production' && config.TRAME_SECRETS_KEY
       ? {
@@ -308,11 +313,16 @@ const routineDeps: RoutineDeps = {
   ...(db
     ? {
         today: async ({ accountId, day, timeZone }) => {
-          const { events } = await calendarEvents(db, calendar, { id: accountId } as never, {
-            from: day,
-            to: day,
-            tz: timeZone,
-          });
+          const { events } = await calendarEvents(
+            db,
+            calendar,
+            { id: accountId },
+            {
+              from: day,
+              to: day,
+              tz: timeZone,
+            },
+          );
           const ours = await mirroredEvents(db, accountId);
           return events.filter((e) => !ours.has(e.id));
         },
@@ -417,7 +427,12 @@ const features = db
           store: Boolean(store && !store.local),
         },
       }),
-      dataRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      dataRoutes({
+        db,
+        originals,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        leave: (account) => calendarDisconnect(db, calendar, account),
+      }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),

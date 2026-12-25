@@ -92,6 +92,7 @@ describe.skipIf(!adminUrl)('a collection and a calendar follow each other (spec 
         expiresAt: Date.now() + 3600_000,
         email: `${code}@agenda.test`,
         writes,
+        lists: true,
       }),
     },
     vault: createVault(randomBytes(32).toString('base64')),

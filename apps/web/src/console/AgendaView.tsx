@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { call, type CalendarSync, type Entry, type Routine } from './api.ts';
 import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
 import { useConsole } from './context.tsx';
+import { formatTime } from './format.ts';
+import { keepFresh } from './fresh.ts';
 import { OnDevice } from './OnDevice.tsx';
 import { routineTimes, routineWhat } from './routines.ts';
 import { PageHead } from './Shell.tsx';
@@ -14,6 +17,8 @@ export type CalendarState = 'unavailable' | 'off' | 'connected' | 'broken';
 interface CalendarRead {
   state: CalendarState | 'unreachable';
   events: OuterEvent[];
+  calendars?: { id: string; name: string; color: string }[];
+  missing?: string[];
 }
 
 /** Sends the person to allow Trame to read their calendar, then back to this page. */
@@ -23,7 +28,17 @@ export async function connectCalendar(): Promise<void> {
   location.assign(url);
 }
 
-function CalendarAlert({ state }: Readonly<{ state: CalendarRead['state'] }>) {
+function CalendarAlert({
+  state,
+  missing,
+}: Readonly<{ state: CalendarRead['state']; missing: string[] }>) {
+  if (missing.length)
+    return (
+      <div className="alert inpanel" role="status">
+        <Icon name={BRANDS.calendar!.icon} />
+        <span>{m.agenda_calendar_missing({ names: missing.join(', ') })}</span>
+      </div>
+    );
   if (state !== 'broken' && state !== 'unreachable') return null;
   return (
     <div className="alert inpanel" role="status">
@@ -42,7 +57,10 @@ function CalendarAlert({ state }: Readonly<{ state: CalendarRead['state'] }>) {
 
 /** Read less than a minute ago, the calendar is not read again. */
 const FRESH_MS = 60_000;
+/** What Google paints a calendar with when it says no colour. */
+const GOOGLE_BLUE = '#4285f4';
 const OUTER = 'outer';
+const outerId = (calendar: string) => `${OUTER}:${calendar}`;
 const ROUTINES = 'routines';
 
 /**
@@ -98,28 +116,68 @@ export function AgendaView({
     })().catch(() => undefined);
   }, [calendar, space.id, refresh]);
 
+  // The days on screen are read, then read again while someone looks at them (spec 076).
+  const shown = useRef<[from: string, to: string] | null>(null);
+  const [at, setAt] = useState<Date | null>(null);
+  const [reading, setReading] = useState(false);
+  const readOuter = useCallback(async () => {
+    if (calendar !== 'connected' || !shown.current) return;
+    const days = shown.current;
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const next = await call<CalendarRead>(
+      'GET',
+      `/v1/me/calendar/events?from=${days[0]}&to=${days[1]}&tz=${tz}`,
+    ).catch((): CalendarRead => ({ state: 'unreachable', events: [] }));
+    // Another period was opened meanwhile: this answer is not for it.
+    if (shown.current !== days) return;
+    // A silence of a moment does not empty the screen.
+    setRead((was) => (next.state === 'unreachable' ? { ...was, state: next.state } : next));
+    if (next.state === 'connected') setAt(new Date());
+  }, [calendar]);
   const onRange = useCallback(
     (from: string, to: string) => {
       const days: string[] = [];
       for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
       setRange(days);
-      if (calendar !== 'connected') return;
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      call<CalendarRead>(
-        'GET',
-        `/v1/me/calendar/events?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}`,
-      )
-        .then(setRead)
-        .catch(() => setRead({ state: 'unreachable', events: [] }));
+      shown.current = [from, to];
+      setAt(new Date());
+      setRead((was) => ({ ...was, events: [] }));
+      void readOuter();
     },
-    [calendar],
+    [readOuter],
   );
+  const again = useCallback(async () => {
+    setReading(true);
+    try {
+      await Promise.all([refresh(), readOuter()]);
+      setAt(new Date());
+    } catch {
+      // The hour shown stays the last good one.
+    } finally {
+      setReading(false);
+    }
+  }, [refresh, readOuter]);
+  useEffect(() => keepFresh(again), [again]);
 
   const sources = structure.types.filter((t) => t.fields.some((f) => f.kind === 'date'));
   const types = sources.filter((t) => !hidden.includes(t.id));
   // Sources as a list grouped by app (audit 028): it holds at 20 collections, chips did not.
   const hasRoutines = routines.some((r) => !r.paused);
-  const extra = [...(hasRoutines ? [ROUTINES] : []), ...(calendar === 'connected' ? [OUTER] : [])];
+  // One line for each calendar chosen; the whole of it when Trame does not know them apart.
+  const calendars = read.calendars ?? [];
+  const outers =
+    calendar !== 'connected'
+      ? []
+      : calendars.length
+        ? calendars.map((c) => outerId(c.id))
+        : [OUTER];
+  const colors = new Map(calendars.map((c) => [c.id, c.color]));
+  const events = hidden.includes(OUTER)
+    ? []
+    : read.events
+        .filter((e) => !e.calendar || !hidden.includes(outerId(e.calendar)))
+        .map((e) => ({ ...e, color: colors.get(e.calendar ?? '') ?? GOOGLE_BLUE }));
+  const extra = [...(hasRoutines ? [ROUTINES] : []), ...outers];
   const allIds = [...sources.map((t) => t.id), ...extra];
   const allCount = allIds.length;
   const shownCount = allIds.filter((id) => !hidden.includes(id)).length;
@@ -153,7 +211,7 @@ export function AgendaView({
   return (
     <>
       <PageHead title={m.agenda_title()} sub={m.agenda_sub()} />
-      <CalendarAlert state={read.state} />
+      <CalendarAlert state={read.state} missing={read.missing ?? []} />
       <div className="cal-sources">
         <details className="src-pick" ref={picker}>
           <summary className="btn sm">
@@ -198,16 +256,35 @@ export function AgendaView({
                     {m.cal_routines()}
                   </label>
                 ) : null}
-                {calendar === 'connected' ? (
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={!hidden.includes(OUTER)}
-                      onChange={() => toggle(OUTER)}
-                    />
-                    <Icon name={BRANDS.calendar!.icon} />
-                    {m.calendar_brand()}
-                  </label>
+                {outers.length ? (
+                  <>
+                    {(calendars.length ? calendars : [null]).map((c) => (
+                      <label className="check" key={c?.id ?? OUTER}>
+                        <input
+                          type="checkbox"
+                          checked={!hidden.includes(c ? outerId(c.id) : OUTER)}
+                          onChange={() => toggle(c ? outerId(c.id) : OUTER)}
+                        />
+                        <Icon name={BRANDS.calendar!.icon} />
+                        {c ? (
+                          <>
+                            <i className="cal-dot" style={{ background: c.color }} />
+                            <span className="cut">{c.name}</span>
+                          </>
+                        ) : (
+                          m.calendar_brand()
+                        )}
+                      </label>
+                    ))}
+                    <Link
+                      className="lk"
+                      to="/s/$space/settings"
+                      params={{ space: space.id }}
+                      search={{ tab: 'services' }}
+                    >
+                      {m.calendar_choose()}
+                    </Link>
+                  </>
                 ) : null}
               </div>
             ) : null}
@@ -219,6 +296,22 @@ export function AgendaView({
             {m.calendar_connect()}
           </button>
         ) : null}
+        <button
+          className="btn sm ghost cal-again"
+          type="button"
+          disabled={reading}
+          aria-busy={reading}
+          title={m.agenda_again()}
+          aria-label={m.agenda_again()}
+          onClick={() => void again()}
+        >
+          <Icon name="i-refresh" />
+          <OnDevice>
+            {at ? (
+              <span aria-live="off">{m.agenda_at({ time: formatTime(at.toISOString()) })}</span>
+            ) : null}
+          </OnDevice>
+        </button>
       </div>
       {sources.length ? null : <p className="agenda-hint">{m.cal_no_dates()}</p>}
       <div className="vbody">
@@ -226,7 +319,7 @@ export function AgendaView({
           <Calendar
             types={types}
             entries={entries}
-            events={hidden.includes(OUTER) ? [] : read.events}
+            events={events}
             marks={marks}
             onRange={onRange}
           />

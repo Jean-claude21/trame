@@ -26,7 +26,13 @@ import type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.t
  * server, in development and tests. `none`: dropping is refused, with the way to connect.
  */
 export type Originals =
-  | ({ kind: 'drive'; drive: DriveClient; vault: Vault } & Readers)
+  | ({
+      kind: 'drive';
+      drive: DriveClient;
+      vault: Vault;
+      /** Whether another link of this person rests on the same consent, given with that address. */
+      shared?: (accountId: string, email: string) => Promise<boolean>;
+    } & Readers)
   | ({ kind: 'local'; local: LocalStore } & Readers)
   | { kind: 'none' };
 
@@ -154,10 +160,10 @@ export async function driveDisconnect(
   account: Account,
 ): Promise<void> {
   if (originals.kind !== 'drive') return;
-  const sealed = await withSystem(db, async (c) => {
+  const gone = await withSystem(db, async (c) => {
     const row = (
-      await c.query<{ sealed: string }>(
-        'delete from drive_links where account_id = $1 returning sealed',
+      await c.query<{ sealed: string; email: string }>(
+        'delete from drive_links where account_id = $1 returning sealed, email',
         [account.id],
       )
     ).rows[0];
@@ -168,13 +174,34 @@ export async function driveDisconnect(
       subject: account.id,
       data: {},
     });
-    return row?.sealed;
+    return row;
   });
   access.delete(account.id);
-  if (sealed)
+  // The service withdraws everything Trame was given at once: what else rests on it would stop.
+  if (gone && !(await originals.shared?.(account.id, gone.email)))
     await originals.drive
-      .revoke(originals.vault.open(sealed, linkContext(account.id)))
+      .revoke(originals.vault.open(gone.sealed, linkContext(account.id)))
       .catch(() => undefined);
+}
+
+/** The address this person linked their Drive with, or null. */
+export async function driveEmail(db: Database, accountId: string): Promise<string | null> {
+  return withSystem(db, async (c) =>
+    c
+      .query<{ email: string }>('select email from drive_links where account_id = $1', [accountId])
+      .then((r) => r.rows[0]?.email ?? null),
+  );
+}
+
+/** Where Trame's folder opens in the person's Drive; null before the first file makes it. */
+export async function driveFolder(
+  db: Database,
+  originals: Originals,
+  account: Account,
+): Promise<string | null> {
+  if (originals.kind !== 'drive') return null;
+  const token = await accessToken(db, originals, account.id);
+  return token ? originals.drive.folderLink(token, folderPath(null)[0]!) : null;
 }
 
 async function accessToken(

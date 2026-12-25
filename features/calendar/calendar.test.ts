@@ -39,6 +39,9 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
   const cookies: Record<string, string> = {};
   const revoked: string[] = [];
   let refusal: CalendarRefused | null = null;
+  let lists = false;
+  let silent = '';
+  let shared = false;
   const client: CalendarClient = {
     ...localCalendar({ callbackUrl: '' }),
     authUrl: (state) => `https://provider.test/consent?state=${encodeURIComponent(state)}`,
@@ -48,27 +51,31 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       expiresAt: Date.now() + 3600_000,
       email: `${code}@agenda.test`,
       writes: true,
+      lists,
     }),
     refresh: async () => {
       if (refusal) throw refusal;
       return { accessToken: 'access', expiresAt: Date.now() + 3600_000 };
     },
     revoke: async (token) => void revoked.push(token),
-    events: async (_a, range) => [
-      {
-        id: 'e1',
+    events: async (_a, range, of) => {
+      if (of && of === silent) throw new CalendarRefused(500, false);
+      const own = {
+        id: of === 'local-work' ? 'e2' : 'e1',
         title: `Réunion ${range.from}`,
         start: `${range.from}T09:00:00`,
         end: `${range.from}T10:00:00`,
         allDay: false,
         link: null,
-      },
-    ],
+      };
+      return [own];
+    },
   };
   const calendar: Calendar = {
     kind: 'linked',
     client,
     vault: createVault(randomBytes(32).toString('base64')),
+    shared: async () => shared,
   };
 
   const req = (method: string, path: string, who?: string, body?: unknown) =>
@@ -143,6 +150,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       state: 'off',
       email: '',
       writes: false,
+      lists: false,
     });
     expect(await json(await req('GET', `/v1/me/calendar/events${week}`, 'ada'))).toEqual({
       state: 'off',
@@ -155,6 +163,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       state: 'connected',
       email: 'ada@agenda.test',
       writes: true,
+      lists: false,
     });
   });
 
@@ -226,6 +235,53 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
     expect((await json(await req('GET', '/v1/me/calendar', 'ada'))).state).toBe('connected');
   });
 
+  it('076 C1 to C4: the person ticks their calendars, and each keeps its own', async () => {
+    const list = async (who: string) =>
+      (await json(await req('GET', '/v1/me/calendar/list', who))).calendars as Json[];
+    const read = async (who: string) =>
+      json(await req('GET', `/v1/me/calendar/events${week}`, who));
+    const choose = async (calendars: string[]) =>
+      json(await req('PUT', '/v1/me/calendar/list', 'ada', { calendars }));
+    // Linked before: Trame may not list them, the main one still shows.
+    expect(await list('ada')).toEqual([]);
+    expect((await choose([])).error.code).toBe('calendar_list_missing');
+    expect((await read('ada')).events).toHaveLength(1);
+    lists = true;
+    await connect('ada');
+    await connect('bob');
+    expect((await list('ada')).map((c) => [c.name, c.chosen])).toEqual([
+      ['agenda.local@exemple.com', true],
+      ['Famille', false],
+      ['Équipe', false],
+    ]);
+    await choose(['local', 'local-home', 'local-work', 'someone-else']);
+    expect((await list('ada')).every((c) => c.chosen)).toBe(true);
+    expect((await list('bob')).filter((c) => c.chosen)).toHaveLength(1);
+    // The same event in two calendars shows once, in the first.
+    expect((await read('ada')).events.map((e: Json) => [e.id, e.calendar])).toEqual([
+      ['e1', 'local'],
+      ['e2', 'local-work'],
+    ]);
+    silent = 'local-work';
+    const partly = await read('ada');
+    expect(partly).toMatchObject({ state: 'connected', missing: ['Équipe'] });
+    expect(partly.events).toHaveLength(1);
+    silent = '';
+    // The same account linked again keeps its choice; none ticked shows none.
+    await connect('ada');
+    expect((await list('ada')).every((c) => c.chosen)).toBe(true);
+    await choose([]);
+    expect((await read('ada')).events).toEqual([]);
+  });
+
+  it('076 D1: unlinked while another link rests on the same consent, nothing is withdrawn', async () => {
+    shared = true;
+    expect((await req('DELETE', '/v1/me/calendar', 'ada')).status).toBe(204);
+    expect(revoked).toEqual([]);
+    shared = false;
+    await connect('ada');
+  });
+
   it('C6: disconnecting removes the link and revokes it with the provider', async () => {
     expect((await req('DELETE', '/v1/me/calendar', 'ada')).status).toBe(204);
     expect(revoked).toEqual(['refresh-ada']);
@@ -251,6 +307,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       state: 'unavailable',
       email: '',
       writes: false,
+      lists: false,
     });
     expect(
       (await none.request('/v1/me/calendar/connect', { method: 'POST', headers: h, body: '{}' }))

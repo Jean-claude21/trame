@@ -100,6 +100,8 @@ const MESSAGES: Record<string, () => string> = {
   capture_not_set: m.error_capture_not_set,
   entry_same_collection: m.error_entry_same_collection,
   calendar_off: m.error_calendar_off,
+  calendar_list_missing: m.error_calendar_list_missing,
+  invalid_calendars: m.error_invalid_calendars,
   calendar_broken: m.error_calendar_broken,
   calendar_read_only: m.error_calendar_read_only,
   calendar_unreachable: m.error_calendar_unreachable,

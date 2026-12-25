@@ -7,6 +7,8 @@ import {
   calendarDisconnect,
   calendarEvents,
   calendarStatus,
+  chooseCalendars,
+  listCalendars,
   type Calendar,
 } from './application.ts';
 import {
@@ -52,6 +54,16 @@ export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv>
     await calendarDisconnect(db, calendar, c.get('account'));
     return c.body(null, 204);
   });
+
+  // Which of their calendars the person sees in Trame (spec 076).
+  app.get('/v1/me/calendar/list', member, async (c) =>
+    c.json(await listCalendars(db, calendar, c.get('account'))),
+  );
+  app.put('/v1/me/calendar/list', member, async (c) =>
+    c.json(
+      await chooseCalendars(db, calendar, c.get('account'), await c.req.json().catch(() => ({}))),
+    ),
+  );
 
   app.get('/v1/me/calendar/events', member, async (c) => {
     const read = await calendarEvents(db, calendar, c.get('account'), {

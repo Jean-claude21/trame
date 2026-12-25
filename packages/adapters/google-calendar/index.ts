@@ -33,13 +33,59 @@ export class GoogleCalendarRefused extends Error {
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
 const REVOKE = 'https://oauth2.googleapis.com/revoke';
-const EVENTS = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const API = 'https://www.googleapis.com/calendar/v3';
+const EVENTS = `${API}/calendars/primary/events`;
+const LIST_SCOPE = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 const STOP = 'https://www.googleapis.com/calendar/v3/channels/stop';
 /** Pages of 250 read in one go: far more than a personal calendar holds ahead. */
 const MAX_PAGES = 40;
 const FIELDS =
   'id,status,summary,start,end,updated,recurrence,recurringEventId,extendedProperties/private';
-const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events'];
+const SCOPES = [
+  'openid',
+  'email',
+  'https://www.googleapis.com/auth/calendar.events',
+  // Only the list: names and colours, to choose among them (spec 076).
+  LIST_SCOPE,
+];
+
+/** Google's API still answers with its first colours; its own agenda paints these ones instead. */
+const SHOWN_AS: Record<string, string> = {
+  '#ac725e': '#795548',
+  '#d06b64': '#e67c73',
+  '#f83a22': '#d50000',
+  '#fa573c': '#f4511e',
+  '#ff7537': '#ef6c00',
+  '#ffad46': '#f09300',
+  '#42d692': '#009688',
+  '#16a765': '#0b8043',
+  '#7bd148': '#7cb342',
+  '#b3dc6c': '#c0ca33',
+  '#fbe983': '#e4c441',
+  '#fad165': '#f6bf26',
+  '#92e1c0': '#33b679',
+  '#9fe1e7': '#039be5',
+  '#9fc6e7': '#4285f4',
+  '#4986e7': '#3f51b5',
+  '#9a9cff': '#7986cb',
+  '#b99aff': '#b39ddb',
+  '#c2c2c2': '#616161',
+  '#cabdbf': '#a79b8e',
+  '#cca6ac': '#ad1457',
+  '#f691b2': '#d81b60',
+  '#cd74e6': '#8e24aa',
+  '#a47ae2': '#9e69af',
+};
+interface GoogleCalendarRow {
+  id: string;
+  summary?: string;
+  summaryOverride?: string;
+  backgroundColor?: string;
+  primary?: boolean;
+  deleted?: boolean;
+  /** `freeBusyReader` sees only when someone is busy: nothing to show. */
+  accessRole?: string;
+}
 
 function emailOf(idToken: string | undefined): string {
   const payload = idToken?.split('.')[1];
@@ -177,6 +223,7 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         writes: (body.scope ?? '')
           .split(' ')
           .includes('https://www.googleapis.com/auth/calendar.events'),
+        lists: (body.scope ?? '').split(' ').includes(LIST_SCOPE),
       };
     },
 
@@ -192,8 +239,48 @@ export function googleCalendar(options: GoogleCalendarOptions) {
       await http(`${REVOKE}?${new URLSearchParams({ token: refreshToken })}`, { method: 'POST' });
     },
 
-    /** The primary calendar's events of a period (inclusive days), recurring ones expanded. */
-    async events(access: string, range: { from: string; to: string; tz: string }) {
+    /** The person's calendars, the main one first. */
+    async calendars(access: string) {
+      const rows: GoogleCalendarRow[] = [];
+      let page: string | undefined;
+      do {
+        const params = new URLSearchParams({
+          maxResults: '250',
+          fields:
+            'nextPageToken,items(id,summary,summaryOverride,backgroundColor,primary,deleted,accessRole)',
+          ...(page ? { pageToken: page } : {}),
+        });
+        const response = await http(`${API}/users/me/calendarList?${params}`, {
+          headers: bearer(access),
+        });
+        if (!response.ok) throw await refusal(response);
+        const body = (await response.json()) as {
+          items?: GoogleCalendarRow[];
+          nextPageToken?: string;
+        };
+        rows.push(...(body.items ?? []));
+        page = body.nextPageToken;
+      } while (page && rows.length < 1000);
+      return rows
+        .filter((r) => !r.deleted && r.accessRole !== 'freeBusyReader')
+        .map((r) => {
+          const color = r.backgroundColor?.toLowerCase() ?? '';
+          return {
+            id: r.id,
+            name: r.summaryOverride?.trim() || r.summary?.trim() || r.id,
+            color: SHOWN_AS[color] ?? (/^#[0-9a-f]{6}$/.test(color) ? color : '#4285f4'),
+            primary: Boolean(r.primary),
+          };
+        })
+        .sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name));
+    },
+
+    /** One calendar's events of a period (inclusive days), recurring ones expanded. */
+    async events(
+      access: string,
+      range: { from: string; to: string; tz: string },
+      calendar = 'primary',
+    ) {
       const params = new URLSearchParams({
         timeMin: `${range.from}T00:00:00Z`,
         timeMax: `${nextDay(range.to)}T00:00:00Z`,
@@ -203,7 +290,8 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         maxResults: '250',
         fields: 'items(id,status,summary,htmlLink,start,end)',
       });
-      const response = await http(`${EVENTS}?${params}`, {
+      const at = `${API}/calendars/${encodeURIComponent(calendar)}/events`;
+      const response = await http(`${at}?${params}`, {
         headers: { authorization: `Bearer ${access}` },
       });
       if (!response.ok) throw new GoogleCalendarRefused(response.status, response.status === 401);

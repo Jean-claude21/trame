@@ -72,7 +72,11 @@ export function googleDrive(options: GoogleDriveOptions) {
     return (await response.json()) as T;
   }
 
-  async function folderIn(access: string, name: string, parent: string | null): Promise<string> {
+  async function findFolder(
+    access: string,
+    name: string,
+    parent: string | null,
+  ): Promise<string | null> {
     const q = [
       `name = ${literal(name)}`,
       `mimeType = '${FOLDER}'`,
@@ -83,7 +87,12 @@ export function googleDrive(options: GoogleDriveOptions) {
       access,
       `${FILES}?${new URLSearchParams({ q, fields: 'files(id)', spaces: 'drive', pageSize: '1' })}`,
     );
-    if (found.files[0]) return found.files[0].id;
+    return found.files[0]?.id ?? null;
+  }
+
+  async function folderIn(access: string, name: string, parent: string | null): Promise<string> {
+    const found = await findFolder(access, name, parent);
+    if (found) return found;
     const made = await api<{ id: string }>(access, `${FILES}?fields=id`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -138,6 +147,11 @@ export function googleDrive(options: GoogleDriveOptions) {
       let parent: string | null = null;
       for (const name of path) parent = await folderIn(access, name, parent);
       return parent ?? 'root';
+    },
+
+    async folderLink(access: string, name: string): Promise<string | null> {
+      const id = await findFolder(access, name, null);
+      return id && `https://drive.google.com/drive/folders/${id}`;
     },
 
     async upload(

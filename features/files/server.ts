@@ -5,6 +5,7 @@ import {
   driveCallback,
   driveConnectUrl,
   driveDisconnect,
+  driveFolder,
   driveStatus,
   dropFile,
   fileContent,
@@ -31,6 +32,11 @@ export function filesRoutes(options: FilesRoutesOptions): Hono<AccountEnv> {
 
   app.get('/v1/me/drive', member, async (c) =>
     c.json(await driveStatus(db, originals, c.get('account'))),
+  );
+
+  // Asked apart: the Drive answers slower than Trame, and may not answer.
+  app.get('/v1/me/drive/folder', member, async (c) =>
+    c.json({ url: await driveFolder(db, originals, c.get('account')).catch(() => null) }),
   );
 
   app.post('/v1/me/drive/connect', member, async (c) => {

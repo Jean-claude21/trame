@@ -64,6 +64,8 @@ function fakeDrive() {
       return { id, link: `https://drive.test/file/${id}` };
     },
     download: async (_access, id) => stored.get(id)?.bytes ?? null,
+    folderLink: async (_access, name) =>
+      folders.has(name) ? `https://drive.test/folders/${folders.get(name)}` : null,
     rewrite: async () => false,
     bin: async () => undefined,
   };
@@ -411,7 +413,13 @@ describe.skipIf(!adminUrl)(
     it('connects a Drive with a sealed token, stores there, and disconnects (C1, C2, C8)', async () => {
       const fake = fakeDrive();
       const vault = createVault(Buffer.alloc(32, 7).toString('base64'));
-      const drive = server({ kind: 'drive', drive: fake.client, vault });
+      const both = { on: true };
+      const drive = server({
+        kind: 'drive',
+        drive: fake.client,
+        vault,
+        shared: async (_id, email) => both.on && email === 'pia@gmail.test',
+      });
 
       expect(await json(await call('GET', '/v1/me/drive', undefined, 'pia', drive))).toEqual({
         store: 'drive',
@@ -482,6 +490,21 @@ describe.skipIf(!adminUrl)(
       expect(gone.error.code).toBe('file_missing');
       expect((await files()).find((f) => f.id === fileId)!.missingSince).toBeTruthy();
 
+      const folder = async () =>
+        (await json(await call('GET', '/v1/me/drive/folder', undefined, 'pia', drive))).url;
+      fake.folders.clear();
+      expect(await folder()).toBeNull();
+      fake.folders.set('Trame', 'folder-1');
+      expect(await folder()).toBe('https://drive.test/folders/folder-1');
+
+      // Another link rests on the same consent (spec 076, D1): it is not withdrawn there.
+      expect((await call('DELETE', '/v1/me/drive', undefined, 'pia', drive)).status).toBe(204);
+      expect(fake.calls).not.toContain('revoke:refresh-1');
+      expect(await folder()).toBeNull();
+      both.on = false;
+      const again = await json(await call('POST', '/v1/me/drive/connect', {}, 'pia', drive));
+      const proof = /state=([^&]+)/.exec(again.url)![1]!;
+      await call('GET', `/auth/drive/callback?code=good&state=${proof}`, undefined, 'pia', drive);
       expect((await call('DELETE', '/v1/me/drive', undefined, 'pia', drive)).status).toBe(204);
       expect(fake.calls).toContain('revoke:refresh-1');
       expect(
