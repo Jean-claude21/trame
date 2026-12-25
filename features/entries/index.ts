@@ -9,6 +9,7 @@ export {
   lockChanges,
   listChanges,
   countEntries,
+  gapsOf,
   entriesNamed,
   entriesNow,
   linkedEntries,
@@ -24,6 +25,8 @@ export {
   undoChange,
   type Change,
   type Entry,
+  type Gaps,
+  type Impact,
   type SearchResult,
 } from './application.ts';
 export { entriesRoutes } from './server.ts';

@@ -732,3 +732,11 @@ doit jamais être oublié est vérifié par les outils, pour toute IA qui parle 
 si on dit non est rendue, une date à venir sans rappel aussi, un lien dont un calcul dépend est signalé. Six compétences sont
 fournies ; celle d'un espace prend la place de son homonyme. Une trentaine de phrases réelles et leur résultat attendu
 (`scripts/trial`) se rejouent avec la vraie IA à chaque changement des instructions, des outils ou des compétences.
+
+## D-067 — Une écriture dit ce qu'elle change ailleurs, et un total ne se tait jamais sans raison
+
+Avant et après chaque écriture, Trame compare les valeurs calculées des fiches qu'elle touche ; la console et les IA le disent
+(« Revolut · Solde 88 € → 100 € »). Rien n'est gardé en plus : c'est lu, pas écrit. Un total peut suivre deux repères sans lien
+à remplir : la même chose visée et la même période, ce qui suffit pour une limite par mois. Des montants de devises différentes
+ne s'additionnent qu'au taux donné par la personne ; sans taux, pas de résultat, et la carte dit pourquoi. Elle dit aussi quelles
+entrées restent hors des totaux. Une structure qui relie des montants sans rien additionner est rendue à l'IA avant d'être proposée.

@@ -3,6 +3,7 @@ import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import {
   countEntries,
+  gapsOf,
   acceptChange,
   changeSources,
   listChanges,
@@ -97,7 +98,10 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
   });
 
   app.get('/v1/spaces/:id/counts', member, async (c) =>
-    c.json({ counts: await countEntries(db, c.get('account'), space(c)) }),
+    c.json({
+      counts: await countEntries(db, c.get('account'), space(c)),
+      gaps: await gapsOf(db, c.get('account'), space(c)),
+    }),
   );
 
   app.get('/v1/spaces/:id/search', member, async (c) =>

@@ -23,6 +23,11 @@ export interface MapInput {
     when: { kind: string; type?: string | undefined; field?: string | undefined };
   }[];
   skills: number;
+  /** What the entries themselves show (spec 070): totals that are false or silent. */
+  gaps?: {
+    loose: { type: string; links: string[]; count: number }[];
+    mixed: { type: string; field: string }[];
+  };
 }
 
 /** One link field: `from` points to `to` through the field `key`. */
@@ -34,6 +39,10 @@ export interface MapLink {
 }
 
 export type Finding =
+  /** Entries that fill none of the links a total reads: it leaves them out. */
+  | { code: 'loose'; types: [string]; links: string[]; count: number }
+  /** A total of several currencies without a rate: it has no result. */
+  | { code: 'mixed'; types: [string]; field: string }
   /** Collections without any entry yet. */
   | { code: 'empty'; types: string[] }
   /** A collection on its own whose links all reach one app: it may belong there. */
@@ -63,7 +72,19 @@ const NUMERIC = new Set(['money', 'number']);
 export function mapFindings(input: MapInput): Finding[] {
   const links = mapLinks(input);
   const byId = new Map(input.types.map((t) => [t.id, t]));
-  const found: Finding[] = [];
+  const found: Finding[] = [
+    ...(input.gaps?.loose ?? []).map((g): Finding => ({
+      code: 'loose',
+      types: [g.type],
+      links: g.links,
+      count: g.count,
+    })),
+    ...(input.gaps?.mixed ?? []).map((g): Finding => ({
+      code: 'mixed',
+      types: [g.type],
+      field: g.field,
+    })),
+  ];
 
   // A collection on its own whose links, both ways, all reach the same app.
   for (const t of input.types.filter((x) => !x.appId)) {
@@ -78,12 +99,12 @@ export function mapFindings(input: MapInput): Finding[] {
   // Amounts or numbers that point here, and no rollup reads them through that link.
   for (const l of links) {
     const source = byId.get(l.from)!;
-    const target = byId.get(l.to)!;
     if (l.from === l.to) continue;
     const of = source.fields.find((f) => NUMERIC.has(f.kind));
-    if (!of) continue;
-    const read = target.fields.some(
-      (f) => f.kind === 'rollup' && f.from?.type === l.from && f.from.link === l.key,
+    // One that computes with its own amounts is where they add up, not something to add up.
+    if (!of || source.fields.some((f) => f.kind === 'rollup' || f.kind === 'formula')) continue;
+    const read = input.types.some((t) =>
+      t.fields.some((f) => f.kind === 'rollup' && f.from?.type === l.from && f.from.link === l.key),
     );
     if (!read) found.push({ code: 'rollup', types: [l.to, l.from], link: l.key, of: of.key });
   }

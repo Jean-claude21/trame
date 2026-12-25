@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '@trame/design';
 import {
+  DATE_STEPS,
+  type DateStep,
   doneOption,
   formulasProblem,
   isComplete,
@@ -45,6 +47,12 @@ export interface FieldDraft {
   /** The linked entries a rollup keeps (spec 041). */
   where: Where | undefined;
   of: string;
+  /** Only the entries of the same period as this one (spec 070): the span, their date, this one's. */
+  span: DateStep | '';
+  spanField: string;
+  spanBy: string;
+  /** What other currencies are worth in the total's: « USD 0.92, XOF 0.00152 ». */
+  rates: string;
   /** Formula (spec 029). */
   expr: string;
   /** Display settings (spec 029); an empty text means « as Trame chooses ». */
@@ -81,6 +89,10 @@ export const EMPTY_DRAFT: FieldDraft = {
   op: 'sum',
   of: '',
   where: undefined,
+  span: '',
+  spanField: '',
+  spanBy: '',
+  rates: '',
   expr: '',
   format: 'plain',
   decimals: '',
@@ -276,15 +288,28 @@ function kindField(draft: FieldDraft, key: string): Field {
     case 'number':
       return { key, label, kind: 'number', ...shownOf(draft, 'number') };
     case 'rollup': {
-      const [way, a = '', b = ''] = draft.source.split(':');
+      const [way, a = '', b = '', via = ''] = draft.source.split(':');
+      const { span, spanField: field, spanBy: by } = draft;
+      const rates = ratesOf(draft.rates);
       return {
         key,
         label,
         kind: 'rollup',
-        from: way === 'inv' ? { type: a, link: b } : { link: a },
+        from:
+          way === 'via'
+            ? {
+                type: a,
+                link: b,
+                via,
+                ...(span && field && by ? { during: { field, by, span } } : {}),
+              }
+            : way === 'inv'
+              ? { type: a, link: b }
+              : { link: a },
         op: draft.op,
         ...(alone(draft.op) ? {} : { of: draft.of }),
         ...(draft.where?.rules.length ? { where: draft.where } : {}),
+        ...(Object.keys(rates).length ? { rates } : {}),
         ...shownOf(draft, 'rollup'),
       };
     }
@@ -309,6 +334,17 @@ function kindField(draft: FieldDraft, key: string): Field {
       };
   }
 }
+
+/** « USD 0.92, XOF 0.00152 » as the rates of a total; what cannot be read is left out. */
+export const ratesOf = (text: string): Record<string, number> =>
+  Object.fromEntries(
+    [...text.toUpperCase().matchAll(/([A-Z]{3})\s*[:=]?\s*(\d+(?:[.,]\d+)?)/g)].flatMap(
+      ([, currency, rate]) => {
+        const value = Number(rate!.replace(',', '.'));
+        return value > 0 ? [[currency!, value]] : [];
+      },
+    ),
+  );
 
 /** The draft of a field that exists, to change its name and its settings. */
 export function draftOf(field: Field): FieldDraft {
@@ -341,12 +377,23 @@ export function draftOf(field: Field): FieldDraft {
     source:
       field.kind === 'rollup'
         ? field.from.type
-          ? `inv:${field.from.type}:${field.from.link}`
+          ? field.from.via
+            ? `via:${field.from.type}:${field.from.link}:${field.from.via}`
+            : `inv:${field.from.type}:${field.from.link}`
           : `fwd:${field.from.link}`
         : '',
     op: field.kind === 'rollup' ? field.op : 'sum',
     of: (field.kind === 'rollup' && field.of) || '',
     where: field.kind === 'rollup' ? field.where : undefined,
+    span: (field.kind === 'rollup' && field.from.during?.span) || '',
+    spanField: (field.kind === 'rollup' && field.from.during?.field) || '',
+    spanBy: (field.kind === 'rollup' && field.from.during?.by) || '',
+    rates:
+      field.kind === 'rollup'
+        ? Object.entries(field.rates ?? {})
+            .map(([currency, rate]) => `${currency} ${rate}`)
+            .join(', ')
+        : '',
     expr: field.kind === 'formula' ? field.expr : '',
     label: field.label,
     kind: field.kind,
@@ -362,7 +409,7 @@ export function draftOf(field: Field): FieldDraft {
 /** Settings a draft may remove: absent from the rebuilt field means « back to default ». */
 const DROPPED = [
   ...['decimals', 'style', 'max', 'signed', 'display', 'unit', 'format', 'colors', 'done'],
-  ...['required', 'default', 'atLeast', 'atMost'],
+  ...['required', 'default', 'atLeast', 'atMost', 'rates', 'where'],
 ];
 
 /** A field changed by a draft: its key, kind and other settings stay. */
@@ -400,9 +447,9 @@ const readable = (op: RollupOp, f: Field) =>
 function rollupResult(draft: FieldDraft, structure: Structure, fields: Field[]): Kind | undefined {
   if (alone(draft.op)) return 'number';
   const [way, a = '', b = ''] = draft.source.split(':');
-  const link = way === 'inv' ? b : a;
+  const link = way === 'fwd' ? a : b;
   const source =
-    way === 'inv'
+    way !== 'fwd'
       ? structure.types.find((t) => t.id === a)
       : structure.types.find(
           (t) =>
@@ -564,10 +611,28 @@ function RollupSettings({
           })),
       )
     : [];
-  const sources = [...inverse, ...forward];
+  // The same thing as this entry's own link: what goes with it without pointing here (spec 070).
+  const beside = fields.flatMap((own) =>
+    own.kind !== 'link'
+      ? []
+      : structure.types.flatMap((t) =>
+          t.id === self
+            ? []
+            : t.fields
+                .filter((f) => f.kind === 'link' && f.target === own.target)
+                .map((f) => ({
+                  value: `via:${t.id}:${f.key}:${own.key}`,
+                  name: m.rollup_from_via({ type: t.name, field: own.label }),
+                  type: t,
+                })),
+        ),
+  );
+  const sources = [...inverse, ...forward, ...beside];
   const source = sources.find((s) => s.value === draft.source);
   const ofs = (source?.type?.fields ?? []).filter((f) => readable(draft.op, f));
   const storedFields = (source?.type?.fields ?? []).filter((f) => !isComputed(f));
+  const theirs = storedFields.filter((f) => f.kind === 'date');
+  const ours = fields.filter((f) => f.kind === 'date');
   if (!sources.length) return <span className="muted fhint">{m.rollup_no_link()}</span>;
   return (
     <span className="rollup-pick">
@@ -575,7 +640,16 @@ function RollupSettings({
         className="finp"
         aria-label={m.rollup_source()}
         value={draft.source}
-        onChange={(e) => onChange({ source: e.target.value, of: '', where: undefined })}
+        onChange={(e) =>
+          onChange({
+            source: e.target.value,
+            of: '',
+            where: undefined,
+            span: '',
+            spanField: '',
+            spanBy: '',
+          })
+        }
       >
         <option value="">{m.rollup_source()}</option>
         {sources.map((s) => (
@@ -621,6 +695,56 @@ function RollupSettings({
           ))}
         </select>
       )}
+      {draft.source.startsWith('via:') && theirs.length && ours.length ? (
+        <>
+          <select
+            className="finp"
+            aria-label={m.rollup_span()}
+            value={draft.span}
+            onChange={(e) =>
+              onChange({
+                span: e.target.value as DateStep | '',
+                spanField: draft.spanField || theirs[0]!.key,
+                spanBy: draft.spanBy || ours[0]!.key,
+              })
+            }
+          >
+            <option value="">{m.rollup_span_any()}</option>
+            {DATE_STEPS.map((step) => (
+              <option key={step} value={step}>
+                {SAME_SPAN[step]()}
+              </option>
+            ))}
+          </select>
+          {draft.span && theirs.length > 1 ? (
+            <DatePick
+              label={m.rollup_span_theirs({ type: source?.type?.name ?? '' })}
+              value={draft.spanField}
+              dates={theirs}
+              onChange={(spanField) => onChange({ spanField })}
+            />
+          ) : null}
+          {draft.span && ours.length > 1 ? (
+            <DatePick
+              label={m.rollup_span_ours()}
+              value={draft.spanBy}
+              dates={ours}
+              onChange={(spanBy) => onChange({ spanBy })}
+            />
+          ) : null}
+        </>
+      ) : null}
+      {ofs.find((f) => f.key === draft.of)?.kind === 'money' ? (
+        <label className="rollup-rates">
+          <span className="muted">{m.rollup_rates()}</span>
+          <input
+            className="finp"
+            value={draft.rates}
+            placeholder={m.rollup_rates_hint()}
+            onChange={(e) => onChange({ rates: e.target.value })}
+          />
+        </label>
+      ) : null}
       {source?.type && storedFields.length ? (
         <span className="rollup-where">
           <span className="muted">{m.rollup_only()}</span>
@@ -636,6 +760,37 @@ function RollupSettings({
         </span>
       ) : null}
     </span>
+  );
+}
+
+export const SAME_SPAN: Record<DateStep, () => string> = {
+  day: m.rollup_span_day,
+  week: m.rollup_span_week,
+  month: m.rollup_span_month,
+  quarter: m.rollup_span_quarter,
+  year: m.rollup_span_year,
+};
+
+function DatePick({
+  label,
+  value,
+  dates,
+  onChange,
+}: Readonly<{ label: string; value: string; dates: Field[]; onChange: (key: string) => void }>) {
+  return (
+    <select
+      className="finp"
+      aria-label={label}
+      title={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {dates.map((f) => (
+        <option key={f.key} value={f.key}>
+          {f.label}
+        </option>
+      ))}
+    </select>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { MapInput } from '@trame/contracts';
 import { createFileRoute } from '@tanstack/react-router';
 import { read, type DriveStatus, type Routine } from '@/console/api.ts';
 import type { CalendarState } from '@/console/AgendaView.tsx';
@@ -9,7 +10,7 @@ export const Route = createFileRoute('/s/$space/map')({
   loader: async ({ params }) => {
     const base = `/v1/spaces/${params.space}`;
     const [counts, routines, { accesses }, drive, calendar, messenger] = await Promise.all([
-      read<{ counts: Record<string, number> }>(`${base}/counts`),
+      read<{ counts: Record<string, number>; gaps?: MapInput['gaps'] }>(`${base}/counts`),
       read<{ routines: Routine[] }>(`${base}/routines`),
       readAccesses(params.space),
       read<DriveStatus>('/v1/me/drive').catch(() => null),
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/s/$space/map')({
     ]);
     return {
       counts: counts.counts,
+      gaps: counts.gaps,
       routines: routines.routines,
       doors: {
         accesses,
@@ -30,7 +32,7 @@ export const Route = createFileRoute('/s/$space/map')({
     };
   },
   component: () => {
-    const { counts, routines, doors } = Route.useLoaderData();
-    return <MapView counts={counts} routines={routines} doors={doors} />;
+    const { counts, gaps, routines, doors } = Route.useLoaderData();
+    return <MapView counts={counts} gaps={gaps} routines={routines} doors={doors} />;
   },
 });

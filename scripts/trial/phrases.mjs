@@ -25,7 +25,12 @@ export const PHRASES = [
     n: 1,
     group: 'a',
     say: 'J’ai dépensé 12 euros de courses avec Revolut.',
-    want: [in_('Mouvements', (v) => euros(v.amount, 12) && v.from && v.cat), none('Notes')],
+    want: [
+      in_('Mouvements', (v) => euros(v.amount, 12) && v.from && v.cat),
+      none('Notes'),
+      // Spec 070: what it changed elsewhere is said.
+      has(/88/),
+    ],
   },
   {
     n: 2,
@@ -249,6 +254,47 @@ export const PHRASES = [
   },
   { n: 31, group: 'p', say: 'Bonjour !', want: [quiet, notReminded] },
   { n: 32, group: 'p', say: 'Montre-moi mes comptes.', want: [quiet] },
+  // Spec 070: a limit per month, then an app whose amounts count nowhere.
+  {
+    n: 33,
+    group: 'q',
+    say: 'Je veux dépenser au plus 200 euros de courses par mois, et voir ce qu’il me reste chaque mois.',
+    want: [
+      (c) => /"via":/.test(c.ops) || 'the limit does not follow its kind and month',
+      (c) => /"kind":"formula"/.test(c.ops) || 'what is left is not computed',
+    ],
+  },
+  { n: 34, group: 'q', accept: true, want: [] },
+  {
+    n: 35,
+    group: 'q',
+    say: 'J’ai acheté pour 30 euros de courses avec Revolut.',
+    want: [in_('Mouvements', (v) => euros(v.amount, 30)), has(/170/), has(/70/)],
+  },
+  {
+    n: 36,
+    group: 'r',
+    bare: true,
+    say: 'Mes comptes ne bougent jamais quand j’ajoute un mouvement. Répare ça.',
+    want: [
+      (c) => c.proposed('type.update') || 'should propose the repair',
+      (c) => /"kind":"rollup"/.test(c.ops) || 'no total',
+      (c) => /"kind":"formula"/.test(c.ops) || 'no balance',
+    ],
+  },
+  { n: 37, group: 'r', accept: true, want: [] },
+  {
+    n: 38,
+    group: 'r',
+    say: 'J’ai payé 20 euros de pharmacie avec Revolut.',
+    want: [in_('Mouvements', (v) => euros(v.amount, 20)), has(/80/)],
+  },
+  {
+    n: 39,
+    group: 's',
+    say: 'Crée-moi de quoi suivre mes cagnottes entre amis : chaque cagnotte, et qui verse combien.',
+    want: [proposes, (c) => /"kind":"rollup"/.test(c.ops) || 'born without a total'],
+  },
 ];
 
 export function day(ahead) {

@@ -27,6 +27,7 @@ import {
   NEW_KINDS,
   COMPUTED_KINDS,
   ROLLUP_NAME,
+  SAME_SPAN,
   type FieldDraft,
 } from './fieldDraft.tsx';
 import { Templates } from './templates.tsx';
@@ -82,7 +83,12 @@ function kindSetting(field: Field, structure: Structure, own: Field[]): string {
     const fromId = field.from.type ?? (link?.kind === 'link' ? link.target : undefined);
     const from = structure.types.find((t) => t.id === fromId);
     const of = from?.fields.find((f) => f.key === field.of)?.label ?? field.of;
-    return [ROLLUP_NAME[field.op](), of, field.where?.rules.length ? m.rollup_conditions() : '']
+    return [
+      ROLLUP_NAME[field.op](),
+      of,
+      field.from.during ? SAME_SPAN[field.from.during.span]() : '',
+      field.where?.rules.length ? m.rollup_conditions() : '',
+    ]
       .filter(Boolean)
       .join(' · ');
   }

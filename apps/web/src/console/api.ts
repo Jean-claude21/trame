@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import type {
+  DateStep,
   FileFormat,
   Names,
   TableSettings,
@@ -84,10 +85,18 @@ export type Field = FieldBase &
     | { kind: 'person'; multiple: boolean; default?: 'me' }
     | ({
         kind: 'rollup';
-        from: { link: string; type?: string };
+        from: {
+          link: string;
+          type?: string;
+          /** The same thing as this one's link `via`, in the same period (spec 070). */
+          via?: string;
+          during?: { field: string; by: string; span: DateStep };
+        };
         op: RollupOp;
         of?: string;
         where?: Where;
+        /** What one unit of another currency is worth in this total's. */
+        rates?: Record<string, number>;
       } & Shown)
     | ({ kind: 'formula'; expr: string } & Shown)
   );
@@ -396,6 +405,17 @@ export interface Change {
   said: string;
   ops: Operation[];
   effects: Effect[];
+  /** What the write just changed elsewhere (spec 070); never in the history. */
+  impact?: Impact[];
+}
+/** A computed value a write changed without touching its entry. */
+export interface Impact {
+  entry: string;
+  title: string;
+  typeId: string;
+  field: string;
+  before: Value | null;
+  after: Value | null;
 }
 export interface Member {
   accountId: string;

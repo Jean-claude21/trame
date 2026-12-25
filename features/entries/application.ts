@@ -1,5 +1,11 @@
 import { checkAppsIn } from '@trame/plans';
-import { entryName, fillTemplate, rollupWhereProblem, whereEntries } from '@trame/contracts';
+import {
+  entryName,
+  fillTemplate,
+  rollupWhereProblem,
+  stepStart,
+  whereEntries,
+} from '@trame/contracts';
 import {
   AppError,
   recordJournal,
@@ -100,6 +106,8 @@ export interface Change {
   effects: Effect[];
   decidedAt: Date | null;
   undoneAt: Date | null;
+  /** What it changed elsewhere, told by the write itself and never kept (spec 070). */
+  impact?: Impact[];
 }
 
 export interface Entry {
@@ -1076,8 +1084,12 @@ async function writeChange(
       ],
     )
   ).rows[0]!.id;
+  let impact: Impact[] = [];
   if (applyNow) {
-    const effects = await applyOps(c, account, spaceId, id, change.ops);
+    const { done: effects, impact: elsewhere } = await withImpact(c, spaceId, change.ops, () =>
+      applyOps(c, account, spaceId, id, change.ops),
+    );
+    impact = elsewhere;
     await c.query(
       'update changes set effects = $2, decided_by = $3, decided_at = now() where id = $1',
       [id, JSON.stringify(effects), account.id],
@@ -1094,10 +1106,10 @@ async function writeChange(
     via: change.via,
     ...(change.access ? { access: change.access } : {}),
   });
-  return toChange(
-    (await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id]))
-      .rows[0]!,
-  );
+  const row = (
+    await c.query<ChangeRow>(`select ${CHANGE_COLUMNS} from changes where id = $1`, [id])
+  ).rows[0]!;
+  return { ...toChange(row), impact };
 }
 
 /** Accepts a proposal: checked again against the space as it is now, then applied. */
@@ -1112,7 +1124,9 @@ export async function acceptChange(
     await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'proposed') throw new AppError('change_not_proposed', 409);
-    const effects = await applyOps(c, account, spaceId, changeId, row.ops);
+    const { done: effects, impact } = await withImpact(c, spaceId, row.ops, () =>
+      applyOps(c, account, spaceId, changeId, row.ops),
+    );
     const updated = (
       await c.query<ChangeRow>(
         `update changes set state = 'applied', effects = $2, decided_by = $3, decided_at = now() where id = $1 returning ${CHANGE_COLUMNS}`,
@@ -1120,7 +1134,7 @@ export async function acceptChange(
       )
     ).rows[0]!;
     await journal(c, account, 'change.accepted', changeId, { space: spaceId });
-    return toChange(updated);
+    return { ...toChange(updated), impact };
   });
   return told(change, spaceId);
 }
@@ -1160,7 +1174,10 @@ export async function undoChange(
     await lockChanges(c, spaceId);
     const row = await lockedChange(c, spaceId, changeId);
     if (row.state !== 'applied') throw new AppError('change_not_applied', 409);
-    for (const effect of [...row.effects].reverse()) await undoEffect(c, account, spaceId, effect);
+    const { impact } = await withImpact(c, spaceId, row.effects, async () => {
+      for (const effect of [...row.effects].reverse())
+        await undoEffect(c, account, spaceId, effect);
+    });
     await followDates(c, spaceId, row.effects);
     const updated = (
       await c.query<ChangeRow>(
@@ -1169,7 +1186,7 @@ export async function undoChange(
       )
     ).rows[0]!;
     await journal(c, account, 'change.undone', changeId, { space: spaceId });
-    return toChange(updated);
+    return { ...toChange(updated), impact };
   });
   return told(change, spaceId);
 }
@@ -1265,6 +1282,135 @@ function currentView(view: View): View {
 }
 
 /**
+ * Whether a total of this entry reads that one: it points here, or to the same thing as here, and is
+ * of the same period when one is asked (spec 070).
+ */
+function reached(
+  from: Extract<StructureField, { kind: 'rollup' }>['from'],
+  here: { id: string; values: Values },
+  there: Values,
+): boolean {
+  const wanted = from.via ? idsOf(here.values[from.via]) : [here.id];
+  if (!idsOf(there[from.link]).some((id) => wanted.includes(id))) return false;
+  if (!from.during) return true;
+  const { field, by, span } = from.during;
+  const [theirs, ours] = [there[field], here.values[by]];
+  return (
+    typeof theirs === 'string' &&
+    typeof ours === 'string' &&
+    stepStart(theirs.slice(0, 10), span) === stepStart(ours.slice(0, 10), span)
+  );
+}
+
+/** A computed value of an entry that a write changed without touching the entry (spec 070). */
+export interface Impact {
+  entry: string;
+  title: string;
+  typeId: string;
+  /** The key of the computed field. */
+  field: string;
+  before: Values[string] | null;
+  after: Values[string] | null;
+}
+/** The most values one answer tells: beyond, it is a mass of entries, not an effect to read. */
+const MAX_IMPACT = 8;
+/** The most entries of one collection looked at when a total reads it without a direct link. */
+const MAX_WATCHED = 200;
+
+const UUIDS = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+
+/**
+ * What a write changes elsewhere: the computed values of the entries it reaches, read before and
+ * after `work`, nothing stored. `touched` is all that says what the write is about: its operations or
+ * its effects, whose ids are those of the entries written and of those they point to.
+ */
+async function withImpact<T>(
+  c: Scoped,
+  spaceId: string,
+  touched: unknown[],
+  work: () => Promise<T>,
+): Promise<{ done: T; impact: Impact[] }> {
+  const types = (
+    await c.query<{ id: string; fields: StructureField[] }>(
+      'select id, fields from types where space_id = $1',
+      [spaceId],
+    )
+  ).rows;
+  const counting = types.filter((t) => t.fields.some((f) => f.kind === 'rollup'));
+  if (!counting.length) return { done: await work(), impact: [] };
+  const said = new Set(JSON.stringify(touched).match(UUIDS) ?? []);
+  const written = (
+    await c.query<EntryRow>(
+      `select ${ENTRY_COLUMNS} from entries where space_id = $1 and id = any($2::uuid[])`,
+      [spaceId, [...said]],
+    )
+  ).rows;
+  // An entry moved or deleted leaves the totals of what it pointed to.
+  for (const row of written)
+    for (const id of JSON.stringify(row.values).match(UUIDS) ?? []) said.add(id);
+  const sources = new Set([...said, ...written.map((r) => r.type_id)]);
+  // A total that follows a thing and a period has no link to say which entries: all are looked at.
+  const watching = counting
+    .filter((t) =>
+      t.fields.some(
+        (f) =>
+          f.kind === 'rollup' &&
+          f.from.via &&
+          f.from.type !== undefined &&
+          sources.has(f.from.type),
+      ),
+    )
+    .map((t) => t.id);
+  const read = async () =>
+    withComputed(
+      c,
+      spaceId,
+      (
+        await c.query<EntryRow>(
+          `select ${ENTRY_COLUMNS} from entries
+           where space_id = $1 and deleted_at is null and (id = any($2::uuid[]) and type_id = any($3::uuid[])
+             or id in (select id from entries where space_id = $1 and type_id = any($4::uuid[])
+                       and deleted_at is null order by created_at desc limit ${MAX_WATCHED}))`,
+          [spaceId, [...said], counting.map((t) => t.id), watching],
+        )
+      ).rows.map(toEntry),
+    );
+  const before = new Map((await read()).map((e) => [e.id, e]));
+  const done = await work();
+  const impact: Impact[] = [];
+  if (before.size) {
+    for (const now of await read()) {
+      const was = before.get(now.id);
+      if (!was) continue;
+      const fields = types.find((t) => t.id === now.typeId)?.fields ?? [];
+      const moved = fields.filter(
+        (f) => isComputed(f) && stable(was.values[f.key]) !== stable(now.values[f.key]),
+      );
+      // A step on the way to a formula says nothing more than the formula.
+      const last = moved.filter(
+        (f) =>
+          !moved.some(
+            (g) => g.kind === 'formula' && g !== f && new RegExp(`\\b${f.key}\\b`).test(g.expr),
+          ),
+      );
+      const told = last.some((f) => !counts(f)) ? last.filter((f) => !counts(f)) : last;
+      for (const f of told)
+        impact.push({
+          entry: now.id,
+          title: nameOf(now),
+          typeId: now.typeId,
+          field: f.key,
+          before: was.values[f.key] ?? null,
+          after: now.values[f.key] ?? null,
+        });
+    }
+  }
+  return { done, impact: impact.slice(0, MAX_IMPACT) };
+}
+
+const counts = (f: StructureField) => f.kind === 'rollup' && (f.op === 'count' || f.op === 'share');
+
+/**
  * Adds each entry's computed values (spec 029): rollups over the entries its links point to or
  * that point to it, then formulas. Marked `computed`; nothing is written.
  */
@@ -1315,9 +1461,7 @@ async function withComputed(c: Scoped, spaceId: string, entries: Entry[]): Promi
       let rows: Row[];
       let sourceFields: StructureField[];
       if (f.from.type) {
-        rows = (pointing.get(f.from.type) ?? []).filter((r) =>
-          idsOf(r.values[f.from.link]).includes(e.id),
-        );
+        rows = (pointing.get(f.from.type) ?? []).filter((r) => reached(f.from, e, r.values));
         sourceFields = fieldsOf.get(f.from.type) ?? [];
       } else {
         rows = idsOf(e.values[f.from.link]).flatMap((id) => {
@@ -1337,7 +1481,9 @@ async function withComputed(c: Scoped, spaceId: string, entries: Entry[]): Promi
       rollups[f.key] = rollup(
         f.op,
         rows.map((r) => (of ? cvOf(of, r.values[of.key]) : undefined)),
-        of?.kind === 'money' ? { kind: 'money', currency: of.currency } : { kind: 'number' },
+        of?.kind === 'money'
+          ? { kind: 'money', currency: of.currency, rates: f.rates }
+          : { kind: 'number' },
         all,
       );
     }
@@ -1517,6 +1663,57 @@ export async function entriesNamed(
 
 /** What an entry is called where it is linked: its title, else its first words. */
 export const nameOf = (entry: Pick<Entry, 'values'>): string => entryName(entry.values);
+
+/** What makes a total false or silent, read from the entries (spec 070): the map tells it. */
+export interface Gaps {
+  /** Entries of `type` that fill none of `links`, though totals count on them. */
+  loose: { type: string; links: string[]; count: number }[];
+  /** Totals without a result: amounts of several currencies and no rate. */
+  mixed: { type: string; field: string }[];
+}
+
+export async function gapsOf(db: Database, account: Account, spaceId: string): Promise<Gaps> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const types = (
+      await c.query<{ id: string; fields: StructureField[] }>(
+        'select id, fields from types where space_id = $1 order by created_at',
+        [spaceId],
+      )
+    ).rows;
+    const loose: Gaps['loose'] = [];
+    const mixed: Gaps['mixed'] = [];
+    for (const target of types) {
+      const sums = target.fields.filter((f) => f.kind === 'rollup' && f.op === 'sum');
+      const feeds = new Map<string, Set<string>>();
+      for (const f of target.fields)
+        if (f.kind === 'rollup' && f.from.type && !f.from.via)
+          feeds.set(f.from.type, (feeds.get(f.from.type) ?? new Set()).add(f.from.link));
+      for (const [type, links] of feeds) {
+        const count = (
+          await c.query<{ n: number }>(
+            `select count(*)::int as n from entries where space_id = $1 and type_id = $2
+               and deleted_at is null and not exists (select 1 from unnest($3::text[]) k
+                 where coalesce(values -> k, 'null') not in ('null', '""', '[]'))`,
+            [spaceId, type, [...links]],
+          )
+        ).rows[0]!.n;
+        if (count) loose.push({ type, links: [...links], count });
+      }
+      if (!sums.length) continue;
+      const rows = await c.query<EntryRow>(
+        `select ${ENTRY_COLUMNS} from entries where space_id = $1 and type_id = $2
+           and deleted_at is null order by created_at desc limit ${MAX_WATCHED}`,
+        [spaceId, target.id],
+      );
+      const read = await withComputed(c, spaceId, rows.rows.map(toEntry));
+      for (const f of sums)
+        if (read.some((e) => e.values[f.key] === undefined))
+          mixed.push({ type: target.id, field: f.key });
+    }
+    return { loose, mixed };
+  });
+}
 
 /** Live entries per collection, exactly (spec 031): the map shows them, the connector tells them. */
 export async function countEntries(
