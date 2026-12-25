@@ -1,6 +1,7 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
 import { drawnChange, drawnLines } from './drawn.ts';
 import { settledOps } from './settle.ts';
+import { mendIds } from './mend.ts';
 import { wholeOps } from './whole.ts';
 import {
   chartOf,
@@ -49,7 +50,15 @@ import {
 } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
-import { readStructure, type Field, type Structure } from '@trame/structure';
+import {
+  changeHabit,
+  dropHabit,
+  keepHabit,
+  listHabits,
+  readStructure,
+  type Field,
+  type Structure,
+} from '@trame/structure';
 import {
   acceptChange,
   countEntries,
@@ -1121,7 +1130,7 @@ function proposalGap(
       ),
   );
   if (placed.length)
-    return `Nothing was proposed: ${placed.length} of these entries go in a collection that exists, so they wait for nothing. Write them now with remember (same ops), then propose the rest alone.`;
+    return `Nothing was proposed: ${placed.length} of these entries go in a collection that exists, so they wait for nothing. Write them now with remember (same ops; what a note says is moved from it with entry.move, not written beside it), then propose the rest alone.`;
   if (made.size && !filed.length && args.unrelated !== fresh?.id && fresh)
     return fresh.file
       ? `Nothing was proposed: the file just kept, « ${fresh.title} » (${fresh.id}), is not in this list, so their yes would file nothing. Keep what was read in it with remember {note}, then propose the same list with that note moved in it (entry.move), its values, the file in a file field ([{"file":"${fresh.id}"}]) and the reminders of its dates. Only if this structure has nothing to do with that file, give its id in unrelated.`
@@ -1130,7 +1139,9 @@ function proposalGap(
   if (own && made.size && !filed.length && !fresh && !kept && !args.nothing)
     return 'Nothing was proposed: this list files nothing. If they gave something to keep (a fact, a thing done, a document), keep their words first with remember {note}, then propose the same list with that note moved in it (entry.move) and its reminders. If they only asked for the structure, say nothing:true.';
   if (!kept && filed.length && !filed.some((o) => o.op === 'entry.move'))
-    return 'Nothing was proposed: what this list files would be lost if they say no. Keep their words first with remember {note}, then propose the same list with that note filed by entry.move (the other entries stay entry.create). If an entry already holds those words, give its id in kept. A file alone does not hold them.';
+    return fresh && !fresh.file
+      ? `Nothing was proposed: the note just kept, « ${fresh.title.slice(0, 60)} » (${fresh.id}), would stay behind after their yes. Send the same list with one change: the main thing that note says is {op:"entry.move", entry:"${fresh.id}", type, values} instead of its entry.create; the others stay as they are.`
+      : 'Nothing was proposed: what this list files would be lost if they say no. Keep their words first with remember {note}, then propose the same list with that note filed by entry.move (the other entries stay entry.create). If an entry already holds those words, give its id in kept. A file alone does not hold them.';
   const today = new Date().toISOString().slice(0, 10);
   const dates = filed.flatMap((o) =>
     (made.get(String(o.type)) ?? [])
@@ -1279,6 +1290,16 @@ async function impactLines(
     : [];
 }
 
+const MAY_ONLY_READ = 'You may only read here: the person changes that in Settings › Assistants.';
+
+export const habitLines = (habits: { id: string; text: string }[]) =>
+  habits.length
+    ? [
+        'Their filing habits, to follow before your own judgment:',
+        ...habits.map((h) => `- ${h.text} (habit ${h.id})`),
+      ]
+    : [];
+
 async function mapOf(
   deps: ConnectorDeps,
   account: Account,
@@ -1384,6 +1405,8 @@ async function mapOf(
           `${unfiled} file(s) no entry uses yet: list them with find {files:"unfiled"}, read each with show {file}.`,
         );
     }
+    // How they like it, read by every assistant of theirs, never by a program.
+    if (!person.key) lines.push(...habitLines(await listHabits(deps.db, account, space.id)));
     // Skills say how to do one thing; read one with the skill tool before doing that thing.
     if (structure.skills.length || !person.key)
       lines.push(
@@ -1450,7 +1473,9 @@ export async function callTool(
         }${
           error.code === 'value_unknown_field'
             ? '. That collection has no such field. If what they say deserves one, propose it with shape, in one list: type.update with the field added, then entry.update (or entry.create) that fills it.'
-            : ''
+            : name === 'shape' || name === 'remember'
+              ? '. Nothing was written. Put that one thing right and send the whole list again now; tell the person it could not be done only after a second refusal of the same kind.'
+              : ''
         }`,
       );
     throw error;
@@ -1470,10 +1495,12 @@ async function run(
   account: Account,
   person: Person,
   name: string,
-  args: Record<string, unknown>,
+  given: Record<string, unknown>,
 ): Promise<ToolResult> {
   const { db } = deps;
   const base = deps.publicUrl;
+  // A program never slips; an assistant copies long ids by hand.
+  const args = person.key ? given : await mendIds(db, account.id, given);
   // A program files entries in the apps it was given: never structure, routines or decisions.
   if (person.key && ['shape', 'schedule', 'decide'].includes(name))
     return fail(
@@ -2048,6 +2075,11 @@ async function run(
           ...(await impactLines(db, account, space, person, change)),
           ...(await notesTogether(db, account, space, person, change)),
           ...(await leftOpen(db, account, space, person, change)),
+          // Said where the correction is made: told only at the start, it was announced and not done.
+          !person.key &&
+            person.via !== 'routine' &&
+            change.ops.some((op) => op.op === 'entry.update' || op.op === 'entry.move') &&
+            'If their words correct how you filed it, or say how they always want it, call habit {learn} now, before you answer.',
         ]),
         {
           state: change.state,
@@ -2088,6 +2120,13 @@ async function run(
             : [`No routine in ${space.name} yet.`],
         );
       }
+      // A reminder alone made the note look settled: its place is thought of first, once.
+      const left =
+        person.own && args.when && !args.alone ? await waitingNote(db, account, space) : null;
+      if (left)
+        return fail(
+          `Nothing is planned yet: « ${left.title.slice(0, 60)} » (${left.id}) has no place. If it is a fact worth finding again (something owned, done, due or signed), propose with shape the collection it misses, that note moved in it (entry.move) and this reminder in the same list (routine.create): their yes does all. If a collection fits, move it there first. If it is a passing thought, they only asked to be reminded, or they said no to a place, send this again with alone:true.`,
+        );
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
@@ -2117,6 +2156,32 @@ async function run(
           `No device receives reminders yet: the person turns it on from their phone or computer, in Settings › Account (${base}/s/${space.id}/settings?tab=account). Until then this routine reaches nobody.`,
         );
       return text(answer);
+    }
+
+    case 'habit': {
+      if (person.key) return fail('A program has no filing habits.');
+      const space = await spaceOf(db, account, args.space, person);
+      const id = typeof args.habit === 'string' ? args.habit : '';
+      if (id && !/^[0-9a-f-]{36}$/.test(id)) return fail('habit is an id, from the map.');
+      if (args.forget === true) {
+        if (!id) return fail('Give the id of the habit to forget.');
+        if (!atLeast(rightFor(person, null), 'edit')) return fail(MAY_ONLY_READ);
+        await dropHabit(db, account, space.id, id);
+        return text(['Forgotten.']);
+      }
+      if (args.learn === undefined)
+        return text(
+          habitLines(await listHabits(db, account, space.id)).concat(
+            'learn adds one; they see and change them in Settings › Space.',
+          ),
+        );
+      if (!atLeast(rightFor(person, null), 'edit')) return fail(MAY_ONLY_READ);
+      const habit = id
+        ? await changeHabit(db, account, space.id, id, args.learn)
+        : await keepHabit(db, account, space.id, args.learn);
+      return text([
+        `Remembered (habit ${habit.id}): ${habit.text}. Say it in a few words, and that it can be changed in Settings › Space.`,
+      ]);
     }
 
     case 'skill': {

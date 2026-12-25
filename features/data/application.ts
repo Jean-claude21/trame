@@ -76,6 +76,9 @@ export async function exportArchive(
         skills: await q<{ id: string; name: string; description: string; body: string }>(
           'select id, name, description, body from skills where space_id = $1 order by lower(name)',
         ),
+        habits: await q<{ text: string }>(
+          'select text from habits where space_id = $1 order by created_at, id',
+        ),
         entries: await q<{
           id: string;
           typeId: string;
@@ -184,6 +187,7 @@ export async function exportArchive(
           collections: data.types,
           views: data.views,
           skills: data.skills,
+          habits: data.habits.map((h) => h.text),
           routines: data.routines,
           entries: data.entries,
           files: data.files.map((f) => ({

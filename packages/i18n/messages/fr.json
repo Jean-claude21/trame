@@ -2558,5 +2558,18 @@
   "rollup_span_ours": "La date d’ici",
   "rollup_rates": "Taux des autres devises",
   "rollup_rates_hint": "USD 0,92 (valeur d’un dollar)",
-  "talk_sources": "Sources"
+  "talk_sources": "Sources",
+  "habits_title": "Tes habitudes de rangement",
+  "habits_hint": "Ce que l’IA suit quand elle range pour toi. Elle les retient quand tu la corriges. Personne d’autre ne les voit.",
+  "habits_none": "Aucune pour l’instant. Corrige l’IA une fois, elle s’en souviendra.",
+  "habits_add": "Ajouter une habitude",
+  "habits_one": "Habitude de rangement",
+  "habits_example": "Exemple : les séances de sport vont dans Santé",
+  "habits_edit": "Modifier « {text} »",
+  "habits_forget": "Effacer « {text} »",
+  "habits_drop": "Effacer",
+  "habits_gone": "Habitude effacée.",
+  "error_invalid_habit": "Écris l’habitude en une phrase, 240 signes au plus.",
+  "error_habits_full": "Tu as déjà 40 habitudes dans cet espace : effaces-en une pour en ajouter.",
+  "error_habit_not_found": "Cette habitude n’existe plus."
 }

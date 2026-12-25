@@ -2558,5 +2558,18 @@
   "rollup_span_ours": "The date here",
   "rollup_rates": "Rates of other currencies",
   "rollup_rates_hint": "USD 0.92 (worth of one dollar)",
-  "talk_sources": "Sources"
+  "talk_sources": "Sources",
+  "habits_title": "Your filing habits",
+  "habits_hint": "What the AI follows when it files for you. It remembers them when you correct it. Nobody else sees them.",
+  "habits_none": "None yet. Correct the AI once and it will remember.",
+  "habits_add": "Add a habit",
+  "habits_one": "Filing habit",
+  "habits_example": "Example: sport sessions go in Health",
+  "habits_edit": "Edit “{text}”",
+  "habits_forget": "Remove “{text}”",
+  "habits_drop": "Remove",
+  "habits_gone": "Habit removed.",
+  "error_invalid_habit": "Write the habit in one sentence, 240 characters at most.",
+  "error_habits_full": "You already have 40 habits in this space: remove one to add another.",
+  "error_habit_not_found": "This habit no longer exists."
 }

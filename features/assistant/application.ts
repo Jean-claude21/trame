@@ -21,10 +21,11 @@ import {
 import { accountById, type Account } from '@trame/accounts';
 import { listChanges, listEntries } from '@trame/entries';
 import { listSpaces } from '@trame/spaces';
-import { readStructure } from '@trame/structure';
+import { listHabits, readStructure } from '@trame/structure';
 import { fileContent, type Readers } from '@trame/files';
 import {
   callTool as callTrame,
+  habitLines,
   drawnOf,
   INSTRUCTIONS,
   TOOLS as TRAME_TOOLS,
@@ -130,7 +131,7 @@ const TRAME: ToolDef[] = TRAME_TOOLS.map((t) => ({
   schema: t.inputSchema as Record<string, unknown>,
 }));
 /** Alone, Trame writes entries and uses the tools; it never reshapes, reschedules or decides. */
-const NOT_ALONE = new Set(['shape', 'schedule', 'decide', 'upload', 'draw', KEEP.name]);
+const NOT_ALONE = new Set(['shape', 'schedule', 'decide', 'upload', 'draw', 'habit', KEEP.name]);
 /** Aloud, what is long to describe is delegated: the voice stays quick. */
 const NOT_ALOUD = new Set(['shape', 'upload', 'skill']);
 
@@ -529,8 +530,9 @@ export async function instructionsOf(
   } catch {
     now = new Date().toISOString();
   }
+  const habits = habitLines(await listHabits(deps.db, turn.account, turn.space.id));
   return instructionsFor({
-    base: INSTRUCTIONS,
+    base: [INSTRUCTIONS, ...habits].join('\n'),
     mode,
     name: turn.account.name ?? turn.account.email,
     locale: turn.account.locale,
@@ -552,10 +554,14 @@ async function work(
   items: Item[],
   tell: (event: TalkEvent) => void,
   signal?: AbortSignal,
+  also: string[] = [],
 ): Promise<{ text: string; shown: Shown[] }> {
   const { brain, db } = deps;
   if (!brain) throw new AppError('assistant_unavailable', 409);
-  const tools = toolsFor(mode);
+  const tools = [
+    ...toolsFor(mode),
+    ...(mode === 'alone' ? toolsFor('text').filter((t) => also.includes(t.name)) : []),
+  ];
   const said: string[] = [];
   const shown: Shown[] = [];
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -867,6 +873,8 @@ export async function workAlone(
     timeZone: string;
     /** What the conversation shows it was asked, when it is not those very words. */
     said?: string;
+    /** Tools this work needs beyond what an AI alone may use: to propose, never to decide. */
+    also?: string[];
   },
 ): Promise<{ text: string; talk: string } | null> {
   const account = await accountById(deps.db, ask.accountId);
@@ -884,6 +892,8 @@ export async function workAlone(
     await instructionsOf(deps, turn, 'alone'),
     [{ kind: 'said', who: 'person', text: ask.text }],
     () => undefined,
+    undefined,
+    ask.also,
   );
   // What was done is kept as a conversation, so the person can answer it.
   const silent = !text || /^NOTHING\b/.test(text);
@@ -942,16 +952,27 @@ export async function tidyAlone(
       op.op === 'app.create' ? [op.app.name] : op.op === 'type.create' ? [op.type.name] : [],
     ),
   );
+  const waiting = (
+    await listChanges(deps.db, account, space.id, { state: 'proposed', limit: 30 })
+  ).flatMap((change) =>
+    change.ops.flatMap((op) =>
+      op.op === 'app.create' ? [op.app.name] : op.op === 'type.create' ? [op.type.name] : [],
+    ),
+  );
   return workAlone(deps, {
     ...ask,
+    also: ['shape', 'schedule'],
     said: account.locale === 'fr' ? 'Range mes notes.' : 'File my notes.',
     text: [
       `File the ${notes.length} note(s) waiting in the quick notes collection (id ${space.captureTypeId}). Look at what the space holds with find first.`,
       'For each note that clearly belongs to one collection: remember with {op:"entry.move", entry, type, values}, all the moves in one call. Fill only what the note says or what a link to an existing entry makes sure of; its whole text stays in a text field; a date is counted from the day it was written.',
       'A note that asks to change something that exists (« it is done », « the price is now… »): update that entry, then move or leave the note, never delete it. Leave a note where it is when you hesitate between two collections. Create no other entry, twice nothing.',
-      'For the notes no collection fits: when a place would clearly serve them, make one proposal for all of them with shape (a field, a collection or an app), each note filed in it by entry.move in the same list, and the reminder of a date that matters by routine.create. It waits for them. First list with decide what waits already: never propose again what waits, or what they refused.',
+      'For the notes no collection fits: when a place would clearly serve them, make one proposal for all of them with shape (a field, a collection or an app), each note filed in it by entry.move in the same list, and the reminder of a date that matters by routine.create. It waits for them. Never propose again what waits already, or what they refused.',
       ...(refused.length
         ? [`They refused, do not propose these again: ${JSON.stringify([...new Set(refused)])}.`]
+        : []),
+      ...(waiting.length
+        ? [`Already proposed, waiting for them: ${JSON.stringify([...new Set(waiting)])}.`]
         : []),
       'A date to come that matters in what you filed gets its reminder with schedule.',
       'Then tell the person in a few short lines: what went where, what you propose, when a reminder comes, and what stays with the one question that would settle it. If nothing was filed nor proposed, answer NOTHING.',

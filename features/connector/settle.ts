@@ -21,7 +21,17 @@ export async function settledOps(
   said: unknown[],
   reads: (typeId: string) => boolean,
 ): Promise<unknown[]> {
-  const typeOf = (id: unknown) => structure.types.find((t) => t.id === id);
+  type Shape = Pick<Structure['types'][number], 'id' | 'fields'>;
+  // A collection as the list leaves it: made here, or given fields here.
+  const shaped = new Map<string, Shape>(structure.types.map((t) => [t.id, t]));
+  for (const op of said) {
+    if (!isRaw(op)) continue;
+    const id = op.op === 'type.create' ? op.id : op.op === 'type.update' ? op.type : undefined;
+    const of = op.op === 'type.create' ? op.type : op.values;
+    if (typeof id === 'string' && isRaw(of) && Array.isArray(of.fields))
+      shaped.set(id, { id, fields: of.fields.filter(isRaw) as unknown as Shape['fields'] });
+  }
+  const typeOf = (id: unknown) => shaped.get(String(id));
   const made = new Set(said.flatMap((o) => (isRaw(o) && typeof o.id === 'string' ? [o.id] : [])));
   const near = async (id: unknown) =>
     typeof id === 'string' && ID.test(id) && !made.has(id)
@@ -50,7 +60,9 @@ export async function settledOps(
     const out: Raw = { ...values };
     for (const field of type.fields) {
       const said = out[field.key];
-      if (field.kind !== 'link' || said == null || !reads(field.target)) continue;
+      if (field.kind !== 'link' || said == null) continue;
+      // A collection made by this list holds nothing to be named yet.
+      if (!structure.types.some((t) => t.id === field.target) || !reads(field.target)) continue;
       const one = async (v: unknown): Promise<unknown> => {
         if (typeof v !== 'string' || !v.trim()) return v;
         if (ID.test(v)) return near(v);
@@ -61,6 +73,19 @@ export async function settledOps(
     }
     return out;
   };
+
+  /** A template says a link by its name as an entry does. */
+  const shapes = async (id: unknown, of: unknown): Promise<unknown> =>
+    isRaw(of) && Array.isArray(of.templates)
+      ? {
+          ...of,
+          templates: await Promise.all(
+            of.templates.map(async (t: unknown) =>
+              isRaw(t) ? { ...t, values: await linked(id, t.values) } : t,
+            ),
+          ),
+        }
+      : of;
 
   const planned = async (routine: unknown): Promise<unknown> => {
     if (!isRaw(routine) || !isRaw(routine.when) || routine.when.kind !== 'moments') return routine;
@@ -83,6 +108,12 @@ export async function settledOps(
   for (const op of ops) {
     if (!isRaw(op)) out.push(op);
     else if (op.op === 'routine.create') out.push({ ...op, routine: await planned(op.routine) });
+    else if (op.op === 'type.create') out.push({ ...op, type: await shapes(op.id, op.type) });
+    else if (op.op === 'type.update')
+      out.push({
+        ...op,
+        ...(op.values === undefined ? {} : { values: await shapes(op.type, op.values) }),
+      });
     else if (op.op === 'entry.create')
       out.push({ ...op, values: await linked(op.type, op.values) });
     else if (op.op === 'entry.update' || op.op === 'entry.move') {

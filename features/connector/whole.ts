@@ -5,6 +5,18 @@ const isRaw = (v: unknown): v is Raw => Boolean(v) && typeof v === 'object' && !
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const plain = (name: unknown) => String(name).trim().toLowerCase();
 
+/** A template's key as the collection keeps it, when it is said as a word (« mensuel-courses »). */
+const keyOf = (key: unknown) =>
+  typeof key === 'string'
+    ? key
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^[^a-z]+|_+$/g, '')
+        .slice(0, 40) || key
+    : key;
+
 interface Known {
   apps: { id: string; name: string }[];
   types: { id: string; name: string; aliases: string[] }[];
@@ -58,15 +70,31 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
       const { to, targetOp, ...rest } = f;
       return { ...rest, target: find('type', f.target ?? to ?? targetOp) };
     }
-    return f.kind === 'rollup' && isRaw(f.from) && f.from.type !== undefined
-      ? { ...f, from: { ...f.from, type: find('type', f.from.type) } }
-      : f;
+    if (f.kind !== 'rollup' || !isRaw(f.from)) return f;
+    // Said beside `from` instead of in it: the same thing is meant.
+    const { via, during, ...rest } = f;
+    const from: Raw = {
+      ...(via === undefined ? {} : { via }),
+      ...(during === undefined ? {} : { during }),
+      ...f.from,
+    };
+    return {
+      ...rest,
+      from: from.type === undefined ? from : { ...from, type: find('type', from.type) },
+    };
   };
   const holder = (value: Raw): Raw => ({
     ...value,
     ...(value.appId != null ? { appId: find('app', value.appId) } : {}),
     ...(value.typeId != null ? { typeId: find('type', value.typeId) } : {}),
     ...(Array.isArray(value.fields) ? { fields: value.fields.map(field) } : {}),
+    ...(Array.isArray(value.templates)
+      ? {
+          templates: value.templates.map((t: unknown) =>
+            isRaw(t) ? { ...t, key: keyOf(t.key) } : t,
+          ),
+        }
+      : {}),
     ...(value.tables !== undefined ? { tables: keyed(value.tables) } : {}),
     ...(isRaw(value.layout) ? { layout: layout(value.layout) } : {}),
   });
@@ -98,7 +126,11 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
     if (op.op === 'routine.create' && isRaw(op.routine)) {
       const part = (value: unknown) =>
         isRaw(value) && value.type !== undefined
-          ? { ...value, type: find('type', value.type) }
+          ? {
+              ...value,
+              type: find('type', value.type),
+              ...(value.template === undefined ? {} : { template: keyOf(value.template) }),
+            }
           : value;
       return {
         ...op,
