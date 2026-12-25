@@ -1971,6 +1971,6 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 /* The pages an answer comes from: links to touch, under it. */
 .sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--text-3)}
 .sources a{display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border:1px solid var(--b1);border-radius:var(--r2);color:var(--text-2);text-decoration:underline;text-decoration-color:var(--b1);text-underline-offset:3px}
-.sources a{max-width:min(100%,320px);gap:7px;text-decoration:none}.sources a b{font-weight:600;color:var(--text)}.sources a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sources a{max-width:min(100%,320px);gap:7px;text-decoration:none}.sources a b{flex:none;white-space:nowrap;font-weight:600;color:var(--text)}.sources a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sources a:hover{background:var(--section);color:var(--text)}
 @media (pointer:coarse){.sources a{min-height:40px}}
