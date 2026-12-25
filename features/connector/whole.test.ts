@@ -74,4 +74,34 @@ describe('a whole app in one Change (spec 054)', () => {
     expect(drawnOf(structure, { type: 'lieu' })).toMatchObject({ held: true, title: 'Lieu' });
     expect(drawnOf(structure, { app: 'rien' })).toBeNull();
   });
+
+  it('writes a total after the link the same list adds to what it reads (spec 070)', () => {
+    const put = wholeOps(known, [
+      {
+        op: 'type.create',
+        type: {
+          name: 'Mois',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            {
+              key: 'sum',
+              label: 'Total',
+              kind: 'rollup',
+              from: { type: 'X', link: 'm' },
+              op: 'count',
+            },
+          ],
+        },
+      },
+      {
+        op: 'type.update',
+        type: 'X',
+        values: { fields: [{ key: 'm', kind: 'link', target: 'Mois' }] },
+      },
+    ]) as { op: string; type: unknown; id?: string; values?: { fields: unknown[] } }[];
+    expect(put.map((o) => o.op)).toEqual(['type.create', 'type.update', 'type.update']);
+    expect(put[1]!.type).toBe('X');
+    expect(put[2]!.type).toBe(put[0]!.id);
+    expect(put[2]!.values!.fields).toHaveLength(2);
+  });
 });

@@ -74,9 +74,14 @@ export function Home({
 
   async function decide(change: Change, verb: 'accept' | 'refuse') {
     try {
-      await call('POST', `/v1/spaces/${space.id}/changes/${change.id}/${verb}`);
+      const decided = await call<Change>(
+        'POST',
+        `/v1/spaces/${space.id}/changes/${change.id}/${verb}`,
+      );
       await refresh();
-      toast(verb === 'accept' ? m.toast_accepted() : m.toast_refused());
+      toast(verb === 'accept' ? m.toast_accepted() : m.toast_refused(), {
+        impact: decided.impact ?? [],
+      });
     } catch (error) {
       toast(failure(error), { refused: true });
     }

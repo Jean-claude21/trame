@@ -9,8 +9,11 @@ import {
 } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
+import { formatValue } from './format.ts';
 import {
   ApiError,
+  type Field,
+  type Impact,
   call,
   canApply,
   type Change,
@@ -27,6 +30,8 @@ const TOAST_MS = 8000;
 interface Toast {
   text: string;
   undo?: string;
+  /** What the write changed elsewhere (spec 070). */
+  impact?: Impact[];
   refused?: boolean;
   /** A limit of the free plan was met: the way to Plus is beside it. */
   plan?: boolean;
@@ -130,7 +135,8 @@ export function ConsoleProvider({
           ...body,
         });
         await refresh();
-        if (change.state === 'applied') show(done ?? m.toast_saved(), { undo: change.id });
+        if (change.state === 'applied')
+          show(done ?? m.toast_saved(), { undo: change.id, impact: change.impact ?? [] });
         else show(m.toast_proposed());
         return change;
       } catch (error) {
@@ -144,9 +150,9 @@ export function ConsoleProvider({
 
   async function undo(id: string) {
     try {
-      await call('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      const change = await call<Change>('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
       await refresh();
-      show(m.toast_undone());
+      show(m.toast_undone(), { impact: change.impact ?? [] });
     } catch (error) {
       show(failure(error), { refused: true });
     }
@@ -171,7 +177,10 @@ export function ConsoleProvider({
             <svg className="ico" aria-hidden="true">
               <use href={toast.refused ? '#i-alert' : '#i-check'} />
             </svg>
-            <span>{toast.text}</span>
+            <span className="toast-t">
+              {toast.text}
+              {toast.impact?.length ? <ImpactLines impact={toast.impact} /> : null}
+            </span>
             {toast.plan ? (
               <a className="btn sm ghost" href={`/s/${space.id}/settings?tab=plan`}>
                 {m.plan_see()}
@@ -189,5 +198,29 @@ export function ConsoleProvider({
         ) : null}
       </div>
     </ConsoleContext.Provider>
+  );
+}
+
+/** What a write changed elsewhere, the few that read at a glance: « Revolut · Solde 100 € → 88 € ». */
+function ImpactLines({ impact }: Readonly<{ impact: Impact[] }>) {
+  const { structure } = useConsole();
+  const shown = impact.flatMap((i) => {
+    const field = structure.types
+      .find((t) => t.id === i.typeId)
+      ?.fields.find((f) => f.key === i.field);
+    return field ? [{ i, field }] : [];
+  });
+  const text = (field: Field, v: Impact['after']) =>
+    v === null ? m.impact_nothing() : formatValue(field, v);
+  return (
+    <span className="impact">
+      {shown.slice(0, 3).map(({ i, field }) => (
+        <span key={`${i.entry}${i.field}`}>
+          {i.title} · {field.label} <s>{text(field, i.before)}</s> <span aria-hidden="true">→</span>{' '}
+          <b>{text(field, i.after)}</b>
+        </span>
+      ))}
+      {shown.length > 3 ? <span>{m.impact_more({ count: shown.length - 3 })}</span> : null}
+    </span>
   );
 }

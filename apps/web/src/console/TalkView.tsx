@@ -450,9 +450,9 @@ function Did({ id }: Readonly<{ id: string }>) {
   if (change === undefined) return <div className="did" aria-hidden="true" />;
   async function undo() {
     try {
-      await call('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      const undone = await call<Change>('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
       await refresh();
-      toast(m.toast_undone());
+      toast(m.toast_undone(), { impact: undone.impact ?? [] });
     } catch (error) {
       toast(failure(error), { refused: true });
     }

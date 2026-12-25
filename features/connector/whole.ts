@@ -139,6 +139,11 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
   const types = is('type.create');
   const place = new Map(types.map((op, i) => [String(op.id), i]));
   const later: Raw[] = [];
+  // A total over an existing collection may read a link this same list adds there: it comes after.
+  const last: Raw[] = [];
+  const updated = new Set(is('type.update').map((op) => String(op.type)));
+  const waits = (f: Raw) =>
+    f.kind === 'rollup' && isRaw(f.from) && updated.has(String(f.from.type));
   const first = types.map((op, i) => {
     const type = op.type as Raw;
     if (!Array.isArray(type.fields) || !op.id) return op;
@@ -149,8 +154,19 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
       isRaw(f.from) &&
       f.from.type !== op.id &&
       place.has(String(f.from.type));
-    if (!fields.some((f) => ahead(f) || reads(f))) return op;
-    later.push({ op: 'type.update', type: op.id, values: { fields: type.fields } });
+    const late = fields.some(waits);
+    if (!late && !fields.some((f) => ahead(f) || reads(f))) return op;
+    const whole = { op: 'type.update', type: op.id, values: { fields: type.fields } };
+    if (late) last.push(whole);
+    if (fields.some(ahead) || !late)
+      later.push(
+        late
+          ? {
+              ...whole,
+              values: { fields: fields.filter((f) => f.kind !== 'rollup' && f.kind !== 'formula') },
+            }
+          : whole,
+      );
     return {
       ...op,
       type: {
@@ -170,6 +186,7 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
     ...first,
     ...later,
     ...ops.filter((op) => (!isRaw(op) || !moved.has(String(op.op))) && !filed(op)),
+    ...last,
     ...views.filter((op) => !board(op)),
     ...views.filter(board),
     ...ops.filter(filed),

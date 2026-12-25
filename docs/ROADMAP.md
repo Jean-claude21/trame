@@ -108,3 +108,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 067 trial                        | essai de bout en bout de 059 à 066 sur staging, critère par critère                                                                           | ✅   |
 | 068 purchase                     | un achat refusé dit pourquoi : numéro à corriger, ou boutique injoignable                                                                     | ✅   |
 | 069 filing-flow                  | garder, comprendre, proposer en une fois avec le rappel ; six compétences fournies ; phrases d'essai rejouables avec la vraie IA              | ✅   |
+| 070 impact                       | l'effet d'une écriture dit partout ; totaux par période sans lien ; taux des devises ; apps mal reliées repérées et réparées sur demande      | ✅   |

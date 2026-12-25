@@ -77,9 +77,9 @@ export function HistoryView({
 
   async function undo(change: Change) {
     try {
-      await call('POST', `/v1/spaces/${space.id}/changes/${change.id}/undo`);
+      const undone = await call<Change>('POST', `/v1/spaces/${space.id}/changes/${change.id}/undo`);
       await refresh();
-      toast(m.toast_undone());
+      toast(m.toast_undone(), { impact: undone.impact ?? [] });
     } catch (error) {
       toast(failure(error), { refused: true });
     }

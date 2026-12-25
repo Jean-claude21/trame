@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { assistantLogo, BRANDS, Icon } from '@trame/design';
-import { mapFindings, mapLinks, type Finding, type MapLink } from '@trame/contracts';
+import { mapFindings, mapLinks, type Finding, type MapInput, type MapLink } from '@trame/contracts';
 import type { Routine, Type } from './api.ts';
 import { useConsole } from './context.tsx';
+import { useTalk } from './talk.ts';
 import { layoutMap } from './mapLayout.ts';
 import type { Access } from './access.ts';
 import * as m from '@/paraglide/messages.js';
@@ -32,6 +33,8 @@ const KIND: Record<string, () => string> = {
 
 /** The dot of a finding: orange asks for an action, blue informs, gray is a plain fact. */
 const TONE: Record<Finding['code'], 'o' | 'b' | 'g'> = {
+  loose: 'o',
+  mixed: 'o',
   belongs: 'o',
   rollup: 'o',
   deadline: 'o',
@@ -40,21 +43,39 @@ const TONE: Record<Finding['code'], 'o' | 'b' | 'g'> = {
   idle: 'g',
 };
 
+/** The points that have a repair to ask for: the others only inform. */
+const MENDED = new Set<Finding['code']>(['loose', 'mixed', 'belongs', 'rollup', 'deadline']);
+
 /**
  * The map of the space (spec 031): its apps, collections and the links between them, drawn from
  * the structure alone, with the points worth a look. Nothing is kept: it is read on each visit.
  */
 export function MapView({
   counts,
+  gaps,
   routines,
   doors,
-}: Readonly<{ counts: Record<string, number>; routines: Routine[]; doors: MapDoors }>) {
+}: Readonly<{
+  counts: Record<string, number>;
+  gaps?: MapInput['gaps'];
+  routines: Routine[];
+  doors: MapDoors;
+}>) {
   const { space, structure } = useConsole();
+  const talk = useTalk();
   const { apps, types } = structure;
   const links = useMemo(() => mapLinks({ types }), [types]);
   const findings = useMemo(
-    () => mapFindings({ apps, types, counts, routines, skills: structure.skills.length }),
-    [apps, types, counts, routines, structure.skills.length],
+    () =>
+      mapFindings({
+        apps,
+        types,
+        counts,
+        routines,
+        skills: structure.skills.length,
+        ...(gaps ? { gaps } : {}),
+      }),
+    [apps, types, counts, gaps, routines, structure.skills.length],
   );
   // The room the board has, so the regions fill it in rows instead of one tall column.
   const wrap = useRef<HTMLDivElement>(null);
@@ -123,6 +144,18 @@ export function MapView({
     const name = (id: string) => typeOf(id)?.name ?? '';
     const names = (ids: string[]) => ids.map(name).join(', ');
     switch (f.code) {
+      case 'loose':
+        return {
+          title: m.map_f_loose_t({ type: name(f.types[0]), count: f.count }),
+          body: m.map_f_loose_b({
+            fields: f.links.map((l) => fieldLabel(f.types[0], l)).join(', '),
+          }),
+        };
+      case 'mixed':
+        return {
+          title: m.map_f_mixed_t({ field: fieldLabel(f.types[0], f.field) }),
+          body: m.map_f_mixed_b({ type: name(f.types[0]) }),
+        };
       case 'belongs':
         return {
           title: m.map_f_belongs_t({ type: name(f.types[0]), app: appName(f.app) }),
@@ -511,20 +544,33 @@ export function MapView({
                   findings.map((f, i) => {
                     const { title, body } = text(f);
                     return (
-                      <button
-                        key={`${f.code}${i}`}
-                        type="button"
-                        className={`mfind${finding === i ? ' on' : ''}`}
-                        onClick={() => setFinding(finding === i ? null : i)}
-                        onMouseEnter={() => finding === null && setHover(f.types)}
-                        onMouseLeave={() => setHover(null)}
-                      >
-                        <span className={`dot ${TONE[f.code]}`} />
-                        <span>
-                          <b>{title}</b>
-                          <p>{body}</p>
-                        </span>
-                      </button>
+                      <div className="mfind-w" key={`${f.code}${i}`}>
+                        <button
+                          type="button"
+                          className={`mfind${finding === i ? ' on' : ''}`}
+                          onClick={() => setFinding(finding === i ? null : i)}
+                          onMouseEnter={() => finding === null && setHover(f.types)}
+                          onMouseLeave={() => setHover(null)}
+                        >
+                          <span className={`dot ${TONE[f.code]}`} />
+                          <span>
+                            <b>{title}</b>
+                            <p>{body}</p>
+                          </span>
+                        </button>
+                        {finding === i && talk.available && MENDED.has(f.code) ? (
+                          <button
+                            type="button"
+                            className="btn sm"
+                            onClick={() => {
+                              talk.setOpen(true);
+                              void talk.send(m.map_f_ask_say({ title, body }));
+                            }}
+                          >
+                            {m.map_f_ask()}
+                          </button>
+                        ) : null}
+                      </div>
                     );
                   })
                 ) : (

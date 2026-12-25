@@ -45,7 +45,7 @@ async function person() {
 const text = (key, label) => ({ key, label, kind: 'text' });
 const money = (key, label) => ({ key, label, kind: 'money', currency: 'EUR' });
 /** A space someone uses: accounts that count, appointments, people. */
-async function furnish(p) {
+async function furnish(p, bare) {
   const change = async (ops) => {
     const r = await p.json('POST', `${p.at}/changes`, { ops });
     if (!r.effects) throw new Error(JSON.stringify(r));
@@ -95,6 +95,14 @@ async function furnish(p) {
       },
     },
   ]);
+  const held = [
+    { op: 'entry.create', type: accounts, values: { title: 'Revolut', start: 100 } },
+    { op: 'entry.create', type: accounts, values: { title: 'Livret', start: 500 } },
+    { op: 'entry.create', type: kinds, values: { title: 'Courses' } },
+    { op: 'entry.create', type: kinds, values: { title: 'Santé' } },
+  ];
+  // The same app as made without care: nothing adds the amounts up.
+  if (bare) return void (await change(held));
   const sum = (key, label, from) => ({
     key,
     label,
@@ -117,16 +125,13 @@ async function furnish(p) {
         ],
       },
     },
-    { op: 'entry.create', type: accounts, values: { title: 'Revolut', start: 100 } },
-    { op: 'entry.create', type: accounts, values: { title: 'Livret', start: 500 } },
-    { op: 'entry.create', type: kinds, values: { title: 'Courses' } },
-    { op: 'entry.create', type: kinds, values: { title: 'Santé' } },
+    ...held,
   ]);
 }
 
 async function group(phrases) {
   const p = await person();
-  await furnish(p);
+  await furnish(p, phrases[0].bare);
   const seen = new Set((await p.json('GET', `${p.at}/changes`)).changes.map((c) => c.id));
   let talk;
   const out = [];
@@ -192,7 +197,7 @@ async function group(phrases) {
         proposals,
         routines,
         all: entries,
-        ops: JSON.stringify(fresh.flatMap((c) => c.ops)).slice(0, 1500),
+        ops: JSON.stringify(fresh.flatMap((c) => c.ops)),
         entries: entriesOf,
         show: (name) => JSON.stringify(entriesOf(name).map((e) => e.values)).slice(0, 300),
         proposed: (op) => ops.some((o) => o.op === op),

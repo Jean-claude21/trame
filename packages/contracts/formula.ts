@@ -386,6 +386,11 @@ function addDays(date: string, n: number): string {
 const days = (from: string, to: string) => Math.round((dayOf(to) - dayOf(from)) / DAY);
 
 function arith(op: string, a: Cv, b: Cv): Cv | undefined {
+  // Nothing of one currency beside something of another is just that something (spec 070).
+  if ((op === '+' || op === '-') && a.t === 'money' && b.t === 'money' && a.cur !== b.cur) {
+    if (!b.cents) return a;
+    if (!a.cents) return op === '+' ? b : { ...b, cents: -b.cents };
+  }
   if (op === '+') {
     if (a.t === 'num' && b.t === 'num') return { t: 'num', v: a.v + b.v };
     if (a.t === 'money' && b.t === 'money' && a.cur === b.cur)
@@ -550,18 +555,42 @@ export type RollupOp = (typeof ROLLUP_OPS)[number];
 
 /**
  * A rollup over the linked entries' values (one item per linked entry, undefined when it has no
- * value). Count counts entries; sum and average need numbers or amounts of one currency; minimum
- * and maximum also take dates. A share is the percentage `items` are of `all` (spec 041). A sum over nothing is zero, in `currency` for an amount.
+ * value). Count counts entries; sum and average need numbers or amounts of one currency, or
+ * the rate of each other one (« 1 USD = 0.92 EUR »): without it there is no result, never a false one;
+ * minimum and maximum also take dates. A share is the percentage `items` are of `all` (spec 041). A sum over nothing is zero, in `currency` for an amount.
  */
 export function rollup(
   op: RollupOp,
   items: (Cv | undefined)[],
-  zero: { kind: string; currency?: string },
+  zero: { kind: string; currency?: string; rates?: Record<string, number> | undefined },
   all = items.length,
 ): Cv | undefined {
   if (op === 'count') return { t: 'num', v: items.length };
   if (op === 'share') return all ? { t: 'num', v: (items.length / all) * 100 } : undefined;
-  const list = items.filter((x): x is Cv => x !== undefined);
+  const known = items.filter((x): x is Cv => x !== undefined);
+  const mixed = new Set(known.flatMap((x) => (x.t === 'money' && x.cents ? [x.cur] : []))).size > 1;
+  const list = mixed ? known.map((x) => converted(x, zero.currency, zero.rates)) : known;
+  if (list.some((x) => x === undefined)) return undefined;
+  return folded(op, list as Cv[], zero);
+}
+
+/** An amount in the total's own currency, at the rate the person gave; undefined without one. */
+function converted(
+  cv: Cv,
+  into: string | undefined,
+  rates: Record<string, number> | undefined,
+): Cv | undefined {
+  if (cv.t !== 'money' || !into || cv.cur === into) return cv;
+  if (!cv.cents) return { ...cv, cur: into };
+  const rate = rates?.[cv.cur];
+  return rate ? { t: 'money', cents: Math.round(cv.cents * rate), cur: into } : undefined;
+}
+
+function folded(
+  op: RollupOp,
+  list: Cv[],
+  zero: { kind: string; currency?: string },
+): Cv | undefined {
   if (op === 'min' || op === 'max') return extreme(list, op === 'max' ? 1 : -1);
   if (!list.length)
     return op === 'sum'

@@ -53,6 +53,7 @@ import { readStructure, type Field, type Structure } from '@trame/structure';
 import {
   acceptChange,
   countEntries,
+  gapsOf,
   entriesNow,
   listChanges,
   linkedEntries,
@@ -1123,8 +1124,33 @@ function proposalGap(
       })
       .map((f) => String(f.label ?? f.key)),
   );
+  const loose = args.untotalled ? undefined : uncounted(made);
+  if (loose) return loose;
   if (!args.unreminded && dates.length && !ops.some((o) => o.op === 'routine.create'))
     return `Nothing was proposed: ${[...new Set(dates)].join(', ')} is a date to come and this list plans no reminder. Propose the same list with {op:"routine.create", routine:{when:{kind:"deadline", type:<the collection’s name>, field, days:[early enough to act, then nearer], hour:9}, what:{kind:"remind", text}}}. If nothing ends, is due or takes place then, say unreminded:true.`;
+  return null;
+}
+
+/** A new collection of amounts that points somewhere, with nothing that adds them up (spec 070). */
+function uncounted(made: Map<string, Record<string, unknown>[]>): string | null {
+  const read = new Set(
+    [...made.values()].flat().flatMap((f) => {
+      const from = f.kind === 'rollup' ? (f.from as { type?: unknown } | undefined) : undefined;
+      return from?.type === undefined ? [] : [String(from.type)];
+    }),
+  );
+  for (const [id, fields] of made) {
+    const amount = fields.find((f) => f.kind === 'money');
+    const places = fields.filter((f) => f.kind === 'link' && made.has(String(f.target)));
+    // One that computes with its own amounts (a limit against what is used) adds them up already.
+    const reads = fields.some((f) => f.kind === 'rollup' || f.kind === 'formula');
+    if (!amount || !places.length || reads || read.has(id)) continue;
+    return `Nothing was proposed: ${String(amount.label ?? amount.key)} is an amount that points to ${places
+      .map((f) => String(f.label ?? f.key))
+      .join(
+        ', ',
+      )}, and nothing adds it up there. Propose the same list with the totals: in the collection pointed to, a rollup {from:{type:<the collection of these amounts>, link:<its link key>}, op:"sum", of:<the amount key>}, one per direction when there are two (in, out), and, when a value starts somewhere and moves, a money field for the start and a formula for what it is now. Only if adding them up means nothing, say untotalled:true.`;
+  }
   return null;
 }
 
@@ -1190,6 +1216,30 @@ async function leftOpen(
       'It is a note. If no collection fits it, two things now. Say so and propose with shape the place it misses, this note filed in it (entry.move) and its reminder too (routine.create), unless it is a passing thought or they said no to that before. When you propose nothing but its words name a date to come that matters, schedule it alone (kind moments with at, early enough).',
     );
   return lines;
+}
+
+/** What the write changed elsewhere (spec 070), for the collections this door reads. */
+async function impactLines(
+  db: Database,
+  account: Account,
+  space: Space,
+  person: Person,
+  change: Change,
+): Promise<string[]> {
+  if (!change.impact?.length) return [];
+  const structure = await readStructure(db, account, space.id);
+  const lines = change.impact.flatMap((i) => {
+    if (!readsType(person, structure, i.typeId)) return [];
+    const field = structure.types
+      .find((t) => t.id === i.typeId)
+      ?.fields.find((f) => f.key === i.field);
+    if (!field) return [];
+    const said = (v: unknown) => valueLine(field, v) || 'nothing';
+    return [`- ${i.title} · ${field.label}: ${said(i.before)} → ${said(i.after)}`];
+  });
+  return lines.length
+    ? ['What it changed elsewhere, to say to the person in one short sentence:', ...lines]
+    : [];
 }
 
 async function mapOf(
@@ -1317,6 +1367,7 @@ async function mapOf(
         apps: structure.apps,
         types: readable,
         counts: Object.fromEntries(counts),
+        gaps: await gapsOf(deps.db, account, space.id),
         routines: await listRoutines(deps.db, account, space.id),
         skills: structure.skills.length,
       });
@@ -1930,6 +1981,7 @@ async function run(
       return withScreen(
         text([
           ...changeText(change, `${base}/s/${space.id}`),
+          ...(await impactLines(db, account, space, person, change)),
           ...(await notesTogether(db, account, space, person, change)),
           ...(await leftOpen(db, account, space, person, change)),
         ]),
@@ -2140,7 +2192,13 @@ async function run(
         args.answer === 'accept'
           ? await acceptChange(db, account, space.id, args.change)
           : await refuseChange(db, account, space.id, args.change);
-      return withScreen(text([`Change ${done.id}: ${done.state}.`]), { state: done.state });
+      return withScreen(
+        text([
+          `Change ${done.id}: ${done.state}.`,
+          ...(await impactLines(db, account, space, person, done)),
+        ]),
+        { state: done.state },
+      );
     }
 
     default:

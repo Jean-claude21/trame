@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { rollupWhereProblem, TableSettings, VIEW_KINDS, ViewLayout, Where } from '@trame/contracts';
+import {
+  DATE_STEPS,
+  rollupWhereProblem,
+  TableSettings,
+  VIEW_KINDS,
+  ViewLayout,
+  Where,
+} from '@trame/contracts';
 import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
@@ -137,12 +144,24 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('rollup'),
-    from: z.object({ link: Key, type: z.uuid().optional() }),
+    from: z.object({
+      link: Key,
+      type: z.uuid().optional(),
+      /**
+       * Entries that point to the same thing as this one instead of to this one (spec 070): the key
+       * of this entry's own link.
+       */
+      via: Key.optional(),
+      /** And only those of the same period: their date, this entry's date, and the span. */
+      during: z.object({ field: Key, by: Key, span: z.enum(DATE_STEPS) }).optional(),
+    }),
     op: z.enum(ROLLUP_OPS),
     /** The field of the linked entries it reads; none to count them. */
     of: Key.optional(),
     /** Reads only the linked entries that meet these conditions (spec 041). */
     where: Where.optional(),
+    /** What one unit of another currency is worth in the total's own (spec 070): { USD: 0.92 }. */
+    rates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive()).optional(),
     ...shown,
   }),
   /** A value computed from the entry's own fields (spec 029), in Trame's small formula language. */
@@ -390,8 +409,19 @@ function rollupProblem(
     // Entries of another collection pointing here through their link.
     source = field.from.type === self ? fields : others.get(field.from.type);
     const link = source?.find((f) => f.key === field.from.link);
-    if (!link || link.kind !== 'link' || !self || link.target !== self) return 'rollup_link';
+    if (!link || link.kind !== 'link') return 'rollup_link';
+    const { via, during } = field.from;
+    if (via) {
+      const own = fields.find((f) => f.key === via);
+      if (own?.kind !== 'link' || own.target !== link.target) return 'rollup_link';
+    } else if (!self || link.target !== self) return 'rollup_link';
+    if (during) {
+      const theirs = source?.find((f) => f.key === during.field);
+      const ours = fields.find((f) => f.key === during.by);
+      if (theirs?.kind !== 'date' || ours?.kind !== 'date') return 'rollup_link';
+    }
   } else {
+    if (field.from.via || field.from.during) return 'rollup_link';
     const link = fields.find((f) => f.key === field.from.link);
     if (!link || link.kind !== 'link') return 'rollup_link';
     source = link.target === self ? fields : others.get(link.target);
