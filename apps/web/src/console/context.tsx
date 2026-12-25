@@ -62,10 +62,10 @@ export interface Console {
   submit: (body: { ops: unknown[]; said?: string }, done?: string) => Promise<Change | null>;
 }
 
-/** What a batch kept for later answers: nothing is written yet. */
+/** What a batch kept on the device answers: not applied yet, and without an id (spec 075). */
 const WAITING: Change = {
   id: '',
-  state: 'waiting',
+  state: 'proposed',
   createdAt: '',
   actor: '',
   access: null,
