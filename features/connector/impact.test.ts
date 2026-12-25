@@ -4,12 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapFindings } from '@trame/contracts';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
-import {
-  createDatabase,
-  PLATFORM_MIGRATIONS,
-  runMigrations,
-  type Database,
-} from '@trame/platform';
+import { createDatabase, PLATFORM_MIGRATIONS, runMigrations, type Database } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, signUp, type Account } from '@trame/accounts';
 import { listSpaces, SPACES_MIGRATIONS } from '@trame/spaces';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
