@@ -22,6 +22,8 @@ const Earlier = z.int().min(0).max(199).optional();
 export const Operation = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('entry.create'),
+    /** Its id, so that others of the same Change link to it (spec 069); Trame gives one otherwise. */
+    id: Id.optional(),
     /** The collection; or `typeOp`; left out, the space's collection for quick captures. */
     type: Id.nullish(),
     /** Puts the entry in a collection created earlier in this Change (replaces `type`). */

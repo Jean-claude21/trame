@@ -437,10 +437,13 @@ async function applyOp(
       const provenance = mergeProvenance({}, op.values, op.provenance);
       const row = (
         await c.query<{ id: string }>(
-          'insert into entries (space_id, type_id, values, provenance, created_by) values ($1, $2, $3, $4, $5) returning id',
-          [spaceId, type.id, values, provenance, changeId],
+          `insert into entries (id, space_id, type_id, values, provenance, created_by)
+           values (coalesce($6::uuid, gen_random_uuid()), $1, $2, $3, $4, $5)
+           on conflict (id) do nothing returning id`,
+          [spaceId, type.id, values, provenance, changeId, op.id ?? null],
         )
-      ).rows[0]!;
+      ).rows[0];
+      if (!row) throw new AppError('invalid_change', 400, { path: 'id' });
       return { kind: 'entry.created', id: row.id, after: { values, provenance } };
     }
     case 'entry.update': {
@@ -1447,6 +1450,68 @@ export async function linkedEntries(
       [[...ids], spaceId],
     );
     return withComputed(c, spaceId, rows.rows.map(toEntry));
+  });
+}
+
+/** These entries as they are now, computed values included; those gone are left out. */
+export async function entriesNow(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  ids: string[],
+): Promise<Entry[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  if (!ids.length) return [];
+  return withAccount(db, account.id, async (c) => {
+    const rows = await c.query<EntryRow>(
+      `select ${ENTRY_COLUMNS} from entries
+       where id = any($1::uuid[]) and space_id = $2 and deleted_at is null`,
+      [ids, spaceId],
+    );
+    return withComputed(c, spaceId, rows.rows.map(toEntry));
+  });
+}
+
+/**
+ * An id written by an AI, sometimes copied with a wrong character: the one entry of the
+ * space that shares its beginning or its end; null when none or several do.
+ */
+export async function nearEntry(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  id: string,
+): Promise<string | null> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const near = await c.query<{ id: string }>(
+      `select id from entries where space_id = $1 and deleted_at is null
+         and (id::text = $2 or left(id::text, 8) = left($2, 8) or right(id::text, 12) = right($2, 12))
+       order by id::text = $2 desc limit 2`,
+      [spaceId, id.toLowerCase()],
+    );
+    const [first] = near.rows;
+    return first && (near.rows.length === 1 || first.id === id.toLowerCase()) ? first.id : null;
+  });
+}
+
+/** The entries of a collection that bear exactly these names, whatever the case. */
+export async function entriesNamed(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  typeId: string,
+  names: string[],
+): Promise<{ id: string; name: string }[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(db, account.id, async (c) => {
+    const found = await c.query<{ id: string; name: string }>(
+      `select id, lower(btrim(values->>'title')) as name from entries
+       where space_id = $1 and type_id = $2 and deleted_at is null
+         and lower(btrim(values->>'title')) = any($3::text[]) limit 200`,
+      [spaceId, typeId, names.map((n) => n.trim().toLowerCase())],
+    );
+    return found.rows;
   });
 }
 

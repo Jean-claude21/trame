@@ -12,7 +12,7 @@ import type {
   Type,
   Value,
 } from './api.ts';
-import { routineSentence } from './routines.ts';
+import { routineSentence, routineWhen } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');
 
@@ -227,7 +227,50 @@ function typeChanges(type: Type | null, next: { fields?: Field[] }): string {
   return said.join(', ');
 }
 
+/**
+ * A whole place with what goes in it and its reminders (spec 069): what one « yes » makes, said as
+ * three things instead of a list cut short.
+ */
+function wholeSummary(change: Change, structure: Structure): string | null {
+  const made = change.ops.flatMap((op) => (op.op === 'type.create' ? [op] : []));
+  const filed = change.ops.flatMap((op) =>
+    op.op === 'entry.create' || op.op === 'entry.move' ? [op.values as Entry['values']] : [],
+  );
+  const reminders = change.ops.flatMap((op) => (op.op === 'routine.create' ? [op.routine] : []));
+  if (!made.length || !(filed.length || reminders.length)) return null;
+  const then: Structure = {
+    ...structure,
+    types: [
+      ...structure.types,
+      ...made.map((op) => ({ ...op.type, id: op.id ?? '' }) as unknown as Type),
+    ],
+  };
+  const app = change.ops.find((op) => op.op === 'app.create');
+  const parts = [
+    app?.op === 'app.create'
+      ? m.summary_whole_app({ name: app.app.name, count: made.length })
+      : made.length === 1
+        ? m.summary_type_create({ name: made[0]!.type.name })
+        : m.summary_whole_types({ names: made.map((op) => op.type.name).join(', ') }),
+  ];
+  if (filed.length)
+    parts.push(
+      filed.length === 1
+        ? m.summary_whole_one({ title: titleOf({ values: filed[0]! }) })
+        : m.summary_whole_entries({ count: filed.length }),
+    );
+  if (reminders.length)
+    parts.push(
+      m.summary_whole_reminders({
+        when: reminders.map((r) => routineWhen(r, then)).join(' ; '),
+      }),
+    );
+  return parts.join(', ');
+}
+
 export function summaryOf(change: Change, structure: Structure, files?: FileItem[]): string {
+  const whole = wholeSummary(change, structure);
+  if (whole) return whole;
   const parts: string[] = [];
   const creates = new Map<string, { count: number; values: Record<string, unknown> }>();
   for (const op of change.ops) {

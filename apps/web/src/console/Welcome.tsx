@@ -24,7 +24,7 @@ export function useWelcome(entries: Entry[]): boolean {
   );
 }
 
-export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
+export function Welcome({ notes, children }: Readonly<{ notes: Entry[]; children?: ReactNode }>) {
   const { viewer, space, structure } = useConsole();
   const capture = typeById(structure, space.captureTypeId);
   const [ai, setAi] = useState(false);
@@ -75,6 +75,7 @@ export function Welcome({ notes }: Readonly<{ notes: Entry[] }>) {
         </h2>
         <p className="lede">{m.welcome_steps_lead()}</p>
         <CallCard />
+        {children}
         <section className="blk wsteps">
           {step(
             ai,

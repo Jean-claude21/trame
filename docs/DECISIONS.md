@@ -723,3 +723,12 @@ Décidé le 24/12/2026 par le propriétaire (remplace « dépôt privé » du 20
 facturation. Tout l'historique, les images et les textes des demandes de fusion ont été relus avant. GitHub refuse désormais un
 envoi qui contient une clé connue. Donc jamais de secret, de donnée d'une vraie personne, de coût ni de stratégie interne dans
 une spec, une capture, un commit ou une demande de fusion ; les captures se font avec des comptes de démonstration.
+
+## D-066 — Garder d'abord, proposer une seule fois, et vérifier au lieu de demander à l'IA d'y penser
+
+Une chose donnée est gardée tout de suite. Si rien ne convient, une seule proposition porte tout : la structure, ce qui y
+entre et le rappel ; un oui fait tout, une annulation défait tout. Les instructions données aux IA sont courtes ; ce qui ne
+doit jamais être oublié est vérifié par les outils, pour toute IA qui parle à Trame : une proposition qui perdrait les mots
+si on dit non est rendue, une date à venir sans rappel aussi, un lien dont un calcul dépend est signalé. Six compétences sont
+fournies ; celle d'un espace prend la place de son homonyme. Une trentaine de phrases réelles et leur résultat attendu
+(`scripts/trial`) se rejouent avec la vraie IA à chaque changement des instructions, des outils ou des compétences.

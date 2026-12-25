@@ -85,6 +85,11 @@ export const lenientWhat = (what: unknown): unknown =>
     ? { ...what, kind: 'remind' }
     : what;
 
+const folded = (name: unknown) => String(name).trim().toLowerCase();
+/** The name of the collection an operation makes, if it makes one. */
+const madeName = (op: unknown) =>
+  isRaw(op) && op.op === 'type.create' && isRaw(op.type) ? folded(op.type.name) : undefined;
+
 /** A new collection whose name field has another key: its first text field is the title. */
 function titled(ops: unknown[]): unknown[] {
   const was = new Map<number, string>();
@@ -99,7 +104,12 @@ function titled(ops: unknown[]): unknown[] {
     return { ...op, type: { ...op.type, fields: next } };
   });
   return named.map((op) => {
-    const key = isRaw(op) && typeof op.typeOp === 'number' ? was.get(op.typeOp) : undefined;
+    const at = !isRaw(op)
+      ? -1
+      : typeof op.typeOp === 'number'
+        ? op.typeOp
+        : named.findIndex((o) => typeof op.type === 'string' && madeName(o) === folded(op.type));
+    const key = was.get(at);
     if (!key || !isRaw(op) || !isRaw(op.values) || !(key in op.values)) return op;
     const { [key]: title, ...rest } = op.values;
     return { ...op, values: { title, ...rest } };
@@ -111,23 +121,39 @@ export function lenientOps(
   types: { id: string; name: string; aliases: string[]; fields: TableField[] }[],
   ops: unknown[],
 ): unknown[] {
-  return titled(ops).map((op) => {
-    if (!isRaw(op) || op.op !== 'entry.create' || typeof op.type !== 'string') return op;
-    const said = op.type.trim().toLowerCase();
+  const put = titled(ops);
+  return put.map((op) => {
+    if (!isRaw(op) || !['entry.create', 'entry.move'].includes(String(op.op))) return op;
+    if (typeof op.type !== 'string') return op;
+    const said = folded(op.type);
+    // A collection the same list makes keeps the name it was called by: it has no id yet (spec 069).
+    const made = put.find((o) => madeName(o) === said);
+    if (isRaw(made) && isRaw(made.type) && isRaw(op.values))
+      return {
+        ...op,
+        values: named((made.type.fields ?? []) as TableField[], op.values),
+      };
     const type =
       types.find((t) => t.id === said) ??
       types.find((t) => [t.name, ...t.aliases].some((n) => n.toLowerCase() === said));
     if (!type) return op;
     if (!isRaw(op.values)) return { ...op, type: type.id };
-    const values = Object.entries(op.values).map(([key, value]) => {
-      const field = type.fields.find((f) => f.key === keyOf(type.fields, key));
-      if (!field) return [key, value];
-      const option =
-        field.kind === 'choice' && typeof value === 'string'
-          ? field.options?.find((o) => o.toLowerCase() === value.toLowerCase())
-          : undefined;
-      return [field.key, option ?? value];
-    });
-    return { ...op, type: type.id, values: Object.fromEntries(values) };
+    return { ...op, type: type.id, values: named(type.fields, op.values) };
   });
 }
+
+/** Values by the labels of their fields; an empty one says nothing, so it is not written. */
+const named = (fields: TableField[], said: Raw): Raw =>
+  Object.fromEntries(
+    Object.entries(said)
+      .filter(([, value]) => value !== '')
+      .map(([key, value]) => {
+        const field = fields.find((f) => f.key === keyOf(fields, key));
+        if (!field) return [key, value];
+        const option =
+          field.kind === 'choice' && typeof value === 'string'
+            ? field.options?.find((o) => o.toLowerCase() === value.toLowerCase())
+            : undefined;
+        return [field.key, option ?? value];
+      }),
+  );

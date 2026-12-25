@@ -979,7 +979,7 @@
   "skills_sub": "Comment faire une chose, écrit une fois. Tes IA et tes routines la suivent.",
   "skills_import": "Importer un SKILL.md",
   "skills_new": "Nouvelle compétence",
-  "skills_empty": "Aucune compétence pour l’instant.",
+  "skills_empty": "Aucune à toi pour l’instant. Celles ci-dessous marchent déjà.",
   "skills_name": "Nom",
   "skills_when": "Quand s’en servir",
   "skills_when_hint": "Ex. : quand je demande où j’en suis cette semaine",
@@ -2529,5 +2529,13 @@
         "countPlural=other": "{count} comptes"
       }
     }
-  ]
+  ],
+  "skills_base": "Fournies avec Trame",
+  "skills_adapt": "Adapter",
+  "skills_base_text": "Trame et ton assistant la suivent déjà. Adapte-la : la tienne prend sa place dans cet espace, et la supprimer remet celle-ci.",
+  "summary_whole_app": "crée l’app « {name} » (collections : {count})",
+  "summary_whole_types": "crée les collections {names}",
+  "summary_whole_one": "y range « {title} »",
+  "summary_whole_entries": "y range {count} entrées",
+  "summary_whole_reminders": "et te prévient : {when}"
 }

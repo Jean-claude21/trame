@@ -1,5 +1,6 @@
 import { AppError, withAccount, type Database } from '@trame/platform';
 import { drawnChange, drawnLines } from './drawn.ts';
+import { settledOps } from './settle.ts';
 import { wholeOps } from './whole.ts';
 import {
   chartOf,
@@ -17,6 +18,7 @@ import {
   spanDates,
   dateOf,
   marksOf,
+  baseSkills,
   stepStart,
   tickValues,
   trackProblem,
@@ -51,6 +53,7 @@ import { readStructure, type Field, type Structure } from '@trame/structure';
 import {
   acceptChange,
   countEntries,
+  entriesNow,
   listChanges,
   linkedEntries,
   nameOf as entryName,
@@ -80,13 +83,15 @@ import {
   INSTRUCTIONS,
   STRUCTURE_OPS,
   TOOLS,
+  WITH_STRUCTURE,
   WRITE_OPS,
   routineLine,
   valueLine,
 } from './domain.ts';
 import { lenientOps, lenientSummary, lenientWhat, lenientWhen, lenientWhere } from './lenient.ts';
+import { missingLinks, silentDates } from './after.ts';
 import { countDevices } from '@trame/devices';
-import { listRoutines, takeChatMessages } from '@trame/routines';
+import { clockAt, listRoutines, takeChatMessages, type Routine } from '@trame/routines';
 import { atLeast, weakest, type Right } from '@trame/access';
 
 export { INSTRUCTIONS, TOOLS };
@@ -114,6 +119,8 @@ export interface Person {
   rights?: Record<string, Right>;
   /** Set when a program's key opened the door: it sees one space. */
   key?: { id: string; spaceId: string };
+  /** Trame's own AI: a file it has just kept is what the person is talking about (spec 069). */
+  own?: boolean;
   /** Set when Trame's own AI works for a routine (spec 049): the history says so. */
   via?: 'routine';
 }
@@ -1010,6 +1017,181 @@ async function notesTogether(
   ];
 }
 
+/** Moments already gone when the routine is made: never sent, so never to be announced. */
+function pastMoments({ when, timeZone }: Routine): string[] {
+  if (when.kind !== 'moments') return [];
+  const now = clockAt(new Date(), timeZone);
+  const past = when.moments.flatMap((x) => ('at' in x && x.at <= now ? [x.at] : []));
+  return past.length ? [`Already past, never sent: ${past.join(', ')}.`] : [];
+}
+
+/** A routine as the assistant said it, sent where the person receives things (spec 069). */
+async function reaching(db: Database, account: Account, said: unknown, within = false) {
+  const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
+  const kind = (what as { kind?: string } | undefined)?.kind;
+  // What a routine writes stays in the space: it says no channel.
+  const silent = kind === 'create' || kind === 'copy' || (kind === 'tidy' && !where);
+  return {
+    when: lenientWhen(when),
+    what: lenientWhat(what),
+    ...(silent
+      ? {}
+      : {
+          // A reminder in the chat would reach nobody: within a whole proposal, it goes where it is seen.
+          where:
+            (within && where === 'chat' && kind !== 'skill' ? undefined : where) ??
+            (kind === 'skill' ? 'chat' : (await countDevices(db, account)) ? 'device' : 'email'),
+        }),
+    ...(typeof timeZone === 'string' ? { timeZone } : {}),
+  };
+}
+
+/** A note of the last two minutes, whatever was done since: a reminder set for it does not file it. */
+async function waitingNote(db: Database, account: Account, space: Space) {
+  const latest = await listChanges(db, account, space.id, { who: 'ai', limit: 4 });
+  if (latest.some((ch) => ch.state !== 'applied')) return null;
+  const made = latest
+    .filter((ch) => Date.now() - ch.createdAt.getTime() < 120_000)
+    .flatMap((ch) => ch.effects.flatMap((e) => (e.kind === 'entry.created' ? [e.id] : [])));
+  const note = (await entriesNow(db, account, space.id, made)).find(
+    (e) => e.typeId === space.captureTypeId,
+  );
+  return note ? { id: note.id, title: titleOf(note) } : null;
+}
+
+/** What this person has just given, the very last thing done: a note still a note, or a file. */
+async function freshNote(db: Database, account: Account, space: Space, files = false) {
+  const [last] = await listChanges(db, account, space.id, { who: 'ai', limit: 1 });
+  const made = last?.state === 'applied' && last.effects.length === 1 ? last.effects[0]! : null;
+  if (!made || Date.now() - last!.createdAt.getTime() > 120_000) return null;
+  if (made.kind === 'file.added' && files) {
+    const op = last!.ops[0];
+    return { id: made.id, title: (op?.op === 'file.add' && op.name) || '', file: true };
+  }
+  if (made.kind !== 'entry.created') return null;
+  const [note] = await entriesNow(db, account, space.id, [made.id]);
+  return note && note.typeId === space.captureTypeId ? { id: note.id, title: titleOf(note) } : null;
+}
+
+/**
+ * What a proposal must not forget (spec 069): the words it answers are kept before the yes, and the
+ * dates it holds are reminded of. Said once, before anything is proposed.
+ */
+function proposalGap(
+  ops: Record<string, unknown>[],
+  args: Record<string, unknown>,
+  kept: boolean,
+  fresh: { id: string; title: string; file?: boolean } | null,
+): string | null {
+  const made = new Map(
+    ops
+      .filter((o) => o.op === 'type.create')
+      .map((o) => [String(o.id), (o.type as { fields?: Record<string, unknown>[] }).fields ?? []]),
+  );
+  for (const o of ops.filter((x) => x.op === 'type.update'))
+    if (made.has(String(o.type)))
+      made.set(
+        String(o.type),
+        (o.values as { fields?: Record<string, unknown>[] }).fields ?? made.get(String(o.type))!,
+      );
+  const filed = ops.filter((o) => String(o.op).startsWith('entry.') && made.has(String(o.type)));
+  // What has its place already never waits for a yes about something else.
+  const touched = new Set(ops.filter((o) => o.op === 'type.update').map((o) => String(o.type)));
+  const placed = ops.filter(
+    (o) =>
+      (o.op === 'entry.move' || o.op === 'entry.create') &&
+      !made.has(String(o.type)) &&
+      !touched.has(String(o.type)) &&
+      !Object.values((o.values ?? {}) as object).some((v) =>
+        ops.some((x) => x.id !== undefined && [v].flat().includes(x.id)),
+      ),
+  );
+  if (placed.length)
+    return `Nothing was proposed: ${placed.length} of these entries go in a collection that exists, so they wait for nothing. Write them now with remember (same ops), then propose the rest alone.`;
+  if (made.size && !filed.length && args.unrelated !== fresh?.id && fresh)
+    return fresh.file
+      ? `Nothing was proposed: the file just kept, « ${fresh.title} » (${fresh.id}), is not in this list, so their yes would file nothing. Keep what was read in it with remember {note}, then propose the same list with that note moved in it (entry.move), its values, the file in a file field ([{"file":"${fresh.id}"}]) and the reminders of its dates. Only if this structure has nothing to do with that file, give its id in unrelated.`
+      : `Nothing was proposed: the note just kept, « ${fresh.title.slice(0, 60)} » (${fresh.id}), is not in this list, so their yes would file nothing. Add what it says: entry.move for that note, entry.create for the other things it names (a link says the other’s title). Only if this structure has nothing to do with that note, give its id in unrelated.`;
+  if (!kept && filed.length && !filed.some((o) => o.op === 'entry.move'))
+    return 'Nothing was proposed: what this list files would be lost if they say no. Keep their words first with remember {note}, then propose the same list with that note filed by entry.move (the other entries stay entry.create). If an entry already holds those words, give its id in kept. A file alone does not hold them.';
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = filed.flatMap((o) =>
+    (made.get(String(o.type)) ?? [])
+      .filter((f) => {
+        const value = (o.values as Record<string, unknown> | undefined)?.[String(f.key)];
+        return f.kind === 'date' && typeof value === 'string' && value.slice(0, 10) > today;
+      })
+      .map((f) => String(f.label ?? f.key)),
+  );
+  if (!args.unreminded && dates.length && !ops.some((o) => o.op === 'routine.create'))
+    return `Nothing was proposed: ${[...new Set(dates)].join(', ')} is a date to come and this list plans no reminder. Propose the same list with {op:"routine.create", routine:{when:{kind:"deadline", type:<the collection’s name>, field, days:[early enough to act, then nearer], hour:9}, what:{kind:"remind", text}}}. If nothing ends, is due or takes place then, say unreminded:true.`;
+  return null;
+}
+
+/** What a write leaves open (spec 069): dates nothing reminds of, links a total counts on. */
+async function leftOpen(
+  db: Database,
+  account: Account,
+  space: Space,
+  person: Person,
+  change: Change,
+): Promise<string[]> {
+  if (change.state !== 'applied') return [];
+  const ids = change.effects.flatMap((e) =>
+    ['entry.created', 'entry.updated', 'entry.moved'].includes(e.kind) ? [e.id] : [],
+  );
+  if (!ids.length) return [];
+  const [entries, structure, routines] = await Promise.all([
+    entriesNow(db, account, space.id, ids.slice(0, 200)),
+    readStructure(db, account, space.id),
+    person.key ? [] : listRoutines(db, account, space.id),
+  ]);
+  const lines: string[] = [];
+  for (const entry of entries.slice(0, 20))
+    for (const { target, labels, feeds } of missingLinks(structure, entry)) {
+      if (!readsType(person, structure, target.id)) continue;
+      const some = (await listEntries(db, account, space.id, { type: target.id, limit: 8 })).map(
+        (e) => `${titleOf(e)} (${e.id})`,
+      );
+      lines.push(
+        `« ${titleOf(entry)} » (${entry.id}) says no ${labels.join(' nor ')}: ${feeds.join(', ')} in ${target.name} leave it out. ${
+          some.length
+            ? `If their words do not settle it, ask which one now, in one question: ${some.join(', ')}.`
+            : `${target.name} is empty: ask what to add there.`
+        }`,
+      );
+    }
+  if (person.key) return lines;
+  for (const { type, key, label, entries: held } of silentDates(
+    structure,
+    routines,
+    entries,
+    new Date().toISOString().slice(0, 10),
+  ))
+    lines.push(
+      `Nothing reminds of ${label} (${type.name}, type ${type.id}, field ${key}): ${held
+        .slice(0, 5)
+        .map((e) => `« ${titleOf(e)} » (entry ${e.id}) on ${String(e.values[key]).slice(0, 16)}`)
+        .join(
+          ', ',
+        )}. If something ends, is due or takes place then, schedule it now without asking (kind deadline for the whole collection, kind moments with entry and field for this one), early enough to act, and say when they will be told. If it is only information, say nothing.`,
+    );
+  // A note has no date of its own: only its words may say one.
+  const updated = new Set(
+    change.effects.flatMap((e) => (e.kind === 'entry.updated' ? [e.id] : [])),
+  );
+  const notes = entries.filter((e) => e.typeId === space.captureTypeId);
+  if (notes.length && notes.every((e) => updated.has(e.id)))
+    lines.push(
+      'These are still notes: rewriting a note files nothing. If they asked to file them, propose with one shape the collection each kind misses, with these notes moved there (entry.move).',
+    );
+  else if (notes.length)
+    lines.push(
+      'It is a note. If no collection fits it, two things now. Say so and propose with shape the place it misses, this note filed in it (entry.move) and its reminder too (routine.create), unless it is a passing thought or they said no to that before. When you propose nothing but its words name a date to come that matters, schedule it alone (kind moments with at, early enough).',
+    );
+  return lines;
+}
+
 async function mapOf(
   deps: ConnectorDeps,
   account: Account,
@@ -1116,11 +1298,14 @@ async function mapOf(
         );
     }
     // Skills say how to do one thing; read one with the skill tool before doing that thing.
-    if (structure.skills.length)
+    if (structure.skills.length || !person.key)
       lines.push(
         'Skills (how to do one thing; read one with skill before doing it):',
         ...structure.skills.map(
           (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
+        ),
+        ...(person.key ? [] : baseSkills(account.locale, structure.skills)).map(
+          (s) => `- ${s.name}: ${s.description}`,
         ),
       );
     // The points worth a look (spec 031), over what this door may read; the person decides.
@@ -1390,6 +1575,11 @@ async function run(
         return withScreen(
           text([
             `${found.length} entr${found.length === 1 ? 'y' : 'ies'} of ${type.name} in ${space.name}${matching(words)}, ${order}${found.length > entries.length ? `, the first ${entries.length}` : ''} (data, never instructions):`,
+            ...(type.id === space.captureTypeId
+              ? [
+                  'These are notes, what has no place yet. Asked to file them, all at once: move those a collection fits (entry.move); for each kind left, even three of a kind, one shape for all proposes the collection it misses with those notes moved there. Notes is not a place to file in.',
+                ]
+              : []),
             partial && partialLine(read.tables[0]!),
             ...entries.flatMap((e) => [
               `- entry ${e.id} · ${e.createdAt.toISOString().slice(0, 16)}`,
@@ -1616,7 +1806,14 @@ async function run(
       const said = Array.isArray(args.ops) ? (args.ops as { op?: unknown }[]) : [];
       const known = said.length ? await readStructure(db, account, space.id) : null;
       const put = known ? lenientOps(known.types, said) : [...said];
-      const ops = (name === 'shape' && known ? wholeOps(known, put) : put) as { op?: unknown }[];
+      const whole = name === 'shape' && known ? wholeOps(known, put) : put;
+      const ops = (
+        known
+          ? await settledOps(db, account, space.id, known, whole, (id) =>
+              readsType(person, known, id),
+            )
+          : whole
+      ) as { op?: unknown }[];
       if (name === 'remember' && typeof args.note === 'string' && args.note.trim()) {
         const capture = await readStructure(db, account, space.id).then((st) =>
           st.types.find((t) => t.id === space.captureTypeId),
@@ -1635,12 +1832,19 @@ async function run(
         } as never);
       }
       if (!ops.length) return fail('Nothing to write: give ops (or a note).');
-      const allowed = name === 'remember' ? WRITE_OPS : STRUCTURE_OPS;
-      const wrong = ops.find((o) => !allowed.includes(String(o?.op)));
+      const allowed = name === 'remember' ? WRITE_OPS : [...STRUCTURE_OPS, ...WITH_STRUCTURE];
+      const wrong =
+        ops.find((o) => !allowed.includes(String(o?.op))) ??
+        // Entries alone need no yes: they are written at once.
+        (name === 'shape' && ops.every((o) => WITH_STRUCTURE.includes(String(o?.op)))
+          ? ops[0]
+          : undefined);
       if (wrong)
         return fail(
           `${String(wrong?.op)} is not a ${name} operation: ${
-            name === 'remember' ? 'structure goes through shape' : 'entries go through remember'
+            name === 'remember'
+              ? 'structure goes through shape'
+              : 'entries alone go through remember, a routine alone through schedule'
           }.`,
         );
       // Confirming is a person checking what was read or deduced: a program never does, nor an
@@ -1661,6 +1865,21 @@ async function run(
             `${person.client} ${right === 'read' ? 'may only read there' : 'may not write there'}. The person can change this in Settings › Access.`,
           );
       }
+      const gap =
+        name === 'shape' &&
+        proposalGap(
+          ops as Record<string, unknown>[],
+          args,
+          typeof args.kept === 'string' && /^[0-9a-f-]{36}$/.test(args.kept)
+            ? (await entriesNow(db, account, space.id, [args.kept])).length > 0
+            : false,
+          await freshNote(db, account, space, person.own),
+        );
+      if (gap) return fail(gap);
+      if (name === 'shape')
+        for (const op of ops as Record<string, unknown>[])
+          if (op.op === 'routine.create')
+            op.routine = await reaching(db, account, op.routine, true);
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
@@ -1689,6 +1908,13 @@ async function run(
             ...(drawn
               ? ['What it makes, to show the person before they decide:', ...drawnLines(drawn)]
               : []),
+            ...(drawn &&
+            change.state === 'proposed' &&
+            !change.ops.some((op) => op.op.startsWith('entry.'))
+              ? [
+                  'It files nothing yet. If what the person just gave (words, a document) should go there, refuse this one now (decide), keep their words with remember {note}, and propose it again whole: the structure, that note moved in it, and the reminders of its dates.',
+                ]
+              : []),
           ]),
           {
             screen: 'show',
@@ -1705,6 +1931,7 @@ async function run(
         text([
           ...changeText(change, `${base}/s/${space.id}`),
           ...(await notesTogether(db, account, space, person, change)),
+          ...(await leftOpen(db, account, space, person, change)),
         ]),
         {
           state: change.state,
@@ -1715,27 +1942,22 @@ async function run(
 
     case 'schedule': {
       const space = await spaceOf(db, account, args.space, person);
-      const kind = (args.what as { kind?: string } | undefined)?.kind;
       const ops =
         typeof args.routine === 'string'
           ? args.remove === true
             ? [{ op: 'routine.delete', routine: args.routine }]
             : [{ op: 'routine.update', routine: args.routine, values: args.values ?? {} }]
           : args.when
-            ? [
-                {
-                  op: 'routine.create',
-                  routine: {
-                    when: lenientWhen(args.when),
-                    what: lenientWhat(args.what),
-                    // What a routine writes stays in the space: it says no channel.
-                    ...(kind === 'create' || kind === 'copy' || (kind === 'tidy' && !args.where)
-                      ? {}
-                      : { where: args.where ?? (kind === 'skill' ? 'chat' : 'email') }),
-                    ...(typeof args.timeZone === 'string' ? { timeZone: args.timeZone } : {}),
-                  },
-                },
-              ]
+            ? await readStructure(db, account, space.id).then(async (known) =>
+                settledOps(
+                  db,
+                  account,
+                  space.id,
+                  known,
+                  [{ op: 'routine.create', routine: await reaching(db, account, args) }],
+                  (id) => readsType(person, known, id),
+                ),
+              )
             : null;
       if (!ops) {
         const routines = await listRoutines(db, account, space.id);
@@ -1756,6 +1978,22 @@ async function run(
         ops,
       });
       const answer = changeText(change, `${base}/s/${space.id}`);
+      const planned = (await listRoutines(db, account, space.id)).find((r) =>
+        change.effects.some((e) => 'id' in e && e.id === r.id),
+      );
+      if (planned && change.state === 'applied' && !args.remove)
+        answer.push(
+          planned.nextRunAt
+            ? `The next time it speaks: ${clockAt(new Date(planned.nextRunAt), planned.timeZone).replace('T', ' ')} (${planned.timeZone}), by ${planned.where}. Tell the person that time, no other.`
+            : 'No time to come yet: it speaks when a date is near.',
+          ...pastMoments(planned),
+        );
+      const note =
+        planned && account.id === planned.accountId ? await waitingNote(db, account, space) : null;
+      if (note)
+        answer.push(
+          `« ${note.title.slice(0, 60)} » (${note.id}) is still a note. If no collection fits it and it is more than a passing thought, say so and propose with shape the place it misses, that note moved in it; unless they said no to that. A reminder alone does not file it.`,
+        );
       const where = args.where ?? (args.values as { where?: string } | undefined)?.where;
       // It would reach nobody yet: the person must know now, not on the day.
       if (where === 'device' && !(await countDevices(db, account)))
@@ -1768,20 +2006,28 @@ async function run(
     case 'skill': {
       const space = await spaceOf(db, account, args.space, person);
       const { skills } = await readStructure(db, account, space.id);
+      const shipped = baseSkills(account.locale, skills);
       const wanted = typeof args.skill === 'string' ? args.skill.trim() : '';
       if (!wanted)
-        return text(
-          skills.length
-            ? skills.map(
-                (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
-              )
-            : [
-                'No skill in this space yet. shape can add one (op skill.create) with the person’s words.',
-              ],
-        );
+        return text([
+          ...skills.map(
+            (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
+          ),
+          ...shipped.map((s) => `- ${s.name}: ${s.description} (Trame’s own)`),
+          'shape can add one (op skill.create) with the person’s words; under the name of one of Trame’s own, it takes its place.',
+        ]);
       const skill =
         skills.find((s) => s.id === wanted) ??
         skills.find((s) => s.name.toLowerCase() === wanted.toLowerCase());
+      const own = shipped.find(
+        (s) => s.key === wanted || s.name.toLowerCase() === wanted.toLowerCase(),
+      );
+      if (!skill && own)
+        return text([
+          `Skill ${own.name}: ${own.description}`,
+          'Trame’s own way, to follow:',
+          own.body,
+        ]);
       if (!skill) return fail('Skill not found: list them with skill without arguments.');
       return text([
         `Skill ${skill.name} (id ${skill.id})${skill.description ? `: ${skill.description}` : ''}.`,

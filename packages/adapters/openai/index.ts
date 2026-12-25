@@ -61,6 +61,21 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
   const costOf = (u: Usage | undefined) =>
     Math.ceil((u?.input_tokens ?? 0) * price.input + (u?.output_tokens ?? 0) * price.output);
 
+  /** Too many at the same instant: the other side says how long, often a fraction of a second. */
+  async function patient<T>(work: () => Promise<T>, begun: () => boolean): Promise<T> {
+    for (let left = 4; ; left--)
+      try {
+        return await work();
+      } catch (error) {
+        const said = error instanceof BrainError ? error.message : '';
+        if (!said.includes('rate_limit_exceeded') || !left || begun()) throw error;
+        const [, amount, unit] = /try again in ([\d.]+)(ms|s)/.exec(said) ?? [];
+        const wait = Number(amount ?? 1) * (unit === 'ms' ? 1 : 1000);
+        if (wait > 20_000) throw error;
+        await new Promise((done) => setTimeout(done, wait + 200 + Math.random() * 800));
+      }
+  }
+
   async function post(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
     const limit = AbortSignal.timeout(120_000);
     const response = await fetch(url, {
@@ -74,61 +89,69 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
     return response;
   }
 
+  async function thinkOnce(ask: Ask): Promise<Thought> {
+    const response = await post(
+      {
+        stream: true,
+        instructions: ask.instructions,
+        prompt_cache_key: ask.cacheKey,
+        reasoning: { effort: 'low' },
+        include: ['reasoning.encrypted_content'],
+        max_output_tokens: 12_000,
+        input: ask.items.map((i) =>
+          i.kind === 'said'
+            ? { role: i.who === 'person' ? 'user' : 'assistant', content: i.text }
+            : i.kind === 'kept'
+              ? i.item
+              : { type: 'function_call_output', call_id: i.id, output: i.text },
+        ),
+        tools: ask.tools.map((t) => ({
+          type: 'function',
+          name: t.name,
+          description: t.description,
+          parameters: t.schema,
+          strict: false,
+        })),
+      },
+      ask.signal,
+    );
+    const thought: Thought = { text: '', calls: [], kept: [], cost: 0 };
+    for await (const event of events(response)) {
+      switch (event.type) {
+        case 'response.output_text.delta':
+          thought.text += event.delta as string;
+          ask.onText?.(event.delta as string);
+          break;
+        case 'response.output_item.done': {
+          const item = event.item as OutputItem;
+          thought.kept.push(item);
+          if (item.type === 'function_call')
+            thought.calls.push({
+              id: item.call_id!,
+              name: item.name!,
+              args: parsed(item.arguments),
+            });
+          break;
+        }
+        case 'response.completed':
+        case 'response.incomplete':
+          thought.cost = costOf((event.response as { usage?: Usage }).usage);
+          break;
+        case 'response.failed':
+        case 'error':
+          throw new BrainError(502, JSON.stringify(event).slice(0, 500));
+      }
+    }
+    return thought;
+  }
+
   return {
     async think(ask: Ask): Promise<Thought> {
-      const response = await post(
-        {
-          stream: true,
-          instructions: ask.instructions,
-          prompt_cache_key: ask.cacheKey,
-          reasoning: { effort: 'low' },
-          include: ['reasoning.encrypted_content'],
-          max_output_tokens: 12_000,
-          input: ask.items.map((i) =>
-            i.kind === 'said'
-              ? { role: i.who === 'person' ? 'user' : 'assistant', content: i.text }
-              : i.kind === 'kept'
-                ? i.item
-                : { type: 'function_call_output', call_id: i.id, output: i.text },
-          ),
-          tools: ask.tools.map((t) => ({
-            type: 'function',
-            name: t.name,
-            description: t.description,
-            parameters: t.schema,
-            strict: false,
-          })),
-        },
-        ask.signal,
+      let begun = false;
+      return patient(
+        () => thinkOnce({ ...ask, onText: (delta) => ((begun = true), ask.onText?.(delta)) }),
+        () => begun,
       );
-      const thought: Thought = { text: '', calls: [], kept: [], cost: 0 };
-      for await (const event of events(response)) {
-        switch (event.type) {
-          case 'response.output_text.delta':
-            thought.text += event.delta as string;
-            ask.onText?.(event.delta as string);
-            break;
-          case 'response.output_item.done': {
-            const item = event.item as OutputItem;
-            thought.kept.push(item);
-            if (item.type === 'function_call')
-              thought.calls.push({
-                id: item.call_id!,
-                name: item.name!,
-                args: parsed(item.arguments),
-              });
-            break;
-          }
-          case 'response.completed':
-          case 'response.incomplete':
-            thought.cost = costOf((event.response as { usage?: Usage }).usage);
-            break;
-          case 'response.failed':
-          case 'error':
-            throw new BrainError(502, JSON.stringify(event).slice(0, 500));
-        }
-      }
-      return thought;
     },
 
     /** Reads a picture or a scanned document: what is written there, and what it shows. */
@@ -139,20 +162,24 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
       question: string;
     }): Promise<{ text: string; cost: number }> {
       const data = `data:${ask.mime};base64,${Buffer.from(ask.bytes).toString('base64')}`;
-      const response = await post({
-        max_output_tokens: 6000,
-        input: [
-          {
-            role: 'user',
-            content: [
-              ask.mime.startsWith('image/')
-                ? { type: 'input_image', image_url: data }
-                : { type: 'input_file', filename: ask.name, file_data: data },
-              { type: 'input_text', text: ask.question },
+      const response = await patient(
+        () =>
+          post({
+            max_output_tokens: 6000,
+            input: [
+              {
+                role: 'user',
+                content: [
+                  ask.mime.startsWith('image/')
+                    ? { type: 'input_image', image_url: data }
+                    : { type: 'input_file', filename: ask.name, file_data: data },
+                  { type: 'input_text', text: ask.question },
+                ],
+              },
             ],
-          },
-        ],
-      });
+          }),
+        () => false,
+      );
       const said = (await response.json()) as {
         usage?: Usage;
         output?: { type: string; content?: { type: string; text?: string }[] }[];

@@ -398,6 +398,14 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       name: 'remember',
       args: { note: 'Paul rend la perceuse vendredi' },
     });
+    // A place they said no to is told, so that it is not proposed again every day (spec 069).
+    steps = [
+      { calls: [['shape', { ops: [{ op: 'app.create', app: { name: 'Prêts refusés' } }] }]] },
+      { text: 'À toi de voir.' },
+    ];
+    await say({ text: 'Fais une app' });
+    const { changes } = await json('GET', `/v1/spaces/${space}/changes?state=proposed`);
+    await json('POST', `/v1/spaces/${space}/changes/${changes[0].id}/refuse`, {});
     asked.length = 0;
     steps = [{ text: 'NOTHING' }];
     const before = new Date(Date.now() - 60_000).toISOString();
@@ -407,6 +415,8 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     const given = JSON.stringify(asked[0]!.items);
     expect(given).toContain('perceuse');
     expect(given).toContain('entry.move');
+    expect(given).toContain('do not propose these again');
+    expect(given).toContain('Prêts refusés');
     // Everything was already looked at: the AI is not even asked.
     asked.length = 0;
     const after = new Date(Date.now() + 60_000).toISOString();

@@ -82,7 +82,64 @@ export function Home({
     }
   }
 
-  if (first) return <Welcome notes={notes} />;
+  const decisions = (
+    <>
+      {calls.map((c) => (
+        <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
+      ))}
+      {proposed.map((change) => (
+        <div className="dc" key={change.id}>
+          <ActorAvatar change={change} />
+          <div className="body">
+            <b>
+              {whoOf(change, viewer)} · {summaryOf(change, structure, files)}
+            </b>
+            <small>
+              {VIA_TEXT[change.via]()}
+              {change.said ? ` · « ${change.said} »` : ''}
+            </small>
+          </div>
+          <div className="acts">
+            {decides ? (
+              <>
+                <button
+                  className="btn sm pri"
+                  type="button"
+                  onClick={() => decide(change, 'accept')}
+                >
+                  {m.accept()}
+                </button>
+                <button
+                  className="btn sm ghost"
+                  type="button"
+                  onClick={() => decide(change, 'refuse')}
+                >
+                  {m.refuse()}
+                </button>
+              </>
+            ) : (
+              <span className="chip">{m.waiting_owner()}</span>
+            )}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+
+  if (first)
+    return (
+      <Welcome notes={notes}>
+        {waiting ? (
+          <>
+            <div className="sec-h">
+              <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
+              <span className="n">{waiting}</span>
+            </div>
+            <section className="blk">{decisions}</section>
+          </>
+        ) : null}
+      </Welcome>
+    );
 
   return (
     <div className="pb">
@@ -115,45 +172,7 @@ export function Home({
           <span className="n">{waiting + checks.length}</span>
         </div>
         <section className="blk">
-          {calls.map((c) => (
-            <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
-          ))}
-          {proposed.map((change) => (
-            <div className="dc" key={change.id}>
-              <ActorAvatar change={change} />
-              <div className="body">
-                <b>
-                  {whoOf(change, viewer)} · {summaryOf(change, structure, files)}
-                </b>
-                <small>
-                  {VIA_TEXT[change.via]()}
-                  {change.said ? ` · « ${change.said} »` : ''}
-                </small>
-              </div>
-              <div className="acts">
-                {decides ? (
-                  <>
-                    <button
-                      className="btn sm pri"
-                      type="button"
-                      onClick={() => decide(change, 'accept')}
-                    >
-                      {m.accept()}
-                    </button>
-                    <button
-                      className="btn sm ghost"
-                      type="button"
-                      onClick={() => decide(change, 'refuse')}
-                    >
-                      {m.refuse()}
-                    </button>
-                  </>
-                ) : (
-                  <span className="chip">{m.waiting_owner()}</span>
-                )}
-              </div>
-            </div>
-          ))}
+          {decisions}
           {checks.slice(0, allChecks ? undefined : 5).map(({ entry, fields }) => (
             <div className="dc" key={entry.id}>
               <span className="av">

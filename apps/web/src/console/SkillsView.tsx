@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { baseSkills } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { canPropose, type Routine, type Skill } from './api.ts';
 import { useConsole } from './context.tsx';
@@ -9,6 +10,7 @@ import { PageHead } from './Shell.tsx';
 import { readSkillFile, skillFile, type SkillText } from './skillFile.ts';
 import { routineSentence } from './routines.ts';
 import * as m from '@/paraglide/messages.js';
+import { getLocale } from '@/paraglide/runtime.js';
 
 /** Saves `text` as a file on the person's device. */
 function download(name: string, text: string) {
@@ -43,7 +45,12 @@ export function SkillsView({
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const may = canPropose(space.role);
-  const shown = skills.find((s) => s.id === selected) ?? (draft ? undefined : skills[0]);
+  // Trame's own, until the space has one of the same name: that one takes its place.
+  const shipped = baseSkills(getLocale(), skills);
+  const own = skills.find((s) => s.id === selected);
+  const base = own ? undefined : shipped.find((s) => s.key === selected);
+  const shown = own ?? (draft || base ? undefined : skills[0]);
+  const read = base ?? (shown || draft ? undefined : shipped[0]);
   const pick = (id?: string) =>
     void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, k: id }) });
 
@@ -73,8 +80,7 @@ export function SkillsView({
   }
 
   async function bring(file: File) {
-    const read = readSkillFile(await file.text(), file.name.replace(/(\.skill)?\.md$/i, ''));
-    setDraft(read);
+    setDraft(readSkillFile(await file.text(), file.name.replace(/(\.skill)?\.md$/i, '')));
   }
 
   return (
@@ -137,6 +143,31 @@ export function SkillsView({
           ) : (
             <p className="empty">{m.skills_empty()}</p>
           )}
+          {shipped.length ? (
+            <>
+              <div className="blk-h">
+                <h2>{m.skills_base()}</h2>
+                <span className="n">{shipped.length}</span>
+              </div>
+              {shipped.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`it${!draft && read?.key === s.key ? ' on' : ''}`}
+                  onClick={() => {
+                    setDraft(null);
+                    pick(s.key);
+                  }}
+                >
+                  <Icon name="i-book" />
+                  <span className="body">
+                    <b>{s.name}</b>
+                    <small>{s.description}</small>
+                  </span>
+                </button>
+              ))}
+            </>
+          ) : null}
         </div>
         <div className="blk skills-main">
           {draft ? (
@@ -249,6 +280,31 @@ export function SkillsView({
               </div>
               <UsedBy skill={shown.id} routines={routines} />
               <p className="skill-use muted">{m.skills_use()}</p>
+            </article>
+          ) : read ? (
+            <article className="skill">
+              <div className="blk-h">
+                <Icon name="i-book" />
+                <h2>{read.name}</h2>
+                <span className="sp" />
+                {may ? (
+                  <button
+                    className="btn sm"
+                    type="button"
+                    onClick={() =>
+                      setDraft({ name: read.name, description: read.description, body: read.body })
+                    }
+                  >
+                    <Icon name="i-pen" />
+                    {m.skills_adapt()}
+                  </button>
+                ) : null}
+              </div>
+              <p className="skill-when">{read.description}</p>
+              <div className="skill-read">
+                <LongText text={read.body} />
+              </div>
+              <p className="skill-use muted">{m.skills_base_text()}</p>
             </article>
           ) : (
             <div className="empty big">
