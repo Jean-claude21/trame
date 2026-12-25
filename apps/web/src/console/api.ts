@@ -396,7 +396,8 @@ export async function makeFile(space: string, visual: Visual, format: FileFormat
 export type Effect = { kind: string; id: string; before?: unknown; after?: unknown };
 export interface Change {
   id: string;
-  state: 'proposed' | 'applied' | 'refused' | 'undone';
+  /** `waiting`: kept on this device until the network is back; never from the server (spec 075). */
+  state: 'proposed' | 'applied' | 'refused' | 'undone' | 'waiting';
   createdAt: string;
   actor: string;
   /** The assistant or program that acted for the person, by its name. */

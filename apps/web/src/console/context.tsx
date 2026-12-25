@@ -57,10 +57,23 @@ export interface Console {
   toast: (text: string, how?: Omit<Toast, 'text'>) => void;
   /**
    * Sends a batch through the single pipe and says what happened: applied (with « Annuler »), or
-   * proposed and waiting. Returns the Change, or null when refused (the error is shown).
+   * proposed and waiting, or kept on the device without a network. Null when refused (the error is shown).
    */
   submit: (body: { ops: unknown[]; said?: string }, done?: string) => Promise<Change | null>;
 }
+
+/** What a batch kept for later answers: nothing is written yet. */
+const WAITING: Change = {
+  id: '',
+  state: 'waiting',
+  createdAt: '',
+  actor: '',
+  access: null,
+  via: 'console',
+  said: '',
+  ops: [],
+  effects: [],
+};
 
 const ConsoleContext = createContext<Console | null>(null);
 
@@ -151,7 +164,8 @@ export function ConsoleProvider({
       } catch (error) {
         if (unreached(error) && (await keepForLater(viewer.id, space.id, body.ops))) {
           show(m.queue_kept());
-          return null;
+          // For the screen it is done: the field empties, so the same words are not kept twice.
+          return WAITING;
         }
         const plan = error instanceof ApiError && error.code.startsWith('plan_');
         show(failure(error), { refused: true, plan });

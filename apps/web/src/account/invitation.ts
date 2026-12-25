@@ -18,7 +18,9 @@ export const readInvitation = createServerFn({ method: 'GET' })
 
 /** Only a path of this console (`/connect?r=…`, `/share`), never another site. */
 export function safeNext(raw: unknown): string | undefined {
-  return typeof raw === 'string' && /^\/(connect\?r=[0-9a-f-]{36}|share)$/.test(raw) ? raw : undefined;
+  return typeof raw === 'string' && /^\/(connect\?r=[0-9a-f-]{36}|share)$/.test(raw)
+    ? raw
+    : undefined;
 }
 
 /** After signing up or in from an invitation: joins the space, then opens the application. */

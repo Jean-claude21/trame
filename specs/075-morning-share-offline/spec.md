@@ -14,15 +14,15 @@ Demandé le 25/12/2026 (points 42 à 44).
 
 ## Critères
 
-| #   | Critère                                                                                                       | Preuve           |
-| --- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
-| M1  | Le message dit l'agenda du jour à l'heure de la personne, les échéances du jour, les retards non faits         | test             |
-| M2  | Rien à dire : rien n'est envoyé ; un achat daté d'aujourd'hui n'est pas un rendez-vous                          | test             |
-| M3  | Un rappel dû à la même minute entre dans le message et ne sonne pas à part                                     | test             |
-| M4  | Un seul point du matin par personne ; il s'allume, change d'heure et de voie dans Réglages › Routines          | test, capture    |
-| M5  | L'agenda externe en panne n'empêche pas le message ; un espace quitté n'y est plus                             | test             |
-| S1  | Un texte, un lien, une photo partagés arrivent dans Trame, à garder ou à faire ranger, dans l'espace choisi    | capture, essai   |
-| S2  | Sans Drive, un fichier partagé est lu par l'IA au lieu d'être refusé                                           | essai            |
-| O1  | Sans réseau, Trame ouvert garde la note et dit qu'elle partira ; elle part une seule fois au retour             | essai            |
-| O2  | Sans réseau, ouvrir Trame montre une page pour noter, en français et en anglais, pas une erreur du navigateur  | capture, essai   |
-| O3  | La note d'une personne n'est ni montrée ni envoyée par une autre sur le même appareil                          | essai            |
+| #   | Critère                                                                                                       | Preuve         |
+| --- | ------------------------------------------------------------------------------------------------------------- | -------------- |
+| M1  | Le message dit l'agenda du jour à l'heure de la personne, les échéances du jour, les retards non faits        | test           |
+| M2  | Rien à dire : rien n'est envoyé ; un achat daté d'aujourd'hui n'est pas un rendez-vous                        | test           |
+| M3  | Un rappel dû à la même minute entre dans le message et ne sonne pas à part                                    | test           |
+| M4  | Un seul point du matin par personne ; il s'allume, change d'heure et de voie dans Réglages › Routines         | test, capture  |
+| M5  | L'agenda externe en panne n'empêche pas le message ; un espace quitté n'y est plus                            | test           |
+| S1  | Un texte, un lien, une photo partagés arrivent dans Trame, à garder ou à faire ranger, dans l'espace choisi   | capture, essai |
+| S2  | Sans Drive, un fichier partagé est lu par l'IA au lieu d'être refusé                                          | essai          |
+| O1  | Sans réseau, Trame ouvert garde la note et dit qu'elle partira ; elle part une seule fois au retour           | essai          |
+| O2  | Sans réseau, ouvrir Trame montre une page pour noter, en français et en anglais, pas une erreur du navigateur | capture, essai |
+| O3  | La note d'une personne n'est ni montrée ni envoyée par une autre sur le même appareil                         | essai          |

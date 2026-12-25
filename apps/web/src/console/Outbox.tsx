@@ -22,10 +22,12 @@ export function Waiting() {
       className="btn sm queue"
       type="button"
       title={m.queue_waits_hint()}
+      aria-label={m.queue_waits({ count })}
       onClick={() => void flush().catch(() => undefined)}
     >
       <Icon name="i-upload" />
-      {m.queue_waits({ count })}
+      <span>{m.queue_waits({ count })}</span>
+      <b aria-hidden="true">{count}</b>
     </button>
   );
 }
