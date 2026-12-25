@@ -7,6 +7,8 @@ export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
   | { kind: 'call'; id: string }
+  /** The pages an answer comes from (spec 071). */
+  | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   | ({ kind: 'file' } & GivenFile);
 /** A file given in the conversation: what was read in it (spec 055). */
 export interface GivenFile {

@@ -32,6 +32,19 @@ const MIMES: Record<string, string> = {
 const ALL =
   'Give all the text you can read, exactly, keeping tables as tables. Then describe precisely what is seen: what it is, the objects, the places, the people without naming them, the figures of a chart.';
 
+/** Reads by sight a file of the space, for any assistant of the person, within their day (spec 071). */
+export async function seeFile(
+  deps: Pick<AssistantDeps, 'db' | 'brain' | 'dailyLimit'>,
+  account: Account,
+  file: { name: string; mime: string; bytes: Uint8Array },
+): Promise<string | null> {
+  if (!deps.brain || file.bytes.length > MAX_LOOK_BYTES) return null;
+  await checkLimit(deps, account.id);
+  const seen = await deps.brain.look({ ...file, question: ALL });
+  await spend(deps.db, account.id, seen.cost);
+  return seen.text;
+}
+
 /** Reads what the person gives, once: its own words, or what is seen in it. */
 export async function giveFile(
   deps: AssistantDeps,

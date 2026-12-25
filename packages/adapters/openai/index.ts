@@ -25,6 +25,15 @@ interface Thought {
   cost: number;
 }
 
+/** What the internet answers to one question. */
+interface Found {
+  text: string;
+  sources: { url: string; title: string }[];
+  cost: number;
+}
+/** One search, in millionths of a dollar, beside the words it brings back. */
+const SEARCH_COST = 10_000;
+
 export interface BrainOptions {
   apiKey: string;
   model: string;
@@ -154,6 +163,50 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
       );
     },
 
+    /** Looks one question up on the internet; nothing else is sent with it. */
+    async search(ask: { question: string; locale: string }): Promise<Found> {
+      const response = await patient(
+        () =>
+          post({
+            instructions: `Answer from what you find on the internet, in ${ask.locale === 'fr' ? 'French' : 'English'}: the facts asked, with their dates and figures, in a few sentences. Say when sources disagree or when nothing sure was found.`,
+            reasoning: { effort: 'low' },
+            max_output_tokens: 4000,
+            tools: [{ type: 'web_search', search_context_size: 'low' }],
+            tool_choice: 'required',
+            max_tool_calls: 3,
+            input: ask.question,
+          }),
+        () => false,
+      );
+      const said = (await response.json()) as {
+        usage?: Usage;
+        output?: {
+          type: string;
+          content?: {
+            text?: string;
+            annotations?: { type: string; url?: string; title?: string }[];
+          }[];
+        }[];
+      };
+      const output = said.output ?? [];
+      const parts = output.flatMap((o) => o.content ?? []);
+      const sources = new Map<string, string>();
+      for (const a of parts.flatMap((p) => p.annotations ?? [])) {
+        const url = a.type === 'url_citation' ? pageOf(a.url) : null;
+        if (url && !sources.has(url)) sources.set(url, a.title?.slice(0, 300) || url);
+      }
+      return {
+        text: parts
+          .map((p) => p.text ?? '')
+          .join('\n')
+          .trim(),
+        sources: [...sources].map(([url, title]) => ({ url, title })),
+        cost:
+          costOf(said.usage) +
+          output.filter((o) => o.type === 'web_search_call').length * SEARCH_COST,
+      };
+    },
+
     /** Reads a picture or a scanned document: what is written there, and what it shows. */
     async look(ask: {
       bytes: Uint8Array;
@@ -194,6 +247,19 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
       };
     },
   };
+}
+
+/** A page's own address, without what follows the visitor. */
+function pageOf(address: string | undefined): string | null {
+  try {
+    const url = new URL(address ?? '');
+    if (!/^https?:$/.test(url.protocol)) return null;
+    for (const key of [...url.searchParams.keys()])
+      if (key.startsWith('utm_')) url.searchParams.delete(key);
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function parsed(args: string | undefined): Record<string, unknown> {

@@ -2,7 +2,7 @@
 // It is the only file outside packages/adapters/ allowed to name a provider.
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { accountsRoutes, localIdentity } from '@trame/accounts';
+import { accountsRoutes, localIdentity, type Account } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
@@ -18,7 +18,7 @@ import { accessRoutes } from '@trame/access';
 import { filesRoutes, type Originals } from '@trame/files';
 import { calendarRoutes, localCalendar, startCalendarSync, type Calendar } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
-import { connectorRoutes } from '@trame/connector';
+import { connectorRoutes, type SeenFile } from '@trame/connector';
 import {
   callSeconds,
   callSpent,
@@ -36,6 +36,7 @@ import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@
 import {
   assistantRoutes,
   hearNote,
+  seeFile,
   tidyAlone,
   workAlone,
   type AssistantDeps,
@@ -237,6 +238,15 @@ const store: Store | null =
       : localStore(config.TRAME_PUBLIC_URL);
 sellPlans(Boolean(store));
 
+// What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
+const connector = {
+  db: db!,
+  originals,
+  publicUrl: config.TRAME_PUBLIC_URL,
+  see: async (account: Account, file: SeenFile) =>
+    assistant ? seeFile(assistant, account, file) : null,
+};
+
 // Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
 // million tokens; what is read twice may cost less, so the day's count is never under the truth.
 const assistant: AssistantDeps | null = db
@@ -275,7 +285,7 @@ const assistant: AssistantDeps | null = db
               log.debug('assistant gesture', { name, args, answer }),
           }
         : {}),
-      connector: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+      connector,
       tools,
       callSeconds: (accountId, used) => callSeconds(db, accountId, used),
       callSpent: (accountId, before, seconds) => callSpent(db, accountId, before, seconds),
@@ -409,7 +419,7 @@ const features = db
         onError: (error) => log.error('messenger failed', { error }),
       }),
       connectorRoutes({
-        deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+        deps: connector,
         publicUrl: config.TRAME_PUBLIC_URL,
       }),
     ]

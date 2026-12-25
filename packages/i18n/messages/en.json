@@ -2557,5 +2557,6 @@
   "rollup_span_theirs": "The date of {type}",
   "rollup_span_ours": "The date here",
   "rollup_rates": "Rates of other currencies",
-  "rollup_rates_hint": "USD 0.92 (worth of one dollar)"
+  "rollup_rates_hint": "USD 0.92 (worth of one dollar)",
+  "talk_sources": "Sources"
 }

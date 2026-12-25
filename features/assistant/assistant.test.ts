@@ -463,7 +463,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
         { op: 'view.create', view: { name: 'Vue des enfants', kind: 'table', typeId: 'Enfant' } },
       ],
     };
-    steps = [{ calls: [['shape', shape]] }, { text: 'À toi de voir.' }];
+    steps = [{ calls: [['shape', { ...shape, nothing: true }]] }, { text: 'À toi de voir.' }];
     const events = await say({ text: 'Crée-la' });
     const shown = events.filter((e) => e.type === 'shown').map((e) => e.shown);
     expect(shown.map((s) => s.kind)).toEqual(['visual', 'change']);

@@ -2557,5 +2557,6 @@
   "rollup_span_theirs": "La date de {type}",
   "rollup_span_ours": "La date d’ici",
   "rollup_rates": "Taux des autres devises",
-  "rollup_rates_hint": "USD 0,92 (valeur d’un dollar)"
+  "rollup_rates_hint": "USD 0,92 (valeur d’un dollar)",
+  "talk_sources": "Sources"
 }
