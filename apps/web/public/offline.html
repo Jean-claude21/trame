@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#4a50d6" />
+    <title>Trame</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f3f1;
+        --panel: #fcfcfb;
+        --line: #d9d9d5;
+        --text: #1d1d1f;
+        --soft: #5c5c58;
+        --acc: #4a50d6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e0e0f;
+          --panel: #171718;
+          --line: #333336;
+          --text: #ededef;
+          --soft: #a8a8ae;
+          --acc: #5a60e6;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        padding: max(20px, env(safe-area-inset-top)) 16px 20px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 520px;
+        margin: 0 auto;
+        display: grid;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      img {
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0;
+        color: var(--soft);
+      }
+      textarea {
+        width: 100%;
+        min-height: 160px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel);
+        color: inherit;
+        font: inherit;
+        resize: vertical;
+      }
+      button {
+        min-height: 48px;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel);
+        color: inherit;
+        font:
+          600 16px/1 Inter,
+          system-ui,
+          sans-serif;
+      }
+      button.main {
+        border-color: var(--acc);
+        background: var(--acc);
+        color: #fff;
+      }
+      :focus-visible {
+        outline: 3px solid var(--acc);
+        outline-offset: 2px;
+      }
+      form {
+        display: grid;
+        gap: 12px;
+      }
+      div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/icons/icon-192.png" alt="" />
+        <h1 id="title"></h1>
+      </header>
+      <p id="lead"></p>
+      <form id="form" hidden>
+        <textarea id="text" maxlength="5000" required></textarea>
+        <div>
+          <button class="main" type="submit" id="keep"></button>
+        </div>
+      </form>
+      <p id="said" role="status"></p>
+      <div><button type="button" id="again"></button></div>
+    </main>
+    <script src="/outbox.js"></script>
+    <script src="/offline.js"></script>
+  </body>
+</html>

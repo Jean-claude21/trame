@@ -10,6 +10,7 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
 import { formatValue, whereOf } from './format.ts';
+import { keepForLater, unreached } from './outbox.ts';
 import {
   ApiError,
   type Field,
@@ -56,10 +57,23 @@ export interface Console {
   toast: (text: string, how?: Omit<Toast, 'text'>) => void;
   /**
    * Sends a batch through the single pipe and says what happened: applied (with « Annuler »), or
-   * proposed and waiting. Returns the Change, or null when refused (the error is shown).
+   * proposed and waiting, or kept on the device without a network. Null when refused (the error is shown).
    */
   submit: (body: { ops: unknown[]; said?: string }, done?: string) => Promise<Change | null>;
 }
+
+/** What a batch kept on the device answers: not applied yet, and without an id (spec 075). */
+const WAITING: Change = {
+  id: '',
+  state: 'proposed',
+  createdAt: '',
+  actor: '',
+  access: null,
+  via: 'console',
+  said: '',
+  ops: [],
+  effects: [],
+};
 
 const ConsoleContext = createContext<Console | null>(null);
 
@@ -148,12 +162,17 @@ export function ConsoleProvider({
         else show(m.toast_proposed());
         return change;
       } catch (error) {
+        if (unreached(error) && (await keepForLater(viewer.id, space.id, body.ops))) {
+          show(m.queue_kept());
+          // For the screen it is done: the field empties, so the same words are not kept twice.
+          return WAITING;
+        }
         const plan = error instanceof ApiError && error.code.startsWith('plan_');
         show(failure(error), { refused: true, plan });
         return null;
       }
     },
-    [space.id, refresh, show],
+    [viewer.id, space.id, refresh, show],
   );
 
   async function undo(id: string) {

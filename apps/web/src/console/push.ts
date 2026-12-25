@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call } from './api.ts';
+import { outbox } from './outbox.ts';
 
 /** A phone or computer that receives the person's reminders (features/devices). */
 export interface Device {
@@ -71,6 +72,9 @@ async function look(publicKey: string | null, devices: Device[]): Promise<Here> 
 
 /** Before signing out: whoever uses this browser next must not read this person's reminders. */
 export async function silenceHere(): Promise<void> {
+  await outbox()
+    .then((box) => box.leave())
+    .catch(() => undefined);
   await (await subscriptionHere().catch(() => null))?.unsubscribe().catch(() => false);
 }
 

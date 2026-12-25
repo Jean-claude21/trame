@@ -5,9 +5,11 @@ import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
+import { Morning } from './Morning.tsx';
 import * as m from '@/paraglide/messages.js';
 
-const REASON: Record<string, () => string> = {
+/** Why a routine did not reach the person. */
+export const REASON: Record<string, () => string> = {
   not_a_member: m.routine_failed_not_a_member,
   messenger_not_linked: m.routine_failed_messenger_not_linked,
   no_device: m.routine_failed_no_device,
@@ -39,10 +41,12 @@ const BY: Record<
 
 /** Settings › Routines (mockup `routines` tab): sentences, next time, pause, try, remove. */
 export function RoutinesSection({
-  routines,
+  routines: every,
   members,
 }: Readonly<{ routines: Routine[]; members: Member[] }>) {
   const { viewer, space, structure, submit, toast } = useConsole();
+  // One's own message of the morning is set just above.
+  const routines = every.filter((r) => r.what.kind !== 'morning' || r.accountId !== viewer.id);
   const navigate = useNavigate();
   const router = useRouter();
   const [trying, setTrying] = useState<string | null>(null);
@@ -88,6 +92,7 @@ export function RoutinesSection({
 
   return (
     <>
+      <Morning />
       <div className="sec-h">
         <h3>{m.settings_routines()}</h3>
         <span className="n">{routines.length}</span>

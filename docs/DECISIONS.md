@@ -776,3 +776,16 @@ rangement dit le chemin, avec Ouvrir et Télécharger.
 Au repos la fenêtre n'est que la mascotte : la tenir la déplace, la cliquer ouvre la conversation, s'en approcher montre Parler et
 Écrire. Lâchée, elle va au bord le plus proche, à gauche ou à droite, et tout s'ouvre vers l'intérieur de l'écran. Le programme retient
 le coin choisi, pas la dernière position : ouvrir puis réduire ramène toujours au même endroit. Un appel se réduit sans être coupé.
+
+## D-072 — Un seul message le matin, et ce qui attend le réseau reste à son auteur
+
+Le message du matin est une routine de plus, une par personne, calculée sans IA pour tous ses espaces : agenda, échéances, retards,
+accords attendus. Vide, il ne part pas. Les rappels de la même minute et de la même voie entrent dedans. Il se tait plutôt que de
+répéter.
+
+Sans réseau, Trame ne garde que ce qui ajoute (une note, une fiche) : modifier de mémoire écraserait ce qui a changé entre-temps. Ce
+qui attend est rangé sous le compte qui l'a écrit, et la page hors ligne n'en montre que le nombre. Si la réponse du serveur se perd
+après l'écriture, la note peut arriver deux fois : mieux vaut un double qu'une note perdue. Trame ne garde aucune de ses pages sur
+l'appareil.
+
+Ce qu'une autre application partage passe par une page qui demande quoi en faire : rien n'entre dans un espace sans ce geste.

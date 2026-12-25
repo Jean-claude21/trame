@@ -1,7 +1,56 @@
-// Trame's notifications (spec 038). It only shows what arrives and opens the right place: it keeps
-// no page and answers no request, so Trame always loads from the network.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+// Trame's notifications (spec 038), what other apps share with it and the page to write on without a
+// network (spec 075). It keeps no page of Trame and no answer: online, everything comes from the network.
+importScripts('/outbox.js');
+const KEPT = 'trame-offline-1';
+const ALONE = ['/offline.html', '/offline.js', '/outbox.js', '/icons/icon-192.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(KEPT).then((c) => c.addAll(ALONE)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    Promise.all([
+      self.clients.claim(),
+      caches
+        .keys()
+        .then((all) => Promise.all(all.filter((k) => k !== KEPT).map((k) => caches.delete(k)))),
+    ]),
+  ),
+);
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (request.method === 'POST' && url.pathname === '/share') event.respondWith(receive(request));
+  else if (request.method !== 'GET') return;
+  else if (request.mode === 'navigate')
+    event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));
+  else if (ALONE.includes(url.pathname))
+    event.respondWith(fetch(request).catch(() => caches.match(url.pathname)));
+});
+
+/** Another app shares something: it waits on the device until the person says what to do with it. */
+async function receive(request) {
+  try {
+    const form = await request.formData();
+    const words = ['title', 'text', 'url']
+      .map((k) => form.get(k))
+      .filter((v) => typeof v === 'string' && v);
+    await trameOutbox.putShare({
+      // The same address often comes twice, in the text and beside it.
+      text: words
+        .filter((w, n) => !words.some((o, k) => k !== n && o.includes(w) && (o !== w || k < n)))
+        .join('\n'),
+      files: form.getAll('files').filter((f) => typeof f !== 'string' && f.size),
+      at: Date.now(),
+    });
+  } catch {
+    // The page says that nothing came.
+  }
+  return Response.redirect('/share', 303);
+}
 
 self.addEventListener('push', (event) => {
   let notice = {};

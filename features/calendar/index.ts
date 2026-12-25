@@ -19,3 +19,4 @@ export const CALENDAR_MIGRATIONS: MigrationSource = {
   scope: 'calendar',
   dir: join(import.meta.dirname, 'migrations'),
 };
+export { mirroredEvents } from './sync.ts';

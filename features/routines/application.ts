@@ -29,6 +29,7 @@ import {
   type RoutineWhen,
 } from './domain.ts';
 import { TEXTS, routineMail } from './mail.ts';
+import { composeMorning, type TodayEvent } from './morning.ts';
 
 export interface Routine {
   id: string;
@@ -99,7 +100,10 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
       throw new AppError('template_not_found', 404);
     return;
   }
-  if (['tidy', 'copy'].includes(what.kind) && !['daily', 'weekly', 'monthly'].includes(when.kind))
+  if (
+    ['tidy', 'copy', 'morning'].includes(what.kind) &&
+    !['daily', 'weekly', 'monthly'].includes(when.kind)
+  )
     throw new AppError('invalid_routine', 400, { path: 'what' });
   if (skillNeedsAssistant(what, where)) throw new AppError('skill_needs_assistant', 400);
   if (reminderInChat(what, where)) throw new AppError('reminder_in_chat', 400);
@@ -291,6 +295,13 @@ export async function createRoutineIn(
     const [anchor] = await anchorsOf(c, spaceId, state.when);
     if (anchor?.date || !state.when.entry) throw new AppError('moment_past', 400);
   }
+  if (state.what.kind === 'morning') {
+    const there = await c.query(
+      `select 1 from routines where account_id = $1 and action->>'kind' = 'morning'`,
+      [personId],
+    );
+    if (there.rowCount) throw new AppError('routine_exists', 409);
+  }
   if (state.what.kind === 'tidy' || state.what.kind === 'copy') {
     const there = await c.query(
       `select 1 from routines where space_id = $1 and action->>'kind' = $2
@@ -450,6 +461,18 @@ export async function listRoutines(
   );
 }
 
+/** The person's message of the morning, or null. */
+export async function morningOf(db: Database, account: Account): Promise<Routine | null> {
+  return withSystem(db, async (c) =>
+    c
+      .query<Routine>(
+        `select ${COLUMNS} from routines where account_id = $1 and action->>'kind' = 'morning'`,
+        [account.id],
+      )
+      .then((r) => r.rows[0] ?? null),
+  );
+}
+
 interface Person {
   email: string;
   locale: 'fr' | 'en';
@@ -578,6 +601,8 @@ export interface RoutineDeps {
     /** Notes older than this were already looked at. */
     since: string | null;
   }) => Promise<{ text: string; talk: string } | null>;
+  /** The person's own calendar today (spec 075); nothing when it is not linked or does not answer. */
+  today?: (ask: { accountId: string; day: string; timeZone: string }) => Promise<TodayEvent[]>;
   /** Brings the person's copy of a space up to date (spec 063). */
   copy?: (ask: { accountId: string; spaceId: string }) => Promise<{ left: number }>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
@@ -625,13 +650,13 @@ async function deliver(
   routine: Routine,
   now: Date,
   about: Anchor[] = [],
-  /** What Trame's AI wrote, when it is what must be said. */
-  written?: { text: string; talk: string },
+  /** What was written before, when it is what must be said: by Trame's AI, or the day's message. */
+  written?: { subject?: string; lines: string[]; path: string },
 ): Promise<RunResult> {
   let result: RunResult;
   // One entry: the message opens it, with what to do about its reminder.
   const only = about.length === 1 ? about[0]?.id : null;
-  const path = `/s/${routine.spaceId}${written ? `/talk?t=${written.talk}` : only ? `?e=${only}` : ''}`;
+  const path = `/s/${routine.spaceId}${written ? written.path : only ? `?e=${only}` : ''}`;
   try {
     const person = (
       await c.query<Person>(
@@ -645,7 +670,7 @@ async function deliver(
       result = await writeEntry(c, deps, routine, routine.what, now);
     else {
       const message = written
-        ? { subject: TEXTS[person.locale].subjectAsk, lines: written.text.split('\n') }
+        ? { subject: written.subject ?? TEXTS[person.locale].subjectAsk, lines: written.lines }
         : await compose(c, routine, person, now, about);
       if (!message) result = { state: 'nothing', detail: null };
       // Done in the space, where the person finds it: nothing is sent.
@@ -670,7 +695,11 @@ async function deliver(
             : { state: 'failed', detail: said === 'no_device' ? 'no_device' : 'delivery_failed' };
       } else if (routine.where === 'messenger') {
         const said = deps.say
-          ? await deps.say(routine.accountId, [message.subject, ...message.lines].join('\n'))
+          ? await deps.say(
+              routine.accountId,
+              // The day's message begins with its own title.
+              [...new Set([message.subject, ...message.lines])].join('\n'),
+            )
           : false;
         result = said
           ? { state: 'sent', detail: null }
@@ -708,6 +737,8 @@ async function runAsk(
   now: Date,
   due?: Map<Channel, Anchor[]>,
   since: string | null = routine.lastRunAt,
+  /** Reminders of the same minute, said within the day's message (spec 075). */
+  within: string[] = [],
 ): Promise<RunResult> {
   let result: RunResult;
   const about = [...(due?.values() ?? [])].flat();
@@ -723,6 +754,31 @@ async function runAsk(
         detail: left ? 'copy_goes_on' : null,
       });
     }
+    if (routine.what.kind === 'morning') {
+      const day = isoDate(wallClock(now, timeZone));
+      const events =
+        (await deps.today?.({ accountId, day, timeZone }).catch(() => undefined)) ?? [];
+      return await ran(
+        db,
+        routine,
+        now,
+        await withSystem(db, async (c) => {
+          const locale = (
+            await c.query<{ locale: 'fr' | 'en' }>('select locale from accounts where id = $1', [
+              accountId,
+            ])
+          ).rows[0]?.locale;
+          const message = await composeMorning(
+            c,
+            { id: accountId, locale: locale ?? 'fr' },
+            { today: day, timeZone, events, reminders: within },
+          );
+          return message
+            ? deliver(c, deps, routine, now, [], { ...message, path: '' })
+            : { state: 'nothing', detail: null };
+        }),
+      );
+    }
     const tidies = routine.what.kind === 'tidy';
     if (tidies ? !deps.tidy : !deps.ask) throw new AppError('assistant_unavailable', 409);
     const written = tidies
@@ -737,7 +793,10 @@ async function runAsk(
     if (written)
       for (const where of due?.size ? due.keys() : [routine.where]) {
         const one = await withSystem(db, (c) =>
-          deliver(c, deps, { ...routine, where }, now, about, written),
+          deliver(c, deps, { ...routine, where }, now, about, {
+            lines: written.text.split('\n'),
+            path: `/talk?t=${written.talk}`,
+          }),
         );
         if (result.state !== 'failed') result = one;
       }
@@ -760,6 +819,28 @@ async function ran(db: Database, routine: Routine, now: Date, result: RunResult)
 /** How many routines may ask Trame's AI to work at the same time. */
 const ASKS_AT_ONCE = 3;
 
+/** Puts what a reminder says in the day's message instead of sending it. */
+async function hold(
+  c: Scoped,
+  routine: Routine,
+  now: Date,
+  about: Anchor[],
+  held: string[],
+): Promise<RunResult> {
+  const person = (
+    await c.query<Person>(
+      `select a.email, a.locale, m.role, '' as space from accounts a
+       left join members m on m.account_id = a.id and m.space_id = $2 where a.id = $1`,
+      [routine.accountId, routine.spaceId],
+    )
+  ).rows[0];
+  if (!person?.role) return { state: 'failed', detail: 'not_a_member' };
+  const message = await compose(c, routine, person, now, about);
+  if (!message) return { state: 'nothing', detail: null };
+  held.push(...message.lines.map((line) => line.replace(/^• /, '')));
+  return { state: 'sent', detail: null };
+}
+
 /** Runs one routine now and records how it went: once per channel when its moments differ. */
 async function runOne(
   c: Scoped,
@@ -767,11 +848,16 @@ async function runOne(
   routine: Routine,
   now: Date,
   due?: Map<Channel, Anchor[]>,
+  /** The day's message of the same minute, on this channel: what is said goes in it (spec 075). */
+  into?: (where: Channel) => string[] | undefined,
 ): Promise<RunResult> {
   let result: RunResult = { state: 'nothing', detail: null };
   const ways = due ? [...due] : [[routine.where, []] as [Channel, Anchor[]]];
   for (const [where, about] of ways) {
-    const one = await deliver(c, deps, { ...routine, where }, now, about);
+    const held = routine.what.kind === 'remind' ? into?.(where) : undefined;
+    const one = held
+      ? await hold(c, routine, now, about, held)
+      : await deliver(c, deps, { ...routine, where }, now, about);
     // One way that failed is what the person must know, whatever the others did.
     if (result.state !== 'failed') result = one;
   }
@@ -789,14 +875,17 @@ async function runOne(
 export async function runDue(db: Database, deps: RoutineDeps, now = new Date()): Promise<number> {
   const due = await withSystem(db, (c) =>
     c
-      .query<{ id: string; spaceId: string; writes: boolean }>(
-        `select id, space_id as "spaceId", action->>'kind' = 'create' as writes from routines where not paused and next_run_at <= $1
+      .query<{ id: string; spaceId: string; writes: boolean; morning: string | null }>(
+        `select id, space_id as "spaceId", action->>'kind' = 'create' as writes,
+           case when action->>'kind' = 'morning' then account_id || channel end as morning
+         from routines where not paused and next_run_at <= $1
          order by next_run_at limit 200`,
         [now],
       )
       .then((r) => r.rows),
   );
   let ran = 0;
+  const mornings = new Map(due.flatMap((d) => (d.morning ? [[d.morning, [] as string[]]] : [])));
   const asks: { routine: Routine; due: Map<Channel, Anchor[]> | undefined }[] = [];
   for (const { id, spaceId, writes } of due)
     await withSystem(db, async (c) => {
@@ -819,7 +908,10 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
           [routine.id, now],
         );
         asks.push({ routine, due: moments });
-      } else await runOne(c, deps, routine, now, moments);
+      } else
+        await runOne(c, deps, routine, now, moments, (where) =>
+          mornings.get(routine.accountId + where),
+        );
       await c.query('update routines set next_run_at = $2 where id = $1', [
         routine.id,
         await nextOf(c, spaceId, routine, now),
@@ -829,7 +921,17 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
   await Promise.all(
     Array.from({ length: ASKS_AT_ONCE }, async () => {
       for (let next = asks.shift(); next; next = asks.shift())
-        await runAsk(db, deps, next.routine, now, next.due);
+        await runAsk(
+          db,
+          deps,
+          next.routine,
+          now,
+          next.due,
+          undefined,
+          next.routine.what.kind === 'morning'
+            ? mornings.get(next.routine.accountId + next.routine.where)
+            : undefined,
+        );
     }),
   );
   return ran;
