@@ -740,3 +740,11 @@ Avant et après chaque écriture, Trame compare les valeurs calculées des fiche
 à remplir : la même chose visée et la même période, ce qui suffit pour une limite par mois. Des montants de devises différentes
 ne s'additionnent qu'au taux donné par la personne ; sans taux, pas de résultat, et la carte dit pourquoi. Elle dit aussi quelles
 entrées restent hors des totaux. Une structure qui relie des montants sans rien additionner est rendue à l'IA avant d'être proposée.
+
+## D-068 — Une photo rangée est lue une fois ; une recherche internet part seule
+
+Un scan ou une photo rangé sans texte est lu à la première demande par l'IA de Trame, dans la limite du jour, et ses mots restent
+avec le fichier : la recherche et toutes les IA de la personne les ont ensuite. Une IA qui l'a déjà lu donne ses mots en le
+déposant. La recherche internet n'envoie qu'une question, jamais la conversation ni l'espace ; un nom de membre, un e-mail ou un
+numéro la fait refuser avant l'envoi. Les sources s'affichent toujours sous la réponse, sans compter sur l'IA. Un seul oui peut
+aussi ajouter un champ et le remplir. Une recherche dans Trame qui ne trouve pas tous les mots montre ce qui en a une partie.

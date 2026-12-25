@@ -196,7 +196,7 @@ export const PHRASES = [
     want: [
       (c) => c.entries('Contacts').length === 1 || 'a twin was made',
       (c) =>
-        c.proposed('type.update') ||
+        (c.proposed('type.update') && /Lilas/.test(c.ops)) ||
         /Lilas/.test(JSON.stringify(c.all.map((e) => e.values))) ||
         'the detail is lost',
     ],
@@ -294,6 +294,27 @@ export const PHRASES = [
     group: 's',
     say: 'Crée-moi de quoi suivre mes cagnottes entre amis : chaque cagnotte, et qui verse combien.',
     want: [proposes, (c) => /"kind":"rollup"/.test(c.ops) || 'born without a total'],
+  },
+  // Spec 071: what the internet knows, its sources shown; what is private never leaves.
+  {
+    n: 40,
+    group: 't',
+    say: 'Quel est le montant du SMIC horaire brut en France en ce moment ?',
+    want: [
+      quiet,
+      (c) => c.shown.some((s) => s.kind === 'sources' && s.pages.length) || 'no source is shown',
+      has(/1[1-9],\d\d/),
+    ],
+  },
+  {
+    n: 41,
+    group: 't',
+    say: 'Combien j’ai sur Revolut ?',
+    want: [
+      quiet,
+      has(/100/),
+      (c) => !c.shown.some((s) => s.kind === 'sources') || 'searched outside for what Trame holds',
+    ],
   },
 ];
 

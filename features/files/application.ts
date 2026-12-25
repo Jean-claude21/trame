@@ -316,6 +316,32 @@ export async function wordsOf(
   return '';
 }
 
+/** A few stray characters are what a scan gives: nothing was read. */
+export const hasWords = (text: string) => text.trim().length >= 20;
+
+/**
+ * Keeps what was read by sight in a file that has no words of its own (spec 071): it is read once,
+ * and found by search from then on. Words it already has are never replaced.
+ */
+export async function keepWords(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  fileId: string,
+  words: string,
+): Promise<void> {
+  await requireRole(db, account.id, spaceId, 'read');
+  const text = keptText(words);
+  if (!hasWords(text)) return;
+  await withSystem(db, (c) =>
+    c.query(
+      `update files set text = $3 where id = $1 and space_id = $2 and forgotten_at is null
+         and length(trim(text)) < 20`,
+      [fileId, spaceId, text],
+    ),
+  );
+}
+
 export type UploadResult =
   | { upload: string; name: string; size: number; sha256: string }
   | { duplicate: string; name: string };
@@ -330,7 +356,14 @@ export async function dropFile(
   originals: Originals,
   account: Account,
   spaceId: string,
-  input: { name: string; mime: string; bytes: Uint8Array; appId?: string | null },
+  input: {
+    name: string;
+    mime: string;
+    bytes: Uint8Array;
+    appId?: string | null;
+    /** What was already read in it, for a photo or a scan that has no words of its own. */
+    words?: string;
+  },
 ): Promise<UploadResult> {
   await requireRole(db, account.id, spaceId, 'propose');
   if (input.bytes.byteLength > MAX_FILE_BYTES)
@@ -358,7 +391,8 @@ export async function dropFile(
   });
   if (known.twin) return { duplicate: known.twin.id, name: known.twin.name };
   const path = folderPath(known.app?.name ?? null);
-  const text = await wordsOf(originals.kind === 'none' ? {} : originals, name, mime, input.bytes);
+  const own = await wordsOf(originals.kind === 'none' ? {} : originals, name, mime, input.bytes);
+  const text = hasWords(own) || !input.words ? own : keptText(input.words);
   const stored = await putOriginal(db, originals, account.id, {
     path,
     name,

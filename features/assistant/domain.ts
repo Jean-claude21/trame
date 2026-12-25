@@ -33,6 +33,16 @@ export interface Brain {
     name: string;
     question: string;
   }): Promise<{ text: string; cost: number }>;
+  /** Answers one question from the internet, knowing nothing else (spec 071). */
+  search?(ask: {
+    question: string;
+    locale: string;
+  }): Promise<{ text: string; sources: Source[]; cost: number }>;
+}
+/** A page an answer comes from. */
+export interface Source {
+  url: string;
+  title: string;
 }
 
 /** The voice behind a spoken conversation, written by an adapter. */
@@ -80,6 +90,8 @@ export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
   | { kind: 'call'; id: string }
+  /** The pages an answer comes from: always seen, whatever the words cite (spec 071). */
+  | { kind: 'sources'; id: string; pages: Source[] }
   | ({ kind: 'file' } & GivenFile);
 
 /** What the console receives while Trame answers. */
@@ -131,6 +143,21 @@ const ShownInput = z.discriminatedUnion('kind', [
     state: z.enum(['applied', 'proposed']),
   }),
   z.object({ kind: z.literal('call'), id: z.uuid() }),
+  z.object({
+    kind: z.literal('sources'),
+    id: z.string().min(1).max(40),
+    pages: z
+      .array(
+        z.object({
+          url: z
+            .url()
+            .max(2000)
+            .regex(/^https?:/),
+          title: z.string().max(300),
+        }),
+      )
+      .max(12),
+  }),
   GivenFile.extend({ kind: z.literal('file') }),
 ]);
 export const RenderInput = z.object({ visual: Visual, format: z.enum(FILE_FORMATS) });
@@ -234,6 +261,35 @@ export const LOOK: ToolDef = {
   },
 };
 
+export const SEARCH: ToolDef = {
+  name: 'search_web',
+  description:
+    'Finds on the internet what Trame cannot hold and you cannot know: news, prices, opening hours, rules in force, a place, a product. Never for what the person told or keeps (find). The question leaves alone, to strangers: write it whole, as anyone would ask it, with nothing about the person, their family, their money or their papers. Refused when it holds such a thing: ask it again without. Cite each one right where you say what it told, as [title](address), copied exactly; never end with a list of sources, it shows under your answer by itself.',
+  schema: {
+    type: 'object',
+    properties: { question: { type: 'string', description: 'One complete question.' } },
+    required: ['question'],
+  },
+};
+
+/** What must never leave in a question: whose it is, how to reach them, what identifies them. */
+export function privateIn(question: string, names: string[]): string | null {
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(question)) return 'an e-mail address';
+  if (/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,}/i.test(question)) return 'an account number';
+  // Nine digits or more, however spaced: a phone, a card, a file number.
+  if (/(?:\d[\s.-]?){9,}/.test(question)) return 'a number that identifies someone';
+  const words = ` ${plain(question)} `;
+  const named = names.find((n) => plain(n).length > 2 && words.includes(` ${plain(n)} `));
+  return named ? `the name ${named}` : null;
+}
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
 export const KEEP: ToolDef = {
   name: 'keep_file',
   description:
@@ -296,7 +352,7 @@ export function instructionsFor(ask: {
     'When they want an app or a collection, they judge from its structure, whole, with every field; describing it creates nothing. What they leave open (the options of a choice, a name) you fill with sensible ones, never asking first: the drawing is what they correct. Correcting a drawing is drawing it again under its id, nothing else. Correcting a structure that waits: refuse it (decide), then propose the right one, so that only one waits. Told to create, propose it with shape, whole, in one list: its drawing shows by itself, never draw it too. A drawing they ask to make real becomes entries of the collection that fits, else a structure to propose; say where it went.',
     'A file they give here is read for you and kept nowhere: answer from what was read, and look into it again for a precise point. Never say it is filed unless keep_file answered so; without a Drive, say it was read and not kept, and that the Drive is connected in Settings. When they ask to keep or file it, call keep_file too, even if you already wrote an entry from it; if it could not be kept (no Drive), say plainly that the entry is there but the file itself is not.',
     'What sends, pays, publishes or deletes outside Trame waits for the person’s word. Never go around a refusal.',
-    'Plain words, no long dashes, no emoji. No invented facts, names or numbers. Say when you do not know.',
+    'Plain words, no long dashes, no emoji. No invented facts, names or numbers. Say when you do not know; what the internet would say, look it up (search_web) rather than recall it.',
   ];
   const mode = {
     text: [
@@ -347,7 +403,9 @@ export function recall(shown: Shown[]): string {
         ? `drew ${s.id} (${s.visual.kind}${'title' in s.visual && s.visual.title ? `: ${s.visual.title}` : ''})`
         : s.kind === 'change'
           ? `change ${s.id} ${s.state}`
-          : `asked the person’s word on call ${s.id}`,
+          : s.kind === 'sources'
+            ? `sources shown: ${s.pages.map((p) => p.url).join(', ')}`
+            : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

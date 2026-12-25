@@ -13,6 +13,8 @@ export {
   fileNamesIn,
   fileUsesIn,
   forgetFileIn,
+  hasWords,
+  keepWords,
   liveFilesIn,
   listFiles,
   readFile,

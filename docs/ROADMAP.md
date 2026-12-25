@@ -109,3 +109,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 068 purchase                     | un achat refusé dit pourquoi : numéro à corriger, ou boutique injoignable                                                                     | ✅   |
 | 069 filing-flow                  | garder, comprendre, proposer en une fois avec le rappel ; six compétences fournies ; phrases d'essai rejouables avec la vraie IA              | ✅   |
 | 070 impact                       | l'effet d'une écriture dit partout ; totaux par période sans lien ; taux des devises ; apps mal reliées repérées et réparées sur demande      | ✅   |
+| 071 look-and-search              | photos et scans rangés lus à la demande ; recherche internet avec ses sources, question seule ; un champ ajouté et rempli d'un oui            | ✅   |

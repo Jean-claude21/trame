@@ -421,6 +421,18 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
       </button>
     );
   if (shown.kind === 'file') return <Gave file={shown} />;
+  if (shown.kind === 'sources')
+    return (
+      <nav className="sources" aria-label={m.talk_sources()}>
+        <span>{m.talk_sources()}</span>
+        {shown.pages.map((p) => (
+          <a key={p.url} href={p.url} target="_blank" rel="noreferrer noopener" title={p.title}>
+            <b>{new URL(p.url).hostname.replace(/^www\./, '')}</b>
+            {p.title === p.url ? null : <span>{p.title}</span>}
+          </a>
+        ))}
+      </nav>
+    );
   return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;
 }
 
