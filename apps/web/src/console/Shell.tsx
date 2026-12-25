@@ -10,6 +10,8 @@ import { Palette } from './Palette.tsx';
 import { CallButton, Plus } from './Plus.tsx';
 import { Waiting } from './Outbox.tsx';
 import { appColor } from './format.ts';
+import { InviteModal } from './Invite.tsx';
+import { ROLE_NAME } from './roles.ts';
 import { outbox } from './outbox.ts';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
@@ -87,7 +89,8 @@ function NewSpace({ onClose }: Readonly<{ onClose: () => void }>) {
     try {
       const space = await call<Space>('POST', '/v1/spaces', { name });
       onClose();
-      await navigate({ to: '/s/$space', params: { space: space.id } });
+      // The space is its own once people are in it: it opens on inviting them.
+      await navigate({ href: `/s/${space.id}?invite=1` });
     } catch (e) {
       setError(failure(e));
     }
@@ -164,6 +167,16 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     setTalking(true);
     void startCall();
   }, [voice, startCall, setTalking]);
+  // « Inviter », in the bar of a shared space, and right after the space is made (spec 077).
+  const invites = space.kind === 'shared' && space.role === 'owner';
+  const [inviting, setInviting] = useState<'fresh' | 'more' | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('invite') !== '1') return;
+    url.searchParams.delete('invite');
+    window.history.replaceState(window.history.state, '', url);
+    if (invites) setInviting('fresh');
+  }, [space.id, invites]);
   // What another app shared, to be filed by Trame (spec 075): put in the conversation, sent by the person.
   const { give, write } = talk;
   useEffect(() => {
@@ -288,6 +301,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                     onNew={openNew}
                   />
                 </div>
+              ) : null}
+              {invites ? (
+                <button className="ni inv-open" type="button" onClick={() => setInviting('more')}>
+                  <Icon name="i-users" />
+                  <span>{m.invite_open()}</span>
+                </button>
               ) : null}
             </div>
             <nav className="nav">
@@ -495,6 +514,32 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <span style={{ flex: 1 }}>{m.lang_label()}</span>
           <LangSwitch signedIn />
         </div>
+        {invites ? (
+          <button
+            className="mrow inv-phone"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(false);
+              setInviting('more');
+            }}
+          >
+            <Icon name="i-users" />
+            {m.invite_into({ space: space.name })}
+          </button>
+        ) : null}
+        <Link
+          className="mrow"
+          role="menuitem"
+          to="/s/$space/settings"
+          params={{ space: space.id }}
+          search={{ tab: 'account' }}
+          hash="apps"
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-phone" />
+          {m.apps_title()}
+        </Link>
         <button className="mrow" type="button" role="menuitem" onClick={setTheme}>
           <Icon name="i-moon" />
           {m.theme_toggle()}
@@ -568,14 +613,10 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
         </Link>
       </nav>
       {palette ? <Palette onClose={() => setPalette(false)} /> : null}
+      {inviting ? (
+        <InviteModal fresh={inviting === 'fresh'} onClose={() => setInviting(null)} />
+      ) : null}
       {newSpace ? <NewSpace onClose={() => setNewSpace(false)} /> : null}
     </>
   );
 }
-
-export const ROLE_NAME: Record<Space['role'], () => string> = {
-  read: m.role_read,
-  propose: m.role_propose,
-  edit: m.role_edit,
-  owner: m.role_owner,
-};

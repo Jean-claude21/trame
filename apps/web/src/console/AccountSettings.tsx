@@ -10,6 +10,7 @@ import { setTheme } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
 import { TakeOver } from './TakeOver.tsx';
 import { Devices } from './Devices.tsx';
+import { Applications } from './Applications.tsx';
 import { silenceHere, useDevices } from './push.ts';
 
 const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
@@ -125,6 +126,7 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
         <MascotRow />
         <IdentityRow />
       </div>
+      <Applications />
       <MyDevices />
       <div className="srows srows-end">
         <div className="srow">

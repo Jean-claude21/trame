@@ -2077,3 +2077,21 @@ h1+.shared{margin-top:16px}.shared~.btn+.btn,.shared~.field~.btn+.btn,.shared~la
 .sure .stays .ico{color:var(--green)}
 @media (max-width:760px){.cal-own .check{min-height:44px;align-items:center}.check .cal-dot{margin:0}}
 .cal-own .check,.src-g .check{align-items:center}.check .cal-dot{margin:0}.cal-own input,.src-g input{margin:0;accent-color:var(--acc)}
+
+/* A brand's logo keeps its own drawing: Trame's line never goes round it (spec 077). */
+symbol[id^=l-]{stroke:none}
+.inv-open{color:var(--acc-ink);margin-top:4px}
+.inv-later{margin-top:10px}
+.inv-sent{margin-bottom:16px;display:grid;gap:10px;justify-items:start;padding:12px 14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.inv-sent p{margin:0;font-size:13.5px}
+.inv-link{width:100%;font-size:12.5px}
+.inv-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.inv-acts .inv-link{order:3}
+.app-row{align-items:flex-start}
+.app-row>.ico{width:22px;height:22px;flex:none;margin-top:2px}
+.app-row ol{margin:4px 0;padding-left:18px;font-size:13px;color:var(--text-2);display:grid;gap:2px}
+.app-row small{display:block}
+@media (min-width:761px){.inv-phone{display:none}}
+.modal h3+.muted{margin:4px 0 14px}
+.invite-else{margin:20px 0 10px}
+@media (max-width:760px){.app-row{flex-wrap:wrap}.app-row .body{flex-basis:calc(100% - 40px)}.app-row>.btn{margin-left:34px}}

@@ -797,3 +797,12 @@ Trame garde, et l'accord n'est retiré chez Google qu'avec le dernier service du
 
 L'agenda ouvert se relit au retour sur la page puis chaque minute. C'est la seule relecture régulière de Trame : elle n'existe que
 devant quelqu'un, et s'arrête après un quart d'heure sans geste, pour que la base dorme.
+
+## D-074 — Un lien d'invitation se copie, sans que Trame le garde
+
+Trame ne garde que l'empreinte des liens. « Copier le lien » en crée donc un nouveau pour la même invitation ; ceux déjà envoyés
+marchent encore (les vingt derniers copiés, et celui de l'e-mail). Un lien n'ouvre l'espace qu'à l'adresse invitée : le copier ne
+donne à personne d'autre le moyen d'entrer. Si l'e-mail ne part pas, l'invitation reste et son lien est donné.
+
+`/download/windows` est la seule adresse de l'installateur Windows. Le serveur la mène où il est gardé (`TRAME_WINDOWS_APP` pour une
+installation d'essai), pour que la page publique et les réglages ne changent jamais.

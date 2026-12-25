@@ -54,7 +54,8 @@ function Invite() {
 
   async function join() {
     const response = await postJson('/v1/invitations/accept', { token });
-    if (response.ok) window.location.href = '/';
+    if (response.ok)
+      window.location.href = `/s/${((await response.json()) as { spaceId: string }).spaceId}`;
     else setError(errorText(await errorCode(response)));
   }
   async function signOut() {
@@ -95,6 +96,12 @@ function Invite() {
             <button className="btn pri lg full" type="button" onClick={signOut}>
               {m.invite_sign_out()}
             </button>
+            <p className="muted invite-to invite-else">
+              {m.invite_ask_again({ from: info.from, email: viewer.email })}
+            </p>
+            <a className="btn lg full" href="/">
+              {m.invite_go_mine()}
+            </a>
           </>
         )
       ) : (

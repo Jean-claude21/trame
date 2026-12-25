@@ -29,6 +29,10 @@ import { inviteMail } from './mail.ts';
 import type { Mailer } from './ports.ts';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+/** The invitation a link opens: the one sent by e-mail, or one copied since. */
+const OPENS = '(token_hash = $1 or $1 = any(link_hashes))';
+/** The copied links kept for one invitation; an older one stops. */
+const MAX_LINKS = 20;
 
 const PERSONAL_NAME = { fr: 'Personnel', en: 'Personal' } as const;
 
@@ -319,7 +323,7 @@ export async function invite(
   spaceId: string,
   input: unknown,
   options: { publicUrl: string; now?: Date },
-): Promise<PendingInvitation> {
+): Promise<PendingInvitation & { mailed: boolean }> {
   await requireRole(db, account.id, spaceId, 'manage');
   const parsed = InviteInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_email', 400);
@@ -357,17 +361,45 @@ export async function invite(
       spaceName: space.name,
     };
   });
-  await mailer.send(
-    inviteMail({
-      to: email,
-      from: account.name ?? account.email,
-      space: spaceName,
-      role,
-      link: `${options.publicUrl}/invite?token=${token}`,
-      locale: account.locale,
-    }),
+  // Refused by the mail service, the invitation holds: its link can be given another way.
+  const mailed = await mailer
+    .send(
+      inviteMail({
+        to: email,
+        from: account.name ?? account.email,
+        space: spaceName,
+        role,
+        link: `${options.publicUrl}/invite?token=${token}`,
+        locale: account.locale,
+      }),
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  return { ...invitation, mailed };
+}
+
+/** One more link to a pending invitation, to send by hand; the others still open it. */
+export async function linkInvitation(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  invitationId: string,
+  options: { publicUrl: string; now?: Date },
+): Promise<{ link: string }> {
+  await requireRole(db, account.id, spaceId, 'manage');
+  const token = randomBytes(32).toString('base64url');
+  const kept = await withSystem(db, (c) =>
+    c.query(
+      `update invitations
+       set link_hashes = (array_prepend($3::text, link_hashes))[1:${MAX_LINKS}]
+       where id = $1 and space_id = $2 and accepted_at is null and declined_at is null and expires_at > $4`,
+      [invitationId, spaceId, hash(token), options.now ?? new Date()],
+    ),
   );
-  return invitation;
+  if (!kept.rowCount) throw new AppError('invitation_not_found', 404);
+  return { link: `${options.publicUrl}/invite?token=${token}` };
 }
 
 export async function cancelInvitation(
@@ -488,7 +520,7 @@ export async function invitationInfo(
       `select s.name as space, a.name as from_name, a.email as from_email, i.email, i.role,
               i.accepted_at, i.declined_at, i.expires_at
        from invitations i join spaces s on s.id = i.space_id join accounts a on a.id = i.invited_by
-       where i.token_hash = $1`,
+       where ${OPENS}`,
       [hash(token)],
     ),
   );
@@ -520,7 +552,7 @@ export async function acceptInvitation(
   return withSystem(db, async (c) => {
     const found = await c.query<{ id: string; space_id: string; email: string; role: InviteRole }>(
       `select id, space_id, email, role from invitations
-       where token_hash = $1 and accepted_at is null and declined_at is null and expires_at > $2 for update`,
+       where ${OPENS} and accepted_at is null and declined_at is null and expires_at > $2 for update`,
       [hash(token), now],
     );
     const row = found.rows[0];
@@ -542,7 +574,7 @@ export async function declineInvitation(db: Database, token: string, now = new D
   await withSystem(db, async (c) => {
     const found = await c.query<{ id: string; space_id: string; email: string }>(
       `update invitations set declined_at = $2
-       where token_hash = $1 and accepted_at is null and declined_at is null and expires_at > $2
+       where ${OPENS} and accepted_at is null and declined_at is null and expires_at > $2
        returning id, space_id, email`,
       [hash(token), now],
     );

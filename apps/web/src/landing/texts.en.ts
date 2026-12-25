@@ -229,6 +229,7 @@ export const en: LandingTexts = {
     ],
   ],
   end_t: 'The next thing you say won’t get lost.',
+  windows: 'Trame for Windows',
   legal: 'Legal notice',
   terms: 'Terms of use',
   privacy: 'Privacy',

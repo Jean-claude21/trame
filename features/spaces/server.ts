@@ -9,6 +9,7 @@ import {
   declineInvitation,
   deleteSpace,
   invitationInfo,
+  linkInvitation,
   invite,
   listMembers,
   listSpaces,
@@ -84,6 +85,15 @@ export function spacesRoutes(options: SpacesRoutesOptions): Hono<AccountEnv> {
       201,
     );
   });
+
+  // The link to copy, for whoever is not reached by e-mail (spec 077).
+  app.post('/v1/spaces/:id/invitations/:invitation{[0-9a-f-]{36}}/link', member, async (c) =>
+    c.json(
+      await linkInvitation(db, c.get('account'), c.req.param('id'), c.req.param('invitation'), {
+        publicUrl,
+      }),
+    ),
+  );
 
   app.delete('/v1/spaces/:id/invitations/:invitation', member, async (c) => {
     await cancelInvitation(db, c.get('account'), c.req.param('id'), c.req.param('invitation'));

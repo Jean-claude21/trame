@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type Invitation, type Member, type Role, type Routine } from './api.ts';
+import { call, type Invitation, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { CalendarSection } from './CalendarSection.tsx';
-import { PageHead, ROLE_NAME } from './Shell.tsx';
+import { PageHead } from './Shell.tsx';
+import { ROLE_HINT, ROLE_NAME } from './roles.ts';
 import { connectDrive, useDrive } from './FilesView.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
@@ -13,6 +14,7 @@ import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
 import { OnDevice } from './OnDevice.tsx';
 import { PlanSection } from './PlanSection.tsx';
+import { InviteForm, PendingInvitation } from './Invite.tsx';
 import { Sure } from './Sure.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
 import { Habits } from './Habits.tsx';
@@ -21,14 +23,6 @@ import { ToolsSection } from './ToolsSection.tsx';
 import { MessengerSection } from './MessengerSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
-
-const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
-const ROLE_HINT: Record<Role, () => string> = {
-  read: m.role_read_explained,
-  propose: m.role_propose_explained,
-  edit: m.role_edit_explained,
-  owner: m.role_owner_explained,
-};
 
 /** The settings, one tab at a time (audit 028): each tab one question. */
 export const SETTINGS_TABS = [
@@ -76,8 +70,6 @@ export function SettingsView({
   const owner = space.role === 'owner';
   const shared = space.kind === 'shared';
   const [name, setName] = useState(space.name);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<(typeof INVITE_ROLES)[number]>('propose');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -105,16 +97,6 @@ export function SettingsView({
   const rename = (e: FormEvent) => {
     e.preventDefault();
     void act(() => call('PATCH', base, { name }), m.toast_saved());
-  };
-  const invite = async (e: FormEvent) => {
-    e.preventDefault();
-    if (
-      await act(
-        () => call('POST', `${base}/invitations`, { email, role }),
-        m.toast_invited({ email }),
-      )
-    )
-      setEmail('');
   };
   async function leave() {
     if (await act(() => call('DELETE', `${base}/members/${viewer.id}`), m.toast_left()))
@@ -280,66 +262,22 @@ export function SettingsView({
                   <h3>{m.settings_invite()}</h3>
                 </div>
                 <section className="blk pad">
-                  <form className="form" onSubmit={invite}>
-                    <label className="field">
-                      <span>{m.email_label()}</span>
-                      <input
-                        className="finp"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        autoComplete="off"
-                      />
-                    </label>
-                    <label className="field">
-                      <span>{m.invite_role()}</span>
-                      <select
-                        className="finp"
-                        value={role}
-                        onChange={(e) => setRole(e.target.value as typeof role)}
-                      >
-                        {INVITE_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_NAME[r]()}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <p className="hint">
-                      {ROLE_HINT[role]()} {m.invite_mail_hint()}
-                    </p>
-                    <div className="acts">
-                      <button className="btn sm pri" type="submit">
-                        {m.invite_send()}
-                      </button>
-                    </div>
-                  </form>
+                  <InviteForm space={space} onInvited={() => void refresh()} />
                   {invitations.length ? (
                     <>
                       <div className="sh-sec">{m.invite_pending()}</div>
                       {invitations.map((inv) => (
-                        <div className="it" key={inv.id}>
-                          <span className="body">
-                            <b>{inv.email}</b>
-                            <small>
-                              {ROLE_NAME[inv.role]()} ·{' '}
-                              {m.invite_until({ date: formatDate(inv.expiresAt.slice(0, 10)) })}
-                            </small>
-                          </span>
-                          <button
-                            className="btn sm ghost end"
-                            type="button"
-                            onClick={() =>
-                              act(
-                                () => call('DELETE', `${base}/invitations/${inv.id}`),
-                                m.toast_invite_cancelled(),
-                              )
-                            }
-                          >
-                            {m.invite_cancel()}
-                          </button>
-                        </div>
+                        <PendingInvitation
+                          key={inv.id}
+                          space={space.id}
+                          invitation={inv}
+                          onCancel={() =>
+                            void act(
+                              () => call('DELETE', `${base}/invitations/${inv.id}`),
+                              m.toast_invite_cancelled(),
+                            )
+                          }
+                        />
                       ))}
                     </>
                   ) : null}
