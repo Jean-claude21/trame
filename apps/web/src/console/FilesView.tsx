@@ -11,16 +11,9 @@ import {
   type FileItem,
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { formatDate, formatSize } from './format.ts';
+import { formatDate, formatSize, whereOf } from './format.ts';
 import { PageHead } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
-
-/** Where the original is, as the person reads it: « Drive › Trame › Logement ». */
-export function whereOf(file: FileItem): string {
-  return file.store === 'drive'
-    ? `${m.files_drive()} › ${file.path}`
-    : `${m.files_local()} › ${file.path}`;
-}
 
 /** The status of the person's Drive, read once per screen. */
 export function useDrive(): DriveStatus | null {

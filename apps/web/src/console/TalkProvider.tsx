@@ -21,7 +21,6 @@ import {
   type Shown,
   type TalkState,
 } from './talk.ts';
-import * as m from '@/paraglide/messages.js';
 
 /** What the person has on screen, in words for Trame: « this » means it. */
 function useOnScreen(): string {
@@ -195,20 +194,28 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       let ended = false;
       const done = new Map<string, Shown>();
       const since = Date.now();
-      const flush = () => {
+      const flush = (end = false) => {
         const said = kept.said.filter((s) => s.text.trim() || s.shown.length);
         const spent = mine.session?.spent() ?? { heard: 0, spoken: 0 };
         kept = NOTHING;
-        if (!talkId || (!said.length && spent.heard + spent.spoken < 1)) return;
+        if (!talkId || (!end && !said.length && spent.heard + spent.spoken < 1)) return;
+        const id = talkId;
         // It may be the last word before the page goes: the browser still delivers it.
-        void fetch(`/v1/me/talks/${talkId}/heard`, {
+        void fetch(`/v1/me/talks/${id}/heard`, {
           method: 'POST',
           keepalive: true,
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ said, ...spent }),
+          body: JSON.stringify({ said, ...spent, ...(end ? { end } : {}) }),
         })
-          .then((r) => (r.ok ? (r.json() as Promise<{ over: string | null }>) : { over: null }))
-          .then(({ over }) => over && mine.end(over))
+          .then((r) =>
+            r.ok
+              ? (r.json() as Promise<{ over: string | null; title?: string }>)
+              : { over: null, title: undefined },
+          )
+          .then(({ over, title }) => {
+            if (over) mine.end(over);
+            if (title) setState((s) => (s.id === id ? { ...s, title } : s));
+          })
           .catch(() => undefined);
       };
       const mine: Line = {
@@ -224,7 +231,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           if (ended) return;
           ended = true;
           clearInterval(watch);
-          flush();
+          flush(true);
           mine.session?.close();
           if (mine.session)
             setRecap({ seconds: (Date.now() - since) / 1000, done: [...done.values()] });
@@ -241,14 +248,13 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       setState((s) => ({ ...s, error: null, work: null }));
       setRecap(null);
       setSpoken({ state: 'opening', since, muted: false, who: () => null, level: () => 0 });
-      const ticket = post<{ talk: string; addresses: string[] }>('call', {
+      const ticket = post<{ talk: string; title: string; addresses: string[] }>('call', {
         on,
         timeZone,
-        title: m.voice_title(),
         ...(state.id ? { talk: state.id } : {}),
       }).then((r) => {
         talkId = r.talk;
-        if (!ended) setState((s) => ({ ...s, id: r.talk }));
+        if (!ended) setState((s) => ({ ...s, id: r.talk, title: r.title }));
         return r;
       });
       let working = 0;
@@ -257,7 +263,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       try {
         const session = await openVoice(ticket, {
           heard: (who, text) => mine.hear(who, { text }),
-          turn: flush,
+          turn: () => flush(),
           tool: async ({ name, args }) => {
             active = Date.now();
             working++;
@@ -385,8 +391,15 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         stop();
         line.current?.end();
         setRecap(null);
-        const { messages } = await call<{ messages: Said[] }>('GET', `/v1/me/talks/${id}`);
-        setState({ ...NOTHING, id, said: messages });
+        const { title, messages } = await call<{ title: string; messages: Said[] }>(
+          'GET',
+          `/v1/me/talks/${id}`,
+        );
+        setState({ ...NOTHING, id, title, said: messages });
+      },
+      rename: async (id, title) => {
+        const named = await call<{ title: string }>('PATCH', `/v1/me/talks/${id}`, { title });
+        setState((s) => (s.id === id ? { ...s, title: named.title } : s));
       },
       forget: async (id) => {
         await call('DELETE', `/v1/me/talks/${id}`);

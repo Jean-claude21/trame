@@ -96,7 +96,7 @@ export type Shown =
 
 /** What the console receives while Trame answers. */
 export type TalkEvent =
-  | { type: 'talk'; id: string }
+  | { type: 'talk'; id: string; title: string }
   | { type: 'text'; delta: string }
   /** A step ended: what was said so far is its own paragraph. */
   | { type: 'step' }
@@ -125,8 +125,6 @@ export const CallInput = z.object({
   talk: z.uuid().optional(),
   on: z.string().max(300).default(''),
   timeZone: z.string().min(1).max(64).default('UTC'),
-  /** The conversation's name when it starts aloud, in the person's language. */
-  title: z.string().trim().min(1).max(60).default('Trame'),
 });
 export const AloudInput = z.object({
   name: z.string().min(1).max(40),
@@ -162,7 +160,16 @@ const ShownInput = z.discriminatedUnion('kind', [
 ]);
 export const RenderInput = z.object({ visual: Visual, format: z.enum(FILE_FORMATS) });
 /** What was said aloud since the last time, and for how long. */
+/** A conversation's name, said by the person. */
+export const TalkName = z.object({
+  title: z
+    .string()
+    .transform((t) => t.replace(/\s+/g, ' ').trim())
+    .pipe(z.string().min(1).max(80)),
+});
 export const HeardInput = z.object({
+  /** The call is over: it can be named from what was said. */
+  end: z.boolean().default(false),
   heard: z.number().min(0).max(4000).default(0),
   spoken: z.number().min(0).max(4000).default(0),
   said: z
@@ -408,4 +415,14 @@ export function recall(shown: Shown[]): string {
             : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
+}
+
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** The part of a text around the first of the words found in it. */
+export function around(text: string, words: string[], most = 110): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  const at = Math.max(0, ...words.map((w) => fold(line).indexOf(w)).filter((i) => i >= 0));
+  const from = at < most / 2 ? 0 : line.indexOf(' ', at - most / 2) + 1;
+  const cut = line.slice(from, from + most);
+  return `${from ? '…' : ''}${cut}${from + most < line.length ? '…' : ''}`;
 }

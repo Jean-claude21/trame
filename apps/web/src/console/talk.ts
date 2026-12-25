@@ -34,7 +34,7 @@ export interface Said {
   cut?: boolean;
 }
 export type TalkEvent =
-  | { type: 'talk'; id: string }
+  | { type: 'talk'; id: string; title: string }
   | { type: 'text'; delta: string }
   | { type: 'step' }
   | { type: 'work'; tool: string }
@@ -45,6 +45,8 @@ export type TalkEvent =
 
 export interface TalkState {
   id: string | null;
+  /** Its name; empty until it has one. */
+  title: string;
   said: Said[];
   /** What Trame is doing now: null when it waits, '' when it thinks, else the tool it uses. */
   work: string | null;
@@ -56,6 +58,7 @@ export interface TalkState {
 }
 export const NOTHING: TalkState = {
   id: null,
+  title: '',
   said: [],
   work: null,
   on: null,
@@ -117,7 +120,7 @@ export function heard(
 export function told(state: TalkState, event: TalkEvent): TalkState {
   switch (event.type) {
     case 'talk':
-      return { ...state, id: event.id };
+      return { ...state, id: event.id, title: event.title };
     case 'text':
       return heard({ ...state, work: '' }, 'trame', { text: event.delta });
     case 'step': {
@@ -162,6 +165,17 @@ export async function listen(response: Response, tell: (event: TalkEvent) => voi
       if (data) tell(JSON.parse(data) as TalkEvent);
     }
   }
+}
+
+/** A conversation in the list (spec 073). */
+export interface TalkRow {
+  id: string;
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+  unread: boolean;
+  callSeconds: number;
+  found?: string;
 }
 
 export interface After {
@@ -222,6 +236,8 @@ export interface Talk extends TalkState {
   write: (text: string) => void;
   start: () => void;
   load: (id: string) => Promise<void>;
+  /** The person's own name for a conversation. */
+  rename: (id: string, title: string) => Promise<void>;
   forget: (id: string) => Promise<void>;
 }
 export const TalkContext = createContext<Talk | null>(null);
