@@ -26,6 +26,8 @@ const MESSAGES: Record<string, () => string> = {
   plan_plus: m.error_plan_plus,
   invalid_checkout: m.error_invalid_checkout,
   store_unavailable: m.error_store_unavailable,
+  store_unreachable: m.error_store_unreachable,
+  phone_refused: m.error_phone_refused,
   copy_running: m.error_copy_running,
   calls_spent: m.error_calls_spent,
   assistant_failed: m.error_assistant_failed,

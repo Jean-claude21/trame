@@ -2455,6 +2455,8 @@
   "error_plan_plus": "This comes with Plus. See Settings › Plan.",
   "error_invalid_checkout": "Check the name, the country and the phone.",
   "error_store_unavailable": "This purchase is not open on this installation.",
+  "error_store_unreachable": "The payment service is not answering. Nothing was paid; try again in a moment.",
+  "error_phone_refused": "This number is not accepted for the payment. Check the number and the country.",
   "nav_admin": "Administration",
   "nav_help": "Help",
   "adm_closed": "This page does not exist.",

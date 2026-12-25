@@ -106,3 +106,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 065 public-page                  | maquette portée, `/fr` et `/en`, plan du site, dix pages d'aide et d'explication, pages légales à jour                                        | ✅   |
 | 066 administration               | espace Administration hors des espaces : personnes, coûts, ventes, connexions ; rôle donné à une adresse prouvée ; « Aide » dans la barre     | ✅   |
 | 067 trial                        | essai de bout en bout de 059 à 066 sur staging, critère par critère                                                                           | ✅   |
+| 068 purchase                     | un achat refusé dit pourquoi : numéro à corriger, ou boutique injoignable                                                                     | ✅   |

@@ -49,7 +49,7 @@ export function chariowStore<Offer extends string>(options: ChariowOptions<Offer
       phone: string;
       country: string;
       back: string;
-    }): Promise<string> {
+    }): Promise<string | { refused: 'phone' }> {
       const response = await http(`${API}/checkout`, {
         method: 'POST',
         headers: {
@@ -73,6 +73,8 @@ export function chariowStore<Offer extends string>(options: ChariowOptions<Offer
         data?: { step?: string; payment?: { checkout_url?: string } };
       };
       const url = body.data?.payment?.checkout_url;
+      // The one refusal the buyer can correct: `Invalid phone number. Check the number and country code.`
+      if (response.status === 400 && /phone/i.test(body.message ?? '')) return { refused: 'phone' };
       if (!response.ok || !url)
         throw new Error(
           `Chariow checkout ${response.status} ${body.data?.step ?? ''}: ${body.message ?? ''}`,

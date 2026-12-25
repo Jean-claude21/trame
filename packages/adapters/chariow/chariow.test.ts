@@ -65,6 +65,12 @@ describe('the store (spec 064)', () => {
         custom_metadata: { order: 'o1' },
       },
     });
+    // Seen on the real store, 25/12/2026.
+    answer = Response.json(
+      { message: 'Invalid phone number. Check the number and country code.', errors: [] },
+      { status: 400 },
+    );
+    expect(await store.checkout(input)).toEqual({ refused: 'phone' });
     answer = Response.json({ data: { step: 'already_purchased', payment: null } });
     await expect(store.checkout(input)).rejects.toThrow('already_purchased');
   });
