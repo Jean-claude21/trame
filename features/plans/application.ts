@@ -144,6 +144,8 @@ export const purchasesOf = async (db: Database, accountId: string): Promise<Purc
 // ---------------------------------------------------------------- buying
 
 export interface PlansDeps {
+  /** Told of what the operator should see. */
+  onOdd?: (message: string, details?: Record<string, unknown>) => void;
   db: Database;
   store: Store | null;
   mailer: Mailer;
@@ -175,7 +177,14 @@ export async function openCheckout(deps: PlansDeps, account: Account, input: unk
     ).rows[0]!.id;
   });
   const back = `${publicUrl}/s/${space}/settings?tab=plan&paid=${person.offer}`;
-  return { url: await store.checkout({ ...person, order, email: account.email, back }) };
+  const opened = await store
+    .checkout({ ...person, order, email: account.email, back })
+    .catch((error: unknown) => {
+      deps.onOdd?.('the store opened no payment', { error: String(error) });
+      throw new AppError('store_unreachable', 502);
+    });
+  if (typeof opened !== 'string') throw new AppError('phone_refused', 400);
+  return { url: opened };
 }
 
 /** Adds a period or minutes, paid or offered; answers the end of the period. */

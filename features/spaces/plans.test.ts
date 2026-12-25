@@ -99,6 +99,8 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
     const store: Store = {
       offers: OFFER_IDS,
       checkout: async (input) => {
+        if (input.phone === '0639980123') return { refused: 'phone' };
+        if (input.phone === '0600000000') throw new Error('the store is down');
         asked.push(input);
         return 'https://store.test/pay';
       },
@@ -193,6 +195,17 @@ describe.skipIf(!adminUrl)('plans: limits, payment and the end of a period (spec
       back: `${PUBLIC}/s/${space}/settings?tab=plan&paid=plus_month`,
     });
     expect((await buy({ phone: 'abc' })).status).toBe(400);
+    const wrong = await buy({ phone: '06 39 98 01 23' });
+    expect([wrong.status, (await wrong.json()) as Json]).toEqual([
+      400,
+      { error: { code: 'phone_refused' } },
+    ]);
+    const down = await buy({ phone: '06 00 00 00 00' });
+    expect([down.status, (await down.json()) as Json]).toEqual([
+      502,
+      { error: { code: 'store_unreachable' } },
+    ]);
+    expect(odd.splice(0)).toEqual(['the store opened no payment']);
     expect((await planOf(db, ids.ada!)).plan).toBe('free');
   });
 

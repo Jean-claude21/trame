@@ -2455,6 +2455,8 @@
   "error_plan_plus": "C’est compris dans Plus. Voir Réglages › Forfait.",
   "error_invalid_checkout": "Vérifie le nom, le pays et le téléphone.",
   "error_store_unavailable": "Cet achat n’est pas ouvert sur cette installation.",
+  "error_store_unreachable": "Le service de paiement ne répond pas. Rien n’a été payé ; réessaie dans un instant.",
+  "error_phone_refused": "Ce numéro n’est pas accepté pour le paiement. Vérifie le numéro et le pays.",
   "nav_admin": "Administration",
   "nav_help": "Aide",
   "adm_closed": "Cette page n’existe pas.",

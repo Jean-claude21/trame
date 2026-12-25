@@ -15,6 +15,7 @@ export interface Sale {
 export interface Store {
   /** The offers it has a product for. */
   offers: OfferId[];
+  /** The page of payment, or that the store does not accept this phone. */
   checkout(input: {
     order: string;
     offer: OfferId;
@@ -24,7 +25,7 @@ export interface Store {
     phone: string;
     country: string;
     back: string;
-  }): Promise<string>;
+  }): Promise<string | { refused: 'phone' }>;
   /** Reads an event: 'forged' when its signature is not the store's, null when it is no sale of ours. */
   read(body: string, header: (name: string) => string | undefined): Sale | 'forged' | null;
   /** The stand-in only: its page of payment is a route here. */
