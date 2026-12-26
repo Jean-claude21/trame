@@ -38,6 +38,8 @@ const WORK: Record<string, () => string> = {
   keep_file: m.talk_w_write,
   decide: m.talk_w_write,
   shape: m.talk_w_shape,
+  manage: m.talk_w_manage,
+  confirm: m.talk_w_manage,
 };
 export const workText = (tool: string) =>
   tool === '' ? m.talk_thinking() : (WORK[tool]?.() ?? m.talk_w_tool({ tool }));

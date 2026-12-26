@@ -9,6 +9,9 @@ and the OAuth that lets the assistant act for the person. Structure taken from P
 - `tools.ts`: the gestures `find`, `count`, `show`, `remember`, `upload`, `shape`, `schedule`, `decide`. They
   call the same use cases as the console; every write is a Change with `via: 'chat'` and the
   assistant's name as `access`. `schedule` comes with the routines (014).
+- `domain-actions.ts`: everything else Trame does, each action by the console's own route; and what is
+  reserved to the person, with why. `manage.ts` asks that route in their place, `confirm.ts` holds what
+  waits for their yes (081). A new route that is in neither list fails `apps/server/src/doors.test.ts`.
 - `server.ts`: OAuth metadata and endpoints, the MCP endpoint (JSON-RPC over HTTP), the console's
   consent and the list of connected assistants.
 
@@ -20,4 +23,4 @@ each entry, and sorting a quick note is an `entry.move`. The map ends with the p
 
 A program's key (`trm_…`, spec 016) opens the same door: one space, the apps and collections it was
 given, never structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
-or the daily limit refuses the call with the reason. Decisions: D-012, D-016.
+or the daily limit refuses the call with the reason. Decisions: D-012, D-016, D-079.

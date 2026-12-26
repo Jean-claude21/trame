@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   AppError,
   recordJournal,
@@ -10,6 +11,9 @@ import type { Account } from '@trame/accounts';
 import {
   AgendaRange,
   ChosenCalendars,
+  EventInput,
+  EventPatch,
+  eventSpan,
   MAX_EVENTS,
   type CalendarClient,
   type CalendarRead,
@@ -317,6 +321,113 @@ export async function calendarEvents(
     await markBroken(db, account.id);
     return { state: 'broken', events: [] };
   }
+}
+
+/** A refusal of the calendar, in Trame's words; an access gone for good marks the link. */
+async function writing<T>(db: Database, account: Pick<Account, 'id'>, run: () => Promise<T>) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    if (!revoked(error)) throw new AppError('calendar_unreachable', 502);
+    await markBroken(db, account.id);
+    throw new AppError('calendar_broken', 409);
+  }
+}
+
+async function writable(
+  db: Database,
+  calendar: Calendar,
+  account: Pick<Account, 'id'>,
+): Promise<Extract<Calendar, { kind: 'linked' }>> {
+  if (calendar.kind === 'none') throw new AppError('calendar_unavailable', 409);
+  const link = await linkOf(db, account.id);
+  if (!link) throw new AppError('calendar_off', 409);
+  if (!link.writes) throw new AppError('calendar_read_only', 409);
+  return calendar;
+}
+
+/** An event of the main calendar, looked for on the day it starts. */
+async function eventOn(
+  db: Database,
+  calendar: Calendar,
+  account: Pick<Account, 'id'>,
+  id: string,
+  day: string,
+  tz: string,
+) {
+  const read = await calendarEvents(db, calendar, account, { from: day, to: day, tz });
+  if (read.state !== 'connected') throw new AppError(`calendar_${read.state}`, 409);
+  const found = read.events.find((e) => e.id === id);
+  if (!found) throw new AppError('event_not_found', 404, { day });
+  const of = read.calendars?.find((c) => c.id === found.calendar);
+  if (of && !of.primary) throw new AppError('event_other_calendar', 409, { calendar: of.name });
+  return found;
+}
+
+/** Puts an event in the person's main calendar, or changes one (spec 081). */
+export async function writeEvent(
+  db: Database,
+  calendar: Calendar,
+  account: Pick<Account, 'id'>,
+  input: unknown,
+  publicUrl: string,
+  id?: string,
+): Promise<{ id: string; title: string; start: string; end: string; allDay: boolean }> {
+  const parsed = (id ? EventPatch : EventInput).safeParse(input);
+  if (!parsed.success)
+    throw new AppError('invalid_event', 400, { path: parsed.error.issues[0]?.path.join('.') });
+  const asked = parsed.data;
+  const tz = asked.timeZone;
+  const linked = await writable(db, calendar, account);
+  const was =
+    id && 'day' in asked ? await eventOn(db, calendar, account, id, asked.day as string, tz) : null;
+  let span = asked.start ? eventSpan(asked.start, asked.end) : null;
+  if (was && !asked.start && !asked.end) {
+    const cut = (at: string) => at.slice(0, was.allDay ? 10 : 16);
+    span = { start: cut(was.start), end: cut(was.end), allDay: was.allDay };
+  } else if (was && !asked.start)
+    span = eventSpan(was.start.slice(0, was.allDay ? 10 : 16), asked.end);
+  else if (was && asked.start && !asked.end && span && !span.allDay && !was.allDay) {
+    // Moved, it keeps how long it lasts.
+    const lasts = Date.parse(was.end) - Date.parse(was.start);
+    span.end = new Date(Date.parse(`${span.start}:00Z`) + lasts).toISOString().slice(0, 16);
+  }
+  if (!span) throw new AppError('invalid_event', 400, { path: 'start, end' });
+  const {
+    id: made,
+    title,
+    start,
+    end,
+    allDay,
+  } = await writing(db, account, async () =>
+    linked.client.write(await accessTo(db, linked, account.id), {
+      id: id ?? `trame${randomUUID()}`.replaceAll('-', ''),
+      known: Boolean(id),
+      entry: null,
+      title: asked.title ?? was!.title,
+      ...span,
+      tz,
+      url: publicUrl,
+    }),
+  );
+  return { id: made, title, start, end, allDay };
+}
+
+export async function removeEvent(
+  db: Database,
+  calendar: Calendar,
+  account: Pick<Account, 'id'>,
+  id: string,
+  where: { day: string; tz: string },
+): Promise<void> {
+  const day = EventPatch.shape.day.safeParse(where.day);
+  if (!day.success) throw new AppError('invalid_event', 400, { path: 'day' });
+  const linked = await writable(db, calendar, account);
+  await eventOn(db, calendar, account, id, day.data, where.tz);
+  await writing(db, account, async () =>
+    linked.client.remove(await accessTo(db, linked, account.id), id),
+  );
 }
 
 /** Forgets cached access (tests). */

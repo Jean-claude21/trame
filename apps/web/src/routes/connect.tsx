@@ -112,7 +112,9 @@ function Connect() {
           </label>
         ))}
       </fieldset>
-      <div className="note invite-note">{m.connect_rules()}</div>
+      <div className="note invite-note">
+        {m.connect_rules()} {m.connect_outside()}
+      </div>
       <p className="muted invite-to">{m.connect_back({ host: request.redirectHost })}</p>
       <ErrorLine text={error} />
       <button

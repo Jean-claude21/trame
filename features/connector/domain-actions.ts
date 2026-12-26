@@ -1,0 +1,423 @@
+/**
+ * Everything Trame does beyond the gestures of an assistant (spec 081): each action names the console's
+ * route that does it, asked in the person's place, so a rule is never written twice. A route or an
+ * operation that is neither here, nor in a gesture, nor reserved below fails the check.
+ */
+export interface TrameAction {
+  /** What it does, for the model. */
+  does: string;
+  /** `:space` is the space named; the other parts are read from `input`. */
+  route: string;
+  /** What `input` holds, `?` for what may be left out. */
+  input?: string;
+  /** What it does is final, reaches someone else or opens a door: it waits for the person's yes. */
+  yes?: true;
+  /** The body names the space too. */
+  spaceInBody?: true;
+  /** Values the action always sends. */
+  fixed?: Record<string, unknown>;
+  /** Without these, or with another value, nobody is even asked: a yes is for something that can be done. */
+  needs?: Record<string, readonly string[] | null>;
+  /** Never taken from an assistant, with where it is done. */
+  never?: { key: string; page: Page };
+}
+
+export const PAGES = {
+  account: 'name, language, devices, sign out, closing the account',
+  password: 'a new password, by e-mail',
+  plan: 'the plan and paying',
+  data: 'the whole copy of what they hold',
+  access: 'the rights of their AIs, a program’s key',
+  services: 'signing in to a service, its keys, what each outside action may do',
+  routines: 'the routines',
+  space: 'the space and its members',
+  history: 'the history',
+  agenda: 'the agenda',
+  files: 'the files',
+  administration: 'the platform’s administration, for its administrators',
+} as const;
+export type Page = keyof typeof PAGES;
+
+export const pageAddress = (base: string, space: string, page: Page): string =>
+  page === 'password'
+    ? `${base}/forgot`
+    : page === 'administration'
+      ? `${base}/admin`
+      : ['history', 'agenda', 'files'].includes(page)
+        ? `${base}/s/${space}/${page}`
+        : `${base}/s/${space}/settings?tab=${page}`;
+
+const ID = 'its id';
+const ROLES = ['read', 'propose', 'edit'];
+export const ACTIONS: Record<string, TrameAction> = {
+  // What can be read.
+  history: {
+    does: 'what changed in a space (what happened today, who did what), the latest first, each with its change id',
+    route: 'GET /v1/spaces/:space/changes',
+    input:
+      '{who?:"me"|"members"|"ai"|"routines", app?:<app id>, state?:"applied"|"undone"|"refused"|"proposed", before?:<date-time, for the rest>, limit?}',
+  },
+  deleted: {
+    does: 'entries that were deleted; undo their change to bring one back',
+    route: 'GET /v1/spaces/:space/deleted',
+    input: '{before?}',
+  },
+  conversations: {
+    does: 'past conversations with Trame, written or spoken, searched by words',
+    route: 'GET /v1/spaces/:space/talks',
+    input: '{q?}',
+  },
+  conversation: {
+    does: 'one past conversation, whole',
+    route: 'GET /v1/me/talks/:talk',
+    input: `{talk:${ID}}`,
+  },
+  events: {
+    does: 'events of the person’s own calendar (find {during} or {from, to} already gives them beside the entries)',
+    route: 'GET /v1/me/calendar/events',
+    input: '{from, to: "YYYY-MM-DD", 62 days at most, tz: their time zone}',
+  },
+  calendars: {
+    does: 'their calendars, and which ones Trame reads',
+    route: 'GET /v1/me/calendar/list',
+  },
+  calendar_follows: {
+    does: 'the collections that follow their calendar',
+    route: 'GET /v1/me/calendar/syncs',
+  },
+  members: {
+    does: 'who is in a space, their roles, the invitations sent',
+    route: 'GET /v1/spaces/:space/members',
+  },
+  account: { does: 'their name, address, language', route: 'GET /v1/me' },
+  plan: { does: 'their plan, what it costs, their payments', route: 'GET /v1/me/plan' },
+  usage: { does: 'what Trame’s AI and the calls used', route: 'GET /v1/me/assistant' },
+  calendar_state: { does: 'whether their calendar is connected', route: 'GET /v1/me/calendar' },
+  drive_state: { does: 'whether their Drive is connected', route: 'GET /v1/me/drive' },
+  drive_folder: { does: 'the address of their Trame folder', route: 'GET /v1/me/drive/folder' },
+  messenger_state: {
+    does: 'whether their messenger is linked, and to which space',
+    route: 'GET /v1/messenger',
+  },
+  devices: { does: 'the devices that receive reminders', route: 'GET /v1/devices' },
+  services: { does: 'the outside tools connected, and those offered', route: 'GET /v1/me/tools' },
+  waiting_calls: {
+    does: 'the latest calls to outside tools; state "waiting" for those that need their yes',
+    route: 'GET /v1/me/tool-calls',
+    input: '{state?:"waiting"}',
+  },
+  assistants: { does: 'the AIs they connected', route: 'GET /v1/assistants' },
+  programs: { does: 'the programs with a key of a space', route: 'GET /v1/spaces/:space/keys' },
+  morning: { does: 'their message of the morning', route: 'GET /v1/me/morning' },
+
+  // What can be done.
+  undo: {
+    does: 'undoes a change, whole',
+    route: 'POST /v1/spaces/:space/changes/:change/undo',
+    input: '{change: id from history}',
+  },
+  event_create: {
+    does: 'puts an event in their own calendar (an appointment they want kept in Trame is an entry)',
+    route: 'POST /v1/me/calendar/events',
+    input:
+      '{title, start:"YYYY-MM-DDTHH:MM" or a day, end? (an hour later, or that day, when left out), timeZone}',
+  },
+  event_change: {
+    does: 'changes an event of their main calendar',
+    route: 'PATCH /v1/me/calendar/events/:event',
+    input: `{event:${ID}, day:"YYYY-MM-DD" it starts on now, timeZone, title?, start?, end?}`,
+    needs: { day: null },
+  },
+  event_delete: {
+    does: 'deletes an event of their main calendar',
+    route: 'DELETE /v1/me/calendar/events/:event',
+    input: `{event:${ID}, day it starts on, timeZone}`,
+    yes: true,
+    needs: { day: null },
+  },
+  calendars_choose: {
+    does: 'which of their calendars Trame reads',
+    route: 'PUT /v1/me/calendar/list',
+    input: '{calendars:[ids], the whole list}',
+  },
+  calendar_follow: {
+    does: 'makes a dated collection and their calendar follow each other',
+    route: 'POST /v1/me/calendar/syncs',
+    input:
+      '{type:<collection id>, field:<date field key>, imports?: their events become entries, timeZone}',
+    spaceInBody: true,
+  },
+  calendar_follow_now: {
+    does: 'brings a followed collection up to date',
+    route: 'POST /v1/me/calendar/syncs/:follow/run',
+    input: `{follow:${ID}}`,
+  },
+  calendar_unfollow: {
+    does: 'a collection no longer follows the calendar; nothing is deleted',
+    route: 'DELETE /v1/me/calendar/syncs/:follow',
+    input: `{follow:${ID}}`,
+  },
+  space_create: { does: 'a new shared space', route: 'POST /v1/spaces', input: '{name}' },
+  space_rename: { does: 'renames a space', route: 'PATCH /v1/spaces/:space', input: '{name}' },
+  space_delete: {
+    does: 'deletes a shared space and all it holds, for everyone, for good',
+    route: 'DELETE /v1/spaces/:space',
+    input: '{confirm: its exact name}',
+    yes: true,
+    needs: { confirm: null },
+  },
+  notes_place: {
+    does: 'the collection quick notes land in',
+    route: 'PUT /v1/spaces/:space/capture',
+    input: '{type:<collection id>}',
+  },
+  invite: {
+    does: 'invites someone in a space, by e-mail',
+    route: 'POST /v1/spaces/:space/invitations',
+    input: '{email, role:"read"|"propose"|"edit"}',
+    yes: true,
+    needs: { email: null, role: ROLES },
+  },
+  invitation_link: {
+    does: 'a link to hand to someone already invited; the one before stops working',
+    route: 'POST /v1/spaces/:space/invitations/:invitation/link',
+    input: `{invitation:${ID}}`,
+    yes: true,
+  },
+  invitation_cancel: {
+    does: 'cancels an invitation',
+    route: 'DELETE /v1/spaces/:space/invitations/:invitation',
+    input: `{invitation:${ID}}`,
+  },
+  invitation_read: {
+    does: 'what an invitation the person received opens',
+    route: 'POST /v1/invitations/read',
+    input: '{token: what follows # or t= in its link}',
+  },
+  invitation_accept: {
+    does: 'joins the space of an invitation they received',
+    route: 'POST /v1/invitations/accept',
+    input: '{token}',
+    yes: true,
+    needs: { token: null },
+  },
+  invitation_decline: {
+    does: 'declines an invitation they received',
+    route: 'POST /v1/invitations/decline',
+    input: '{token}',
+    yes: true,
+    needs: { token: null },
+  },
+  member_role: {
+    does: 'what a member may do in a space',
+    route: 'PUT /v1/spaces/:space/members/:member',
+    input: '{member: accountId, role:"read"|"propose"|"edit"|"owner"}',
+    yes: true,
+    needs: { role: [...ROLES, 'owner'] },
+  },
+  member_remove: {
+    does: 'takes a member out of a space, or the person themselves',
+    route: 'DELETE /v1/spaces/:space/members/:member',
+    input: '{member: accountId}',
+    yes: true,
+  },
+  routine_run: {
+    does: 'runs a routine now',
+    route: 'POST /v1/spaces/:space/routines/:routine/run',
+    input: `{routine:${ID}}`,
+  },
+  conversation_rename: {
+    does: 'names a conversation',
+    route: 'PATCH /v1/me/talks/:talk',
+    input: `{talk:${ID}, title}`,
+  },
+  conversation_delete: {
+    does: 'deletes a conversation for good; what was filed stays',
+    route: 'DELETE /v1/me/talks/:talk',
+    input: `{talk:${ID}}`,
+    yes: true,
+  },
+  name: { does: 'how Trame calls them', route: 'POST /v1/me/name', input: '{name}' },
+  language: {
+    does: 'the language of Trame',
+    route: 'POST /v1/me/locale',
+    input: '{locale:"fr"|"en"}',
+    needs: { locale: ['fr', 'en'] },
+  },
+  mascot: {
+    does: 'the face of Trame',
+    route: 'POST /v1/me/mascot',
+    input: '{mascot:"weaver"|"ball"|"cat"}',
+    needs: { mascot: ['weaver', 'ball', 'cat'] },
+  },
+  space_copy: {
+    does: 'copies a space into their Drive now, one stretch at a time: again while something is left',
+    route: 'POST /v1/spaces/:space/copy',
+  },
+  messenger_link: {
+    does: 'gives the link that ties their messenger to Trame, for them to open',
+    route: 'POST /v1/messenger/code',
+  },
+  messenger_space: {
+    does: 'the space their messages land in',
+    route: 'POST /v1/messenger',
+    spaceInBody: true,
+  },
+  messenger_unlink: { does: 'unlinks their messenger', route: 'DELETE /v1/messenger', yes: true },
+  device_try: {
+    does: 'sends a trial reminder to a device',
+    route: 'POST /v1/devices/:device/try',
+    input: `{device:${ID}}`,
+  },
+  device_remove: {
+    does: 'a device no longer receives reminders',
+    route: 'DELETE /v1/devices/:device',
+    input: `{device:${ID}}`,
+    yes: true,
+  },
+  calendar_connect: {
+    does: 'gives the address where they connect their calendar',
+    route: 'POST /v1/me/calendar/connect',
+  },
+  calendar_disconnect: {
+    does: 'disconnects their calendar',
+    route: 'DELETE /v1/me/calendar',
+    yes: true,
+  },
+  drive_connect: {
+    does: 'gives the address where they connect their Drive',
+    route: 'POST /v1/me/drive/connect',
+  },
+  drive_disconnect: { does: 'disconnects their Drive', route: 'DELETE /v1/me/drive', yes: true },
+  service_add: {
+    does: 'adds an outside tool; they then sign in with service_connect',
+    route: 'POST /v1/me/tools',
+    input: '{name, address, auth:"oauth"|"none", preset?: id of one offered by services}',
+    yes: true,
+    never: { key: 'key', page: 'services' },
+    needs: { name: null, address: null, auth: ['oauth', 'none'] },
+  },
+  service_connect: {
+    does: 'gives the address where they sign in to an outside tool; url is null when it is already open',
+    route: 'POST /v1/me/tools/:service/connect',
+    input: `{service:${ID}}`,
+  },
+  service_refresh: {
+    does: 'asks an outside tool again what it can do',
+    route: 'POST /v1/me/tools/:service/refresh',
+    input: `{service:${ID}}`,
+  },
+  service_remove: {
+    does: 'removes an outside tool',
+    route: 'DELETE /v1/me/tools/:service',
+    input: `{service:${ID}}`,
+    yes: true,
+  },
+  assistant_disconnect: {
+    does: 'disconnects one of their AIs',
+    route: 'POST /v1/assistants/:assistant/revoke',
+    input: `{assistant:${ID}}`,
+    yes: true,
+  },
+  program_disconnect: {
+    does: 'removes a program’s key',
+    route: 'POST /v1/spaces/:space/keys/:program/revoke',
+    input: `{program:${ID}}`,
+    yes: true,
+  },
+  pay: {
+    does: 'gives the address where they pay for a plan; nothing is paid until they do',
+    route: 'POST /v1/me/plan/checkout',
+    input:
+      '{offer: id from plan, firstName, lastName, phone, country:"FR"…}: the store asks for them, so ask them',
+    spaceInBody: true,
+  },
+};
+
+/** Routes the gestures already do: which one. */
+export const BY_GESTURE: Record<string, string> = {
+  'GET /v1/spaces': 'find',
+  'GET /v1/spaces/:/structure': 'find',
+  'GET /v1/spaces/:/counts': 'find',
+  'GET /v1/spaces/:/entries': 'find',
+  'GET /v1/spaces/:/search': 'find',
+  'GET /v1/spaces/:/files': 'find',
+  'GET /v1/spaces/:/entries/:': 'show',
+  'GET /v1/spaces/:/files/:': 'show',
+  'POST /v1/spaces/:/changes': 'remember',
+  'POST /v1/spaces/:/types/check': 'shape',
+  'POST /v1/spaces/:/uploads': 'upload',
+  'GET /v1/spaces/:/routines': 'schedule',
+  'GET /v1/spaces/:/habits': 'habit',
+  'POST /v1/spaces/:/habits': 'habit',
+  'PATCH /v1/spaces/:/habits/:': 'habit',
+  'DELETE /v1/spaces/:/habits/:': 'habit',
+  'POST /v1/spaces/:/changes/:/accept': 'decide',
+  'POST /v1/spaces/:/changes/:/refuse': 'decide',
+  'POST /v1/me/tools/:/call': 'use_tool',
+  'POST /v1/me/tool-calls/:/decide': 'confirm',
+};
+
+/** What an assistant never does, and why; `page` when the person does it there. */
+export const RESERVED: Record<string, { why: string; page?: Page }> = {
+  'DELETE /v1/me': { why: 'closing the account is theirs alone', page: 'account' },
+  'GET /v1/me/export': { why: 'a file for their browser', page: 'data' },
+  'POST /v1/me/terms': { why: 'terms are accepted by the person, reading them' },
+  'GET /v1/me/identity': { why: 'how they sign in', page: 'account' },
+  'DELETE /v1/me/identity': { why: 'how they sign in', page: 'account' },
+  'POST /v1/devices': { why: 'a device allows reminders on itself', page: 'account' },
+  'PATCH /v1/me/tools/:': { why: 'an AI never widens what it may do outside', page: 'services' },
+  'POST /v1/assistants/:': { why: 'an AI never sets the rights of an AI', page: 'access' },
+  'POST /v1/spaces/:/keys': { why: 'a key is a secret, shown once to the person', page: 'access' },
+  'POST /v1/spaces/:/keys/:': { why: 'an AI never sets rights', page: 'access' },
+  'POST /v1/spaces/:/keys/:/key': { why: 'a key is a secret', page: 'access' },
+  'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },
+  'GET /v1/admin/people': { why: 'the platform, not their life', page: 'administration' },
+  'POST /v1/admin/people/:/plan': {
+    why: 'the platform, not their life',
+    page: 'administration',
+  },
+  'GET /v1/spaces/:/changes/sources': { why: 'only draws the filters of a screen' },
+  'GET /v1/spaces/:/files/:/content': { why: 'the bytes; show gives the words and the link' },
+  'GET /v1/me/pictures': { why: 'draws a picture on a screen' },
+  'GET /v1/oauth/requests/:': { why: 'the consent screen of an AI' },
+  'POST /v1/oauth/requests/:': { why: 'only the person lets an AI in' },
+  'POST /v1/calendar/hook': { why: 'the calendar’s service knocks here' },
+  'POST /v1/store/events': { why: 'the store writes here' },
+  'POST /v1/spaces/:/talks/names': { why: 'done by itself' },
+  'POST /v1/spaces/:/talk': { why: 'the chat itself' },
+  'POST /v1/spaces/:/talk/files': { why: 'the chat itself' },
+  'POST /v1/spaces/:/talk/render': { why: 'the chat itself' },
+  'POST /v1/spaces/:/talk/call': { why: 'the call itself' },
+  'POST /v1/spaces/:/talk/do': { why: 'the call itself' },
+  'POST /v1/me/talks/:/heard': { why: 'the call itself' },
+};
+
+/** Operations of a Change that no gesture writes, and why. */
+export const RESERVED_OPS: Record<string, string> = {
+  'access.create': 'a key is a secret, shown once to the person',
+  'access.update': 'an AI never sets rights',
+  'access.revoke': 'through manage {action:"program_disconnect"}',
+  'file.add': 'through upload',
+  'file.version': 'through upload with replaces',
+  'routine.update': 'through schedule',
+  'routine.delete': 'through schedule',
+};
+
+/** A route with its parameters unnamed, to compare them. */
+export const shapeOf = (route: string) => route.replace(/:[a-z]+(\{[^/]*\})?(?=\/|$)/gi, ':');
+
+const reads = (a: TrameAction) => a.route.startsWith('GET ');
+const line = ([name, a]: [string, TrameAction]) =>
+  `- ${name}${a.input ? ` ${a.input}` : ''}: ${a.does}${a.yes ? ' [waits for their yes]' : ''}`;
+/** The whole catalogue in words, for whoever asks what can be done. */
+export function actionsSaid(only?: 'reads'): string[] {
+  const all = Object.entries(ACTIONS);
+  return [
+    'To see:',
+    ...all.filter(([, a]) => reads(a)).map(line),
+    ...(only ? [] : ['To do:', ...all.filter(([, a]) => !reads(a)).map(line)]),
+    'page {page}: the exact address of what only the person can do themselves:',
+    ...Object.entries(PAGES).map(([name, what]) => `- ${name}: ${what}`),
+  ];
+}

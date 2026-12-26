@@ -432,6 +432,9 @@ importers:
       '@trame/structure':
         specifier: workspace:*
         version: link:../structure
+      '@trame/tools':
+        specifier: workspace:*
+        version: link:../tools
       hono:
         specifier: ^4.13.12
         version: 4.13.27

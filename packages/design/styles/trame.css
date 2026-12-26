@@ -755,6 +755,7 @@ textarea.finp{height:auto;padding:8px 10px;resize:vertical;font:inherit}
 .hint{font-size:12px;color:var(--text-3);margin:-6px 0 12px}
 .err{margin:0 0 12px}
 .check{cursor:pointer}
+.check span>small{display:block;margin-top:2px}.hint+.check,p+.check{margin-top:14px}
 .check a{color:var(--acc-ink)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .check:has(.vh:focus-visible) .cbx{outline:2px solid var(--acc-fill);outline-offset:2px}

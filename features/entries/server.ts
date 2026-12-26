@@ -7,6 +7,7 @@ import {
   acceptChange,
   changeSources,
   listChanges,
+  listDeleted,
   linkedEntries,
   nameOf,
   listEntries,
@@ -66,6 +67,12 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
   });
   app.get('/v1/spaces/:id/changes/sources', member, async (c) =>
     c.json({ sources: await changeSources(db, c.get('account'), space(c)) }),
+  );
+
+  app.get('/v1/spaces/:id/deleted', member, async (c) =>
+    c.json({
+      entries: await listDeleted(db, c.get('account'), space(c), history(c).before),
+    }),
   );
 
   app.post('/v1/spaces/:id/changes/:change/accept', member, async (c) =>

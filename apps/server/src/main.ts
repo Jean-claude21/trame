@@ -27,7 +27,7 @@ import {
   type Calendar,
 } from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
-import { connectorRoutes, type SeenFile } from '@trame/connector';
+import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
 import {
   callSeconds,
   callSpent,
@@ -262,8 +262,11 @@ const store: Store | null =
 sellPlans(Boolean(store));
 
 // What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
-const connector = {
+const connector: ConnectorDeps = {
   db: db!,
+  tools,
+  // The routes of the console, asked from inside: `app` is made below, before anyone calls.
+  ask: (...asked) => askInside(app, config.TRAME_PUBLIC_URL)(...asked),
   originals,
   publicUrl: config.TRAME_PUBLIC_URL,
   see: async (account: Account, file: SeenFile) =>

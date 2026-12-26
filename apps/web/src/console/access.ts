@@ -16,6 +16,8 @@ export interface AccessSettings {
   dailyLimit: number | null;
   /** What it writes arrives to check. */
   verify: boolean;
+  /** An AI only: the outside tools of the person. */
+  outside?: boolean;
 }
 interface Common extends AccessSettings {
   id: string;
@@ -28,6 +30,8 @@ export interface Assistant extends Common {
   kind: 'assistant';
   access: Exclude<Right, 'none'>;
   connectedAt: string;
+  /** It may use the outside tools the person connected. */
+  outside: boolean;
   lastUsedAt: string | null;
 }
 /** A program with a key of one space. */

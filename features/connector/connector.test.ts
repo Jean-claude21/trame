@@ -246,6 +246,8 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       'habit',
       'skill',
       'decide',
+      'manage',
+      'confirm',
     ]);
 
     // The refresh token turns: the new one works, the old one no longer.
