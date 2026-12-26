@@ -92,6 +92,7 @@ export { entryName, firstWords } from './naming.ts';
 export { fillTemplate } from './template.ts';
 export {
   clockOf,
+  clocksOf,
   DAY_STARTS,
   momentsBetween,
   settleWays,

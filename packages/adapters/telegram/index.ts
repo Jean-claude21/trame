@@ -10,10 +10,18 @@ export interface Incoming {
   file: { id: string; name: string; mime: string; size: number } | null;
   /** A message said aloud, to be written out. */
   voice?: { id: string; mime: string; size: number; seconds: number };
+  /** A button touched under one of the bot's messages. */
+  touched?: { id: string; message: number; data: string };
 }
 
 interface Update {
   update_id?: number;
+  callback_query?: {
+    id: string;
+    data?: string;
+    from?: { first_name?: string };
+    message?: { message_id: number; chat?: { id?: number; type?: string } };
+  };
   message?: {
     chat?: { id?: number; type?: string };
     from?: { first_name?: string };
@@ -28,6 +36,20 @@ interface Update {
 /** Reads an update from a private chat; anything else (groups, edits, stickers alone) is null. */
 export function readUpdate(body: unknown): Incoming | null {
   const update = body as Update;
+  const touch = update?.callback_query;
+  if (touch) {
+    const { message: under, data } = touch;
+    if (typeof update.update_id !== 'number' || !under?.chat?.id || !data) return null;
+    if (under.chat.type && under.chat.type !== 'private') return null;
+    return {
+      updateId: update.update_id,
+      chatId: String(under.chat.id),
+      from: touch.from?.first_name ?? '',
+      text: '',
+      file: null,
+      touched: { id: touch.id, message: under.message_id, data },
+    };
+  }
   const message = update?.message;
   if (typeof update?.update_id !== 'number' || !message?.chat?.id) return null;
   if (message.chat.type && message.chat.type !== 'private') return null;
@@ -93,12 +115,30 @@ export function telegramBot(options: { token: string; fetch?: typeof fetch }) {
     async name(): Promise<string> {
       return (await api<{ username: string }>('getMe', {})).username;
     },
-    async say(chatId: string, text: string): Promise<void> {
+    async say(
+      chatId: string,
+      text: string,
+      answers?: { label: string; data: string }[],
+    ): Promise<void> {
       await api('sendMessage', {
         chat_id: chatId,
         text,
         link_preview_options: { is_disabled: true },
+        ...(answers?.length
+          ? {
+              reply_markup: {
+                inline_keyboard: [answers.map((a) => ({ text: a.label, callback_data: a.data }))],
+              },
+            }
+          : {}),
       });
+    },
+    /** Stops the button's spinner and takes the buttons away. */
+    async settle(chatId: string, touch: { id: string; message: number }): Promise<void> {
+      await Promise.all([
+        api('answerCallbackQuery', { callback_query_id: touch.id }),
+        api('editMessageReplyMarkup', { chat_id: chatId, message_id: touch.message }),
+      ]);
     },
     async download(fileId: string): Promise<Uint8Array> {
       const { file_path } = await api<{ file_path: string }>('getFile', { file_id: fileId });
@@ -114,7 +154,7 @@ export function telegramBot(options: { token: string; fetch?: typeof fetch }) {
       await api('setWebhook', {
         url,
         secret_token: webhookSecret(options.token),
-        allowed_updates: ['message'],
+        allowed_updates: ['message', 'callback_query'],
         drop_pending_updates: false,
       });
     },

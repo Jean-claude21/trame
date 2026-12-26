@@ -12,12 +12,14 @@ import {
   doorReason,
   findActions,
   MAX_ANSWER,
+  MAX_INNER,
   MAX_KEPT,
   MAX_TOOLS,
   NewTool,
   ToolCall,
   ToolPatch,
   withRights,
+  type Carrier,
   type OfferedTool,
   type ToolAction,
   type ToolDoor,
@@ -237,7 +239,14 @@ export async function patchTool(
     const row = await rowOf(db, account, id);
     const next = row.actions.map((a) => {
       const said = actions?.[a.name];
-      return said ? { ...a, right: said.right ?? a.right, fixed: said.fixed ?? a.fixed } : a;
+      if (!said) return a;
+      const inner = said.inner ? a.inner?.filter((n) => said.inner!.includes(n)) : a.inner;
+      return {
+        ...a,
+        right: said.right ?? a.right,
+        fixed: said.fixed ?? a.fixed,
+        ...(inner ? { inner } : {}),
+      };
     });
     await withSystem(db, (c) =>
       c.query('update tools set name = $2, notes = $3, paused = $4, actions = $5 where id = $1', [
@@ -327,6 +336,47 @@ export async function finishSignIn(
 export type CallAnswer =
   { state: 'waiting'; id: string } | { state: 'done' | 'failed'; id: string; text: string };
 
+/** The carrier an action is, for the service at that very address (spec 083). */
+const carrierOf = (tools: Tools, address: string, action: string): Carrier | undefined =>
+  tools.offered.find((o) => o.address === address && o.carrier?.action === action)?.carrier;
+
+/** What a service said of an action it carries, for an hour: a routine asks the same ones each day. */
+const told = new Map<string, { at: number; answer: string }>();
+const TOLD_FOR = 60 * 60 * 1000;
+
+/** Whether this very call only reads and costs nothing. What cannot be told is taken as acting. */
+async function carriedReads(
+  db: Database,
+  tools: Tools,
+  account: Account,
+  tool: string,
+  carrier: Carrier,
+  input: Record<string, unknown>,
+): Promise<boolean> {
+  const about = carrier.about(input);
+  if (!about) return false;
+  const key = `${tool} ${about.name}`;
+  try {
+    let known = told.get(key);
+    if (!known || Date.now() - known.at > TOLD_FOR) {
+      const { text, failed } = await inTurn(tool, async () =>
+        tools.door.call(
+          linkOf(db, tools, await rowOf(db, account, tool)),
+          about.ask.action,
+          about.ask.input,
+        ),
+      );
+      if (failed) return false;
+      known = { at: Date.now(), answer: text };
+      if (told.size > 2000) told.clear();
+      told.set(key, known);
+    }
+    return carrier.reads(known.answer, input);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The one way out. The right of the action decides: refused, waiting for the person's word, or gone
  * now. The values the person imposed always win over the ones asked for.
@@ -336,14 +386,21 @@ export async function callTool(
   tools: Tools,
   account: Account,
   ask: unknown,
-  from: { via: ToolVia; spaceId?: string | null },
+  from: {
+    via: ToolVia;
+    spaceId?: string | null;
+    /** Only what reads may go, whatever the person allowed: who proposes never acts (spec 083). */
+    readsOnly?: boolean;
+    /** The tools this work may use, by id; all of them when left out. */
+    among?: string[] | undefined;
+  },
 ): Promise<CallAnswer> {
   const parsed = ToolCall.safeParse(ask);
   if (!parsed.success)
     throw new AppError('invalid_tool_call', 400, { path: parsed.error.issues[0]?.path.join('.') });
   const { action: wanted, input, why } = parsed.data;
   const name = parsed.data.tool.trim().toLowerCase();
-  const all = await listTools(db, account);
+  const all = (await listTools(db, account)).filter((t) => from.among?.includes(t.id) ?? true);
   const tool = all.find((t) => t.id === name) ?? all.find((t) => t.name.toLowerCase() === name);
   if (!tool) throw new AppError('tool_not_found', 404, { tools: all.map((t) => t.name) });
   if (tool.paused) throw new AppError('tool_paused', 409, { tool: tool.name });
@@ -352,7 +409,15 @@ export async function callTool(
   const action = tool.actions.find((a) => a.name === wanted);
   if (!action) throw new AppError('tool_action_not_found', 404, { action: wanted });
   if (action.right === 'no') throw new AppError('tool_action_refused', 403, { action: wanted });
-  const waits = action.right === 'ask' && from.via !== 'console';
+  const sends = { ...input, ...action.fixed };
+  const carrier = carrierOf(tools, tool.address, action.name);
+  let waits = action.right === 'ask' && from.via !== 'console';
+  if (carrier && (waits || from.readsOnly)) {
+    const reads = await carriedReads(db, tools, account, tool.id, carrier, sends);
+    if (from.readsOnly && !reads) throw new AppError('tool_reads_only', 403, { action: wanted });
+    waits = waits && !reads && !action.inner?.includes(carrier.about(sends)?.name ?? '');
+  } else if (from.readsOnly && (!action.reads || waits))
+    throw new AppError('tool_reads_only', 403, { action: wanted });
   const id = await withSystem(
     db,
     async (c) =>
@@ -365,7 +430,7 @@ export async function callTool(
             account.id,
             from.spaceId ?? null,
             action.name,
-            JSON.stringify({ ...input, ...action.fixed }),
+            JSON.stringify(sends),
             from.via,
             why,
             waits ? 'waiting' : 'running',
@@ -422,6 +487,36 @@ async function run(
   return { state, id, text: cut(text, MAX_ANSWER) };
 }
 
+/** « Always »: the action goes from now on, or only the one it carried when it carries others. */
+async function letGo(
+  db: Database,
+  tools: Tools,
+  account: Account,
+  call: { tool: string; action: string; input: Record<string, unknown> },
+) {
+  const { address } = await rowOf(db, account, call.tool);
+  const carrier = carrierOf(tools, address, call.action);
+  if (!carrier) {
+    await patchTool(db, tools, account, call.tool, {
+      actions: { [call.action]: { right: 'yes' } },
+    });
+    return;
+  }
+  const inner = carrier.about(call.input)?.name;
+  if (!inner) return;
+  await inTurn(call.tool, async () => {
+    const { actions } = await rowOf(db, account, call.tool);
+    const next = actions.map((a) =>
+      a.name === call.action
+        ? { ...a, inner: [...new Set([...(a.inner ?? []), inner])].slice(-MAX_INNER) }
+        : a,
+    );
+    await withSystem(db, (c) =>
+      c.query('update tools set actions = $2 where id = $1', [call.tool, JSON.stringify(next)]),
+    );
+  });
+}
+
 /** The person's word on a waiting call; `always` gives the action its right for the next ones. */
 export async function decideCall(
   db: Database,
@@ -435,20 +530,17 @@ export async function decideCall(
     db,
     async (c) =>
       (
-        await c.query<{ tool: string; action: string }>(
+        await c.query<{ tool: string; action: string; input: Record<string, unknown> }>(
           `update tool_calls set state = $3, ended_at = case when $3 = 'refused' then now() end
            where id = $1 and account_id = $2 and state = 'waiting'
-           returning tool_id as tool, action`,
+           returning tool_id as tool, action, input`,
           [id, account.id, accept ? 'running' : 'refused'],
         )
       ).rows[0],
   );
   if (!call) throw new AppError('tool_call_not_waiting', 409);
   if (!accept) return { state: 'refused', id };
-  if (always)
-    await patchTool(db, tools, account, call.tool, {
-      actions: { [call.action]: { right: 'yes' } },
-    });
+  if (always) await letGo(db, tools, account, call);
   return run(db, tools, account, id);
 }
 
@@ -513,8 +605,11 @@ export async function describeTools(
   db: Database,
   account: Account,
   args: Record<string, unknown>,
+  { offered = [], among }: { offered?: OfferedTool[]; among?: string[] | undefined } = {},
 ): Promise<string> {
-  const all = (await listTools(db, account)).filter((t) => !t.paused);
+  const all = (await listTools(db, account)).filter(
+    (t) => !t.paused && (among?.includes(t.id) ?? true),
+  );
   const wanted = typeof args.tool === 'string' ? args.tool.trim().toLowerCase() : '';
   if (!wanted)
     return all.length
@@ -527,6 +622,8 @@ export async function describeTools(
       : 'No tool is connected. The person connects them in Settings › Services.';
   const tool = all.find((t) => t.name.toLowerCase() === wanted || t.id === wanted);
   if (!tool) return `No tool named ${wanted}. Connected: ${all.map((t) => t.name).join(', ')}.`;
+  const carries = (action: string) =>
+    offered.some((o) => o.address === tool.address && o.carrier?.action === action);
   const usable = tool.actions.filter((a) => a.right !== 'no');
   const near = findActions(usable, typeof args.words === 'string' ? args.words : '');
   const shown = (near.length ? near : usable).slice(0, 8);
@@ -534,7 +631,13 @@ export async function describeTools(
     `${tool.name}${tool.notes ? ` (${tool.notes})` : ''}:`,
     ...shown.map(
       (a) =>
-        `- ${a.name} [${a.right === 'yes' ? 'goes at once' : 'waits for the person'}] ${a.description}\n  input: ${JSON.stringify(a.schema)}${Object.keys(a.fixed).length ? `\n  always sent: ${JSON.stringify(a.fixed)}` : ''}`,
+        `- ${a.name} [${
+          a.right === 'yes'
+            ? 'goes at once'
+            : carries(a.name)
+              ? 'what only reads and is free goes at once, the rest waits for the person'
+              : 'waits for the person'
+        }] ${a.description}\n  input: ${JSON.stringify(a.schema)}${Object.keys(a.fixed).length ? `\n  always sent: ${JSON.stringify(a.fixed)}` : ''}`,
     ),
     usable.length > shown.length
       ? `Others: ${usable

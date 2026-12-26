@@ -142,6 +142,11 @@ export interface ReceiveDeps {
   hear?: (accountId: string, sound: { bytes: Uint8Array; mime: string }) => Promise<string | null>;
   /** When the notes of a space are next filed by themselves (spec 062). */
   tidiedAt?: (spaceId: string) => Promise<{ at: Date; timeZone: string } | null>;
+  /** What a touched answer does (spec 083): what to say now, and the work that follows. */
+  touched?: (
+    accountId: string,
+    data: string,
+  ) => Promise<{ say: string; follow?: () => Promise<string> } | null>;
   onError?: ((error: unknown) => void) | undefined;
 }
 
@@ -152,7 +157,9 @@ export interface ReceiveDeps {
 export async function receive(
   deps: ReceiveDeps,
   incoming: Incoming,
-): Promise<'duplicate' | 'linked' | 'bad_code' | 'unknown' | 'no_space' | 'kept' | 'failed'> {
+): Promise<
+  'duplicate' | 'linked' | 'bad_code' | 'unknown' | 'no_space' | 'kept' | 'failed' | 'answered'
+> {
   const { db, messenger } = deps;
   const first = await withSystem(db, async (c) => {
     const seen = await c.query(
@@ -222,6 +229,23 @@ export async function receive(
   const account = await accountById(db, linked.account_id);
   if (!account) return 'unknown';
   const say = repliesFor(account.locale);
+  if (incoming.touched) {
+    const { chatId, touched } = incoming;
+    await messenger.settle?.(chatId, touched).catch((error: unknown) => deps.onError?.(error));
+    const answer = await deps.touched?.(account.id, touched.data);
+    if (!answer) return 'failed';
+    await messenger.say(chatId, answer.say);
+    // The messenger waits for no answer: what takes a while says itself once done.
+    void answer
+      .follow?.()
+      .catch((error: unknown) => {
+        deps.onError?.(error);
+        return say.notDone;
+      })
+      .then((text) => messenger.say(chatId, text))
+      .catch((error: unknown) => deps.onError?.(error));
+    return 'answered';
+  }
   const spaceId = linked.space_id;
   const role = spaceId ? await roleIn(db, account.id, spaceId) : null;
   if (!spaceId || !role || role === 'read') {

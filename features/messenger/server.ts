@@ -25,6 +25,7 @@ export interface MessengerRoutesOptions {
   read: (body: unknown) => Incoming | null;
   hear?: ReceiveDeps['hear'];
   tidiedAt?: ReceiveDeps['tidiedAt'];
+  touched?: ReceiveDeps['touched'];
   onError?: (error: unknown) => void;
 }
 
@@ -59,7 +60,7 @@ export function messengerRoutes(options: MessengerRoutesOptions): Hono<AccountEn
     const incoming = options.read(await c.req.json().catch(() => null));
     if (incoming) {
       try {
-        const { originals, hear, tidiedAt, onError } = options;
+        const { originals, hear, tidiedAt, touched, onError } = options;
         await receive(
           {
             db,
@@ -68,6 +69,7 @@ export function messengerRoutes(options: MessengerRoutesOptions): Hono<AccountEn
             onError,
             ...(hear ? { hear } : {}),
             ...(tidiedAt ? { tidiedAt } : {}),
+            ...(touched ? { touched } : {}),
           },
           incoming,
         );

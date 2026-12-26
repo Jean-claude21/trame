@@ -36,6 +36,7 @@
     "@trame/devices": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
+    "@trame/ideas": "workspace:*",
     "@trame/messenger": "workspace:*",
     "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",

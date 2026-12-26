@@ -861,3 +861,17 @@ Un message vocal est un message : ses mots sont écrits, et la réponse est écr
 limite du jour.
 
 Les services sont une seule liste, visible d'emblée, la même dans les réglages et depuis la conversation.
+
+## D-081 — Qui propose ne fait que lire, et un oui n'agit qu'une fois
+
+Pris en autonomie le 26/12/2026, sur la demande « implémente tout ce que tu dois implémenter » (spec 083).
+
+- **Chercher et agir sont deux moments.** Pendant la recherche, l'IA n'a que des gestes qui lisent, même si la
+  personne a autorisé plus. L'action est écrite dans l'idée et lue avant de répondre.
+- **Un catalogue ne reçoit pas un seul droit.** Une action qui en contient d'autres demande au service ce qu'est
+  celle-ci : lire gratuitement part, tout le reste attend. « Toujours » ne vaut que pour l'action contenue.
+- **Un refus est tenu par Trame, pas par la consigne.** Les mêmes faits redits autrement sont écartés pendant
+  90 jours ; le même titre, pour toujours. « Plus tard » revient après sept jours.
+- **Rare** : trois idées au plus par recherche, rien quand six attendent.
+- **Comment choisir** est une compétence (« Propositions ») que la personne peut réécrire ; aucun usage dans le code.
+- Une routine peut parler jusqu'à six fois par jour ; une seule recherche d'idées par personne.

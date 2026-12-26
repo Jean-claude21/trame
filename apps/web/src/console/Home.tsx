@@ -15,6 +15,7 @@ import {
   whoOf,
 } from './format.ts';
 import { FirstSteps } from './FirstSteps.tsx';
+import { Ideas, type Idea } from './Ideas.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import type { ToolCall } from './tools.ts';
@@ -49,7 +50,9 @@ export function Home({
   today,
   plugged,
   calls,
+  ideas,
 }: Readonly<{
+  ideas: Idea[];
   /** What a connected tool would do, waiting for the person's word (spec 048). */
   calls: ToolCall[];
   proposed: Change[];
@@ -69,6 +72,7 @@ export function Home({
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
   const waiting = proposed.length + calls.length;
+  const mine = ideas.filter((i) => i.spaceId === space.id);
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
   const first = useWelcome(entries);
@@ -167,7 +171,9 @@ export function Home({
               : m.home_proposals_waiting({ count: waiting })
             : checks.length
               ? m.home_checks({ count: checks.length })
-              : m.home_nothing_waiting()}
+              : mine.length
+                ? m.home_ideas()
+                : m.home_nothing_waiting()}
         </p>
         <CallCard />
         <RemindHere />
@@ -177,6 +183,8 @@ export function Home({
           reminder={plugged.routines.length > 0}
           assistant={plugged.accesses.some((a) => a.kind === 'assistant')}
         />
+
+        <Ideas ideas={mine} />
 
         <div className="sec-h">
           <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>

@@ -243,4 +243,89 @@ describe.skipIf(!adminUrl)('tools of a person (spec 048)', () => {
       callTool(db, tools, ada, { tool: 'Relié', action: 'look' }, { via: 'chat' }),
     ).rejects.toMatchObject({ code: 'tool_not_connected' });
   });
+
+  it('E1 E2 E3: a catalogue reads alone, asks to act, and « always » lets only that one go (spec 083)', async () => {
+    const ada = people.ada!;
+    const address = 'https://catalogue.test/mcp';
+    let asked = 0;
+    const catalogue: Tools = {
+      ...tools,
+      door: {
+        ...door,
+        actions: async () => [action('describe', true), action('run', false)],
+        call: async (_link, name, input) => {
+          if (name === 'describe') asked++;
+          else sent.push({ action: String(input.id), input });
+          return { text: String(input.id), failed: input.id === 'lost' };
+        },
+      },
+      offered: [
+        {
+          id: 'c',
+          name: 'Catalogue',
+          address,
+          auth: 'key',
+          ready: true,
+          carrier: {
+            action: 'run',
+            about: (i) =>
+              typeof i.id === 'string'
+                ? { name: i.id, ask: { action: 'describe', input: { id: i.id } } }
+                : null,
+            reads: (answer) => answer.startsWith('read'),
+          },
+        },
+      ],
+    };
+    const shop = new Hono();
+    shop.route('/', toolsRoutes({ db, tools: catalogue, publicUrl: PUBLIC }));
+    const at = async (method: string, path: string, body?: unknown) =>
+      (await (
+        await shop.request(path, {
+          method,
+          headers: { 'content-type': 'application/json', origin: PUBLIC, cookie: cookies.ada! },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        })
+      ).json()) as Json;
+    const tool = await at('POST', '/v1/me/tools', { name: 'Catalogue', address, auth: 'none' });
+    const run = (id: string, more: Json = {}) =>
+      callTool(
+        db,
+        catalogue,
+        ada,
+        { tool: tool.id, action: 'run', input: { id } },
+        { via: 'routine', ...more },
+      );
+    sent.length = 0;
+    expect((await run('read.stats')).state).toBe('done');
+    expect((await run('read.stats')).state).toBe('done');
+    expect(asked).toBe(1);
+    expect((await run('lost')).state).toBe('waiting');
+    const publish = await run('publish');
+    expect(publish.state).toBe('waiting');
+    expect(sent.map((s) => s.action)).toEqual(['read.stats', 'read.stats']);
+
+    await at('POST', `/v1/me/tool-calls/${publish.id}/decide`, { accept: true, always: true });
+    expect((await run('publish')).state).toBe('done');
+    expect((await run('erase')).state).toBe('waiting');
+    // Who proposes never acts, even with what was allowed for good, nor beyond the tools chosen.
+    await expect(run('publish', { readsOnly: true })).rejects.toMatchObject({
+      code: 'tool_reads_only',
+    });
+    expect((await run('read.stats', { readsOnly: true })).state).toBe('done');
+    await expect(run('read.stats', { among: [] })).rejects.toMatchObject({
+      code: 'tool_not_found',
+    });
+
+    const kept = async () =>
+      (await at('GET', '/v1/me/tools')).tools
+        .find((t: Json) => t.id === tool.id)
+        .actions.find((a: Json) => a.name === 'run');
+    expect(await kept()).toMatchObject({ right: 'ask', inner: ['publish'] });
+    await at('PATCH', `/v1/me/tools/${tool.id}`, { actions: { run: { inner: [] } } });
+    expect((await run('publish')).state).toBe('waiting');
+    // Nobody widens it from there.
+    await at('PATCH', `/v1/me/tools/${tool.id}`, { actions: { run: { inner: ['erase'] } } });
+    expect((await kept()).inner).toEqual([]);
+  });
 });

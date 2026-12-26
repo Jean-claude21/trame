@@ -15,6 +15,7 @@ import { DATA_MIGRATIONS } from '@trame/data';
 import { PLANS_MIGRATIONS } from '@trame/plans';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
+import { IDEAS_MIGRATIONS } from '@trame/ideas';
 import {
   createDatabase,
   createLogger,
@@ -42,6 +43,7 @@ try {
     CALENDAR_MIGRATIONS,
     TOOLS_MIGRATIONS,
     ASSISTANT_MIGRATIONS,
+    IDEAS_MIGRATIONS,
     CONNECTOR_MIGRATIONS,
     ENTRIES_MIGRATIONS,
     ROUTINES_MIGRATIONS,

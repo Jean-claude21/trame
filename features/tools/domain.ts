@@ -7,6 +7,7 @@ export type ToolRight = z.infer<typeof ToolRight>;
 /** At most this many tools for one person, and this many actions kept for one tool. */
 export const MAX_TOOLS = 30;
 export const MAX_ACTIONS = 200;
+export const MAX_INNER = 100;
 /** What an answer may weigh: for whoever asked, then in the history. */
 export const MAX_ANSWER = 24_000;
 export const MAX_KEPT = 1_200;
@@ -25,6 +26,22 @@ export interface ToolAction extends FoundAction {
   right: ToolRight;
   /** Values the person imposes on every call, whoever asks (a price limit, an account). */
   fixed: Record<string, string | number | boolean>;
+  /** What it carries that the person let go for good (spec 083): those alone, by name. */
+  inner?: string[];
+}
+
+/**
+ * An action that carries others, as a catalogue has (spec 083): one name for reading and for acting. The
+ * service itself says what the carried one is; Trame never takes the word of who asks.
+ */
+export interface Carrier {
+  action: string;
+  /** The name of the one carried in this call, and what to ask the service about it; null: unknown. */
+  about(
+    input: Record<string, unknown>,
+  ): { name: string; ask: { action: string; input: Record<string, unknown> } } | null;
+  /** From the service's answer: this very call only reads, and costs nothing. */
+  reads(answer: string, input: Record<string, unknown>): boolean;
 }
 
 /** What opens a tool: sealed at rest, never sent to the console. */
@@ -75,6 +92,7 @@ export interface OfferedTool {
   keyAt?: string;
   /** False when this installation lacks what this tool needs. */
   ready: boolean;
+  carrier?: Carrier;
 }
 
 const name = z.string().trim().min(1).max(60);
@@ -109,6 +127,8 @@ export const ToolPatch = z.object({
         fixed: z
           .record(z.string().max(100), z.union([z.string().max(500), z.number(), z.boolean()]))
           .optional(),
+        /** Only to take back: a name is added by the person's « always » on a call. */
+        inner: z.array(z.string().max(200)).max(MAX_INNER).optional(),
       }),
     )
     .optional(),
@@ -130,7 +150,12 @@ export function withRights(found: FoundAction[], before: ToolAction[]): ToolActi
     const had = known.get(a.name);
     // An action that no longer says it only reads must be asked for again.
     const kept = had && !(had.reads && !a.reads && had.right === 'yes') ? had.right : undefined;
-    return { ...a, right: kept ?? (a.reads ? 'yes' : 'ask'), fixed: had?.fixed ?? {} };
+    return {
+      ...a,
+      right: kept ?? (a.reads ? 'yes' : 'ask'),
+      fixed: had?.fixed ?? {},
+      ...(had?.inner?.length ? { inner: had.inner } : {}),
+    };
   });
 }
 

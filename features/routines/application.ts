@@ -108,7 +108,7 @@ async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: Rout
     return;
   }
   if (
-    ['tidy', 'copy', 'morning'].includes(what.kind) &&
+    ['tidy', 'copy', 'morning', 'ideas'].includes(what.kind) &&
     !['daily', 'weekly', 'monthly'].includes(when.kind)
   )
     throw new AppError('invalid_routine', 400, { path: 'what' });
@@ -303,12 +303,12 @@ export async function createRoutineIn(
     const [anchor] = await anchorsOf(c, spaceId, state.when);
     if (anchor?.date || !state.when.entry) throw new AppError('moment_past', 400);
   }
-  if (state.what.kind === 'morning') {
-    const there = await c.query(
-      `select 1 from routines where account_id = $1 and action->>'kind' = 'morning'`,
-      [personId],
+  if (state.what.kind === 'morning' || state.what.kind === 'ideas') {
+    const there = await c.query<{ id: string }>(
+      `select id from routines where account_id = $1 and action->>'kind' = $2`,
+      [personId, state.what.kind],
     );
-    if (there.rowCount) throw new AppError('routine_exists', 409);
+    if (there.rowCount) throw new AppError('routine_exists', 409, { change: there.rows[0]!.id });
   }
   if (state.what.kind === 'tidy' || state.what.kind === 'copy') {
     const there = await c.query(
@@ -469,13 +469,17 @@ export async function listRoutines(
   );
 }
 
-/** The person's message of the morning, or null. */
-export async function morningOf(db: Database, account: Account): Promise<Routine | null> {
+/** The routine a person has only one of, or null: their message of the morning, their ideas. */
+export async function onlyOne(
+  db: Database,
+  account: Account,
+  kind: 'morning' | 'ideas',
+): Promise<Routine | null> {
   return withSystem(db, async (c) =>
     c
       .query<Routine>(
-        `select ${COLUMNS} from routines where account_id = $1 and action->>'kind' = 'morning'`,
-        [account.id],
+        `select ${COLUMNS} from routines where account_id = $1 and action->>'kind' = $2`,
+        [account.id, kind],
       )
       .then((r) => r.rows[0] ?? null),
   );
@@ -584,11 +588,26 @@ async function asked(c: Scoped, routine: Routine, about: Anchor[]): Promise<stri
     .join('\n');
 }
 
+/** A word the person may answer with one touch, where the way allows it. */
+export interface Answer {
+  label: string;
+  data: string;
+}
+/** What is said whole, and piece by piece where each piece can be answered on its own. */
+interface Written {
+  subject?: string;
+  lines: string[];
+  path: string;
+  pieces?: { text: string; answers: Answer[] }[];
+}
+
 export interface RoutineDeps {
   mailer: Mailer;
   publicUrl: string;
+  /** Told of a failure nobody expected: the routine only says it failed. */
+  onError?: (error: unknown) => void;
   /** Sends to the person's linked phone (spec 015); false when none is linked. */
-  say?: (accountId: string, text: string) => Promise<boolean>;
+  say?: (accountId: string, text: string, answers?: Answer[]) => Promise<boolean>;
   /** Sends to the person's devices (spec 038). */
   notify?: (
     accountId: string,
@@ -609,6 +628,14 @@ export interface RoutineDeps {
     /** Notes older than this were already looked at. */
     since: string | null;
   }) => Promise<{ text: string; talk: string } | null>;
+  /** Trame's own AI looks for what to propose (spec 083); null when nothing is worth it. */
+  ideas?: (ask: {
+    accountId: string;
+    spaceId: string;
+    timeZone: string;
+    tools?: string[] | undefined;
+    text?: string | undefined;
+  }) => Promise<Written | null>;
   /** The person's own calendar today (spec 075); nothing when it is not linked or does not answer. */
   today?: (ask: { accountId: string; day: string; timeZone: string }) => Promise<TodayEvent[]>;
   /** Brings the person's copy of a space up to date (spec 063). */
@@ -679,6 +706,16 @@ async function through(
 
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
 
+/** One message for each piece, each with its own answers; told once the first one arrived. */
+async function sayPieces(
+  say: NonNullable<RoutineDeps['say']>,
+  accountId: string,
+  pieces: NonNullable<Written['pieces']>,
+): Promise<boolean> {
+  for (const { text, answers } of pieces) if (!(await say(accountId, text, answers))) return false;
+  return pieces.length > 0;
+}
+
 /** Composes and delivers one routine now, on one channel. */
 async function deliver(
   c: Scoped,
@@ -687,7 +724,7 @@ async function deliver(
   now: Date,
   about: Anchor[] = [],
   /** What was written before, when it is what must be said: by Trame's AI, or the day's message. */
-  written?: { subject?: string; lines: string[]; path: string },
+  written?: Written,
 ): Promise<RunResult> {
   let result: RunResult;
   // One entry: the message opens it, with what to do about its reminder.
@@ -730,13 +767,15 @@ async function deliver(
             ? { state: 'sent', detail: null }
             : { state: 'failed', detail: said === 'no_device' ? 'no_device' : 'delivery_failed' };
       } else if (routine.where === 'messenger') {
-        const said = deps.say
-          ? await deps.say(
-              routine.accountId,
-              // The day's message begins with its own title.
-              [...new Set([message.subject, ...message.lines])].join('\n'),
-            )
-          : false;
+        const said = !deps.say
+          ? false
+          : written?.pieces
+            ? await sayPieces(deps.say, routine.accountId, written.pieces)
+            : await deps.say(
+                routine.accountId,
+                // The day's message begins with its own title.
+                [...new Set([message.subject, ...message.lines])].join('\n'),
+              );
         result = said
           ? { state: 'sent', detail: null }
           : { state: 'failed', detail: 'messenger_not_linked' };
@@ -818,6 +857,21 @@ async function runAsk(
         ),
       );
     }
+    if (routine.what.kind === 'ideas') {
+      if (!deps.ideas) throw new AppError('assistant_unavailable', 409);
+      const { tools, text } = routine.what;
+      const found = await deps.ideas({ accountId, spaceId, timeZone, tools, text });
+      return await ran(
+        db,
+        routine,
+        now,
+        found
+          ? await through(ways, (where) =>
+              withSystem(db, (c) => deliver(c, deps, { ...routine, where }, now, [], found)),
+            )
+          : { state: 'nothing', detail: null },
+      );
+    }
     const tidies = routine.what.kind === 'tidy';
     if (tidies ? !deps.tidy : !deps.ask) throw new AppError('assistant_unavailable', 409);
     const written = tidies
@@ -842,6 +896,7 @@ async function runAsk(
           ),
       );
   } catch (error) {
+    if (!(error instanceof AppError)) deps.onError?.(error);
     result = { state: 'failed', detail: error instanceof AppError ? error.code : 'ask_failed' };
   }
   return ran(db, routine, now, result);

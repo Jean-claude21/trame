@@ -1,12 +1,27 @@
-import { momentsBetween, settleWays, wakesOn, waysOf, type MomentUnit } from '@trame/contracts';
+import {
+  clocksOf,
+  momentsBetween,
+  settleWays,
+  wakesOn,
+  waysOf,
+  type MomentUnit,
+} from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Entry, Routine, RoutineInput, Structure, Way } from './api.ts';
+import type { Clock, Entry, Routine, RoutineInput, Structure, Way } from './api.ts';
 import { addDays, iso } from './time.ts';
 
 /** « 07:45 »; a routine saved before spec 025 has no minute and wakes on the hour. */
 export const timeText = (hour: number, minute = 0) =>
   `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+/** `HH:MM`s as a routine keeps them: the first, then the others of the day. */
+export function fromClocks(clocks: string[]): Clock & { more?: Clock[] } {
+  const [first = { hour: 7, minute: 0 }, ...more] = [...clocks].sort().map((clock) => {
+    const [hour = 0, minute = 0] = clock.split(':').map(Number);
+    return { hour, minute };
+  });
+  return { ...first, more: more.length ? more : undefined } as Clock & { more?: Clock[] };
+}
 export const WEEKDAY = [
   m.weekday_0,
   m.weekday_1,
@@ -86,7 +101,7 @@ export const routineSentence = (r: RoutineInput, structure: Structure): string =
 
 function whenOf(r: RoutineInput, structure: Structure): string {
   if (r.when.kind === 'moments') return momentsSentence(r.when, structure);
-  const hour = timeText(r.when.hour, r.when.minute);
+  const hour = clocksOf(r.when).join(', ');
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
   else if (r.when.kind === 'weekly')
@@ -140,6 +155,7 @@ export function routineWhat(r: RoutineInput, structure: Structure): string {
   if (r.what.kind === 'tidy') return m.routine_s_tidy();
   if (r.what.kind === 'copy') return m.routine_s_copy();
   if (r.what.kind === 'morning') return m.routine_s_morning();
+  if (r.what.kind === 'ideas') return m.routine_s_ideas();
   if (r.what.kind === 'ask')
     return m.routine_s_ask({
       text: r.what.text.length > 90 ? `${r.what.text.slice(0, 87)}…` : r.what.text,
@@ -190,9 +206,12 @@ export function previewNext(when: RoutineInput['when'], from = new Date()): Date
   for (let ahead = 0; ahead <= 367; ahead += 1) {
     const at = new Date(from);
     at.setDate(from.getDate() + ahead);
-    at.setHours(when.hour, when.minute ?? 0, 0, 0);
     if (!wakesOn(when, iso(at))) continue;
-    if (at > from) return at;
+    for (const clock of clocksOf(when)) {
+      const [hour = 0, minute = 0] = clock.split(':').map(Number);
+      at.setHours(hour, minute, 0, 0);
+      if (at > from) return at;
+    }
   }
   return from;
 }
@@ -222,7 +241,11 @@ export function routineTimes(routine: Routine, days: string[], entries: Entry[])
     ].sort();
   }
   const at = timeText(w.hour, w.minute);
-  if (w.kind !== 'deadline') return days.filter((d) => wakesOn(w, d)).map((d) => `${d}T${at}`);
+  if (w.kind !== 'deadline')
+    return days
+      .filter((d) => wakesOn(w, d))
+      .flatMap((d) => clocksOf(w).map((clock) => `${d}T${clock}`))
+      .sort();
   const shown = new Set(days);
   const hits = new Set<string>();
   for (const entry of entries) {

@@ -240,7 +240,7 @@ describe.skipIf(!adminUrl)('filing: one yes, reminders, what is missing (spec 06
   it('F6: six skills to read from the start; the space’s own takes the place of its namesake', async () => {
     const listed = await call('skill');
     for (const s of baseSkills('fr')) expect(listed.text).toContain(`- ${s.name}:`);
-    expect(baseSkills('fr')).toHaveLength(6);
+    expect(baseSkills('fr')).toHaveLength(7);
     expect(baseSkills('en').map((s) => s.key)).toEqual(baseSkills('fr').map((s) => s.key));
     expect((await call('skill', { skill: 'remind' })).text).toContain('6 mois puis 2 mois avant');
     await submitChange(db, ada, space, {
@@ -249,7 +249,7 @@ describe.skipIf(!adminUrl)('filing: one yes, reminders, what is missing (spec 06
       ],
     });
     expect((await call('skill', { skill: 'ranger' })).text).toContain('À ma façon.');
-    expect(baseSkills('fr', [{ name: 'ranger' }])).toHaveLength(5);
+    expect(baseSkills('fr', [{ name: 'ranger' }])).toHaveLength(6);
     expect((await listSpaces(db, ada))[0]!.id).toBe(space);
   });
 

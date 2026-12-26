@@ -5,6 +5,7 @@ import { CalendarSection, type CalendarStatus } from './CalendarSection.tsx';
 import { useConsole } from './context.tsx';
 import { DriveSection } from './DriveSection.tsx';
 import { MessengerSection, type MessengerStatus } from './MessengerSection.tsx';
+import { IdeasOffer } from './IdeasRoutine.tsx';
 import { fold } from './skills.ts';
 import { aboutTool, OfferedRow, ToolRow, useSheet } from './ToolRows.tsx';
 import { useTools } from './tools.ts';
@@ -140,6 +141,7 @@ export function ServicesList({
           </button>
         ) : null}
       </div>
+      {tools.tools.some((t) => t.state === 'connected') ? <IdeasOffer /> : null}
       {groups.map((g) => (
         <section key={g.name} aria-label={g.name}>
           <div className="sec-h">

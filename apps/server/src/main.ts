@@ -41,10 +41,19 @@ import {
 import { chariowStore } from '@trame/adapter-chariow';
 import { administrationRoutes, alerting, createAlerts } from '@trame/administration';
 import { copySpace, dataRoutes } from '@trame/data';
-import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
+import {
+  onlyOne,
+  routinesRoutes,
+  startRoutineClock,
+  tidiedAt,
+  type Answer,
+  type RoutineDeps,
+} from '@trame/routines';
+import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
   hearNote,
+  lookAlone,
   seeFile,
   tidyAlone,
   workAlone,
@@ -183,7 +192,13 @@ if (config.TRAME_TELEGRAM_TOKEN) {
   const bot = telegramBot({ token: config.TRAME_TELEGRAM_TOKEN });
   try {
     const name = await bot.name();
-    messenger = { name, say: bot.say, working: bot.working, download: bot.download };
+    messenger = {
+      name,
+      say: bot.say,
+      settle: bot.settle,
+      working: bot.working,
+      download: bot.download,
+    };
     if (config.TRAME_PUBLIC_URL.startsWith('https://'))
       await bot.listen(`${config.TRAME_PUBLIC_URL}${WEBHOOK_PATH}`);
     else log.warn('the public address is not https: Telegram cannot call the webhook');
@@ -197,7 +212,7 @@ const localBot = !config.TRAME_TELEGRAM_TOKEN && config.NODE_ENV !== 'production
 if (localBot)
   messenger = {
     name: 'trame_local_bot',
-    say: async (chat, text) => log.info('the bot would say', { chat, text }),
+    say: async (chat, text, answers) => log.info('the bot would say', { chat, text, answers }),
     download: async () => new TextEncoder().encode('local file'),
   };
 // Notifications on the person's devices: the browsers' own push services, no account to open. The
@@ -230,12 +245,13 @@ const tools: Tools = {
     local: config.NODE_ENV !== 'production',
   }),
   vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
-  offered: TOOL_PRESETS.map(({ id, name, address, auth, keyAt, client }) => ({
+  offered: TOOL_PRESETS.map(({ id, name, address, auth, keyAt, client, carrier }) => ({
     id,
     name,
     address,
     auth,
     ...(keyAt ? { keyAt } : {}),
+    ...(carrier ? { carrier } : {}),
     ready: !client || Boolean(googleClient),
   })),
 };
@@ -328,9 +344,20 @@ const assistant: AssistantDeps | null = db
     }
   : null;
 
+// What Trame proposes: its AI looks without touching anything, then does what the person agreed to.
+const ideas: IdeasDeps | null = assistant?.brain
+  ? {
+      db: assistant.db,
+      look: (work) => lookAlone(assistant, work),
+      work: (work) => workAlone(assistant, { ...work, also: ['shape', 'schedule'] }),
+      zoneOf: async (account) => (await onlyOne(assistant.db, account, 'ideas'))?.timeZone ?? null,
+    }
+  : null;
+
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
+  onError: (error) => log.error('a routine failed', { error }),
   entries: { lock: lockChanges, create: createByRoutineIn },
   // What Trame itself wrote in that calendar is already said from its entries.
   ...(db
@@ -355,6 +382,7 @@ const routineDeps: RoutineDeps = {
     ? {
         ask: (work) => workAlone(assistant, work),
         tidy: (work) => tidyAlone(assistant, work),
+        ideas: (work) => seekIdeas(ideas!, work),
       }
     : {}),
   // Ten minutes at night are enough for a large space; what is left waits for the next one.
@@ -367,10 +395,10 @@ const routineDeps: RoutineDeps = {
   ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
-        say: async (accountId: string, text: string) => {
+        say: async (accountId: string, text: string, answers?: Answer[]) => {
           const chat = await chatOf(db, accountId);
           if (!chat) return false;
-          await messenger!.say(chat, text);
+          await messenger!.say(chat, text, answers);
           return true;
         },
       }
@@ -458,6 +486,7 @@ const features = db
       }),
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
+      ideasRoutes({ db }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
       assistantRoutes(assistant!, { onError: (error) => log.error('assistant failed', { error }) }),
       messengerRoutes({
@@ -475,6 +504,7 @@ const features = db
           ? { hear: (accountId, sound) => hearNote(assistant, accountId, sound) }
           : {}),
         tidiedAt: (spaceId) => tidiedAt(db, spaceId),
+        ...(ideas ? { touched: (accountId, data) => answerTouched(ideas, accountId, data) } : {}),
         onError: (error) => log.error('messenger failed', { error }),
       }),
       connectorRoutes({

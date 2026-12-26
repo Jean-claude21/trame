@@ -517,12 +517,24 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 export const canApply = (role: Role) => role === 'edit' || role === 'owner';
 export const canPropose = (role: Role) => role !== 'read';
 
+/** Another hour of the same days (spec 083). */
+export interface Clock {
+  hour: number;
+  minute?: number;
+}
 /** When a routine wakes: an hour and a minute in its time zone (spec 025). Monday is day 0. */
 export type RoutineWhen =
-  | { kind: 'daily'; hour: number; minute?: number }
-  | { kind: 'weekly'; day: number; hour: number; minute?: number }
+  | { kind: 'daily'; hour: number; minute?: number; more?: Clock[] }
+  | { kind: 'weekly'; day: number; hour: number; minute?: number; more?: Clock[] }
   /** The last day when the month is shorter; every month when none is named. */
-  | { kind: 'monthly'; day: number; months?: number[]; hour: number; minute?: number }
+  | {
+      kind: 'monthly';
+      day: number;
+      months?: number[];
+      hour: number;
+      minute?: number;
+      more?: Clock[];
+    }
   | {
       kind: 'deadline';
       type: string;
@@ -544,7 +556,9 @@ export type RoutineWhat =
   /** The space, copied readable in the person's Drive (spec 063). */
   | { kind: 'copy' }
   /** The person's day in one message (spec 075). */
-  | { kind: 'morning' };
+  | { kind: 'morning' }
+  /** What Trame looks for and proposes (spec 083). */
+  | { kind: 'ideas'; tools?: string[]; text?: string };
 
 /** The ways that reach the person (spec 079): one, or several at once. */
 export type Way = 'device' | 'messenger' | 'email';

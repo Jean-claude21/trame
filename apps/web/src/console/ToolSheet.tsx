@@ -282,6 +282,9 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
                 <ActionRow
                   key={a.name}
                   action={a}
+                  carries={list.offered.some(
+                    (o) => o.address === tool.address && o.carries === a.name,
+                  )}
                   busy={busy}
                   onSet={(said) => void patch({ actions: { [a.name]: said } })}
                 />
@@ -352,12 +355,15 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
 /** An action, its right as three choices, and the values the person imposes. */
 function ActionRow({
   action,
+  carries,
   busy,
   onSet,
 }: Readonly<{
   action: ToolAction;
+  /** A catalogue's: one name for reading and for acting. */
+  carries: boolean;
   busy: boolean;
-  onSet: (said: { right?: ToolRight; fixed?: ToolAction['fixed'] }) => void;
+  onSet: (said: { right?: ToolRight; fixed?: ToolAction['fixed']; inner?: string[] }) => void;
 }>) {
   const [open, setOpen] = useState(false);
   const simple = Object.entries(action.schema.properties ?? {}).flatMap(([key, p]) => {
@@ -400,6 +406,28 @@ function ActionRow({
           ))}
         </div>
       </div>
+      {carries && action.right !== 'no' ? (
+        <p className="muted ta-in">
+          {action.right === 'ask' ? m.tool_carries_ask() : m.tool_carries_yes()}
+        </p>
+      ) : null}
+      {action.right === 'ask' && action.inner?.length ? (
+        <ul className="ta-in" aria-label={m.tool_carries_let()}>
+          {action.inner.map((name) => (
+            <li key={name}>
+              <span>{m.tool_carries_goes({ name })}</span>
+              <button
+                className="btn sm ghost"
+                type="button"
+                disabled={busy}
+                onClick={() => onSet({ inner: action.inner!.filter((n) => n !== name) })}
+              >
+                {m.tool_carries_back()}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {open ? (
         <div className="ta-b">
           <p className="muted">{action.description}</p>

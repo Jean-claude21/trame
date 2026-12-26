@@ -122,6 +122,12 @@ export interface AssistantDeps {
   dailyLimit: number;
 }
 
+/** Work that only looks: which tools it may read, and the one gesture that hands over what it found. */
+export interface Looks {
+  among: string[];
+  own: { def: ToolDef; run: (args: Record<string, unknown>) => Promise<string> };
+}
+
 /** Everything one turn needs to know about where it happens. */
 export interface Turn {
   account: Account;
@@ -140,6 +146,8 @@ export interface Turn {
   heard?: { who: 'person' | 'trame'; text: string }[];
   /** The files given in this conversation. */
   given?: Set<string>;
+  /** Only looks (spec 083): whatever the person allowed, nothing is written, sent or changed. */
+  looks?: Looks;
 }
 
 const TRAME: ToolDef[] = TRAME_TOOLS.map((t) => ({
@@ -169,6 +177,18 @@ export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
   if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
 }
+
+/** What reads, and nothing else. */
+const LOOKING = new Set([
+  'find',
+  'show',
+  'skill',
+  'manage',
+  'tools',
+  'use_tool',
+  'look',
+  'search_web',
+]);
 
 export async function spaceFor(db: Database, account: Account, id: string) {
   const space = (await listSpaces(db, account)).find((s) => s.id === id);
@@ -251,8 +271,10 @@ export async function doTool(
   seen?: { id: string; visual: Visual },
 ): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const { db } = deps;
-  const { account, space } = turn;
+  const { account, space, looks } = turn;
   try {
+    if (looks && name === looks.own.def.name) return { text: await looks.own.run(args), shown: [] };
+    if (looks && !LOOKING.has(name)) return { text: `No tool ${name}.`, shown: [] };
     switch (name) {
       case 'draw': {
         let meant = blockMeant(meantVisual(args) as Record<string, unknown>);
@@ -360,11 +382,15 @@ export async function doTool(
         };
       }
       case 'tools':
-        return { text: await describeTools(db, account, args), shown: [] };
+        return {
+          text: await describeTools(db, account, args, { ...deps.tools, among: looks?.among }),
+          shown: [],
+        };
       case 'use_tool': {
         const answer = await callOutside(db, deps.tools, account, args, {
           via: turn.via,
           spaceId: space.id,
+          ...(looks ? { readsOnly: true, among: looks.among } : {}),
         });
         if (answer.state === 'done') answers.add(account.id, answer.text);
         if (answer.state === 'waiting')
@@ -532,7 +558,9 @@ export async function instructionsOf(
   on = '',
 ): Promise<string> {
   const tools = (await listTools(deps.db, turn.account))
-    .filter((t) => !t.paused && t.state === 'connected')
+    .filter(
+      (t) => !t.paused && t.state === 'connected' && (turn.looks?.among.includes(t.id) ?? true),
+    )
     .map((t) => t.name);
   let now: string;
   try {
@@ -572,10 +600,12 @@ async function work(
 ): Promise<{ text: string; shown: Shown[] }> {
   const { brain, db } = deps;
   if (!brain) throw new AppError('assistant_unavailable', 409);
-  const tools = [
-    ...toolsFor(mode),
-    ...(mode === 'alone' ? toolsFor('text').filter((t) => also.includes(t.name)) : []),
-  ];
+  const tools = turn.looks
+    ? [...toolsFor('text').filter((t) => LOOKING.has(t.name)), turn.looks.own.def]
+    : [
+        ...toolsFor(mode),
+        ...(mode === 'alone' ? toolsFor('text').filter((t) => also.includes(t.name)) : []),
+      ];
   const said: string[] = [];
   const shown: Shown[] = [];
   let again = false;
@@ -1179,6 +1209,30 @@ export async function workAlone(
     { who: 'trame', text: silent ? '' : text, shown },
   ]);
   return silent ? null : { text, talk: talkId };
+}
+
+/** Work that only looks and hands over what it found (spec 083); its words are not kept. */
+export async function lookAlone(
+  deps: AssistantDeps,
+  ask: { accountId: string; spaceId: string; timeZone: string; text: string } & Looks,
+): Promise<void> {
+  const account = await accountById(deps.db, ask.accountId);
+  if (!account) throw new AppError('forbidden', 403);
+  const turn: Turn = {
+    account,
+    space: await spaceFor(deps.db, account, ask.spaceId),
+    via: 'routine',
+    timeZone: ask.timeZone,
+    looks: { among: ask.among, own: ask.own },
+  };
+  await work(
+    deps,
+    turn,
+    'alone',
+    await instructionsOf(deps, turn, 'alone'),
+    [{ kind: 'said', who: 'person', text: ask.text }],
+    () => undefined,
+  );
 }
 
 /** A spoken message, written out (spec 062); null when this installation cannot listen. */
