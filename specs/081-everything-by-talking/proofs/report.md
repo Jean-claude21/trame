@@ -24,4 +24,6 @@ Comptes d'essai locaux, agenda local, vraie IA. Les tests sont dans `apps/server
 Trouvé par la vraie IA et corrigé : elle parlait d'un bouton qui n'existait pas ; elle perdait le code d'un message à l'autre ; un oui était
 demandé pour une action incomplète ; l'espace nommé à côté était ignoré.
 
+Trouvé sur staging et corrigé : effacer la conversation dans laquelle on parle coupait la suite ; les mots suivants en ouvrent une nouvelle.
+
 Non essayé : un vrai Gmail ou un vrai Notion par le connecteur, et un appel parlé à voix haute (sa route a été appelée directement).

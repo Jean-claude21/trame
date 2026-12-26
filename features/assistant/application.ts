@@ -661,8 +661,8 @@ async function openTalk(
         'update talks set updated_at = now() where id = $1 and account_id = $2 returning id, title',
         [id, turn.account.id],
       );
-      if (!known.rowCount) throw new AppError('talk_not_found', 404);
-      return known.rows[0]!;
+      if (known.rowCount) return known.rows[0]!;
+      // Erased since, maybe from inside itself: what they say next opens a new one.
     }
     return (
       await c.query<{ id: string; title: string }>(
@@ -690,7 +690,9 @@ async function keep(
     for (const m of messages)
       if (m.text || m.shown?.length)
         await c.query(
-          'insert into talk_messages (talk_id, account_id, who, text, shown, spoken) values ($1, $2, $3, $4, $5, $6)',
+          // Erased while it was answering: nothing left to keep.
+          `insert into talk_messages (talk_id, account_id, who, text, shown, spoken)
+           select $1, $2, $3, $4, $5, $6 where exists (select 1 from talks where id = $1 and account_id = $2)`,
           [talk, account.id, m.who, m.text, JSON.stringify(m.shown ?? []), m.spoken ?? false],
         );
   });
@@ -942,7 +944,7 @@ export async function talk(
   const waits = waitingIn(account.id, id);
   // Its own mark for each message: a yes comes in a later one than the question.
   turn.id = `${id}:${randomUUID()}`;
-  const before = parsed.data.talk ? await readTalk(db, account, id) : [];
+  const before = parsed.data.talk === id ? await readTalk(db, account, id) : [];
   await keep(db, account, id, [{ who: 'person', text, shown: files }]);
   const shown: Shown[] = [];
   turn.drawn = (wanted) => {
