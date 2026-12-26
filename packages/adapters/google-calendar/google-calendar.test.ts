@@ -156,4 +156,64 @@ describe('google calendar adapter', () => {
     ).rejects.toMatchObject({ revoked: false });
     expect(eventOf({ id: 'x', start: {} })).toBeNull();
   });
+
+  it('G4 G6: invites with a video address, and leaves the answers of those who stay', async () => {
+    const asked: { method: string; url: URL; body: Record<string, unknown> }[] = [];
+    const attendees = [
+      { email: 'me@x.test', self: true, responseStatus: 'accepted' },
+      { email: 'Paul@x.test', displayName: 'Paul', responseStatus: 'accepted' },
+      { email: 'gone@x.test', responseStatus: 'declined' },
+    ];
+    const google = client((url, init) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      asked.push({ method: init?.method ?? 'GET', url: new URL(url), body });
+      return Response.json({
+        id: 'e1',
+        start: { dateTime: '2027-01-13T15:00:00+01:00' },
+        end: { dateTime: '2027-01-13T16:00:00+01:00' },
+        hangoutLink: 'https://meet.google.com/abc',
+        attendees: body.attendees ?? attendees,
+      });
+    });
+    const event = {
+      id: 'e1',
+      entry: null,
+      title: 'Point',
+      start: '2027-01-13T15:00',
+      end: '2027-01-13T16:00',
+      allDay: false,
+      tz: 'Europe/Paris',
+      url: 'https://trame.test',
+    };
+    const made = await google.write('a', {
+      ...event,
+      known: false,
+      guests: ['paul@x.test'],
+      meet: true,
+      tell: true,
+    });
+    expect(made).toMatchObject({
+      meet: 'https://meet.google.com/abc',
+      guests: [{ email: 'paul@x.test', answer: 'waiting' }],
+    });
+    expect(asked[0]!.url.searchParams.get('sendUpdates')).toBe('all');
+    expect(asked[0]!.url.searchParams.get('conferenceDataVersion')).toBe('1');
+    expect(asked[0]!.body.conferenceData).toMatchObject({
+      createRequest: { conferenceSolutionKey: { type: 'hangoutsMeet' } },
+    });
+    asked.length = 0;
+    await google.write('a', {
+      ...event,
+      known: true,
+      guests: ['paul@x.test', 'new@x.test'],
+      tell: true,
+    });
+    expect(asked.map((a) => a.method)).toEqual(['GET', 'PATCH']);
+    expect(asked[1]!.body.attendees).toEqual([attendees[0], attendees[1], { email: 'new@x.test' }]);
+    // What Trame writes from an entry tells nobody and touches no guest.
+    asked.length = 0;
+    await google.write('a', { ...event, known: true });
+    expect(asked[0]!.url.searchParams.get('sendUpdates')).toBeNull();
+    expect(asked[0]!.body).not.toHaveProperty('attendees');
+  });
 });

@@ -12,6 +12,8 @@ Les outils reliés d'une personne (spec 048) : une adresse MCP, ou l'API web d'u
 - **Une seule porte** : `callTool` puis `decideCall` ; chaque appel est écrit (`tool_calls`), le résultat gardé
   est court. Une clé ou une connexion est scellée par le coffre et ne ressort jamais.
 - **Connexion** : `beginSignIn` donne la page du service, `finishSignIn` n'accepte que la personne qui est partie.
+- **Un compte, plusieurs services** (`connectTogether`, spec 084) : un seul accord, puis chacun vit seul.
+- **Refus** : `detail` donne la raison, `words` ce que le service a dit, sans rien de secret.
 - **Ce qui revient** est une information, jamais un ordre : `toolText` le dit à l'IA.
 
 `domain.ts` : formes, droits, port `ToolDoor`. `application.ts` : la porte. `server.ts` : `/v1/me/tools`,

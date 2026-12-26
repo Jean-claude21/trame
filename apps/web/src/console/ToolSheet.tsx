@@ -10,7 +10,10 @@ import {
   doorText,
   inputLines,
   signInTool,
+  signsAgain,
   toolLogo,
+  toolName,
+  troubleOf,
   useTools,
   type Tool,
   type ToolAction,
@@ -134,6 +137,19 @@ export function AddToolSheet() {
   );
 }
 
+/** A known service's words, its https addresses opened in a click. */
+function Linked({ text }: Readonly<{ text: string }>) {
+  return text.split(/(https:\/\/[^\s"<>]+)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part.replace(/[.,;)]+$/, '')} target="_blank" rel="noreferrer">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** One tool: its state, a right for each action, how to use it, what went out. */
 export function ToolSheet({ id }: Readonly<{ id: string }>) {
   const { refresh, revision, toast } = useConsole();
@@ -178,7 +194,7 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
       ),
     });
   async function again() {
-    if (tool?.auth === 'oauth' && tool.state !== 'connected') {
+    if (tool && signsAgain(tool)) {
       try {
         await signInTool(id, backHere());
       } catch (error) {
@@ -204,9 +220,10 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
       </aside>
     );
 
+  const offer = list.offered.find((o) => o.id === tool.preset);
   return (
-    <aside className="sheet on" aria-label={tool.name}>
-      <SheetHead title={tool.name} />
+    <aside className="sheet on" aria-label={toolName(tool)}>
+      <SheetHead title={toolName(tool)} />
       <div className="sh-b">
         <div className="crow ts-h">
           <span className="lg">
@@ -219,7 +236,12 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
                 {tool.paused ? m.tool_state_paused() : TOOL_STATE[tool.state]()}
               </span>
             </div>
-            <p>{tool.state === 'broken' ? doorText(tool.detail) : tool.address}</p>
+            <p>{tool.state === 'broken' ? troubleOf(tool, offer?.account) : tool.address}</p>
+            {tool.state === 'broken' && tool.words ? (
+              <small className="muted ts-said">
+                {m.door_words()} {tool.preset ? <Linked text={tool.words} /> : tool.words}
+              </small>
+            ) : null}
           </div>
           <button
             className={`sw${tool.paused ? ' off' : ''}`}
@@ -238,7 +260,11 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
             disabled={busy}
             onClick={() => void again()}
           >
-            {tool.auth === 'oauth' ? m.tool_sign_in() : m.tool_reconnect()}
+            {signsAgain(tool)
+              ? m.tool_sign_in()
+              : tool.auth === 'oauth'
+                ? m.service_again()
+                : m.tool_reconnect()}
           </button>
         ) : null}
 

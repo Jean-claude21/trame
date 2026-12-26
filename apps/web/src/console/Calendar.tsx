@@ -20,6 +20,7 @@ import {
 } from './time.ts';
 import { doneOf } from '@trame/contracts';
 import { ToPlaceList, placeable, type ToPlace } from './ToPlace.tsx';
+import { EventWindow } from './EventWindow.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** An event read from the person's own calendar: shown, never written (spec 017). */
@@ -30,6 +31,10 @@ export interface OuterEvent {
   end: string;
   allDay: boolean;
   link: string | null;
+  place?: string;
+  /** Where it is joined on video. */
+  meet?: string;
+  guests?: { email: string; name?: string; answer: 'yes' | 'no' | 'maybe' | 'waiting' }[];
   /** Which of the person's calendars it is in, and the colour it has there (spec 076). */
   calendar?: string;
   color?: string;
@@ -145,6 +150,18 @@ function itemsOf(
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
+/** When it is, in words: its day, then its hours or its last day. */
+function whenOf({ start, end }: Item): string {
+  const long: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+  const [day, last] = [start.slice(0, 10), (end ?? start).slice(0, 10)];
+  const hour = (at: string) => (timed(at) ? `, ${at.slice(11, 16)}` : '');
+  const first = `${label(day, long)}${hour(start)}`;
+  if (!end || end === start) return first;
+  return day === last
+    ? `${first}–${end.slice(11, 16)}`
+    : `${first} – ${label(last, long)}${hour(end)}`;
+}
+
 /** Whether an item covers a day: its start day, or every day up to its end. */
 const covers = (item: Item, day: string) =>
   item.start.slice(0, 10) === day ||
@@ -206,6 +223,8 @@ export function Calendar({
   const [earlier, setEarlier] = useState(false);
   const [slice, setSlice] = useState(LIST_SLICE);
   const [anchor, setAnchor] = useState(today);
+  /** The event of their own calendar being looked at. */
+  const [seen, setSeen] = useState<Item | null>(null);
   const [pick, setPick] = useState<{ day: string; at: number | null } | null>(null);
   const [placing, setPlacing] = useState<ToPlace | null>(null);
   const [aside, setAside] = useState(false);
@@ -318,9 +337,7 @@ export function Calendar({
             params: { space: space.id },
             search: { tab: 'routines' },
           })
-        : item.outer?.link
-          ? window.open(item.outer.link, '_blank', 'noopener')
-          : undefined;
+        : setSeen(item);
 
   /** Moves the dragged entry's date to the day (and the minute) it was dropped on. */
   async function drop(event: DragEvent, day: string, at: number | null) {
@@ -691,6 +708,14 @@ export function Calendar({
           />
         ) : null}
       </div>
+      {seen?.outer ? (
+        <EventWindow
+          event={seen.outer}
+          title={seen.title}
+          when={whenOf(seen)}
+          onClose={() => setSeen(null)}
+        />
+      ) : null}
       {pick ? (
         <div className="cal-pick" role="dialog" aria-label={m.cal_add_in()}>
           <b>{m.cal_add_in()}</b>

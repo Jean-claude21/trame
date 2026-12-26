@@ -16,6 +16,7 @@ import {
   eventSpan,
   MAX_EVENTS,
   type CalendarClient,
+  type CalendarEvent,
   type CalendarRead,
   type CalendarState,
   type OwnCalendar,
@@ -365,6 +366,12 @@ async function eventOn(
   return found;
 }
 
+const withGuests = (event: CalendarEvent) =>
+  new AppError('event_has_guests', 409, {
+    guests: (event.guests ?? []).slice(0, 10).map((g) => g.email),
+    do: 'ask the person, then send tell:true',
+  });
+
 /** Puts an event in the person's main calendar, or changes one (spec 081). */
 export async function writeEvent(
   db: Database,
@@ -373,7 +380,11 @@ export async function writeEvent(
   input: unknown,
   publicUrl: string,
   id?: string,
-): Promise<{ id: string; title: string; start: string; end: string; allDay: boolean }> {
+): Promise<
+  Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end' | 'allDay' | 'place' | 'meet' | 'guests'> & {
+    link?: string | null;
+  }
+> {
   const parsed = (id ? EventPatch : EventInput).safeParse(input);
   if (!parsed.success)
     throw new AppError('invalid_event', 400, { path: parsed.error.issues[0]?.path.join('.') });
@@ -382,6 +393,8 @@ export async function writeEvent(
   const linked = await writable(db, calendar, account);
   const was =
     id && 'day' in asked ? await eventOn(db, calendar, account, id, asked.day as string, tz) : null;
+  // Someone else is concerned: whoever changes it says that they know.
+  if (was?.guests?.length && !('tell' in asked && asked.tell === true)) throw withGuests(was);
   let span = asked.start ? eventSpan(asked.start, asked.end) : null;
   if (was && !asked.start && !asked.end) {
     const cut = (at: string) => at.slice(0, was.allDay ? 10 : 16);
@@ -394,13 +407,7 @@ export async function writeEvent(
     span.end = new Date(Date.parse(`${span.start}:00Z`) + lasts).toISOString().slice(0, 16);
   }
   if (!span) throw new AppError('invalid_event', 400, { path: 'start, end' });
-  const {
-    id: made,
-    title,
-    start,
-    end,
-    allDay,
-  } = await writing(db, account, async () =>
+  const made = await writing(db, account, async () =>
     linked.client.write(await accessTo(db, linked, account.id), {
       id: id ?? `trame${randomUUID()}`.replaceAll('-', ''),
       known: Boolean(id),
@@ -409,9 +416,24 @@ export async function writeEvent(
       ...span,
       tz,
       url: publicUrl,
+      place: asked.place,
+      notes: asked.notes,
+      guests: asked.guests,
+      meet: asked.meet,
+      tell: Boolean(asked.guests?.length || was?.guests?.length),
     }),
   );
-  return { id: made, title, start, end, allDay };
+  return {
+    id: made.id,
+    title: made.title,
+    start: made.start,
+    end: made.end,
+    allDay: made.allDay,
+    ...(made.link ? { link: made.link } : {}),
+    ...(made.place ? { place: made.place } : {}),
+    ...(made.meet ? { meet: made.meet } : {}),
+    ...(made.guests?.length ? { guests: made.guests } : {}),
+  };
 }
 
 export async function removeEvent(
@@ -419,14 +441,16 @@ export async function removeEvent(
   calendar: Calendar,
   account: Pick<Account, 'id'>,
   id: string,
-  where: { day: string; tz: string },
+  where: { day: string; tz: string; tell?: boolean },
 ): Promise<void> {
   const day = EventPatch.shape.day.safeParse(where.day);
   if (!day.success) throw new AppError('invalid_event', 400, { path: 'day' });
   const linked = await writable(db, calendar, account);
-  await eventOn(db, calendar, account, id, day.data, where.tz);
+  const was = await eventOn(db, calendar, account, id, day.data, where.tz);
+  const others = Boolean(was.guests?.length);
+  if (others && !where.tell) throw withGuests(was);
   await writing(db, account, async () =>
-    linked.client.remove(await accessTo(db, linked, account.id), id),
+    linked.client.remove(await accessTo(db, linked, account.id), id, others),
   );
 }
 

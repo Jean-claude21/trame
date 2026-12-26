@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { BRANDS, Icon } from '@trame/design';
 import { call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { doorText, signInTool, toolLogo, type OfferedTool, type Tool } from './tools.ts';
+import {
+  signInTool,
+  signsAgain,
+  toolLogo,
+  toolName,
+  troubleOf,
+  type OfferedTool,
+  type Tool,
+} from './tools.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const TOOL_STATE: Record<Tool['state'], () => string> = {
@@ -14,6 +22,11 @@ export const TOOL_STATE: Record<Tool['state'], () => string> = {
 /** What a known service brings, by its preset. */
 const ABOUT: Record<string, () => string> = {
   gmail: m.service_gmail,
+  gcontacts: m.service_gcontacts,
+  gfiles: m.service_gfiles,
+  gdocs: m.service_gdocs,
+  gsheets: m.service_gsheets,
+  gtasks: m.service_gtasks,
   notion: m.service_notion,
   todoist: m.service_todoist,
   treg: m.service_treg,
@@ -38,7 +51,7 @@ export function useAddTool(back: () => string) {
       const tool = await call<Tool>('POST', '/v1/me/tools', input);
       if (tool.state === 'sign_in' && !(await signInTool(tool.id, back()))) return;
       toast(
-        tool.state === 'broken' ? doorText(tool.detail) : m.toast_tool_added({ name: tool.name }),
+        tool.state === 'broken' ? troubleOf(tool) : m.toast_tool_added({ name: tool.name }),
         tool.state === 'broken' ? { refused: true } : {},
       );
       await refresh();
@@ -53,8 +66,12 @@ export function useAddTool(back: () => string) {
 }
 
 /** A tool the person has: its state, what it may do, and the way to its settings. */
-export function ToolRow({ tool, back }: Readonly<{ tool: Tool; back: () => string }>) {
-  const { toast } = useConsole();
+export function ToolRow({
+  tool,
+  account,
+  back,
+}: Readonly<{ tool: Tool; account?: string | undefined; back: () => string }>) {
+  const { toast, refresh } = useConsole();
   const open = useSheet();
   const [busy, setBusy] = useState(false);
   const count = (right: string) => tool.actions.filter((a) => a.right === right).length;
@@ -67,6 +84,17 @@ export function ToolRow({ tool, back }: Readonly<{ tool: Tool; back: () => strin
       setBusy(false);
     }
   }
+  async function again() {
+    setBusy(true);
+    try {
+      await call('POST', `/v1/me/tools/${tool.id}/refresh`);
+      await refresh();
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="crow">
       <span className="lg">
@@ -74,7 +102,7 @@ export function ToolRow({ tool, back }: Readonly<{ tool: Tool; back: () => strin
       </span>
       <div className="body">
         <div className="ttl">
-          <b>{tool.name}</b>
+          <b>{toolName(tool)}</b>
           <span className={tool.state === 'connected' && !tool.paused ? 'state ok' : 'state'}>
             <i />
             {tool.paused ? m.tool_state_paused() : TOOL_STATE[tool.state]()}
@@ -82,7 +110,7 @@ export function ToolRow({ tool, back }: Readonly<{ tool: Tool; back: () => strin
         </div>
         <p>
           {tool.state === 'broken'
-            ? doorText(tool.detail)
+            ? troubleOf(tool, account)
             : tool.actions.length
               ? m.tool_counts({ yes: count('yes'), ask: count('ask'), no: count('no') })
               : aboutTool(tool.preset) || tool.address}
@@ -101,7 +129,92 @@ export function ToolRow({ tool, back }: Readonly<{ tool: Tool; back: () => strin
           >
             {m.service_connect()}
           </button>
+        ) : tool.state === 'broken' && !tool.paused ? (
+          <button
+            className="btn sm pri"
+            type="button"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={() => void (signsAgain(tool) ? signIn() : again())}
+          >
+            {signsAgain(tool) ? m.service_sign_again() : m.service_again()}
+          </button>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The services of one account that are not open yet (spec 084): the person ticks those they want and
+ * signs in once for all of them.
+ */
+export function AccountRow({
+  account,
+  offers,
+  back,
+}: Readonly<{ account: string; offers: OfferedTool[]; back: () => string }>) {
+  const { toast, refresh } = useConsole();
+  const [left, setLeft] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const { name, icon } = BRANDS[account] ?? { name: account, icon: 'i-plug' as const };
+  const ready = offers.every((o) => o.ready);
+  const chosen = offers.filter((o) => !left.includes(o.id)).map((o) => o.id);
+  async function connect() {
+    setBusy(true);
+    try {
+      const { url } = await call<{ url: string | null }>('POST', '/v1/me/tools/together', {
+        presets: chosen,
+        back: back(),
+      });
+      if (url) return location.assign(url);
+      await refresh();
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="crow acc-row">
+      <span className="lg">
+        <Icon name={icon} />
+      </span>
+      <div className="body">
+        <div className="ttl">
+          <b>{name}</b>
+        </div>
+        <p>{ready ? m.account_lead() : m.tools_not_ready()}</p>
+        {ready ? (
+          <div className="acc-list" role="group" aria-label={m.account_choose({ name })}>
+            {offers.map((o) => (
+              <label className="check" key={o.id}>
+                <input
+                  type="checkbox"
+                  checked={!left.includes(o.id)}
+                  onChange={() =>
+                    setLeft((l) => (l.includes(o.id) ? l.filter((i) => i !== o.id) : [...l, o.id]))
+                  }
+                />
+                <Icon name={toolLogo(o.id)} />
+                <span>
+                  {o.name}
+                  <small>{aboutTool(o.id)}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className="crow-acts">
+        <button
+          className="btn sm pri"
+          type="button"
+          disabled={!ready || busy || !chosen.length}
+          aria-busy={busy}
+          onClick={() => void connect()}
+        >
+          {m.service_connect()}
+        </button>
       </div>
     </div>
   );

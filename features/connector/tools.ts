@@ -829,6 +829,14 @@ function daysOf(during: DateSpan, today: string): { from: string; to: string } {
   return { from: from ?? addDays(to!, -61), to: to ?? addDays(from!, 61) };
 }
 
+const guestsSaid = (guests: { email: string; name?: string; answer: string }[] = []) =>
+  guests.length
+    ? ` · with ${guests
+        .slice(0, 8)
+        .map((g) => `${g.name ? `${g.name.slice(0, 60)} ` : ''}<${g.email}> (${g.answer})`)
+        .join(', ')}${guests.length > 8 ? ` and ${guests.length - 8} more` : ''}`
+    : '';
+
 /** The person's own calendar over a period, two months at a time; silent when none is connected. */
 async function agendaLines(
   deps: ConnectorDeps,
@@ -851,7 +859,16 @@ async function agendaLines(
     );
     const read = body as {
       state?: string;
-      events?: { id: string; title: string; start: string; end: string; calendar?: string }[];
+      events?: {
+        id: string;
+        title: string;
+        start: string;
+        end: string;
+        calendar?: string;
+        place?: string;
+        meet?: string;
+        guests?: { email: string; name?: string; answer: string }[];
+      }[];
       calendars?: { id: string; name: string }[];
       missing?: string[];
     };
@@ -871,7 +888,7 @@ async function agendaLines(
       // The service ends a whole day on the next one.
       const last = e.end.length === 10 ? addDays(e.end, -1) : at(e.end);
       rows.push(
-        `- ${at(e.start)}${last > at(e.start) ? ` to ${last}` : ''} · ${e.title || '(no title)'}${where ? ` · ${where}` : ''} · event ${e.id}`,
+        `- ${at(e.start)}${last > at(e.start) ? ` to ${last}` : ''} · ${e.title || '(no title)'}${where ? ` · ${where}` : ''}${e.place ? ` · at ${e.place.slice(0, 120)}` : ''}${e.meet ? ` · video ${e.meet}` : ''}${guestsSaid(e.guests)} · event ${e.id}`,
       );
     }
     from = addDays(to, 1);

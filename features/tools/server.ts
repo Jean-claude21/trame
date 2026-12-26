@@ -5,6 +5,7 @@ import {
   addTool,
   beginSignIn,
   callTool,
+  connectTogether,
   decideCall,
   finishSignIn,
   listCalls,
@@ -40,6 +41,9 @@ export function toolsRoutes({ db, tools, publicUrl }: ToolsRoutesOptions): Hono<
   );
   app.post('/v1/me/tools', member, async (c) =>
     c.json(await addTool(db, tools, c.get('account'), await body(c)), 201),
+  );
+  app.post('/v1/me/tools/together', member, async (c) =>
+    c.json(await connectTogether(db, tools, c.get('account'), await body(c))),
   );
   app.patch('/v1/me/tools/:id{[0-9a-f-]{36}}', member, async (c) =>
     c.json(await patchTool(db, tools, c.get('account'), c.req.param('id'), await body(c))),

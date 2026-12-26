@@ -7,8 +7,8 @@ import { DriveSection } from './DriveSection.tsx';
 import { MessengerSection, type MessengerStatus } from './MessengerSection.tsx';
 import { IdeasOffer } from './IdeasRoutine.tsx';
 import { fold } from './skills.ts';
-import { aboutTool, OfferedRow, ToolRow, useSheet } from './ToolRows.tsx';
-import { useTools } from './tools.ts';
+import { aboutTool, AccountRow, OfferedRow, ToolRow, useSheet } from './ToolRows.tsx';
+import { toolName, useTools } from './tools.ts';
 import * as m from '@/paraglide/messages.js';
 
 interface Service {
@@ -61,7 +61,12 @@ export function ServicesList({
       </div>
     );
 
-  const had = new Set(tools.tools.map((t) => t.preset));
+  // Those of one account wait together until they are open: one sign-in for all (spec 084).
+  const accountOf = (preset: string | null) => tools.offered.find((o) => o.id === preset)?.account;
+  const alone = tools.tools.filter((t) => t.state !== 'sign_in' || !accountOf(t.preset));
+  const had = new Set(alone.map((t) => t.preset));
+  const left = tools.available ? tools.offered.filter((o) => !had.has(o.id)) : [];
+  const accounts = [...new Set(left.flatMap((o) => (o.account ? [o.account] : [])))];
   const all: Service[] = [
     ...(drive
       ? [
@@ -98,14 +103,23 @@ export function ServicesList({
           },
         ]
       : []),
-    ...tools.tools.map((t) => ({
+    ...alone.map((t) => ({
       id: t.id,
-      words: `${t.name} ${aboutTool(t.preset)} ${t.address}`,
+      words: `${toolName(t)} ${aboutTool(t.preset)} ${t.address}`,
       on: t.state !== 'sign_in',
-      row: <ToolRow tool={t} back={back} />,
+      row: <ToolRow tool={t} account={accountOf(t.preset)} back={back} />,
     })),
-    ...(tools.available ? tools.offered : [])
-      .filter((o) => !had.has(o.id))
+    ...accounts.map((account) => {
+      const offers = left.filter((o) => o.account === account);
+      return {
+        id: `account:${account}`,
+        words: `${account} ${offers.map((o) => `${o.name} ${aboutTool(o.id)}`).join(' ')}`,
+        on: false,
+        row: <AccountRow account={account} offers={offers} back={back} />,
+      };
+    }),
+    ...left
+      .filter((o) => !o.account)
       .map((o) => ({
         id: o.id,
         words: `${o.name} ${aboutTool(o.id)}`,

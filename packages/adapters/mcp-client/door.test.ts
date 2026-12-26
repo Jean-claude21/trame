@@ -2,13 +2,14 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apiAddress } from './api.ts';
-import { isInside, pictureKind, pictureOpener, toolDoor, type Link } from './index.ts';
+import { isInside, pictureKind, pictureOpener, refusal, toolDoor, type Link } from './index.ts';
 
 /** A small service: an MCP server with a sign-in, and a web API, as the real ones answer. */
 let server: Server;
 let base = '';
 const seen: string[] = [];
 let live = 'token-1';
+let scope = '';
 beforeAll(async () => {
   server = createServer((req, res) => {
     let body = '';
@@ -42,6 +43,7 @@ beforeAll(async () => {
           token_type: 'Bearer',
           refresh_token: 'renew-1',
           expires_in: 3600,
+          ...(scope ? { scope } : {}),
         });
       }
       if (url.pathname.startsWith('/v1/'))
@@ -119,6 +121,60 @@ describe('the door to connected tools (spec 048)', () => {
     live = 'other';
     expect(await door.call(l, 'send', { a: 1 })).toEqual({ text: 'did send', failed: false });
     expect(JSON.stringify(l.secrets)).toContain('token-2');
+  });
+
+  it('G1: tells a service that is off from a missing agreement, in its own words, never a key', () => {
+    const said = (message: string, more = {}) =>
+      `Error POSTing to endpoint: ${JSON.stringify({ error: { code: 403, message, ...more } })}`;
+    expect(
+      refusal(
+        said(
+          'Mail API has not been used in project 12 before. Enable it by visiting https://x.test/enable then retry.',
+        ),
+      ),
+    ).toMatchObject({
+      reason: 'service_off',
+      words:
+        'Mail API has not been used in project 12 before. Enable it by visiting https://x.test/enable then retry.',
+    });
+    expect(refusal(said('Request had insufficient authentication scopes.')).reason).toBe(
+      'not_allowed',
+    );
+    const other = refusal(said(`Bad token ${'aB3_'.repeat(12)}`));
+    expect(other).toMatchObject({ reason: 'refused', words: 'Bad token …' });
+    expect(refusal('<html><body>403</body></html>').words).toBe('');
+  });
+
+  it('G2 G3: one agreement opens two services; the one left unticked is told alone', async () => {
+    const own = { id: 'trame-own', secret: 's' };
+    const door = toolDoor({
+      ...options,
+      local: true,
+      clients: [
+        { address: `${base}/mcp`, ...own, scope: 'mail.read mail.write' },
+        { address: `${base}/mcp?b`, ...own, scope: 'people.read' },
+      ],
+    });
+    const [a, b] = [link(), link({ id: '2', address: `${base}/mcp?b` })];
+    const url = new URL((await door.begin(a, 's', [b.address]))!);
+    expect(url.searchParams.get('scope')).toBe('mail.read mail.write people.read');
+    // Tied to no single address: the same access serves both.
+    expect(url.searchParams.get('resource')).toBeNull();
+    live = 'token-both';
+    scope = 'mail.read people.read';
+    await door.finish(a, new URLSearchParams({ code: 'c', state: 's' }));
+    await door.share(a, b);
+    expect(await door.actions(a)).toHaveLength(2);
+    expect(await door.actions(b)).toHaveLength(2);
+    // Each renews by itself.
+    live = 'gone';
+    expect((await door.call(b, 'send', {})).text).toBe('did send');
+    scope = 'mail.read';
+    await door.finish(a, new URLSearchParams({ code: 'c', state: 's' }));
+    await door.share(a, b);
+    await expect(door.actions(b)).rejects.toMatchObject({ reason: 'not_allowed' });
+    expect(await door.actions(a)).toHaveLength(2);
+    scope = '';
   });
 
   it('C5: a web API answers under its address only, with its key', async () => {

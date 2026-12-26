@@ -25,6 +25,8 @@ export interface Tool {
   notes: string;
   state: 'sign_in' | 'connected' | 'broken';
   detail: string | null;
+  /** What the service itself said, when it refused. */
+  words: string | null;
   paused: boolean;
   actions: ToolAction[];
 }
@@ -35,6 +37,8 @@ export interface OfferedTool {
   auth: 'oauth' | 'key';
   keyAt?: string;
   ready: boolean;
+  /** The account it shares with others: one sign-in opens them all (spec 084). */
+  account?: string;
   /** Its action that carries others: reading goes, acting asks. */
   carries?: string;
 }
@@ -83,9 +87,32 @@ const REASON: Record<string, () => string> = {
   unreachable: m.door_unreachable,
   sign_in: m.door_sign_in,
   refused: m.door_refused,
+  not_allowed: m.door_not_allowed,
+  service_off: () => m.door_service_off({ account: m.door_its_provider() }),
   not_a_tool: m.door_not_a_tool,
 };
-export const doorText = (reason: string | null) => REASON[reason ?? '']?.() ?? reason ?? '';
+/** A reason in words; what the service itself added stays after it. */
+export function doorText(reason: string | null): string {
+  const [, code = '', words = ''] = /^([a-z_]+)(?:: (.*))?$/s.exec(reason ?? '') ?? [];
+  const said = REASON[code]?.();
+  return said ? [said, words].filter(Boolean).join(' · ') : (reason ?? '');
+}
+/** What is wrong with a service, and what to do about it. */
+export function troubleOf(tool: Pick<Tool, 'detail' | 'auth'>, account?: string): string {
+  if (tool.detail === 'refused' && tool.auth === 'key') return m.door_refused_key();
+  if (tool.detail === 'service_off')
+    return m.door_service_off({
+      account: (account && BRANDS[account]?.name) || m.door_its_provider(),
+    });
+  return doorText(tool.detail);
+}
+/** Whether a new sign-in is what it takes; asking it again is enough otherwise. */
+export const signsAgain = (tool: Pick<Tool, 'state' | 'detail' | 'auth'>) =>
+  tool.auth === 'oauth' &&
+  (tool.state === 'sign_in' || tool.detail === 'not_allowed' || tool.detail === 'refused');
+/** Its name, told apart from another service of the same name. */
+export const toolName = (tool: { name: string; preset: string | null }) =>
+  tool.preset === 'gfiles' ? m.service_gfiles_name({ name: tool.name }) : tool.name;
 
 export const CALL_STATE: Record<ToolCall['state'], () => string> = {
   waiting: m.tool_call_waiting,
