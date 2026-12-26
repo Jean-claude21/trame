@@ -26,16 +26,30 @@ export function wakesOn(rule: DayRule, day: string): boolean {
   }
 }
 
+/** The ways a routine speaks (spec 079): one, or several at once. */
+export const waysOf = <T extends string>(where: T | readonly T[] | null | undefined): T[] =>
+  !where ? [] : typeof where === 'string' ? [where] : [...where];
+
+/** One way is written alone, several as a list in `order`: the same choice is always written the same. */
+export function settleWays<T extends string>(
+  where: T | readonly T[],
+  order: readonly T[],
+): T | T[] {
+  const ways = waysOf(where);
+  const kept = order.filter((way) => ways.includes(way));
+  return kept.length === 1 ? kept[0]! : kept;
+}
+
 /** One moment of a routine (spec 047): an exact one, or a time before an entry's date. */
 export type Moment =
   /** `YYYY-MM-DDTHH:MM` on the person's clock. */
-  | { at: string; where?: string | undefined }
+  | { at: string; where?: string | string[] | undefined }
   | {
       before: number;
       unit: MomentUnit;
       /** The hour it speaks at, days or weeks ahead; the date's own hour otherwise. */
       time?: string | undefined;
-      where?: string | undefined;
+      where?: string | string[] | undefined;
     };
 export type MomentUnit = 'minute' | 'hour' | 'day' | 'week';
 
@@ -68,7 +82,7 @@ export function clockOf(moment: Moment, date: string | null): string | null {
 
 export interface MomentDue {
   clock: string;
-  where?: string | undefined;
+  where?: string | string[] | undefined;
 }
 
 /** The moments strictly after `after` and up to `until`, in order; `again` gives one at a time. */

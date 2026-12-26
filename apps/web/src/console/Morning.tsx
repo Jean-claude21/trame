@@ -4,15 +4,10 @@ import { OnDevice } from './OnDevice.tsx';
 import { call, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { useDevices } from './push.ts';
-import { formatMoment, myTimeZone, timeText } from './routines.ts';
+import { formatMoment, isWay, myTimeZone, throughWays, timeText, waysIn } from './routines.ts';
 import { REASON } from './RoutinesSection.tsx';
+import { Ways } from './Ways.tsx';
 import * as m from '@/paraglide/messages.js';
-
-const WAYS = [
-  ['device', m.routine_where_device],
-  ['messenger', m.routine_where_messenger],
-  ['email', m.routine_where_email],
-] as const;
 
 /** The one message of the morning (spec 075): the person's, whichever space it was set in. */
 export function Morning() {
@@ -60,6 +55,8 @@ export function Morning() {
         toast(m.routine_failed({ reason: (REASON[detail ?? ''] ?? m.routine_failed_delivery)() }), {
           refused: true,
         });
+      else if (state === 'sent' && detail && REASON[detail])
+        toast(m.routine_partly_sent({ reason: REASON[detail]() }));
       else toast(state === 'nothing' ? m.morning_nothing() : m.morning_sent());
     } catch (error) {
       toast(failure(error), { refused: true });
@@ -117,22 +114,13 @@ export function Morning() {
                 }}
               />
             </label>
-            <label>
-              <span>{m.morning_where()}</span>
-              <select
-                className="finp"
-                value={mine.where ?? 'email'}
-                disabled={busy}
-                onChange={(e) => void update({ where: e.target.value }, m.toast_saved())}
-              >
-                {WAYS.map(([where, label]) => (
-                  <option key={where} value={where}>
-                    {label()}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
+          <Ways
+            label={m.morning_where()}
+            ways={waysIn(mine).filter(isWay)}
+            disabled={busy}
+            onChange={(ways) => void update(throughWays(mine, ways), m.toast_saved())}
+          />
           <div className="tidy-now">
             <small>
               <OnDevice>

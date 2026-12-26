@@ -40,6 +40,7 @@ import {
   tableProblem,
   stageOf,
   valueOf,
+  waysOf,
   whereEntries,
   type Group,
   startingChart,
@@ -101,6 +102,7 @@ import {
   WITH_STRUCTURE,
   WRITE_OPS,
   routineLine,
+  waysSaid,
   valueLine,
 } from './domain.ts';
 import { lenientOps, lenientSummary, lenientWhat, lenientWhen, lenientWhere } from './lenient.ts';
@@ -1051,8 +1053,10 @@ function pastMoments({ when, timeZone }: Routine): string[] {
 async function reaching(db: Database, account: Account, said: unknown, within = false) {
   const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
   const kind = (what as { kind?: string } | undefined)?.kind;
+  const ways = waysOf(where as string | string[] | undefined);
+  const none = !ways.length;
   // What a routine writes stays in the space: it says no channel.
-  const silent = kind === 'create' || kind === 'copy' || (kind === 'tidy' && !where);
+  const silent = kind === 'create' || kind === 'copy' || (kind === 'tidy' && none);
   return {
     when: lenientWhen(when),
     what: lenientWhat(what),
@@ -1061,7 +1065,7 @@ async function reaching(db: Database, account: Account, said: unknown, within = 
       : {
           // A reminder in the chat would reach nobody: within a whole proposal, it goes where it is seen.
           where:
-            (within && where === 'chat' && kind !== 'skill' ? undefined : where) ??
+            (none || (within && ways.join() === 'chat' && kind !== 'skill') ? undefined : where) ??
             (kind === 'skill' ? 'chat' : (await countDevices(db, account)) ? 'device' : 'email'),
         }),
     ...(typeof timeZone === 'string' ? { timeZone } : {}),
@@ -2139,7 +2143,7 @@ async function run(
       if (planned && change.state === 'applied' && !args.remove)
         answer.push(
           planned.nextRunAt
-            ? `The next time it speaks: ${clockAt(new Date(planned.nextRunAt), planned.timeZone).replace('T', ' ')} (${planned.timeZone}), by ${planned.where}. Tell the person that time, no other.`
+            ? `The next time it speaks: ${clockAt(new Date(planned.nextRunAt), planned.timeZone).replace('T', ' ')} (${planned.timeZone}), ${waysSaid(planned.where)}. Tell the person that time, no other.`
             : 'No time to come yet: it speaks when a date is near.',
           ...pastMoments(planned),
         );
@@ -2149,11 +2153,14 @@ async function run(
         answer.push(
           `« ${note.title.slice(0, 60)} » (${note.id}) is still a note. If no collection fits it and it is more than a passing thought, say so and propose with shape the place it misses, that note moved in it; unless they said no to that. A reminder alone does not file it.`,
         );
-      const where = args.where ?? (args.values as { where?: string } | undefined)?.where;
+      type Said = string | string[] | undefined;
+      const ways = waysOf(
+        (args.where as Said) ?? (args.values as { where?: Said } | undefined)?.where,
+      );
       // It would reach nobody yet: the person must know now, not on the day.
-      if (where === 'device' && !(await countDevices(db, account)))
+      if (ways.includes('device') && !(await countDevices(db, account)))
         answer.push(
-          `No device receives reminders yet: the person turns it on from their phone or computer, in Settings › Account (${base}/s/${space.id}/settings?tab=account). Until then this routine reaches nobody.`,
+          `No device receives reminders yet: the person turns it on from their phone or computer, in Settings › Account (${base}/s/${space.id}/settings?tab=account). Until then this routine reaches nobody${ways.length > 1 ? ' that way' : ''}.`,
         );
       return text(answer);
     }

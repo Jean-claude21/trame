@@ -1559,6 +1559,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const onDevice = await call(ada, 'schedule', { space: 'Moi', ...remind, where: 'device' });
     expect(onDevice.text).toMatch(/^Applied/);
     expect(onDevice.text).toContain('No device receives reminders yet');
+    // Several ways at once (spec 079, W11): given as a list, read back as said.
+    const both = await call(ada, 'schedule', {
+      space: 'Moi',
+      ...remind,
+      where: ['email', 'device'],
+    });
+    expect(both.text).toContain('by e-mail and on their devices');
+    expect(both.text).toContain('reaches nobody that way');
+    expect((await call(ada, 'schedule', { space: 'Moi' })).text).toContain(
+      'by e-mail and on their devices',
+    );
     // A skill (spec 024): written through shape (a structure change, so proposed), read with skill.
     expect((await call(ada, 'skill', { space: 'Moi' })).text).toContain('(Trame’s own)');
     const shaped = await call(ada, 'shape', {

@@ -97,11 +97,12 @@ export async function exportArchive(
         routines: await q<{
           when: unknown;
           what: unknown;
-          where: string;
+          where: string | string[];
           timeZone: string;
           paused: boolean;
         }>(
-          `select schedule as "when", action as "what", channel as "where", time_zone as "timeZone",
+          `select schedule as "when", action as "what", coalesce(to_jsonb(channels), to_jsonb(channel)) as "where",
+             time_zone as "timeZone",
              paused
            from routines where space_id = $1 order by created_at, id`,
         ),

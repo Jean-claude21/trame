@@ -3,18 +3,13 @@ import { useRouter } from '@tanstack/react-router';
 import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { formatMoment, myTimeZone, timeText } from './routines.ts';
+import { formatMoment, isWay, myTimeZone, throughWays, timeText, waysIn } from './routines.ts';
+import { Ways } from './Ways.tsx';
 import { useTalk } from './talk.ts';
 import { WithPlus } from './PlanSection.tsx';
 import { lacksPlus, usePlan } from './plan.ts';
 import * as m from '@/paraglide/messages.js';
 
-const WAYS = [
-  ['space', m.tidy_silent],
-  ['device', m.routine_where_device],
-  ['messenger', m.routine_where_messenger],
-  ['email', m.routine_where_email],
-] as const;
 /** Late enough for the day's notes, early enough to be read before the night. */
 const HOUR = 21;
 
@@ -112,22 +107,14 @@ export function Tidy({ routines, name }: Readonly<{ routines: Routine[]; name: s
                 }}
               />
             </label>
-            <label>
-              <span>{m.tidy_where()}</span>
-              <select
-                className="finp"
-                value={tidy.where ?? 'space'}
-                disabled={busy || space.role === 'read'}
-                onChange={(e) => void update({ where: e.target.value }, m.toast_saved())}
-              >
-                {WAYS.map(([where, label]) => (
-                  <option key={where} value={where}>
-                    {label()}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
+          <Ways
+            label={m.tidy_where()}
+            ways={waysIn(tidy).filter(isWay)}
+            silent={m.tidy_silent()}
+            disabled={busy || space.role === 'read'}
+            onChange={(ways) => void update(throughWays(tidy, ways), m.toast_saved())}
+          />
           <div className="tidy-now">
             <small>
               <OnDevice>

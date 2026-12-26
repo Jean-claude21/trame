@@ -1,5 +1,5 @@
 /** The connector's pure part: what the assistant is told, the tools it sees, how values read. */
-import type { Finding } from '@trame/contracts';
+import { waysOf, type Finding } from '@trame/contracts';
 
 export const INSTRUCTIONS = [
   'Trame is the person’s life system: spaces hold apps, apps hold types (what is kept, with fields), entries are the things themselves; originals stay in the person’s Drive.',
@@ -22,7 +22,7 @@ export const INSTRUCTIONS = [
   'To take over data (files the person dropped, an export from another tool): list them with find {files:"unfiled"} and read every one with show {file} before anything else. Then propose the structure that fits what you read (apps, collections, fields), in the person’s words, with shape; once they agree, write the entries with remember, provenance read with from = the file’s name, and link each original in a file field when it is the entry’s document. No rule says how: you decide from what you read, the person validates.',
   'The person may not know that apps can be made. When three or more notes they gave are of the same kind and no collection keeps that kind, offer one the same way, with all of them filed in it. Never for things that have little in common, never twice for the same kind.',
   'A skill says how to do one thing (a weekly look back, a way of filing): when the person asks for that thing, or a routine says it is time, read it with skill and follow it. Trame has its own for filing, reminders, documents, making an app, taking over data and the week.',
-  'schedule lists, creates, pauses or removes routines (reminders, several for one thing if the person wants, deadline warnings, a skill to follow, an entry to write); leave where out unless they choose: it goes where they receive things; times are an hour and a minute in the person’s time zone.',
+  'schedule lists, creates, pauses or removes routines (reminders, several for one thing if the person wants, deadline warnings, a skill to follow, an entry to write); leave where out unless they choose: it goes where they receive things, by one way or several at once; times are an hour and a minute in the person’s time zone.',
   'decide accepts or refuses a waiting change only with the person’s explicit words in this chat.',
   'Answer in the person’s language.',
 ].join('\n');
@@ -233,14 +233,18 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), or a list of these to be told by each at once, and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
         space,
         when: { type: 'object' },
         what: { type: 'object' },
-        where: { type: 'string', enum: ['email', 'device', 'messenger', 'chat'] },
+        where: {
+          type: 'array',
+          items: { type: 'string', enum: ['email', 'device', 'messenger', 'chat'] },
+          description: 'One way, or several at once.',
+        },
         timeZone: { type: 'string' },
         routine: { type: 'string', description: 'A routine id, to change or remove it.' },
         values: { type: 'object' },
@@ -392,6 +396,11 @@ const CHANNEL: Record<string, string> = {
   messenger: 'by messenger',
   space: 'in the space',
 };
+/** « on their devices and by e-mail » */
+export const waysSaid = (where: string | string[]) =>
+  waysOf(where)
+    .map((way) => CHANNEL[way] ?? way)
+    .join(' and ');
 
 /** A routine as one line for the assistant (structural, so the domain imports nothing). */
 export function routineLine(
@@ -417,7 +426,7 @@ export function routineLine(
       type?: string;
       template?: string;
     };
-    where: string;
+    where: string | string[];
     timeZone: string;
     paused: boolean;
     nextRunAt: string | null;
@@ -467,5 +476,5 @@ export function routineLine(
   const last = r.lastState
     ? `; last: ${r.lastState}${r.lastDetail ? ` (${r.lastDetail})` : ''}`
     : '';
-  return `- ${when} (${r.timeZone}): ${what}, ${CHANNEL[r.where] ?? r.where}; ${state}${last}. id ${r.id}`;
+  return `- ${when} (${r.timeZone}): ${what}, ${waysSaid(r.where)}; ${state}${last}. id ${r.id}`;
 }

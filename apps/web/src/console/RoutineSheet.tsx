@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type RoutineInput } from './api.ts';
+import { canApply, type RoutineInput, type Way } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import {
@@ -11,14 +11,14 @@ import {
   nowClock,
   previewNext,
   routineSentence,
+  settled,
   WEEKDAY,
 } from './routines.ts';
-import { ReceiveHere } from './Devices.tsx';
+import { Ways } from './Ways.tsx';
 import { useDevices } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
 type When = 'once' | 'daily' | 'weekly' | 'monthly' | 'deadline';
-type Where = 'email' | 'device' | 'messenger';
 type What = 'remind' | 'ask' | 'skill' | 'create';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
@@ -46,9 +46,9 @@ export function RoutineSheet() {
   const [skillId, setSkillId] = useState(structure.skills[0]?.id ?? '');
   const [text, setText] = useState('');
   const devices = useDevices();
-  const [chosen, setWhere] = useState<Where | null>(null);
+  const [chosen, setWhere] = useState<Way[] | null>(null);
   // Someone who turned a device on wants their reminders there, unless they say otherwise.
-  const where = chosen ?? (devices.devices.length ? 'device' : 'email');
+  const ways: Way[] = chosen ?? [devices.devices.length ? 'device' : 'email'];
   const [busy, setBusy] = useState(false);
 
   const [typeId, field] = target.split(':');
@@ -104,7 +104,7 @@ export function RoutineSheet() {
             ? { kind: 'ask', text: text.trim(), ...(follows ? { skill: follows } : {}) }
             : { kind: 'remind', text: remindText },
     // A skill is followed by the person's assistant: it goes to their chat.
-    ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : where }),
+    ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : settled(ways) }),
     timeZone: myTimeZone(),
   };
   const ready =
@@ -357,20 +357,8 @@ export function RoutineSheet() {
             </p>
           ) : null}
           {writes || (what === 'skill' && when !== 'deadline') ? null : (
-            <label className="field">
-              <span>{m.routine_where()}</span>
-              <select
-                className="finp"
-                value={where}
-                onChange={(e) => setWhere(e.target.value as Where)}
-              >
-                <option value="email">{m.routine_where_email()}</option>
-                <option value="device">{m.routine_where_device()}</option>
-                <option value="messenger">{m.routine_where_messenger()}</option>
-              </select>
-            </label>
+            <Ways label={m.routine_where()} ways={ways} onChange={setWhere} />
           )}
-          {routine.where === 'device' ? <Arrives state={devices} /> : null}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
               <b>{routineSentence(routine, structure)}</b>
@@ -392,20 +380,5 @@ export function RoutineSheet() {
         </form>
       </div>
     </aside>
-  );
-}
-
-/** Where « on my devices » leads today: their names, and this one when it is not among them. */
-function Arrives({ state }: Readonly<{ state: ReturnType<typeof useDevices> }>) {
-  if (state.here === 'checking') return null;
-  return (
-    <div className="dev-in">
-      <p className="muted">
-        {state.devices.length
-          ? m.devices_arrive({ names: state.devices.map((d) => d.label).join(', ') })
-          : m.devices_none()}
-      </p>
-      <ReceiveHere state={state} />
-    </div>
   );
 }

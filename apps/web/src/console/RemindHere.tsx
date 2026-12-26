@@ -17,7 +17,7 @@ export function RemindHere() {
     <section className="remind">
       <Icon name="i-bell" />
       <div>
-        <b>{m.remind_title()}</b>
+        <b>{m.remind_here_title()}</b>
         <small>{m.remind_lead()}</small>
         <ReceiveHere state={state} />
       </div>
