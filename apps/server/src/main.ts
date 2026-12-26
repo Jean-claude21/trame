@@ -252,6 +252,7 @@ const tools: Tools = {
     auth,
     ...(keyAt ? { keyAt } : {}),
     ...(carrier ? { carrier } : {}),
+    ...(client ? { account: client } : {}),
     ready: !client || Boolean(googleClient),
   })),
 };

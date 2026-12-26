@@ -12,6 +12,8 @@ export interface TrameAction {
   input?: string;
   /** What it does is final, reaches someone else or opens a door: it waits for the person's yes. */
   yes?: true;
+  /** It waits for the yes only when one of these is given: it then reaches someone else. */
+  yesWith?: readonly string[];
   /** The body names the space too. */
   spaceInBody?: true;
   /** Values the action always sends. */
@@ -129,18 +131,20 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'puts an event in their own calendar (an appointment they want kept in Trame is an entry)',
     route: 'POST /v1/me/calendar/events',
     input:
-      '{title, start:"YYYY-MM-DDTHH:MM" or a day, end? (an hour later, or that day, when left out), timeZone}',
+      '{title, start:"YYYY-MM-DDTHH:MM" or a day, end? (an hour later, or that day, when left out), timeZone, guests?:[e-mail addresses], meet?:true for a video link, place?, notes?}. An address is never guessed: take it from the person, their contacts (use_tool) or their entries; ask which one when several fit. Guests receive the invitation. Give back the video link',
+    yesWith: ['guests'],
   },
   event_change: {
     does: 'changes an event of their main calendar',
     route: 'PATCH /v1/me/calendar/events/:event',
-    input: `{event:${ID}, day:"YYYY-MM-DD" it starts on now, timeZone, title?, start?, end?}`,
+    input: `{event:${ID}, day:"YYYY-MM-DD" it starts on now, timeZone, title?, start?, end?, place?, notes?, meet?: true or false, guests?: the whole new list, tell: true when it has guests (they are told)}`,
     needs: { day: null },
+    yesWith: ['guests', 'tell'],
   },
   event_delete: {
     does: 'deletes an event of their main calendar',
     route: 'DELETE /v1/me/calendar/events/:event',
-    input: `{event:${ID}, day it starts on, timeZone}`,
+    input: `{event:${ID}, day it starts on, timeZone, tell: true when it has guests (they are told)}`,
     yes: true,
     needs: { day: null },
   },
@@ -318,6 +322,11 @@ export const ACTIONS: Record<string, TrameAction> = {
     yes: true,
     never: { key: 'key', page: 'services' },
     needs: { name: null, address: null, auth: ['oauth', 'none'] },
+  },
+  services_connect: {
+    does: 'gives the one address where they sign in to several offered services of the same account at once (those with the same account in services)',
+    route: 'POST /v1/me/tools/together',
+    input: '{presets:[their preset ids]}',
   },
   service_connect: {
     does: 'gives the address where they sign in to an outside tool; url is null when it is already open',

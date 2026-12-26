@@ -33,6 +33,8 @@ const SOURCES = ['apps/server/src', 'apps/web/src', 'features', 'packages'];
 const SKIP_DIRS = new Set(['node_modules', 'paraglide', 'messages', 'dist']);
 /** Public copy (landing, legal pages) tells a day with examples: it is text, not product code. */
 const COPY = ['apps/web/src/landing/', 'apps/web/src/legal/'];
+/** Where the services one can connect are listed: their proper names are not Trame's words. */
+const NAMES = ['packages/adapters/tool-presets/index.ts', 'packages/design/icons/brands.ts'];
 const CODE = /\.(ts|tsx|mjs|sql)$/;
 
 function files(directory) {
@@ -60,8 +62,11 @@ export function checkGeneric(root, debts = {}) {
   const words = new RegExp(`(?<![a-z])(${USE_CASES.join('|')})s?(?![a-z])`, 'g');
   for (const file of SOURCES.flatMap((s) => files(join(root, s)))) {
     const path = relative(root, file).split(sep).join('/');
-    if (COPY.some((c) => path.startsWith(c))) continue;
-    const code = fold(withoutComments(readFileSync(file, 'utf8')));
+    if (COPY.some((c) => path.startsWith(c)) || NAMES.includes(path)) continue;
+    // A logo is named after its service.
+    const code = fold(
+      withoutComments(readFileSync(file, 'utf8')).replace(/\/logos\/[\w-]+/g, '/logos/'),
+    );
     for (const match of code.matchAll(words)) {
       const word = match[1];
       if (debts[word]?.files?.includes(path)) continue;

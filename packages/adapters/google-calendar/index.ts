@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 /**
  * Google Calendar through its REST API (`calendar.events`): the person's primary calendar, read on
  * display, and followed both ways when they ask for it (spec 050). The shapes match the
@@ -18,6 +20,16 @@ export interface CalendarEventShape {
   end: string;
   allDay: boolean;
   link: string | null;
+  place?: string;
+  /** Where it is joined on video. */
+  meet?: string;
+  guests?: GuestShape[];
+}
+/** Someone invited, the person themself left out. */
+export interface GuestShape {
+  email: string;
+  name?: string;
+  answer: 'yes' | 'no' | 'maybe' | 'waiting';
 }
 
 /** Google's refusal; `revoked` when only a new consent can fix it (invalid_grant, 401). */
@@ -41,6 +53,9 @@ const STOP = 'https://www.googleapis.com/calendar/v3/channels/stop';
 const MAX_PAGES = 40;
 const FIELDS =
   'id,status,summary,start,end,updated,recurrence,recurringEventId,extendedProperties/private';
+/** What an event shows beyond its hours (spec 084). */
+const MEETING =
+  'location,hangoutLink,conferenceData/entryPoints,attendees(email,displayName,responseStatus,self,resource)';
 const SCOPES = [
   'openid',
   'email',
@@ -109,6 +124,45 @@ interface GoogleEvent {
   recurrence?: string[];
   recurringEventId?: string;
   extendedProperties?: { private?: Record<string, string> };
+  location?: string;
+  hangoutLink?: string;
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] };
+  attendees?: GoogleGuest[];
+}
+interface GoogleGuest {
+  email?: string;
+  displayName?: string;
+  responseStatus?: string;
+  self?: boolean;
+  resource?: boolean;
+}
+const ANSWERS: Record<string, GuestShape['answer']> = {
+  accepted: 'yes',
+  declined: 'no',
+  tentative: 'maybe',
+};
+
+/** The place, the video address and the guests of an event, each only when there is one. */
+function meetingOf(e: GoogleEvent): Pick<CalendarEventShape, 'place' | 'meet' | 'guests'> {
+  const meet =
+    e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p) => p.entryPointType === 'video')?.uri;
+  const guests = (e.attendees ?? []).flatMap((g) =>
+    g.email && !g.self && !g.resource
+      ? [
+          {
+            email: g.email,
+            ...(g.displayName ? { name: g.displayName } : {}),
+            answer: ANSWERS[g.responseStatus ?? ''] ?? ('waiting' as const),
+          },
+        ]
+      : [],
+  );
+  return {
+    ...(e.location?.trim() ? { place: e.location.trim() } : {}),
+    // Written by whoever made the event: only an https address is ever opened.
+    ...(meet?.startsWith('https://') ? { meet } : {}),
+    ...(guests.length ? { guests } : {}),
+  };
 }
 /** An event as the sync reads it: local times in the person's zone, whatever zone Google answers in. */
 export interface RemoteEventShape {
@@ -164,6 +218,7 @@ export function eventOf(e: GoogleEvent): CalendarEventShape | null {
     end,
     allDay: !e.start?.dateTime,
     link: e.htmlLink ?? null,
+    ...meetingOf(e),
   };
 }
 
@@ -288,7 +343,7 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         singleEvents: 'true',
         orderBy: 'startTime',
         maxResults: '250',
-        fields: 'items(id,status,summary,htmlLink,start,end)',
+        fields: `items(id,status,summary,htmlLink,start,end,${MEETING})`,
       });
       const at = `${API}/calendars/${encodeURIComponent(calendar)}/events`;
       const response = await http(`${at}?${params}`, {
@@ -356,17 +411,59 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         allDay: boolean;
         tz: string;
         url: string;
+        place?: string | undefined;
+        notes?: string | undefined;
+        /** The whole list, by address. */
+        guests?: string[] | undefined;
+        /** A video address: made, or taken off. */
+        meet?: boolean | undefined;
+        /** The guests are told by the service. */
+        tell?: boolean | undefined;
       },
-    ): Promise<RemoteEventShape> {
+    ): Promise<RemoteEventShape & Pick<CalendarEventShape, 'link' | 'place' | 'meet' | 'guests'>> {
       const at = (value: string) =>
         event.allDay
           ? { date: value, dateTime: null, timeZone: null }
           : { date: null, dateTime: `${value}:00`, timeZone: event.tz };
+      const path = `/${encodeURIComponent(event.id)}`;
+      const read = (fields: string) =>
+        http(`${EVENTS}${path}?${new URLSearchParams({ fields })}`, { headers: bearer(access) });
+      // Those already there keep their answer: the service would ask them all again.
+      let there: GoogleGuest[] = [];
+      if (event.known && event.guests) {
+        const was = await read('attendees');
+        if (was.ok) there = ((await was.json()) as GoogleEvent).attendees ?? [];
+      }
+      const same = (a = '', b = '') => a.toLowerCase() === b.toLowerCase();
       const body = {
         summary: event.title,
         status: 'confirmed',
         start: at(event.start),
         end: at(event.end),
+        ...(event.place === undefined ? {} : { location: event.place }),
+        ...(event.notes === undefined ? {} : { description: event.notes }),
+        ...(event.guests
+          ? {
+              attendees: [
+                ...there.filter((g) => g.self || g.resource),
+                ...event.guests.map(
+                  (email) => there.find((g) => !g.self && same(g.email, email)) ?? { email },
+                ),
+              ],
+            }
+          : {}),
+        ...(event.meet === undefined
+          ? {}
+          : {
+              conferenceData: event.meet
+                ? {
+                    createRequest: {
+                      requestId: randomUUID(),
+                      conferenceSolutionKey: { type: 'hangoutsMeet' },
+                    },
+                  }
+                : null,
+            }),
       };
       const born = {
         ...body,
@@ -374,23 +471,41 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         source: { title: 'Trame', url: event.url },
         ...(event.entry ? { extendedProperties: { private: { trame: event.entry } } } : {}),
       };
+      const fields = `${FIELDS},htmlLink,${MEETING}`;
       const send = (method: string, path: string, json: unknown) =>
-        http(`${EVENTS}${path}?${new URLSearchParams({ fields: FIELDS })}`, {
-          method,
-          headers: { ...bearer(access), 'content-type': 'application/json' },
-          body: JSON.stringify(json),
-        });
-      const path = `/${encodeURIComponent(event.id)}`;
+        http(
+          `${EVENTS}${path}?${new URLSearchParams({
+            fields,
+            ...(event.meet === undefined ? {} : { conferenceDataVersion: '1' }),
+            ...(event.tell ? { sendUpdates: 'all' } : {}),
+          })}`,
+          {
+            method,
+            headers: { ...bearer(access), 'content-type': 'application/json' },
+            body: JSON.stringify(json),
+          },
+        );
       let response = event.known ? await send('PATCH', path, body) : await send('POST', '', born);
       if (!event.known && response.status === 409) response = await send('PATCH', path, body);
       if (event.known && (response.status === 404 || response.status === 410))
         response = await send('POST', '', { ...born, id: undefined });
       if (!response.ok) throw await refusal(response);
-      return remoteOf((await response.json()) as GoogleEvent, event.tz);
+      let made = (await response.json()) as GoogleEvent;
+      // The video address may come a moment later than the event.
+      if (event.meet && !meetingOf(made).meet) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const later = await http(
+          `${EVENTS}/${encodeURIComponent(made.id)}?${new URLSearchParams({ fields })}`,
+          { headers: bearer(access) },
+        );
+        if (later.ok) made = (await later.json()) as GoogleEvent;
+      }
+      return { ...remoteOf(made, event.tz), link: made.htmlLink ?? null, ...meetingOf(made) };
     },
 
-    async remove(access: string, id: string): Promise<void> {
-      const response = await http(`${EVENTS}/${encodeURIComponent(id)}`, {
+    async remove(access: string, id: string, tell = false): Promise<void> {
+      const how = tell ? '?sendUpdates=all' : '';
+      const response = await http(`${EVENTS}/${encodeURIComponent(id)}${how}`, {
         method: 'DELETE',
         headers: bearer(access),
       });

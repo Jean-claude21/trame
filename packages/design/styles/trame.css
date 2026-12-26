@@ -2125,7 +2125,7 @@ symbol[id^=l-]{stroke:none}
 .ways-b svg{width:13px;height:13px;flex:none}.ways-b[aria-expanded=true] svg{transform:rotate(180deg)}
 /* Services in one list, and what is said and heard in the conversation (spec 082). */
 .srv{display:flex;flex-direction:column;min-width:0}
-.srv-top{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:2}
+.srv-top{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);box-shadow:0 -24px 0 var(--panel),0 8px 0 var(--panel)}
 .srv-find{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--b2);border-radius:var(--r2);background:var(--card);color:var(--text-2)}
 .srv-find:focus-within{outline:2px solid var(--acc-fill);outline-offset:-1px}
 .srv-find input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--text);box-shadow:none}
@@ -2172,3 +2172,17 @@ symbol[id^=l-]{stroke:none}
 .ta-in{margin:0;padding:0 12px 10px;font-size:12.5px;list-style:none}.ta-in li{display:flex;align-items:center;gap:8px}.ta-in li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .ways .check input{accent-color:var(--acc-fill)}.ways .check .ico{width:16px;height:16px;flex:none}
 @media (max-width:620px){.idea dl div{grid-template-columns:1fr;gap:0}.ideas-offer{flex-wrap:wrap}.idea .acts .btn,.hours .btn,.hours .finp{min-height:44px}}
+/* Services of one account, and an event of one's own calendar (spec 084). */
+.acc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 16px;margin-top:8px}
+.acc-list .check{margin:0;padding:6px 0;align-items:flex-start;color:var(--text)}.acc-list .check input{accent-color:var(--acc-fill);margin-top:2px}
+.acc-list .check .ico{width:18px;height:18px;flex:none}.acc-list .check small{color:var(--text-2)}
+.crow.acc-row{align-items:flex-start}.ts-said{display:block;margin-top:4px;overflow-wrap:anywhere}.ts-said a{color:var(--acc-ink)}
+.ev-win{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 48px);margin:auto;padding:0;border:1px solid var(--b2);border-radius:var(--r3);background:var(--popover);color:var(--text)}
+.ev-win::backdrop{background:rgb(0 0 0/.32)}.ev-in{padding:18px}
+.ev-win header{display:flex;gap:12px;align-items:flex-start}.ev-win header>div{flex:1;min-width:0}.ev-win header b{display:block;font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
+.ev-win header p{margin:4px 0 0;color:var(--text-2)}.ev-win header .iconbtn{margin:-5px -7px 0 0}
+.ev-win dl{display:grid;gap:12px;margin:18px 0 0}.ev-win dt{color:var(--text-3);font-size:12.5px;line-height:18px}.ev-win dd{margin:2px 0 0;overflow-wrap:anywhere}
+.ev-win ul{list-style:none;margin:0;padding:0}.ev-win li{display:flex;gap:12px;justify-content:space-between;padding:4px 0}.ev-win li span{min-width:0;overflow-wrap:anywhere}.ev-win li small{flex:none;color:var(--text-2)}
+.ev-win footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px}.ev-win footer:empty{display:none}
+.crow .body>p::first-letter,.ts-said::first-letter{text-transform:uppercase}
+@media (max-width:760px){.srv-top{position:static;box-shadow:none}.acc-list .check{min-height:44px}.ev-win footer .btn{flex:1;justify-content:center;min-height:44px}.ev-win header .iconbtn{width:44px;height:44px;margin:-11px -13px 0 0}}

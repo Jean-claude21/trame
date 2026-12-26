@@ -75,6 +75,7 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
     },
     begin: async () => null,
     finish: async () => undefined,
+    share: async () => undefined,
   };
   const tools: Tools = {
     door,
@@ -245,6 +246,54 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
     expect((await does('find', days)).text).toContain('Banque');
     expect((await yes(gone.text)).text).toContain('Done');
     expect((await does('find', days)).text).not.toContain('Banque');
+  });
+
+  it('G4 G5 G7: a meeting is asked before anyone receives it, and its guests are told of each change', async () => {
+    const on = { timeZone: 'Europe/Paris' };
+    const input = {
+      title: 'Point avec Paul',
+      start: '2027-01-13T15:00',
+      guests: ['paul@example.com'],
+      meet: true,
+      place: 'Salle 2',
+      ...on,
+    };
+    const asked = await manage('event_create', input);
+    expect(asked.text).toContain('Not done yet');
+    expect(asked.text).toContain('paul@example.com');
+    expect(client.told).toEqual([]);
+    const made = await yes(asked.text);
+    const event = JSON.parse(made.text.replace('Done. ', '')) as Json;
+    expect(event.meet).toMatch(/^https:/);
+    expect(client.told).toEqual([{ id: event.id, guests: ['paul@example.com'] }]);
+    const day = await does('find', { from: '2027-01-13', to: '2027-01-13', ...on });
+    expect(day.text).toContain('at Salle 2');
+    expect(day.text).toContain(event.meet);
+    expect(day.text).toContain('<paul@example.com> (waiting)');
+
+    // Moved without a word about the guests: refused, nobody told.
+    const at = { event: event.id, day: '2027-01-13', ...on };
+    const silent = await manage('event_change', { ...at, start: '2027-01-13T16:00' });
+    expect(silent.text).toContain('event_has_guests');
+    const moving = await manage('event_change', { ...at, start: '2027-01-13T16:00', tell: true });
+    expect(moving.text).toContain('Not done yet');
+    expect(client.told).toHaveLength(1);
+    expect((await yes(moving.text)).text).toContain('2027-01-13T17:00');
+    expect(client.told).toHaveLength(2);
+    const off = await manage('event_delete', { ...at, tell: true });
+    expect((await yes(off.text)).failed).toBe(false);
+    expect(client.told[2]).toMatchObject({ removed: true, guests: ['paul@example.com'] });
+    // A name it does not know, or an event that is not there: said, before anyone is asked.
+    const { guests, ...plain } = input;
+    const lost = await manage('event_create', { ...plain, attendees: guests });
+    expect(lost.failed).toBe(true);
+    expect(lost.text).toContain('input has no attendees');
+    const none = await manage('event_delete', { ...at, tell: true });
+    expect(none.failed).toBe(true);
+    expect(none.text).toContain('no event with this id');
+    // An address that is none is refused before anyone is written to.
+    const wrong = await manage('event_create', { ...input, guests: ['Paul'] });
+    expect((await yes(wrong.text)).text).toContain('invalid_event');
   });
 
   it('E3 E4: the history is read, a change undone, what was deleted comes back', async () => {
@@ -419,6 +468,15 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
     // About another space than the one named: nobody is even asked.
     expect((await manage('space_delete', { confirm: 'Atelier' })).failed).toBe(true);
     expect((await yes(own.text, { turn: 't1:m1' })).failed).toBe(true);
+    // Asked again after the yes: the same code is given back, never a second question.
+    const twice = await manage(
+      'space_delete',
+      { confirm: 'Atelier' },
+      { space: 'Atelier' },
+      { turn: 't1:m2' },
+    );
+    expect(twice.text).toContain('already asked');
+    expect(twice.text).toContain(codeOf(own.text));
     expect((await yes(own.text, { turn: 't1:m2' })).failed).toBe(false);
     expect((await json('GET', '/v1/spaces')).spaces).toHaveLength(1);
   });

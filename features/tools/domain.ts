@@ -72,15 +72,32 @@ export interface ToolDoor {
     input: Record<string, unknown>,
   ): Promise<{ text: string; failed: boolean }>;
   /** Starts a sign-in: where to send the person, or null when nothing more is needed. */
-  begin(link: ToolLink, state: string): Promise<string | null>;
+  begin(link: ToolLink, state: string, also?: string[]): Promise<string | null>;
   finish(link: ToolLink, answer: URLSearchParams): Promise<void>;
+  /** Opens another service of the same provider with the agreement `from` was given (spec 084). */
+  share(from: ToolLink, to: ToolLink): Promise<void>;
 }
 
-export type DoorReason = 'address_refused' | 'unreachable' | 'sign_in' | 'refused' | 'not_a_tool';
+export type DoorReason =
+  | 'address_refused'
+  | 'unreachable'
+  | 'sign_in'
+  | 'refused'
+  /** The service is not switched on where Trame is registered: its administrator's to do. */
+  | 'service_off'
+  /** An agreement was left out when signing in. */
+  | 'not_allowed'
+  | 'not_a_tool';
 /** The reason a door gives, whatever threw. */
 export function doorReason(error: unknown): DoorReason {
   const reason = (error as { reason?: unknown } | null)?.reason;
   return typeof reason === 'string' ? (reason as DoorReason) : 'unreachable';
+}
+
+/** What the service itself said, when the door gives it. */
+export function doorWords(error: unknown): string | null {
+  const words = (error as { words?: unknown } | null)?.words;
+  return typeof words === 'string' && words ? words.slice(0, 400) : null;
 }
 
 /** A tool the console offers by name. */
@@ -92,6 +109,8 @@ export interface OfferedTool {
   keyAt?: string;
   /** False when this installation lacks what this tool needs. */
   ready: boolean;
+  /** The account it shares with others: those are connected by one agreement (spec 084). */
+  account?: string;
   carrier?: Carrier;
 }
 
@@ -132,6 +151,12 @@ export const ToolPatch = z.object({
       }),
     )
     .optional(),
+});
+
+/** Several offered services of one account, connected together. */
+export const Together = z.object({
+  presets: z.array(z.string().min(1).max(40)).min(1).max(20),
+  back: z.string().max(500).default('/'),
 });
 
 /** A call someone asks for: which tool (id or name), which action, with what. */

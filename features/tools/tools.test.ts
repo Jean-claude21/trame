@@ -66,6 +66,8 @@ describe.skipIf(!adminUrl)('tools of a person (spec 048)', () => {
   let failing: string | null = null;
   const door: ToolDoor = {
     actions: async (link) => {
+      if (link.address.includes('/off'))
+        throw Object.assign(new Error(), { reason: 'service_off', words: 'Switch it on.' });
       if (link.auth === 'oauth' && !link.secrets.signIn?.tokens)
         throw Object.assign(new Error(), { reason: 'sign_in' });
       if (link.address.includes('nowhere')) throw Object.assign(new Error(), { reason: 'refused' });
@@ -79,6 +81,7 @@ describe.skipIf(!adminUrl)('tools of a person (spec 048)', () => {
     begin: async (_link, state) => `https://service.test/allow?state=${encodeURIComponent(state)}`,
     finish: async (link, answer) =>
       link.save({ ...link.secrets, signIn: { tokens: answer.get('code') } }),
+    share: async (from, to) => to.save({ ...to.secrets, signIn: from.secrets.signIn }),
   };
   const tools: Tools = {
     door,
@@ -242,6 +245,50 @@ describe.skipIf(!adminUrl)('tools of a person (spec 048)', () => {
     await expect(
       callTool(db, tools, ada, { tool: 'Relié', action: 'look' }, { via: 'chat' }),
     ).rejects.toMatchObject({ code: 'tool_not_connected' });
+  });
+
+  it('G1 G2 G3: one sign-in opens the services of an account; one that is off says why, alone (spec 084)', async () => {
+    const offer = (id: string, account?: string) => ({
+      id,
+      name: id,
+      address: `https://account.test/${id}`,
+      auth: 'oauth' as const,
+      ready: true,
+      ...(account ? { account } : {}),
+    });
+    tools.offered = [offer('one', 'big'), offer('two', 'big'), offer('off', 'big'), offer('solo')];
+    const wrong = await call('POST', '/v1/me/tools/together', { presets: ['one', 'solo'] }, 'ada');
+    expect(wrong.status).toBe(400);
+    const { url } = await json('POST', '/v1/me/tools/together', {
+      presets: ['one', 'two', 'off'],
+      back: '/x',
+    });
+    const waiting = (await json('GET', '/v1/me/tools')).tools as Json[];
+    expect(waiting.filter((t) => t.preset && t.state === 'sign_in')).toHaveLength(3);
+    const state = new URL(url).searchParams.get('state')!;
+    const back = await call(
+      'GET',
+      `/auth/tools/callback?code=both&state=${encodeURIComponent(state)}`,
+      undefined,
+      'ada',
+    );
+    expect(back.headers.get('location')).toBe(`${PUBLIC}/x?tool=failed`);
+    const mine = (await json('GET', '/v1/me/tools')).tools as Json[];
+    const of = (preset: string) => mine.find((t) => t.preset === preset)!;
+    expect([of('one').state, of('two').state]).toEqual(['connected', 'connected']);
+    expect(of('off')).toMatchObject({
+      state: 'broken',
+      detail: 'service_off',
+      words: 'Switch it on.',
+    });
+    // Asked again, nothing is made twice and what is open is left alone.
+    expect(await json('POST', '/v1/me/tools/together', { presets: ['one', 'two'] })).toEqual({
+      url: null,
+    });
+    expect(((await json('GET', '/v1/me/tools')).tools as Json[]).length).toBe(mine.length);
+    for (const t of mine.filter((x) => x.preset))
+      await call('DELETE', `/v1/me/tools/${t.id}`, undefined, 'ada');
+    tools.offered = [];
   });
 
   it('E1 E2 E3: a catalogue reads alone, asks to act, and « always » lets only that one go (spec 083)', async () => {

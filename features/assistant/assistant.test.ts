@@ -95,6 +95,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     },
     begin: async () => null,
     finish: async () => undefined,
+    share: async () => undefined,
   };
   const tools: Tools = {
     door,

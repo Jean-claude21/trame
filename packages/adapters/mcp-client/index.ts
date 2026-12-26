@@ -89,13 +89,19 @@ export function toolDoor(options: DoorOptions) {
       codeVerifier: () => kept.verifier ?? '',
       saveDiscoveryState: (discovery) => keep({ discovery }),
       discoveryState: () => kept.discovery as never,
+      // One agreement may open several of its services: it is not tied to the first one's address.
+      ...(own ? { validateResourceURL: async () => undefined } : {}),
     };
   }
 
   async function withClient<T>(link: Link, use: (client: Client) => Promise<T>): Promise<T> {
     const { key, header } = link.secrets;
-    if (link.auth === 'oauth' && !(link.secrets.signIn as Kept | undefined)?.tokens)
-      throw new DoorError('sign_in');
+    const kept = link.secrets.signIn as Kept | undefined;
+    if (link.auth === 'oauth' && !kept?.tokens) throw new DoorError('sign_in');
+    // The first scope is what the service cannot do without: unticked, it would open and do nothing.
+    const [first] = ownClient(link.address)?.scope?.split(' ') ?? [];
+    if (first && granted(kept?.tokens)?.includes(first) === false)
+      throw new DoorError('not_allowed');
     const client = new Client({ name: 'Trame', version: '1.0.0' });
     const transport = new StreamableHTTPClientTransport(new URL(link.address), {
       fetch: fetchFn,
@@ -153,16 +159,20 @@ export function toolDoor(options: DoorOptions) {
       });
     },
 
-    async begin(link: Link, state: string): Promise<string | null> {
+    /** `also`: the addresses of the same provider this one agreement opens too. */
+    async begin(link: Link, state: string, also: string[] = []): Promise<string | null> {
       let sendTo: string | null = null;
       // A new sign-in starts clean: an old, refused one must not come back.
       const { client } = (link.secrets.signIn ?? {}) as Kept;
       link.secrets = { ...link.secrets, signIn: client ? { client } : {} };
       const own = ownClient(link.address);
+      const scope = [
+        ...new Set([link.address, ...also].flatMap((a) => ownClient(a)?.scope?.split(' ') ?? [])),
+      ].join(' ');
       try {
         const result = await auth(
           provider(link, state, (url) => (sendTo = url)),
-          { serverUrl: link.address, fetchFn, ...(own?.scope ? { scope: own.scope } : {}) },
+          { serverUrl: link.address, fetchFn, ...(own && scope ? { scope } : {}) },
         );
         return result === 'AUTHORIZED' ? null : sendTo;
       } catch (error) {
@@ -186,7 +196,55 @@ export function toolDoor(options: DoorOptions) {
         throw doorError(error);
       }
     },
+
+    /** Another service of the same provider, opened by the agreement just given. */
+    async share(from: Link, to: Link): Promise<void> {
+      const { tokens } = (from.secrets.signIn ?? {}) as Kept;
+      if (ownClient(from.address)?.id !== ownClient(to.address)?.id || !tokens) return;
+      await to.save({ ...to.secrets, signIn: { tokens } });
+    },
   };
+}
+
+/** A refusal, told apart: the service is not switched on, an agreement is missing, or anything else. */
+export function refusal(said: string): DoorError {
+  const words = wordsOf(said);
+  if (/SERVICE_DISABLED|has not been used in project|API .{0,80}is disabled/i.test(said))
+    return new DoorError('service_off', said, words);
+  if (/insufficient.{0,30}(scope|permission)|SCOPE_INSUFFICIENT/i.test(said))
+    return new DoorError('not_allowed', said, words);
+  return new DoorError('refused', said, words);
+}
+
+/** The sentence in a service's answer, without its wrapping; never anything that looks like a key. */
+function wordsOf(said: string): string {
+  const json = said.slice(said.search(/[[{]/));
+  let text = said.replace(/^Error POSTing to endpoint:?\s*/i, '');
+  try {
+    const body = [JSON.parse(json)].flat()[0] as {
+      error?: string | { message?: string };
+      error_description?: string;
+      message?: string;
+    };
+    const { error } = body;
+    text =
+      (typeof error === 'object' ? error.message : (body.error_description ?? error)) ??
+      body.message ??
+      text;
+  } catch {
+    if (/<html|<!doctype/i.test(text)) text = '';
+  }
+  return text
+    .replace(/[A-Za-z0-9_.~+/-]{32,}={0,2}/g, (w) => (w.startsWith('//') ? w : '…'))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 400);
+}
+
+/** What was agreed to, as the service wrote it down; null when it does not say. */
+function granted(tokens: unknown): string[] | null {
+  const scope = (tokens as { scope?: unknown } | undefined)?.scope;
+  return typeof scope === 'string' && scope ? scope.split(' ') : null;
 }
 
 function doorError(error: unknown): DoorError {
@@ -195,10 +253,10 @@ function doorError(error: unknown): DoorError {
   if (error instanceof UnauthorizedError) return new DoorError('sign_in');
   const said = error instanceof Error ? error.message : '';
   const status = (error as { status?: unknown } | null)?.status;
-  if (status === 401 || status === 403) return new DoorError('refused', said);
+  if (status === 401 || status === 403) return refusal(said);
   // It answered, but not as a tool does: a web page, a redirect, a missing path.
   if (typeof status === 'number' && status < 500) return new DoorError('not_a_tool', said);
-  if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(said)) return new DoorError('refused', said);
+  if (/\b(401|403)\b|unauthori[sz]ed|forbidden/i.test(said)) return refusal(said);
   if (/\b(404|405|406|415)\b|JSON|content type/i.test(said))
     return new DoorError('not_a_tool', said);
   return new DoorError('unreachable', said);

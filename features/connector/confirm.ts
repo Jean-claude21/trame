@@ -34,6 +34,22 @@ export function hold(ask: Omit<Waiting, 'at'>, now = Date.now()): string {
   waiting.set(code, { ...ask, at: now });
   return code;
 }
+/** The code of the same thing, asked in an earlier message of the same conversation: a yes is not asked twice. */
+export function heldBefore(ask: Pick<Waiting, 'account' | 'client' | 'said' | 'turn'>) {
+  tidy(Date.now());
+  const talk = ask.turn?.split(':')[0];
+  if (!talk) return undefined;
+  for (const [code, w] of waiting)
+    if (
+      w.account === ask.account &&
+      w.client === ask.client &&
+      w.said === ask.said &&
+      w.turn !== ask.turn &&
+      w.turn?.startsWith(`${talk}:`)
+    )
+      return code;
+  return undefined;
+}
 export function heldCall(id: string, ask: Pick<Waiting, 'account' | 'said' | 'turn'>): void {
   const now = Date.now();
   tidy(now);

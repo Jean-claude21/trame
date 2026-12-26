@@ -10,6 +10,7 @@ export interface ToolPreset {
   /** Where the person finds their key, when it takes one. */
   keyAt?: string;
   client?: 'google';
+  /** What it needs to be let do, the one it cannot do without first. */
   scope?: string;
   /** Its action that carries others, and how it says what each one is (`Carrier` of the tools feature). */
   carrier?: {
@@ -57,6 +58,47 @@ export const TOOL_PRESETS: ToolPreset[] = [
     client: 'google',
     scope:
       'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose',
+  },
+  {
+    id: 'gcontacts',
+    name: 'Google Contacts',
+    address: 'https://people.googleapis.com/mcp/v1',
+    auth: 'oauth',
+    client: 'google',
+    scope: 'https://www.googleapis.com/auth/contacts.readonly',
+  },
+  {
+    id: 'gfiles',
+    name: 'Google Drive',
+    address: 'https://drivemcp.googleapis.com/mcp/v1',
+    auth: 'oauth',
+    client: 'google',
+    scope:
+      'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file',
+  },
+  {
+    id: 'gdocs',
+    name: 'Google Docs',
+    address: 'https://docsmcp.googleapis.com/mcp/v1',
+    auth: 'oauth',
+    client: 'google',
+    scope: 'https://www.googleapis.com/auth/documents',
+  },
+  {
+    id: 'gsheets',
+    name: 'Google Sheets',
+    address: 'https://sheetsmcp.googleapis.com/mcp/v1',
+    auth: 'oauth',
+    client: 'google',
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+  },
+  {
+    id: 'gtasks',
+    name: 'Google Tasks',
+    address: 'https://tasksmcp.googleapis.com/mcp/v1',
+    auth: 'oauth',
+    client: 'google',
+    scope: 'https://www.googleapis.com/auth/tasks',
   },
   { id: 'notion', name: 'Notion', address: 'https://mcp.notion.com/mcp', auth: 'oauth' },
   { id: 'todoist', name: 'Todoist', address: 'https://ai.todoist.net/mcp', auth: 'oauth' },

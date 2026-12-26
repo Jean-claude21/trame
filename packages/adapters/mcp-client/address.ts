@@ -5,8 +5,17 @@ import { Agent, buildConnector, fetch as send } from 'undici';
 /** Why the door did not open: `reason` is what Trame shows. */
 export class DoorError extends Error {
   constructor(
-    readonly reason: 'address_refused' | 'unreachable' | 'sign_in' | 'refused' | 'not_a_tool',
+    readonly reason:
+      | 'address_refused'
+      | 'unreachable'
+      | 'sign_in'
+      | 'refused'
+      | 'service_off'
+      | 'not_allowed'
+      | 'not_a_tool',
     message: string = reason,
+    /** What the service itself said, short, fit to be read. */
+    readonly words?: string,
   ) {
     super(message);
     this.name = 'DoorError';

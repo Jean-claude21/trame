@@ -875,3 +875,17 @@ Pris en autonomie le 26/12/2026, sur la demande « implémente tout ce que tu do
 - **Rare** : trois idées au plus par recherche, rien quand six attendent.
 - **Comment choisir** est une compétence (« Propositions ») que la personne peut réécrire ; aucun usage dans le code.
 - Une routine peut parler jusqu'à six fois par jour ; une seule recherche d'idées par personne.
+
+## D-082 — Un compte, un accord ; inviter attend toujours le oui
+
+Pris en autonomie le 26/12/2026, sur la demande « Google complet » (spec 084).
+
+- **Un accord pour plusieurs services** du même compte, cochés par la personne. L'accès est copié à chacun, qui
+  garde ses droits, se renouvelle et se retire seul. L'agenda et le dossier de Trame gardent leur propre accord.
+- **Les adresses MCP officielles du fournisseur**, plutôt qu'un code à nous par service. Les réunions passent par
+  l'agenda déjà relié : aucun accord de plus.
+- **Inviter, c'est écrire à quelqu'un** : créer, déplacer ou annuler une réunion avec des invités attend le oui,
+  puis ils sont prévenus. L'événement est vérifié avant de demander.
+- **Un nom inconnu est refusé.** Une IA qui écrit un champ que Trame n'a pas l'apprend, au lieu d'un faux « fait ».
+- **Un oui ne se demande pas deux fois** : la même demande dans la même conversation rend le même code.
+- **Un refus garde les mots du service**, sans jamais laisser passer une clé.

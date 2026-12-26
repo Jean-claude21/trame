@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/** Someone invited to an event, the person themself left out (spec 084). */
+export const EventGuest = z.object({
+  email: z.string(),
+  name: z.string().optional(),
+  answer: z.enum(['yes', 'no', 'maybe', 'waiting']),
+});
+export type EventGuest = z.infer<typeof EventGuest>;
+
 /** One event of the person's own calendar, as the agenda shows it, read on display. */
 export const CalendarEvent = z.object({
   id: z.string(),
@@ -9,6 +17,10 @@ export const CalendarEvent = z.object({
   end: z.string(),
   allDay: z.boolean(),
   link: z.string().nullable(),
+  place: z.string().optional(),
+  /** Where it is joined on video. */
+  meet: z.string().optional(),
+  guests: z.array(EventGuest).optional(),
   /** Which of the person's calendars it is in; the main one without it. */
   calendar: z.string().optional(),
 });
@@ -88,8 +100,12 @@ export interface CalendarClient {
     ask: { cursor: string | null; from: string; tz: string },
   ): Promise<{ events: RemoteEvent[]; cursor: string | null }>;
   /** Writes one event; `known` when it exists already. */
-  write(access: string, event: EventToWrite): Promise<RemoteEvent>;
-  remove(access: string, id: string): Promise<void>;
+  write(
+    access: string,
+    event: EventToWrite,
+  ): Promise<RemoteEvent & Partial<Pick<CalendarEvent, 'link' | 'place' | 'meet' | 'guests'>>>;
+  /** `tell`: its guests are told by the service. */
+  remove(access: string, id: string, tell?: boolean): Promise<void>;
   /** Asks the service to knock at `address` when an event changes; `token` comes back with it. */
   watch(
     access: string,
@@ -124,6 +140,13 @@ export interface EventToWrite {
   allDay: boolean;
   tz: string;
   url: string;
+  place?: string | undefined;
+  notes?: string | undefined;
+  /** The whole list of guests, by address; those already there keep their answer. */
+  guests?: string[] | undefined;
+  meet?: boolean | undefined;
+  /** The guests are told by the service. */
+  tell?: boolean | undefined;
 }
 
 const LOCAL = /^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3]):[0-5]\d)?$/;
@@ -134,10 +157,18 @@ export const EventInput = z.object({
   start: moment,
   end: moment.optional(),
   timeZone: z.string().min(1).max(64).default('UTC'),
+  place: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(4000).optional(),
+  /** By address, the whole list: writing to someone is asked first by whoever proposes it (spec 084). */
+  guests: z.array(z.email().max(254)).max(50).optional(),
+  /** With a video address, or without any more. */
+  meet: z.boolean().optional(),
 });
 export const EventPatch = EventInput.partial().extend({
   /** The day it starts on now: where to look for it. */
   day: z.iso.date(),
+  /** The guests are told; asked when it has some. */
+  tell: z.boolean().optional(),
   timeZone: z.string().min(1).max(64).default('UTC'),
 });
 const later = (local: string, minutes: number) =>

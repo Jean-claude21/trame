@@ -8,6 +8,8 @@ par les collections qu'elle choisit (spec 050).
   supprime et le révoque chez le prestataire. Seule la personne partie au consentement en revient.
 - **Lecture** : `GET /v1/me/calendar/events?from&to&tz`, à l'affichage, jamais copiée. 62 jours et
   250 événements au plus. Un événement qui est déjà une fiche n'y paraît pas.
+- **Réunion** (spec 084) : invités, lieu, note, lien vidéo. Un événement qui a des invités ne change qu'avec
+  `tell`, et ils sont prévenus ; ceux qui restent gardent leur réponse.
 - **Suivi** (`calendar_syncs`, `calendar_mirrors`) : une collection, un champ date. `mirror.ts` dit
   comment une date et un événement disent la même chose, et quel côté parle quand ils diffèrent.
   `sync.ts` lit les changements des deux côtés puis écrit chacun de l'autre, un passage à la fois.

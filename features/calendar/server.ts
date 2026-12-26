@@ -91,10 +91,15 @@ export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv>
     );
   });
   app.delete('/v1/me/calendar/events/:event', member, async (c) => {
-    const body = (await c.req.json().catch(() => ({}))) as { day?: unknown; timeZone?: unknown };
+    const body = (await c.req.json().catch(() => ({}))) as {
+      day?: unknown;
+      timeZone?: unknown;
+      tell?: unknown;
+    };
     await removeEvent(db, calendar, c.get('account'), c.req.param('event'), {
       day: String(body.day ?? ''),
       tz: typeof body.timeZone === 'string' ? body.timeZone : 'UTC',
+      tell: body.tell === true,
     });
     return c.body(null, 204);
   });

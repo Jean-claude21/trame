@@ -5,6 +5,8 @@ import {
   type RemoteEvent,
 } from './domain.ts';
 
+type Written = RemoteEvent & { seq: number } & Pick<CalendarEvent, 'place' | 'meet' | 'guests'>;
+
 /**
  * A calendar standing in for the person's own in development: the consent step comes straight
  * back, and a few sample events fill any period. `revoke` and a refresh token of « expired » let
@@ -12,12 +14,15 @@ import {
  */
 export function localCalendar(options: { callbackUrl: string }): CalendarClient & {
   /** The events written here; a test plays the person in their own calendar with `touch`. */
-  store: Map<string, RemoteEvent & { seq: number }>;
-  touch: (event: Partial<RemoteEvent> & { id: string }) => void;
+  store: Map<string, Written>;
+  /** Which guests were told, and of what. */
+  told: { id: string; guests: string[]; removed?: true }[];
+  touch: (event: Partial<Written> & { id: string }) => void;
 } {
-  const store = new Map<string, RemoteEvent & { seq: number }>();
+  const store = new Map<string, Written>();
+  const told: { id: string; guests: string[]; removed?: true }[] = [];
   let seq = 0;
-  const touch = (event: Partial<RemoteEvent> & { id: string }) => {
+  const touch = (event: Partial<Written> & { id: string }) => {
     const was = store.get(event.id) ?? {
       title: '',
       start: '',
@@ -31,6 +36,7 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
   };
   return {
     store,
+    told,
     touch,
     changes: async (_access, ask) => ({
       events: [...store.values()].filter((e) =>
@@ -38,7 +44,9 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
       ),
       cursor: String(seq),
     }),
-    write: async (_access, { id, entry, title, start, end, allDay }) => {
+    write: async (_access, event) => {
+      const { id, entry, title, start, end, allDay, place, guests, meet, tell } = event;
+      const was = store.get(id);
       touch({
         id,
         title,
@@ -46,11 +54,25 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
         end,
         allDay,
         cancelled: false,
-        ...(store.has(id) ? {} : { entry }),
+        ...(was ? {} : { entry }),
+        ...(place === undefined ? {} : { place }),
+        ...(guests
+          ? {
+              guests: guests.map(
+                (email) =>
+                  was?.guests?.find((g) => g.email === email) ?? { email, answer: 'waiting' },
+              ),
+            }
+          : {}),
+        ...(meet === undefined ? {} : { meet: meet ? `https://meet.local/${id.slice(-8)}` : '' }),
       });
-      return store.get(id)!;
+      const made = store.get(id)!;
+      if (tell) told.push({ id, guests: (made.guests ?? []).map((g) => g.email) });
+      return made;
     },
-    remove: async (_access, id) => {
+    remove: async (_access, id, tell) => {
+      const guests = (store.get(id)?.guests ?? []).map((g) => g.email);
+      if (tell) told.push({ id, guests, removed: true });
       if (store.has(id)) touch({ id, cancelled: true });
     },
     watch: async () => ({ resource: 'local', expiresAt: Date.now() + 7 * 86_400_000 }),
@@ -104,8 +126,18 @@ export function localCalendar(options: { callbackUrl: string }): CalendarClient 
       // What was written here shows as in the person's own calendar.
       for (const e of calendar ? [] : store.values())
         if (!e.cancelled && e.start.slice(0, 10) <= range.to && e.end.slice(0, 10) >= range.from) {
-          const { id, title, start, end, allDay } = e;
-          out.push({ id, title, start, end, allDay, link: null });
+          const { id, title, start, end, allDay, place, meet, guests } = e;
+          out.push({
+            id,
+            title,
+            start,
+            end,
+            allDay,
+            link: null,
+            ...(place ? { place } : {}),
+            ...(meet ? { meet } : {}),
+            ...(guests?.length ? { guests } : {}),
+          });
         }
       return out;
     },
