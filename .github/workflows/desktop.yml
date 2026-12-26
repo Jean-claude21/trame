@@ -35,16 +35,20 @@ jobs:
         shell: bash
         working-directory: apps/desktop
         run: npx --yes @tauri-apps/cli@2.13.1 build --config ../../name.json
-      # First as the person has it, Trame answering: the window takes the size of a real page.
-      - name: Try it online
-        shell: pwsh
-        run: ./apps/desktop/try.ps1 -Online -Exe apps/desktop/src-tauri/target/release/trame-desktop.exe
       # Trame made unreachable, the window is tried with a real mouse: size, edges, place kept.
       - name: Try it
         shell: pwsh
         run: |
           Add-Content "$env:SystemRoot/System32/drivers/etc/hosts" "`n127.0.0.1 $(([Uri]$env:TRAME_URL).Host)"
           ./apps/desktop/try.ps1 -Exe apps/desktop/src-tauri/target/release/trame-desktop.exe
+      # Then as the person has it, Trame answering: the window takes the size of a real page.
+      - name: Try it online
+        shell: pwsh
+        run: |
+          $hosts = "$env:SystemRoot/System32/drivers/etc/hosts"
+          (Get-Content $hosts) -notmatch ([Uri]$env:TRAME_URL).Host | Set-Content $hosts
+          ipconfig /flushdns | Out-Null
+          ./apps/desktop/try.ps1 -Online -Exe apps/desktop/src-tauri/target/release/trame-desktop.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with:

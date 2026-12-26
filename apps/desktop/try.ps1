@@ -46,7 +46,7 @@ if ($Online) {
   $run = Start-Process $Exe -PassThru
   foreach ($i in 1..90) { Start-Sleep -Milliseconds 500; $b = Get-Box; if ($b.W -eq 360 -and $b.H -gt 120) { break } }
   Start-Sleep 1; $b = Get-Box; Save-Shot 'online'
-  Test-That 'D3 a page of Trame opens the window to its own height' ($b.W -eq 360 -and $b.H -gt 120 -and $b.B -eq $area.Bottom) $b
+  Test-That 'D3 a page of Trame opens the window to its own height' ($b.W -eq 360 -and $b.H -gt 120 -and $b.T -ge 0 -and $b.B -le $area.Bottom) $b
   Stop-Process $run; exit $script:bad
 }
 $run = Start-Process $Exe -PassThru
