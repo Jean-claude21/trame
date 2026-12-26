@@ -817,3 +817,9 @@ mémoire : la base est peut-être ce qui a cassé. Un serveur arrêté n'écrit 
 
 Relier un assistant extérieur était la première étape d'un compte neuf ; c'est la plus longue et elle ne montre rien de Trame. On
 commence par dire une chose, puis une app, un rappel, l'assistant. L'administration mesure ces pas en durée, jamais en contenu.
+
+## D-077 — Arrivé par un canal, c'est arrivé
+
+Une routine peut parler par plusieurs canaux à la fois. Si l'un échoue et qu'un autre arrive, elle est « envoyée », et la ligne dit
+lequel a manqué ; elle n'a échoué que si rien n'est arrivé. Le travail de l'IA n'est fait qu'une fois, quel que soit le nombre de
+canaux. Le premier canal reste dans son ancienne colonne : revenir à la version précédente ne fait taire aucune routine.

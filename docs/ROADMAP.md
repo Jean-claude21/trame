@@ -117,3 +117,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 076 calendars-of-ones-own        | calendriers Google cochés un par un, agenda qui se relit, couleurs du calendrier et de l'app, débrancher sans surprise                        | ✅   |
 | 077 logos-invites-apps           | logos officiels de Google et Telegram, inviter dès la création et depuis la barre, copier le lien, « Applications »                           | ✅   |
 | 078 ready-for-people             | premiers pas en commençant par parler, limite d'IA dite avant la fin, pannes écrites à l'exploitant, restauration essayée                     | ✅   |
+| 079 several-ways                 | une routine arrive par un ou plusieurs canaux à cocher ; ce qui a manqué est dit ; changer les canaux sur sa ligne                            | ✅   |

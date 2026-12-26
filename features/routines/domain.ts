@@ -1,4 +1,4 @@
-import { wakesOn } from '@trame/contracts';
+import { settleWays, wakesOn } from '@trame/contracts';
 import { z } from 'zod';
 
 /** Days of the week, Monday first (0) as in the console. */
@@ -10,7 +10,11 @@ const Minute = z.int().min(0).max(59).default(0);
 
 const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Where one moment speaks, when it is not where the others do. */
-const MomentWhere = z.enum(['email', 'device', 'messenger']).optional();
+const SENT = ['email', 'device', 'messenger'] as const;
+const MomentWhere = z
+  .union([z.enum(SENT), z.array(z.enum(SENT)).min(1).max(6)])
+  .transform((where) => settleWays(where, SENT))
+  .optional();
 const Moment = z.union([
   z.strictObject({
     at: z
@@ -105,10 +109,10 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
  * A skill alone is followed by the person's assistant (their chat), never sent as an e-mail or a
  * phone message; asked of Trame's own AI, it is an `ask`.
  */
-export const skillNeedsAssistant = (what: RoutineWhat, where: string) =>
+export const skillNeedsAssistant = (what: RoutineWhat, where: Where) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
-export const reminderInChat = (what: RoutineWhat, where: string) =>
+export const reminderInChat = (what: RoutineWhat, where: Where) =>
   ['remind', 'ask', 'tidy', 'morning'].includes(what.kind) && where === 'chat';
 /** Work that takes a while (Trame's AI, a copy, the calendar read afar): it runs outside the transaction that woke it. */
 export const byTrame = (what: RoutineWhat) =>
@@ -121,6 +125,11 @@ export type RoutineWhat = z.infer<typeof RoutineWhat>;
  */
 export const CHANNELS = ['email', 'device', 'messenger', 'chat', 'space'] as const;
 export type Channel = (typeof CHANNELS)[number];
+/** One channel, or several that all receive it (spec 079); a list always holds two or more. */
+export type Where = Channel | Channel[];
+const Ways = z
+  .union([z.enum(CHANNELS), z.array(z.enum(CHANNELS)).min(1).max(10)])
+  .transform((where): Where => settleWays(where, CHANNELS));
 
 const TimeZone = z
   .string()
@@ -132,7 +141,7 @@ export const RoutineInput = z.object({
   when: RoutineWhen,
   what: RoutineWhat,
   /** Left out only when the routine writes in the space. */
-  where: z.enum(CHANNELS).optional(),
+  where: Ways.optional(),
   timeZone: TimeZone.default('Europe/Paris'),
   paused: z.boolean().default(false),
 });
@@ -146,15 +155,17 @@ export const RoutinePatch = z
   .object({
     when: RoutineWhen,
     what: RoutineWhat,
-    where: z.enum(CHANNELS),
+    where: Ways,
     timeZone: TimeZone,
     paused: z.boolean(),
   })
   .partial();
 
 /** Where a routine speaks: in the space when it writes there, and only then; null when it is wrong. */
-export function channelOf(what: RoutineWhat, where: Channel | undefined): Channel | null {
+export function channelOf(what: RoutineWhat, where: Where | undefined): Where | null {
   if (what.kind === 'create' || what.kind === 'copy') return 'space';
+  // Several at once are ways to reach the person: the chat and the space stand alone.
+  if (Array.isArray(where) && (where.includes('chat') || where.includes('space'))) return null;
   if (what.kind === 'tidy') return where ?? 'space';
   return where && where !== 'space' ? where : null;
 }

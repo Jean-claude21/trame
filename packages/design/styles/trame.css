@@ -1935,7 +1935,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 /* The notes filed each day (spec 062) */
 .tidy{margin-top:16px;padding-top:14px;border-top:1px solid var(--b1)}
 .tidy-h{display:flex;align-items:flex-start;gap:16px}.tidy-h>div{flex:1;min-width:0}.tidy b,.tidy small{display:block}.tidy small{color:var(--text-2);max-width:62ch;margin-top:2px}
-.tidy-set{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.tidy-set label{display:grid;gap:4px;font-size:13px}.tidy-set label:last-child{flex:1;min-width:220px;max-width:340px}
+.tidy-set{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.tidy-set label{display:grid;gap:4px;font-size:13px}
 .tidy-now{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
 .habits ul{list-style:none;margin:10px 0;padding:0}.habits li{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 0;border-bottom:1px solid var(--b1)}.habits li>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .habits>p{margin:10px 0}.habit-edit{display:flex;flex-wrap:wrap;gap:8px;width:100%;padding:6px 0}.habit-edit .finp{flex:1 1 220px}
@@ -2108,3 +2108,8 @@ symbol[id^=l-]{stroke:none}
 .ai-day progress::-moz-progress-bar{background:var(--acc-fill)}
 .ai-near{display:flex;align-items:flex-start;gap:8px;width:min(690px,calc(100% - 24px));margin:0 auto 4px;font-size:13px;color:var(--text-2)}.ai-near .ico{flex:none;margin-top:1px}
 @media (max-width:760px){.wsteps .wstep:not(.tall) .body{flex-basis:calc(100% - 40px)}}
+/* Where a routine arrives (spec 079): boxes, alone or together. */
+.ways .dev-in{margin:6px 0 0}.ways .choices{margin-top:2px}.ways .check input:disabled{cursor:default}
+.tidy .ways{margin:14px 0 0}.tg .ways{margin:12px 0 4px}.tg:has(.ways){align-items:flex-start}.tg:has(.ways)>.sw{margin-top:5px}
+.ways-b{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer}
+.ways-b svg{width:13px;height:13px;flex:none}.ways-b[aria-expanded=true] svg{transform:rotate(180deg)}

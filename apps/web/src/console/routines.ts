@@ -1,7 +1,7 @@
-import { momentsBetween, wakesOn, type MomentUnit } from '@trame/contracts';
+import { momentsBetween, settleWays, wakesOn, waysOf, type MomentUnit } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Entry, Routine, RoutineInput, Structure } from './api.ts';
+import type { Entry, Routine, RoutineInput, Structure, Way } from './api.ts';
 import { addDays, iso } from './time.ts';
 
 /** « 07:45 »; a routine saved before spec 025 has no minute and wakes on the hour. */
@@ -159,6 +159,27 @@ export function formatMoment(iso: string): string {
     minute: '2-digit',
   });
 }
+
+export const WAYS: readonly Way[] = ['device', 'messenger', 'email'];
+export const isWay = (way: string): way is Way => (WAYS as readonly string[]).includes(way);
+export const settled = (ways: Way[]): Way | Way[] => settleWays(ways, WAYS);
+
+export type Speaks = Way | 'chat' | 'space';
+/** Every way a routine speaks: its own, or the ones its moments were given (spec 079). */
+export function waysIn({ when, where }: RoutineInput): Speaks[] {
+  const own = waysOf<Speaks>(where ?? 'email');
+  if (when.kind !== 'moments') return own;
+  const said = when.moments.flatMap((x) => (x.where ? waysOf(x.where).filter(isWay) : own));
+  return [...new Set(said)];
+}
+
+/** What to change for a routine to speak by these ways, at each of its moments. */
+export const throughWays = ({ when }: RoutineInput, ways: Way[]) => ({
+  where: ways.length ? settled(ways) : 'space',
+  ...(when.kind === 'moments'
+    ? { when: { ...when, moments: when.moments.map((x) => ({ ...x, where: undefined })) } }
+    : {}),
+});
 
 /** The next wake-up, computed in the browser for the form's preview (the server decides). */
 export function previewNext(when: RoutineInput['when'], from = new Date()): Date {

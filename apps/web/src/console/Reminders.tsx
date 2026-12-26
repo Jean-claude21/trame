@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react';
-import { clockOf, momentsBetween, type Moment, type MomentUnit } from '@trame/contracts';
+import { clockOf, momentsBetween, waysOf, type Moment, type MomentUnit } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { call, canPropose, type Entry, type Routine, type Type } from './api.ts';
+import { call, canPropose, type Entry, type Routine, type Type, type Way } from './api.ts';
 import { useConsole } from './context.tsx';
 import { titleOf } from './format.ts';
-import { formatClock, myTimeZone, nowClock } from './routines.ts';
+import { formatClock, isWay, myTimeZone, nowClock, settled } from './routines.ts';
+import { WAY, Ways } from './Ways.tsx';
 import { useDevices } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
-type Where = 'email' | 'device' | 'messenger';
-const WHERE: Record<Where, () => string> = {
-  device: m.routine_where_device,
-  email: m.routine_where_email,
-  messenger: m.routine_where_messenger,
-};
 const UNITS: Record<MomentUnit, () => string> = {
   minute: m.remind_unit_minute,
   hour: m.remind_unit_hour,
@@ -33,8 +28,9 @@ export function Reminders({ entry, type }: Readonly<{ entry: Entry; type: Type }
   const [all, setAll] = useState<MomentsRoutine[] | null>(null);
   const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
-  const [chosen, setWhere] = useState<Where | null>(null);
-  const where = chosen ?? (devices.devices.length ? 'device' : 'email');
+  const [chosen, setWhere] = useState<Way[] | null>(null);
+  const ways: Way[] = chosen ?? [devices.devices.length ? 'device' : 'email'];
+  const where = settled(ways);
   const dates = type.fields.filter((f) => f.kind === 'date');
   const [fieldKey, setField] = useState('');
   const field =
@@ -182,7 +178,10 @@ export function Reminders({ entry, type }: Readonly<{ entry: Entry; type: Type }
                         <small>
                           {clock && clock <= now
                             ? m.remind_past()
-                            : WHERE[(moment.where ?? r.where ?? 'email') as Where]?.()}
+                            : waysOf<string>(moment.where ?? r.where ?? 'email')
+                                .filter(isWay)
+                                .map((way) => WAY[way]())
+                                .join(', ')}
                         </small>
                       </span>
                       {own ? (
@@ -288,20 +287,7 @@ export function Reminders({ entry, type }: Readonly<{ entry: Entry; type: Type }
               </select>
             </label>
           ) : null}
-          <label className="field">
-            <span>{m.remind_where()}</span>
-            <select
-              className="finp"
-              value={where}
-              onChange={(e) => setWhere(e.target.value as Where)}
-            >
-              {(Object.keys(WHERE) as Where[]).map((w) => (
-                <option key={w} value={w}>
-                  {WHERE[w]()}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Ways label={m.remind_where()} ways={ways} onChange={setWhere} />
           {usual.length ? (
             <div className="acts">
               {usual.map(({ label, moment }) => (

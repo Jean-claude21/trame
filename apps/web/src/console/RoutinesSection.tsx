@@ -4,7 +4,16 @@ import { Icon } from '@trame/design';
 import { OnDevice } from './OnDevice.tsx';
 import { call, canApply, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { formatMoment, myTimeZone, routineSentence } from './routines.ts';
+import {
+  formatMoment,
+  isWay,
+  myTimeZone,
+  routineSentence,
+  throughWays,
+  waysIn,
+  type Speaks,
+} from './routines.ts';
+import { Ways } from './Ways.tsx';
 import { Morning } from './Morning.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -28,10 +37,7 @@ export const REASON: Record<string, () => string> = {
 };
 
 /** Where a routine speaks, as its line says it: to me, or to someone else. */
-const BY: Record<
-  NonNullable<Routine['where']>,
-  { mine: () => string; other: (who: { email: string }) => string }
-> = {
+const BY: Record<Speaks, { mine: () => string; other: (who: { email: string }) => string }> = {
   email: { mine: m.routine_by_email, other: m.routine_by_email_for },
   device: { mine: m.routine_by_device, other: m.routine_by_device_for },
   messenger: { mine: m.routine_by_messenger, other: m.routine_by_messenger_for },
@@ -50,6 +56,8 @@ export function RoutinesSection({
   const navigate = useNavigate();
   const router = useRouter();
   const [trying, setTrying] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const editor = canApply(space.role);
   const emailOf = (id: string) => members.find((x) => x.accountId === id)?.email ?? '?';
 
@@ -63,24 +71,27 @@ export function RoutinesSection({
         'POST',
         `/v1/spaces/${space.id}/routines/${r.id}/run`,
       );
+      const missed = result.state === 'sent' ? REASON[result.detail ?? ''] : undefined;
       toast(
-        result.state === 'sent'
-          ? r.what.kind === 'create'
-            ? m.routine_tried_created()
-            : r.what.kind === 'tidy'
-              ? m.routine_tried_tidy()
-              : r.what.kind === 'copy'
-                ? m.routine_tried_copy()
-                : r.what.kind === 'ask'
-                  ? m.routine_tried_ask()
-                  : m.routine_tried_sent()
-          : result.state === 'nothing'
-            ? r.what.kind === 'tidy'
-              ? m.routine_tidy_nothing()
-              : m.routine_tried_nothing()
-            : m.routine_failed({
-                reason: (REASON[result.detail ?? ''] ?? m.routine_failed_delivery)(),
-              }),
+        missed
+          ? m.routine_partly_sent({ reason: missed() })
+          : result.state === 'sent'
+            ? r.what.kind === 'create'
+              ? m.routine_tried_created()
+              : r.what.kind === 'tidy'
+                ? m.routine_tried_tidy()
+                : r.what.kind === 'copy'
+                  ? m.routine_tried_copy()
+                  : r.what.kind === 'ask'
+                    ? m.routine_tried_ask()
+                    : m.routine_tried_sent()
+            : result.state === 'nothing'
+              ? r.what.kind === 'tidy'
+                ? m.routine_tidy_nothing()
+                : m.routine_tried_nothing()
+              : m.routine_failed({
+                  reason: (REASON[result.detail ?? ''] ?? m.routine_failed_delivery)(),
+                }),
       );
       await router.invalidate();
     } catch (error) {
@@ -101,16 +112,34 @@ export function RoutinesSection({
         {routines.map((r) => {
           const sentence = routineSentence(r, structure);
           const mine = r.accountId === viewer.id;
-          const where = mine
-            ? BY[r.where ?? 'email'].mine()
-            : BY[r.where ?? 'email'].other({ email: emailOf(r.accountId) });
+          const ways = waysIn(r);
+          const where = ways
+            .map((way) => (mine ? BY[way].mine() : BY[way].other({ email: emailOf(r.accountId) })))
+            .join(', ');
           const failed = r.lastState === 'failed';
+          // Said by one way at least: which one was missed is told, without calling it a failure.
+          const partly = r.lastState === 'sent' ? REASON[r.lastDetail ?? ''] : undefined;
+          const movable = space.role !== 'read' && (r.what.kind === 'tidy' || ways.some(isWay));
           return (
             <div className={`tg rt${r.paused ? ' dim-row' : ''}`} key={r.id}>
               <div className="body">
                 <b>{sentence}</b>
                 <small>
-                  {`${where} · `}
+                  {movable ? (
+                    <button
+                      className="ways-b"
+                      type="button"
+                      aria-expanded={placing === r.id}
+                      title={m.ways_change()}
+                      onClick={() => setPlacing(placing === r.id ? null : r.id)}
+                    >
+                      {where}
+                      <Icon name="i-down" />
+                    </button>
+                  ) : (
+                    where
+                  )}
+                  {' · '}
                   {r.lastState === 'running' ? `${m.routine_running()} · ` : ''}
                   {r.paused ? (
                     m.routine_paused()
@@ -126,6 +155,28 @@ export function RoutinesSection({
                       reason: (REASON[r.lastDetail ?? ''] ?? m.routine_failed_delivery)(),
                     })}
                   </small>
+                ) : null}
+                {partly ? (
+                  <small className="err-line">{m.routine_partly({ reason: partly() })}</small>
+                ) : null}
+                {movable && placing === r.id ? (
+                  <Ways
+                    label={m.routine_where()}
+                    ways={ways.filter(isWay)}
+                    disabled={saving}
+                    {...(r.what.kind === 'tidy' ? { silent: m.tidy_silent() } : {})}
+                    onChange={(next) => {
+                      setSaving(true);
+                      void change(
+                        {
+                          ops: [
+                            { op: 'routine.update', routine: r.id, values: throughWays(r, next) },
+                          ],
+                        },
+                        m.toast_saved(),
+                      ).finally(() => setSaving(false));
+                    }}
+                  />
                 ) : null}
               </div>
               {editor ? (

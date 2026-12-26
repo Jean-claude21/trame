@@ -542,11 +542,13 @@ export type RoutineWhat =
   /** The person's day in one message (spec 075). */
   | { kind: 'morning' };
 
+/** The ways that reach the person (spec 079): one, or several at once. */
+export type Way = 'device' | 'messenger' | 'email';
 export interface RoutineInput {
   when: RoutineWhen;
   what: RoutineWhat;
   /** Left out only by a routine that writes: it stays in the space. */
-  where?: 'email' | 'device' | 'messenger' | 'chat' | 'space';
+  where?: Way | 'chat' | 'space' | Way[];
   timeZone: string;
   paused?: boolean;
 }

@@ -7,7 +7,7 @@ import {
   type Database,
   type Scoped,
 } from '@trame/platform';
-import { momentsBetween } from '@trame/contracts';
+import { momentsBetween, waysOf } from '@trame/contracts';
 import type { Account, Mailer } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
 import {
@@ -27,6 +27,7 @@ import {
   type Channel,
   type MomentsWhen,
   type RoutineWhen,
+  type Where,
 } from './domain.ts';
 import { TEXTS, routineMail } from './mail.ts';
 import { composeMorning, type TodayEvent } from './morning.ts';
@@ -37,7 +38,7 @@ export interface Routine {
   accountId: string;
   when: RoutineWhen;
   what: RoutineWhat;
-  where: Channel;
+  where: Where;
   timeZone: string;
   paused: boolean;
   nextRunAt: string | null;
@@ -50,7 +51,7 @@ export interface Routine {
 export interface RoutineState {
   when: RoutineWhen;
   what: RoutineWhat;
-  where: Channel;
+  where: Where;
   timeZone: string;
   paused: boolean;
 }
@@ -64,9 +65,15 @@ export const routineState = (r: RoutineState): RoutineState => ({
 });
 
 const COLUMNS = `id, space_id as "spaceId", account_id as "accountId", schedule as "when",
-  action as "what", channel as "where", time_zone as "timeZone", paused,
+  action as "what", coalesce(to_jsonb(channels), to_jsonb(channel)) as "where", time_zone as "timeZone", paused,
   next_run_at as "nextRunAt", last_run_at as "lastRunAt", last_state as "lastState",
   last_detail as "lastDetail"`;
+
+/** The two columns a routine's ways are kept in: the first, and all of them when there are several. */
+const kept = (where: Where): [Channel, Channel[] | null] => [
+  waysOf(where)[0]!,
+  Array.isArray(where) ? where : null,
+];
 
 // The clock learns of each new wake-up without asking the database (startRoutineClock).
 const watchers = new Set<(at: Date) => void>();
@@ -206,9 +213,10 @@ async function dueMoments(c: Scoped, routine: Routine, when: MomentsWhen, now: D
   const due = new Map<Channel, Anchor[]>();
   for (const anchor of await anchorsOf(c, routine.spaceId, when))
     for (const { where } of momentsBetween(when, anchor.date, from, until)) {
-      const to = (where as Channel | undefined) ?? routine.where;
-      const said = due.get(to) ?? [];
-      if (!said.includes(anchor)) due.set(to, [...said, anchor]);
+      for (const to of waysOf((where as Where | undefined) ?? routine.where)) {
+        const said = due.get(to) ?? [];
+        if (!said.includes(anchor)) due.set(to, [...said, anchor]);
+      }
     }
   return due;
 }
@@ -243,7 +251,7 @@ export async function replanMomentsIn(
   }
 }
 
-function channel(what: RoutineWhat, where: Channel | undefined): Channel {
+function channel(what: RoutineWhat, where: Where | undefined): Where {
   const found = channelOf(what, where);
   if (!found) throw new AppError('invalid_routine', 400, { path: 'where' });
   return found;
@@ -313,14 +321,14 @@ export async function createRoutineIn(
   }
   const row = (
     await c.query<Routine>(
-      `insert into routines (space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) returning ${COLUMNS}`,
+      `insert into routines (space_id, account_id, schedule, action, channel, channels, time_zone, paused, next_run_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${COLUMNS}`,
       [
         spaceId,
         personId,
         JSON.stringify(state.when),
         JSON.stringify(state.what),
-        state.where,
+        ...kept(state.where),
         state.timeZone,
         state.paused,
         next,
@@ -361,14 +369,14 @@ export async function updateRoutineIn(
   if (parsed.data.what || parsed.data.where || parsed.data.when) await checkWhat(c, spaceId, after);
   const next = await nextOf(c, spaceId, after, now);
   await c.query(
-    `update routines set schedule = $3, action = $4, channel = $5, time_zone = $6, paused = $7,
-       next_run_at = $8 where id = $1 and space_id = $2`,
+    `update routines set schedule = $3, action = $4, channel = $5, channels = $6, time_zone = $7,
+       paused = $8, next_run_at = $9 where id = $1 and space_id = $2`,
     [
       id,
       spaceId,
       JSON.stringify(after.when),
       JSON.stringify(after.what),
-      after.where,
+      ...kept(after.where),
       after.timeZone,
       after.paused,
       next,
@@ -409,15 +417,15 @@ export async function restoreRoutineIn(
     throw new AppError('invalid_routine', 400, { path: 'what' });
   const next = await nextOf(c, spaceId, routine, now);
   await c.query(
-    `insert into routines (id, space_id, account_id, schedule, action, channel, time_zone, paused, next_run_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `insert into routines (id, space_id, account_id, schedule, action, channel, channels, time_zone, paused, next_run_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       routine.id,
       spaceId,
       routine.accountId,
       JSON.stringify(routine.when),
       JSON.stringify(routine.what),
-      routine.where,
+      ...kept(routine.where),
       routine.timeZone,
       routine.paused,
       next,
@@ -641,13 +649,41 @@ async function writeEntry(
   }
 }
 
+/** A routine on the one channel it is being said on. */
+type OneWay = Omit<Routine, 'where'> & { where: Channel };
+
+/**
+ * Says something by each of its ways (spec 079). What reached the person by one way is said, and the way
+ * that failed is told with it; what reached them by none has failed.
+ */
+async function through(
+  ways: [Channel, Anchor[]][],
+  say: (where: Channel, about: Anchor[]) => Promise<RunResult>,
+): Promise<RunResult> {
+  let result: RunResult = { state: 'nothing', detail: null };
+  const told = new Set<string | null>();
+  const missed: { ids: (string | null)[]; result: RunResult }[] = [];
+  for (const [where, about] of ways) {
+    const ids = about.length ? about.map((a) => a.id) : [null];
+    const one = await say(where, about);
+    if (one.state === 'failed') missed.push({ ids, result: one });
+    else if (one.state === 'sent') {
+      result = one;
+      for (const id of ids) told.add(id);
+    }
+  }
+  const lost = missed.find(({ ids }) => ids.some((id) => !told.has(id)));
+  if (lost) return lost.result;
+  return missed[0] ? { state: 'sent', detail: missed[0].result.detail } : result;
+}
+
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
 
 /** Composes and delivers one routine now, on one channel. */
 async function deliver(
   c: Scoped,
   deps: RoutineDeps,
-  routine: Routine,
+  routine: OneWay,
   now: Date,
   about: Anchor[] = [],
   /** What was written before, when it is what must be said: by Trame's AI, or the day's message. */
@@ -737,11 +773,12 @@ async function runAsk(
   now: Date,
   due?: Map<Channel, Anchor[]>,
   since: string | null = routine.lastRunAt,
-  /** Reminders of the same minute, said within the day's message (spec 075). */
-  within: string[] = [],
+  /** Reminders of the same minute on a channel, said within the day's message (spec 075). */
+  within: (where: Channel) => string[] | undefined = () => undefined,
 ): Promise<RunResult> {
   let result: RunResult;
-  const about = [...(due?.values() ?? [])].flat();
+  const about = [...new Set([...(due?.values() ?? [])].flat())];
+  const ways = waysOf(routine.where).map((where): [Channel, Anchor[]] => [where, []]);
   try {
     const { accountId, spaceId, timeZone } = routine;
     // The period paid may have ended since the routine was set.
@@ -762,21 +799,23 @@ async function runAsk(
         db,
         routine,
         now,
-        await withSystem(db, async (c) => {
-          const locale = (
-            await c.query<{ locale: 'fr' | 'en' }>('select locale from accounts where id = $1', [
-              accountId,
-            ])
-          ).rows[0]?.locale;
-          const message = await composeMorning(
-            c,
-            { id: accountId, locale: locale ?? 'fr' },
-            { today: day, timeZone, events, reminders: within },
-          );
-          return message
-            ? deliver(c, deps, routine, now, [], { ...message, path: '' })
-            : { state: 'nothing', detail: null };
-        }),
+        await through(ways, (where) =>
+          withSystem(db, async (c) => {
+            const locale = (
+              await c.query<{ locale: 'fr' | 'en' }>('select locale from accounts where id = $1', [
+                accountId,
+              ])
+            ).rows[0]?.locale;
+            const message = await composeMorning(
+              c,
+              { id: accountId, locale: locale ?? 'fr' },
+              { today: day, timeZone, events, reminders: within(where) ?? [] },
+            );
+            return message
+              ? deliver(c, deps, { ...routine, where }, now, [], { ...message, path: '' })
+              : { state: 'nothing', detail: null };
+          }),
+        ),
       );
     }
     const tidies = routine.what.kind === 'tidy';
@@ -791,15 +830,17 @@ async function runAsk(
         });
     result = { state: 'nothing', detail: null };
     if (written)
-      for (const where of due?.size ? due.keys() : [routine.where]) {
-        const one = await withSystem(db, (c) =>
-          deliver(c, deps, { ...routine, where }, now, about, {
-            lines: written.text.split('\n'),
-            path: `/talk?t=${written.talk}`,
-          }),
-        );
-        if (result.state !== 'failed') result = one;
-      }
+      // One answer for all it is about: each way says the whole of it.
+      result = await through(
+        due?.size ? [...due.keys()].map((where) => [where, []]) : ways,
+        (where) =>
+          withSystem(db, (c) =>
+            deliver(c, deps, { ...routine, where }, now, about, {
+              lines: written.text.split('\n'),
+              path: `/talk?t=${written.talk}`,
+            }),
+          ),
+      );
   } catch (error) {
     result = { state: 'failed', detail: error instanceof AppError ? error.code : 'ask_failed' };
   }
@@ -841,7 +882,7 @@ async function hold(
   return { state: 'sent', detail: null };
 }
 
-/** Runs one routine now and records how it went: once per channel when its moments differ. */
+/** Runs one routine now, by each of its ways, and records how it went. */
 async function runOne(
   c: Scoped,
   deps: RoutineDeps,
@@ -851,16 +892,15 @@ async function runOne(
   /** The day's message of the same minute, on this channel: what is said goes in it (spec 075). */
   into?: (where: Channel) => string[] | undefined,
 ): Promise<RunResult> {
-  let result: RunResult = { state: 'nothing', detail: null };
-  const ways = due ? [...due] : [[routine.where, []] as [Channel, Anchor[]]];
-  for (const [where, about] of ways) {
+  const ways = due
+    ? [...due]
+    : waysOf(routine.where).map((where): [Channel, Anchor[]] => [where, []]);
+  const result = await through(ways, (where, about) => {
     const held = routine.what.kind === 'remind' ? into?.(where) : undefined;
-    const one = held
-      ? await hold(c, routine, now, about, held)
-      : await deliver(c, deps, { ...routine, where }, now, about);
-    // One way that failed is what the person must know, whatever the others did.
-    if (result.state !== 'failed') result = one;
-  }
+    return held
+      ? hold(c, routine, now, about, held)
+      : deliver(c, deps, { ...routine, where }, now, about);
+  });
   await c.query(
     'update routines set last_run_at = $2, last_state = $3, last_detail = $4 where id = $1',
     [routine.id, now, result.state, result.detail],
@@ -875,9 +915,10 @@ async function runOne(
 export async function runDue(db: Database, deps: RoutineDeps, now = new Date()): Promise<number> {
   const due = await withSystem(db, (c) =>
     c
-      .query<{ id: string; spaceId: string; writes: boolean; morning: string | null }>(
+      .query<{ id: string; spaceId: string; writes: boolean; morning: string[] | null }>(
         `select id, space_id as "spaceId", action->>'kind' = 'create' as writes,
-           case when action->>'kind' = 'morning' then account_id || channel end as morning
+           case when action->>'kind' = 'morning' then array(
+             select account_id || way from unnest(coalesce(channels, array[channel])) way) end as morning
          from routines where not paused and next_run_at <= $1
          order by next_run_at limit 200`,
         [now],
@@ -885,7 +926,9 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
       .then((r) => r.rows),
   );
   let ran = 0;
-  const mornings = new Map(due.flatMap((d) => (d.morning ? [[d.morning, [] as string[]]] : [])));
+  const mornings = new Map(
+    due.flatMap((d) => (d.morning ?? []).map((way): [string, string[]] => [way, []])),
+  );
   const asks: { routine: Routine; due: Map<Channel, Anchor[]> | undefined }[] = [];
   for (const { id, spaceId, writes } of due)
     await withSystem(db, async (c) => {
@@ -921,16 +964,8 @@ export async function runDue(db: Database, deps: RoutineDeps, now = new Date()):
   await Promise.all(
     Array.from({ length: ASKS_AT_ONCE }, async () => {
       for (let next = asks.shift(); next; next = asks.shift())
-        await runAsk(
-          db,
-          deps,
-          next.routine,
-          now,
-          next.due,
-          undefined,
-          next.routine.what.kind === 'morning'
-            ? mornings.get(next.routine.accountId + next.routine.where)
-            : undefined,
+        await runAsk(db, deps, next.routine, now, next.due, undefined, (where) =>
+          mornings.get(next.routine.accountId + where),
         );
     }),
   );
