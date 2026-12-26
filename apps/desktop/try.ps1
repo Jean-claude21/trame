@@ -1,7 +1,7 @@
 # Tries the window as a person would, on a machine where Trame does not answer (spec 074): its size at
 # rest, held and let go against an edge, its place after a restart. Run by the workflow, never at home:
 # it takes the mouse.
-param([string]$Exe, [string]$Shots = 'shots')
+param([string]$Exe, [string]$Shots = 'shots', [switch]$Online)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @'
@@ -40,6 +40,15 @@ $script:bad = 0
 function Test-That($what, $ok, $seen) { "$(if ($ok) { 'ok ' } else { 'NO ' }) $what : $($seen | ConvertTo-Json -Compress)"; if (-not $ok) { $script:bad++ } }
 
 $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+if ($Online) {
+  # Trame answers: with nobody signed in, it shows how to sign in. The window must take that size, and
+  # not keep the height it had at rest (spec 080, D3).
+  $run = Start-Process $Exe -PassThru
+  foreach ($i in 1..90) { Start-Sleep -Milliseconds 500; $b = Get-Box; if ($b.W -eq 360 -and $b.H -gt 120) { break } }
+  Start-Sleep 1; $b = Get-Box; Save-Shot 'online'
+  Test-That 'D3 a page of Trame opens the window to its own height' ($b.W -eq 360 -and $b.H -gt 120 -and $b.T -ge 0 -and $b.B -le $area.Bottom) $b
+  Stop-Process $run; exit $script:bad
+}
 $run = Start-Process $Exe -PassThru
 foreach ($i in 1..100) { Start-Sleep -Milliseconds 100; $first = Get-Box; if ($first.W -gt 0 -and $first.B -eq $area.Bottom) { break } }
 Test-That 'W1 at rest, 56 by 56' ($first.W -eq 56 -and $first.H -eq 56) $first
