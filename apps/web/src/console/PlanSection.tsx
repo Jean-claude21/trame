@@ -4,6 +4,7 @@ import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { call } from './api.ts';
+import { AiToday } from './AiToday.tsx';
 import { minutesText } from './Calling.tsx';
 import { failure, useConsole } from './context.tsx';
 import { COUNTRIES, usePlan, type MyPlan, type OfferId } from './plan.ts';
@@ -74,7 +75,13 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
   }, [paid, reload]);
 
   if (!mine) return <p className="muted">{m.screen_loading()}</p>;
-  if (!mine.on) return <p className="muted">{m.plan_off()}</p>;
+  if (!mine.on)
+    return (
+      <>
+        <p className="muted">{m.plan_off()}</p>
+        <AiToday />
+      </>
+    );
   const offer = (id: OfferId) => mine.offers.find((o) => o.id === id);
   const month = offer('plus_month');
   const year = offer('plus_year');
@@ -110,6 +117,7 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
         </p>
       </section>
 
+      <AiToday />
       <table className="plan-t">
         <thead>
           <tr>

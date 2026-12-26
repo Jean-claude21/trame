@@ -415,6 +415,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           if (running.current) return false;
           setGiving([]);
           const went = await ask({ text, files: ready });
+          // What is left of the day is said before it ends (spec 078).
+          void readAbout();
           // Refused before an answer: the files come back with the words.
           if (!went) setGiving((now) => (now.length ? now : giving));
           return went;

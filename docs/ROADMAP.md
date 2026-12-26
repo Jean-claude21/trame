@@ -116,3 +116,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 075 morning-share-offline        | message du matin unique, partager vers Trame (texte, lien, photo, fichier), notes gardées sans réseau                                         | ✅   |
 | 076 calendars-of-ones-own        | calendriers Google cochés un par un, agenda qui se relit, couleurs du calendrier et de l'app, débrancher sans surprise                        | ✅   |
 | 077 logos-invites-apps           | logos officiels de Google et Telegram, inviter dès la création et depuis la barre, copier le lien, « Applications »                           | ✅   |
+| 078 ready-for-people             | premiers pas en commençant par parler, limite d'IA dite avant la fin, pannes écrites à l'exploitant, restauration essayée                     | ✅   |

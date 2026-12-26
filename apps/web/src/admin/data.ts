@@ -41,6 +41,7 @@ export interface Person {
   extraSeconds: number;
   callSeconds: number;
   cost: number;
+  steps: { kept: number | null; reminder: number | null; assistant: number | null };
 }
 export interface People {
   total: number;

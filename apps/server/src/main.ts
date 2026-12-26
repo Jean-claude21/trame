@@ -39,7 +39,7 @@ import {
   type Store,
 } from '@trame/plans';
 import { chariowStore } from '@trame/adapter-chariow';
-import { administrationRoutes } from '@trame/administration';
+import { administrationRoutes, alerting, createAlerts } from '@trame/administration';
 import { copySpace, dataRoutes } from '@trame/data';
 import { routinesRoutes, startRoutineClock, tidiedAt, type RoutineDeps } from '@trame/routines';
 import {
@@ -81,7 +81,10 @@ import {
 import { createApp } from './app.ts';
 
 const config = loadConfig(process.env);
-const log = createLogger(config.LOG_LEVEL);
+const written = createLogger(config.LOG_LEVEL);
+// What breaks in production is also written to who runs it (spec 078), once e-mails can leave.
+let alert: ReturnType<typeof createAlerts> | undefined;
+const log = alerting(written, async (what, fields) => alert?.(what, fields));
 const db = config.DATABASE_URL
   ? createDatabase(config.DATABASE_URL, (error) => log.warn('database idle error', { error }))
   : undefined;
@@ -105,6 +108,14 @@ const mailer = config.TRAME_MAIL_KEY
   : devMailer((mail) =>
       log.info('e-mail kept in the local outbox', { to: mail.to, text: mail.text }),
     );
+
+if (config.NODE_ENV === 'production')
+  alert = createAlerts({
+    mailer,
+    to: config.TRAME_ADMINS,
+    publicUrl: config.TRAME_PUBLIC_URL,
+    onUnsent: (error) => written.error('an alert did not leave', { error }),
+  });
 
 // Originals: each person's Google Drive when Trame's OAuth client is set; a local folder in
 // development; in production without it, dropping a file is refused.

@@ -806,3 +806,14 @@ donne à personne d'autre le moyen d'entrer. Si l'e-mail ne part pas, l'invitati
 
 `/download/windows` est la seule adresse de l'installateur Windows. Le serveur la mène où il est gardé (`TRAME_WINDOWS_APP` pour une
 installation d'essai), pour que la page publique et les réglages ne changent jamais.
+
+## D-075 — Une panne s'écrit, sans rien montrer ni toucher la base
+
+Toute erreur du serveur est aussi envoyée par e-mail aux administrateurs : une fois, puis au plus une fois par heure avec le nombre,
+dix par jour. Le message dit la partie et le genre de l'erreur, jamais ses mots, qui peuvent citer quelqu'un. Le compte se fait en
+mémoire : la base est peut-être ce qui a cassé. Un serveur arrêté n'écrit rien : GitHub interroge `/health` à l'heure pile et prévient.
+
+## D-076 — Le premier pas est de parler, pas de brancher
+
+Relier un assistant extérieur était la première étape d'un compte neuf ; c'est la plus longue et elle ne montre rien de Trame. On
+commence par dire une chose, puis une app, un rappel, l'assistant. L'administration mesure ces pas en durée, jamais en contenu.

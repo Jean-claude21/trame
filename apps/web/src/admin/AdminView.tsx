@@ -226,6 +226,16 @@ function PeopleTab({ q, people }: Readonly<{ q: string; people: People }>) {
   );
 }
 
+/** How long after signing up something was first done. */
+const late = (n: number | null) =>
+  n === null
+    ? m.adm_step_not_yet()
+    : n < 60
+      ? m.adm_step_minutes({ n })
+      : n < 1440
+        ? m.adm_step_hours({ n: Math.floor(n / 60) })
+        : m.adm_step_days({ n: Math.floor(n / 1440) });
+
 function PersonRow({
   person: p,
   open,
@@ -256,6 +266,9 @@ function PersonRow({
     [m.adm_calls(), m.plan_minutes({ n: minutes(p.callSeconds) })],
     [m.adm_extra(), m.plan_minutes({ n: minutes(p.extraSeconds) })],
     [m.adm_cost(), cost(p.cost)],
+    [m.adm_step_kept(), late(p.steps.kept)],
+    [m.adm_step_reminder(), late(p.steps.reminder)],
+    [m.adm_step_assistant(), late(p.steps.assistant)],
     ...(p.paidUntil && p.role !== 'admin'
       ? ([[hasPlus(p) ? m.adm_until() : m.adm_ended(), day(p.paidUntil)]] as [string, string][])
       : []),

@@ -5,12 +5,13 @@ import { call, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
 import { CallCard } from './Calling.tsx';
 import { AskForApp } from './AskForApp.tsx';
+import { PlugAssistant, Say, Step } from './FirstSteps.tsx';
 import { titleOf, typeById } from './format.ts';
 import { holderOfType, HolderLink } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
- * The first visit (mockup `V.welcome`): four steps until the personal space holds something.
+ * The first visit (mockup `V.welcome`, order of spec 078): five steps until the personal space holds something.
  * Each step is checked from the real state: an assistant connected, the phone linked, a quick note;
  * the first app opens the usual home.
  */
@@ -24,7 +25,11 @@ export function useWelcome(entries: Entry[]): boolean {
   );
 }
 
-export function Welcome({ notes, children }: Readonly<{ notes: Entry[]; children?: ReactNode }>) {
+export function Welcome({
+  notes,
+  reminder,
+  children,
+}: Readonly<{ notes: Entry[]; reminder: boolean; children?: ReactNode }>) {
   const { viewer, space, structure } = useConsole();
   const capture = typeById(structure, space.captureTypeId);
   const [ai, setAi] = useState(false);
@@ -45,28 +50,6 @@ export function Welcome({ notes, children }: Readonly<{ notes: Entry[]; children
     window.addEventListener('focus', look);
     return () => window.removeEventListener('focus', look);
   }, []);
-  const settings = (
-    <Link className="btn sm" to="/s/$space/settings" params={{ space: space.id }}>
-      {m.welcome_go()}
-    </Link>
-  );
-  const step = (done: boolean, n: number, title: string, hint: string, action: ReactNode) => (
-    <div className={done ? 'wstep ok' : 'wstep'}>
-      <span className="wn">{done ? <Icon name="i-check" /> : n}</span>
-      <div className="body">
-        <b>{title}</b>
-        <small>{hint}</small>
-      </div>
-      {done ? (
-        <span className="state ok">
-          <i />
-          {m.welcome_done()}
-        </span>
-      ) : (
-        action
-      )}
-    </div>
-  );
   return (
     <div className="pb">
       <div className="home">
@@ -77,15 +60,14 @@ export function Welcome({ notes, children }: Readonly<{ notes: Entry[]; children
         <CallCard />
         {children}
         <section className="blk wsteps">
-          {step(
-            ai,
-            1,
-            m.welcome_step_ai(),
-            m.welcome_step_ai_hint(),
-            <Link className="btn sm pri" to="/s/$space/settings" params={{ space: space.id }}>
-              {m.welcome_connect()}
-            </Link>,
-          )}
+          <Step
+            done={notes.length > 0}
+            n={1}
+            title={m.welcome_step_note()}
+            hint={m.welcome_step_note_hint()}
+          >
+            <Say text={m.first_note_say()} main />
+          </Step>
           <div className="wstep tall">
             <span className="wn">2</span>
             <div className="body">
@@ -94,20 +76,27 @@ export function Welcome({ notes, children }: Readonly<{ notes: Entry[]; children
               <AskForApp />
             </div>
           </div>
-          {step(
-            notes.length > 0,
-            3,
-            m.welcome_step_note(),
-            m.welcome_step_note_hint(),
-            <button
+          <Step done={reminder} n={3} title={m.first_reminder()} hint={m.first_reminder_hint()}>
+            <Say text={m.first_reminder_say()} />
+          </Step>
+          <Step done={ai} n={4} title={m.welcome_step_ai()} hint={m.welcome_step_ai_hint()}>
+            <PlugAssistant />
+          </Step>
+          <Step
+            done={phone}
+            n={5}
+            title={m.welcome_step_phone()}
+            hint={m.welcome_step_phone_hint()}
+          >
+            <Link
               className="btn sm"
-              type="button"
-              onClick={() => window.dispatchEvent(new Event('trame:palette'))}
+              to="/s/$space/settings"
+              params={{ space: space.id }}
+              search={{ tab: 'services' }}
             >
-              {m.welcome_jot()}
-            </button>,
-          )}
-          {step(phone, 4, m.welcome_step_phone(), m.welcome_step_phone_hint(), settings)}
+              {m.welcome_go()}
+            </Link>
+          </Step>
         </section>
         {notes.length && capture ? (
           <>

@@ -112,6 +112,21 @@ describe.skipIf(!url)('administration (spec 066)', () => {
     expect((await get('/v1/admin/overview', root)).status).toBe(200);
   });
 
+  it('says how long the first steps took, and nothing of what they hold (078 P4)', async () => {
+    await withSystem(db, (c) =>
+      c.query(
+        `insert into journal (account_id, actor, kind, at, data)
+         select id, email, k.kind, created_at + k.late, '{"secret":"x"}'::jsonb from accounts,
+           (values ('change.applied', interval '3 minutes'), ('change.applied', interval '9 minutes'),
+             ('routines.created', interval '2 hours')) k(kind, late)
+         where email = 'awa@example.com'`,
+      ),
+    );
+    const seen = await find('awa@');
+    expect(seen.people[0]!.steps).toEqual({ kept: 3, reminder: 120, assistant: null });
+    expect(JSON.stringify(seen)).not.toContain('secret');
+  });
+
   it('counts people, spending and sales, and says what is connected', async () => {
     await withSystem(db, async (c) => {
       const { id } = (
@@ -179,6 +194,7 @@ describe.skipIf(!url)('administration (spec 066)', () => {
       'role',
       'signedInAt',
       'spaces',
+      'steps',
     ]);
   });
 });

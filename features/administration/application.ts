@@ -71,7 +71,13 @@ export interface Person {
   extraSeconds: number;
   callSeconds: number;
   cost: number;
+  /** Minutes after signing up of a first change, reminder and assistant; null: not yet (spec 078). */
+  steps: { kept: number | null; reminder: number | null; assistant: number | null };
 }
+
+/** Whole minutes between signing up and the first of these. */
+const after = (kinds: string) =>
+  `floor(extract(epoch from min(j.at) filter (where j.kind in (${kinds})) - a.created_at) / 60)::int`;
 
 export async function people(db: Database, q = ''): Promise<{ total: number; people: Person[] }> {
   return withSystem(db, async (c) => {
@@ -91,7 +97,8 @@ export async function people(db: Database, q = ''): Promise<{ total: number; peo
            (select count(*)::int from members m where m.account_id = a.id) as spaces,
            coalesce(ch.n, 0) as changes,
            p.paid_until as "paidUntil", coalesce(p.extra_seconds, 0) as "extraSeconds",
-           coalesce(d.seconds, 0) as "callSeconds", coalesce(d.cost, 0) as cost
+           coalesce(d.seconds, 0) as "callSeconds", coalesce(d.cost, 0) as cost,
+           json_build_object('kept', f.kept, 'reminder', f.reminder, 'assistant', f.assistant) as steps
          from page a
          left join plans p on p.account_id = a.id
          left join (select account_id, count(*)::int as n from changes
@@ -100,6 +107,12 @@ export async function people(db: Database, q = ''): Promise<{ total: number; peo
          left join (select account_id, sum(call_seconds)::int as seconds, sum(cost)::float8 as cost
            from assistant_days where day >= ${MONTH} and account_id in (select id from page)
            group by account_id) d on d.account_id = a.id
+         left join lateral (select
+             ${after("'change.applied', 'change.accepted'")} as kept,
+             ${after("'routines.created'")} as reminder,
+             ${after("'assistant.connected'")} as assistant
+           from journal j where j.account_id = a.id and j.kind in
+             ('change.applied', 'change.accepted', 'routines.created', 'assistant.connected')) f on true
          order by a.created_at desc, a.id`,
         [likely(q)],
       ),
