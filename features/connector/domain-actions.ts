@@ -109,6 +109,15 @@ export const ACTIONS: Record<string, TrameAction> = {
   assistants: { does: 'the AIs they connected', route: 'GET /v1/assistants' },
   programs: { does: 'the programs with a key of a space', route: 'GET /v1/spaces/:space/keys' },
   morning: { does: 'their message of the morning', route: 'GET /v1/me/morning' },
+  ideas: {
+    does: 'the ideas put to them that wait for their yes, no or later; state "all" for the answered ones too',
+    route: 'GET /v1/me/ideas',
+    input: '{state?:"all"}',
+  },
+  ideas_routine: {
+    does: 'when Trame looks for ideas by itself, in which services, and where it tells them (schedule sets it: what {kind:"ideas"})',
+    route: 'GET /v1/me/ideas/routine',
+  },
 
   // What can be done.
   undo: {
@@ -220,6 +229,19 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'DELETE /v1/spaces/:space/members/:member',
     input: '{member: accountId}',
     yes: true,
+  },
+  idea_add: {
+    does: 'puts to them an idea you found by reading what they hold and connected: rare, resting on a fact just read; it waits in Trame for their answer',
+    route: 'POST /v1/spaces/:space/ideas',
+    input:
+      '{title, why: what they gain, proof: the figure or fact read, act: what will be done after their yes, in full, source: where it was read}',
+    needs: { title: null, why: null, proof: null, act: null },
+  },
+  idea_answer: {
+    does: 'keeps their answer to an idea, once they gave it; after a yes, do now what its act says',
+    route: 'POST /v1/me/ideas/:idea/answer',
+    input: `{idea:${ID}, answer:"yes"|"no" (never again)|"later" (in a week)}`,
+    needs: { answer: ['yes', 'no', 'later'] },
   },
   routine_run: {
     does: 'runs a routine now',

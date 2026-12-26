@@ -15,26 +15,9 @@ import {
 } from './routines.ts';
 import { Ways } from './Ways.tsx';
 import { Morning } from './Morning.tsx';
+import { IdeasRoutine } from './IdeasRoutine.tsx';
+import { REASON } from './reasons.ts';
 import * as m from '@/paraglide/messages.js';
-
-/** Why a routine did not reach the person. */
-export const REASON: Record<string, () => string> = {
-  not_a_member: m.routine_failed_not_a_member,
-  messenger_not_linked: m.routine_failed_messenger_not_linked,
-  no_device: m.routine_failed_no_device,
-  template_not_found: m.routine_failed_template,
-  type_not_found: m.routine_failed_type,
-  forbidden: m.routine_failed_right,
-  value_required: m.routine_failed_value,
-  value_not_unique: m.routine_failed_value,
-  interrupted: m.routine_failed_interrupted,
-  ask_failed: m.routine_failed_ask,
-  assistant_unavailable: m.routine_failed_ask,
-  assistant_day_spent: m.routine_failed_day_spent,
-  drive_not_connected: m.copy_connect,
-  plan_plus: m.error_plan_plus,
-  drive_unavailable: m.copy_unavailable,
-};
 
 /** Where a routine speaks, as its line says it: to me, or to someone else. */
 const BY: Record<Speaks, { mine: () => string; other: (who: { email: string }) => string }> = {
@@ -51,8 +34,10 @@ export function RoutinesSection({
   members,
 }: Readonly<{ routines: Routine[]; members: Member[] }>) {
   const { viewer, space, structure, submit, toast } = useConsole();
-  // One's own message of the morning is set just above.
-  const routines = every.filter((r) => r.what.kind !== 'morning' || r.accountId !== viewer.id);
+  // One's own message of the morning and ideas are set just above.
+  const routines = every.filter(
+    (r) => !['morning', 'ideas'].includes(r.what.kind) || r.accountId !== viewer.id,
+  );
   const navigate = useNavigate();
   const router = useRouter();
   const [trying, setTrying] = useState<string | null>(null);
@@ -104,6 +89,7 @@ export function RoutinesSection({
   return (
     <>
       <Morning />
+      <IdeasRoutine />
       <div className="sec-h">
         <h3>{m.settings_routines()}</h3>
         <span className="n">{routines.length}</span>

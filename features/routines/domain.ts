@@ -1,4 +1,4 @@
-import { settleWays, wakesOn } from '@trame/contracts';
+import { clocksOf, settleWays, wakesOn } from '@trame/contracts';
 import { z } from 'zod';
 
 /** Days of the week, Monday first (0) as in the console. */
@@ -7,6 +7,12 @@ export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const Hour = z.int().min(0).max(23);
 /** Minutes came with spec 025; a routine saved before has none and wakes on the hour. */
 const Minute = z.int().min(0).max(59).default(0);
+
+/** Other hours of the same days (spec 083); the first stays apart, as every routine before has it. */
+const More = z
+  .array(z.object({ hour: Hour, minute: Minute }))
+  .max(5)
+  .optional();
 
 const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** Where one moment speaks, when it is not where the others do. */
@@ -36,8 +42,14 @@ const Moment = z.union([
  * computed: it sleeps until the earliest wake-up, so the database is touched only when one is due.
  */
 export const RoutineWhen = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('daily'), hour: Hour, minute: Minute }),
-  z.object({ kind: z.literal('weekly'), day: z.int().min(0).max(6), hour: Hour, minute: Minute }),
+  z.object({ kind: z.literal('daily'), hour: Hour, minute: Minute, more: More }),
+  z.object({
+    kind: z.literal('weekly'),
+    day: z.int().min(0).max(6),
+    hour: Hour,
+    minute: Minute,
+    more: More,
+  }),
   /** Each month on `day`, the last one of a shorter month; `months` keeps some months only. */
   z.object({
     kind: z.literal('monthly'),
@@ -45,6 +57,7 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
     months: z.array(z.int().min(1).max(12)).min(1).max(12).optional(),
     hour: Hour,
     minute: Minute,
+    more: More,
   }),
   /** Each day at `hour`, the entries of `type` whose date `field` falls `days` days ahead. */
   z.object({
@@ -103,6 +116,15 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('copy') }),
   /** The person's day across their spaces, in one message (spec 075); one for each person. */
   z.object({ kind: z.literal('morning') }),
+  /**
+   * Trame's own AI looks at what the person connected and holds, and proposes (spec 083); one for each
+   * person. `tools`: only these services, by id; `text`: what counts for them.
+   */
+  z.object({
+    kind: z.literal('ideas'),
+    tools: z.array(z.uuid()).max(30).optional(),
+    text: z.string().trim().max(600).optional(),
+  }),
 ]);
 
 /**
@@ -113,10 +135,10 @@ export const skillNeedsAssistant = (what: RoutineWhat, where: Where) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: Where) =>
-  ['remind', 'ask', 'tidy', 'morning'].includes(what.kind) && where === 'chat';
+  ['remind', 'ask', 'tidy', 'morning', 'ideas'].includes(what.kind) && where === 'chat';
 /** Work that takes a while (Trame's AI, a copy, the calendar read afar): it runs outside the transaction that woke it. */
 export const byTrame = (what: RoutineWhat) =>
-  ['ask', 'tidy', 'copy', 'morning'].includes(what.kind);
+  ['ask', 'tidy', 'copy', 'morning', 'ideas'].includes(what.kind);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
@@ -261,8 +283,11 @@ export function nextRun(when: DayWhen, timeZone: string, after: Date): Date {
   for (let ahead = 0; ahead <= 367; ahead += 1) {
     const date = addDays(today, ahead);
     if (!wakesOn(when, isoDate(date))) continue;
-    const at = instantOf(date, when.hour, timeZone, when.minute ?? 0);
-    if (at.getTime() > after.getTime()) return at;
+    for (const clock of clocksOf(when)) {
+      const [hour = 0, minute = 0] = clock.split(':').map(Number);
+      const at = instantOf(date, hour, timeZone, minute);
+      if (at.getTime() > after.getTime()) return at;
+    }
   }
   throw new Error('no next run within a year');
 }

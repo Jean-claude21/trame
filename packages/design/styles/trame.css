@@ -2086,7 +2086,7 @@ h1+.shared{margin-top:16px}.shared~.btn+.btn,.shared~.field~.btn+.btn,.shared~la
 .sure li .ico{width:15px;height:15px;flex:none;margin-top:3px;color:var(--red)}
 .sure .stays .ico{color:var(--green)}
 @media (max-width:760px){.cal-own .check{min-height:44px;align-items:center}.check .cal-dot{margin:0}}
-.cal-own .check,.src-g .check{align-items:center}.check .cal-dot{margin:0}.cal-own input,.src-g input{margin:0;accent-color:var(--acc)}
+.cal-own .check,.src-g .check{align-items:center}.check .cal-dot{margin:0}.cal-own input,.src-g input{margin:0;accent-color:var(--acc-fill)}
 
 /* A brand's logo keeps its own drawing: Trame's line never goes round it (spec 077). */
 symbol[id^=l-]{stroke:none}
@@ -2158,3 +2158,17 @@ symbol[id^=l-]{stroke:none}
 .comp-say.reads{max-height:440px}.comp-see~.comp-say.reads{max-height:240px}
 .sheet .form .btn[type=submit]{justify-content:center}
 .srv form.rem-row{align-items:flex-end}.srv form.rem-row .field{flex:1 1 200px}.srv form.rem-row small{flex-basis:100%}
+/* What Trame proposes, and the hours of a routine (spec 083). */
+.idea{display:flex;gap:14px;padding:14px;border-bottom:1px solid var(--b1)}.idea:last-child{border-bottom:0}
+.idea .av{width:32px;height:32px;flex:none}.idea .body{flex:1;min-width:0}
+.idea b{display:block;font-weight:550;line-height:20px}.idea p{margin:2px 0 0;color:var(--text-2);max-width:65ch}
+.idea dl{margin:10px 0 0;display:grid;gap:6px}.idea dl div{display:grid;grid-template-columns:104px 1fr;gap:12px}
+.idea dt{color:var(--text-3);font-size:12.5px;line-height:20px}.idea dd{margin:0;line-height:20px;overflow-wrap:anywhere;max-width:65ch}
+.idea .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hours{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hours>span{display:inline-flex;align-items:center;gap:2px}.hours .finp{width:112px}
+.ideas-text{display:grid;gap:4px;margin-top:14px;font-size:13px}.ideas-text a,.ways small a{color:var(--acc-ink)}
+.ideas-offer{display:flex;align-items:center;gap:16px;padding:12px 14px;margin:16px 0 20px}
+.ideas-offer>div{flex:1;min-width:0}.ideas-offer b{display:block;font-weight:550}.ideas-offer small{color:var(--text-2)}
+.ta-in{margin:0;padding:0 12px 10px;font-size:12.5px;list-style:none}.ta-in li{display:flex;align-items:center;gap:8px}.ta-in li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ways .check input{accent-color:var(--acc-fill)}.ways .check .ico{width:16px;height:16px;flex:none}
+@media (max-width:620px){.idea dl div{grid-template-columns:1fr;gap:0}.ideas-offer{flex-wrap:wrap}.idea .acts .btn,.hours .btn,.hours .finp{min-height:44px}}

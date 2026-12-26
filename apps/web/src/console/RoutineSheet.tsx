@@ -4,8 +4,10 @@ import { Icon } from '@trame/design';
 import { canApply, type RoutineInput, type Way } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
+import { Hours } from './Hours.tsx';
 import {
   formatMoment,
+  fromClocks,
   monthName,
   myTimeZone,
   nowClock,
@@ -38,8 +40,8 @@ export function RoutineSheet() {
     t.templates.map((template) => ({ type: t, template, id: `${t.id}:${template.key}` })),
   );
   const [model, setModel] = useState(models[0]?.id ?? '');
-  const [time, setTime] = useState('07:00');
-  const [hour = 7, minute = 0] = time.split(':').map(Number);
+  const [hours, setHours] = useState(['07:00']);
+  const at = fromClocks(hours);
   const [target, setTarget] = useState(dated[0] ? `${dated[0].type.id}:${dated[0].field.key}` : '');
   const [days, setDays] = useState('30, 0');
   const [what, setWhat] = useState<What>('remind');
@@ -76,24 +78,23 @@ export function RoutineSheet() {
       when === 'once'
         ? { kind: 'moments', moments: [{ at: once.slice(0, 16) }] }
         : when === 'daily'
-          ? { kind: 'daily', hour, minute }
+          ? { kind: 'daily', ...at }
           : when === 'weekly'
-            ? { kind: 'weekly', day, hour, minute }
+            ? { kind: 'weekly', day, ...at }
             : when === 'monthly'
               ? {
                   kind: 'monthly',
                   day: monthDay,
                   ...(months.length ? { months } : {}),
-                  hour,
-                  minute,
+                  ...at,
                 }
               : {
                   kind: 'deadline',
                   type: typeId ?? '',
                   field: field ?? '',
                   days: dayList,
-                  hour,
-                  minute,
+                  hour: at.hour,
+                  minute: at.minute ?? 0,
                 },
     what:
       when !== 'deadline' && what === 'skill'
@@ -240,18 +241,14 @@ export function RoutineSheet() {
               />
             </label>
           ) : null}
-          <label className="field" hidden={when === 'once'}>
+          <div className="field" hidden={when === 'once'}>
             <span>{m.routine_hour()}</span>
-            <input
-              className="finp"
-              type="time"
-              step={60}
-              required
-              value={time}
-              onChange={(e) => setTime(e.target.value || '07:00')}
-              style={{ maxWidth: 140 }}
+            <Hours
+              hours={when === 'deadline' ? hours.slice(0, 1) : hours}
+              onChange={setHours}
+              only={when === 'deadline'}
             />
-          </label>
+          </div>
           {when !== 'deadline' ? (
             <label className="field">
               <span>{m.routine_what()}</span>

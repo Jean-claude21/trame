@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
-import { listRoutines, morningOf, runRoutineNow, type RoutineDeps } from './application.ts';
+import { listRoutines, onlyOne, runRoutineNow, type RoutineDeps } from './application.ts';
 
 /**
  * `GET /v1/spaces/:id/routines`: the routines of a space. `POST .../routines/:rid/run`: runs one
@@ -18,7 +18,11 @@ export function routinesRoutes(options: { db: Database; deps: RoutineDeps }): Ho
 
   // The person's one message of the morning, whichever space holds it (spec 075).
   app.get('/v1/me/morning', member, async (c) =>
-    c.json({ routine: await morningOf(db, c.get('account')) }),
+    c.json({ routine: await onlyOne(db, c.get('account'), 'morning') }),
+  );
+  // The one that looks for what to propose (spec 083).
+  app.get('/v1/me/ideas/routine', member, async (c) =>
+    c.json({ routine: await onlyOne(db, c.get('account'), 'ideas') }),
   );
 
   app.post('/v1/spaces/:id/routines/:rid/run', member, async (c) =>

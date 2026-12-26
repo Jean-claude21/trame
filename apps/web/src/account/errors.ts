@@ -46,6 +46,7 @@ const MESSAGES: Record<string, () => string> = {
   tool_sign_in_failed: m.error_tool_sign_in_failed,
   tool_call_not_waiting: m.error_tool_call_not_waiting,
   tool_not_found: m.error_tool_not_found,
+  idea_answered: m.error_idea_answered,
   tools_unavailable: m.tools_unavailable,
   reminder_in_chat: m.error_reminder_in_chat,
   device_unsupported: m.error_device_unsupported,

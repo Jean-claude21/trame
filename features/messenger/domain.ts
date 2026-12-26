@@ -9,13 +9,18 @@ export interface Incoming {
   file: { id: string; name: string; mime: string; size: number } | null;
   /** A message said aloud: its words become the note (spec 062). */
   voice?: { id: string; mime: string; size: number; seconds: number };
+  /** An answer touched under one of Trame's messages (spec 083). */
+  touched?: { id: string; message: number; data: string };
 }
 
 /** What Trame asks of the messenger (the Telegram bot), given by the server. */
 export interface Messenger {
   /** The bot's public name, for the link `https://t.me/<name>?start=<code>`. */
   name: string;
-  say(chatId: string, text: string): Promise<void>;
+  /** `answers`: words the person may answer with one touch. */
+  say(chatId: string, text: string, answers?: { label: string; data: string }[]): Promise<void>;
+  /** A touch was received: its answers leave the message, so it is given once. */
+  settle?(chatId: string, touch: { id: string; message: number }): Promise<void>;
   /** Shows that something is being done, for what takes a few seconds. */
   working?(chatId: string): Promise<void>;
   download(fileId: string): Promise<Uint8Array>;
@@ -47,6 +52,8 @@ export interface Replies {
   noSpace: string;
   failed: string;
   noCapture: string;
+  /** What a yes asked for could not be done. */
+  notDone: string;
 }
 export const REPLIES: Record<'fr' | 'en', Replies> = {
   fr: {
@@ -62,6 +69,7 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
       'Ce compte n’est pas relié. Dans Trame, ouvre Réglages › Services, touche « Relier » et envoie ici le code affiché.',
     badCode:
       'Ce code ne marche pas (dix minutes, une seule fois). Demande-en un nouveau dans Trame.',
+    notDone: 'Je n’ai pas pu le faire : demande-le-moi dans Trame.',
     noFiles:
       'Pas de fichier gardé : le stockage des fichiers n’est pas branché. Ta légende est gardée comme note.',
     tooBig: 'Ce fichier dépasse 20 Mo : la messagerie ne le laisse pas passer.',
@@ -82,6 +90,7 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
     unknown:
       'This account is not linked. In Trame, open Settings › Services, tap “Link” and send the code shown there.',
     badCode: 'This code does not work (ten minutes, once). Ask for a new one in Trame.',
+    notDone: 'I could not do it: ask me in Trame.',
     noFiles: 'No file kept: file storage is not connected. Your caption is kept as a note.',
     tooBig: 'This file is over 20 MB: the messenger does not let it through.',
     noSpace: 'Choose in Trame the space where your messages arrive (Settings › Services).',

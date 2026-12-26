@@ -12,6 +12,8 @@ export interface ToolAction {
   reads: boolean;
   right: ToolRight;
   fixed: Record<string, string | number | boolean>;
+  /** What it carries that goes without asking again (spec 083). */
+  inner?: string[];
 }
 export interface Tool {
   id: string;
@@ -33,6 +35,8 @@ export interface OfferedTool {
   auth: 'oauth' | 'key';
   keyAt?: string;
   ready: boolean;
+  /** Its action that carries others: reading goes, acting asks. */
+  carries?: string;
 }
 export interface ToolCall {
   id: string;

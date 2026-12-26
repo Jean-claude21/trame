@@ -509,6 +509,7 @@ describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', ()
     '0008_copy.sql',
     '0009_morning.sql',
     '0010_several_ways.sql',
+    '0011_ideas.sql',
     '0003_access.sql',
     '0004_access.sql',
   ];

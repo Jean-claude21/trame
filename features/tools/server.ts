@@ -31,7 +31,10 @@ export function toolsRoutes({ db, tools, publicUrl }: ToolsRoutesOptions): Hono<
   app.get('/v1/me/tools', member, async (c) =>
     c.json({
       tools: await listTools(db, c.get('account')),
-      offered: tools.offered,
+      offered: tools.offered.map(({ carrier, ...o }) => ({
+        ...o,
+        ...(carrier ? { carries: carrier.action } : {}),
+      })),
       available: Boolean(tools.vault),
     }),
   );

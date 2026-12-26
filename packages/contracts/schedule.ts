@@ -26,6 +26,17 @@ export function wakesOn(rule: DayRule, day: string): boolean {
   }
 }
 
+/** The hours a routine wakes at on its days (spec 083), as `HH:MM`, the earliest first, once each. */
+export function clocksOf(when: {
+  hour: number;
+  minute?: number | undefined;
+  more?: { hour: number; minute?: number | undefined }[] | undefined;
+}): string[] {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const all = [when, ...(when.more ?? [])].map((c) => `${two(c.hour)}:${two(c.minute ?? 0)}`);
+  return [...new Set(all)].sort();
+}
+
 /** The ways a routine speaks (spec 079): one, or several at once. */
 export const waysOf = <T extends string>(where: T | readonly T[] | null | undefined): T[] =>
   !where ? [] : typeof where === 'string' ? [where] : [...where];

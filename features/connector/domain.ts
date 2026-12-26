@@ -1,5 +1,5 @@
 /** The connector's pure part: what the assistant is told, the tools it sees, how values read. */
-import { waysOf, type Finding } from '@trame/contracts';
+import { clocksOf, waysOf, type Finding } from '@trame/contracts';
 import { ACTIONS, PAGES } from './domain-actions.ts';
 
 export const INSTRUCTIONS = [
@@ -254,7 +254,7 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), or a list of these to be told by each at once, and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; daily, weekly and monthly may wake several times a day with more:[{hour, minute?}, up to 5]; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders) | {kind:"ideas", tools?:[ids of connected tools, all when left out], text?:<what counts for them>} (Trame’s own AI reads their apps, calendar and connected tools, and puts at most three ideas to them, each with its proof and an action they accept or not; nothing when nothing is worth it; daily, weekly or monthly, one a person; no need to write anything else); where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), or a list of these to be told by each at once, and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -440,8 +440,6 @@ export function valueLine(
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const hh = (hour: number, minute = 0) =>
-  `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 
 const CHANNEL: Record<string, string> = {
   email: 'by e-mail',
@@ -467,6 +465,7 @@ export function routineLine(
       again?: { every: number; unit: string } | undefined;
       hour?: number;
       minute?: number | undefined;
+      more?: { hour: number; minute?: number | undefined }[] | undefined;
       day?: number;
       days?: number[];
       type?: string | undefined;
@@ -479,6 +478,7 @@ export function routineLine(
       skill?: string | undefined;
       type?: string;
       template?: string;
+      tools?: string[] | undefined;
     };
     where: string | string[];
     timeZone: string;
@@ -489,7 +489,7 @@ export function routineLine(
   },
   typeName: (id: string) => string | undefined,
 ): string {
-  const at = hh(r.when.hour ?? 0, r.when.minute);
+  const at = clocksOf({ ...r.when, hour: r.when.hour ?? 0 }).join(' and ');
   const when =
     r.when.kind === 'moments'
       ? `${(r.when.moments ?? [])
@@ -519,11 +519,13 @@ export function routineLine(
           ? 'copy the space in their Drive'
           : r.what.kind === 'morning'
             ? 'send the day in one message'
-            : r.what.kind === 'ask'
-              ? `ask Trame “${r.what.text ?? ''}”`
-              : r.what.kind === 'create'
-                ? `write an entry in ${typeName(r.what.type ?? '') ?? 'a type'} from the template ${r.what.template}`
-                : `remind “${r.what.text ?? ''}”`;
+            : r.what.kind === 'ideas'
+              ? `look for ideas${r.what.tools ? ` in ${r.what.tools.length} connected tool(s)` : ''}${r.what.text ? ` “${r.what.text}”` : ''}`
+              : r.what.kind === 'ask'
+                ? `ask Trame “${r.what.text ?? ''}”`
+                : r.what.kind === 'create'
+                  ? `write an entry in ${typeName(r.what.type ?? '') ?? 'a type'} from the template ${r.what.template}`
+                  : `remind “${r.what.text ?? ''}”`;
   const state = r.paused
     ? 'paused'
     : `next ${r.nextRunAt ? new Date(r.nextRunAt).toISOString().slice(0, 16).replace('T', ' ') : '—'} UTC`;

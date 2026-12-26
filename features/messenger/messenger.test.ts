@@ -358,6 +358,94 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     });
   });
 
+  it('E5 E8: one search for ideas a person, each told with its answers; a touch is answered (spec 083)', async () => {
+    const { code } = await ok(await req('POST', '/v1/messenger/code', 'ada'));
+    await hook(message(777, { text: `/start ${code}` }));
+    const create = () =>
+      req('POST', `/v1/spaces/${spaces.foyer}/changes`, 'ada', {
+        ops: [
+          {
+            op: 'routine.create',
+            routine: {
+              when: { kind: 'daily', hour: 8, more: [{ hour: 18 }] },
+              what: { kind: 'ideas', text: 'mes clients' },
+              where: 'messenger',
+              timeZone: 'Europe/Paris',
+            },
+          },
+        ],
+      });
+    await ok(await create());
+    expect((await create()).status).toBe(409);
+    const { routine } = await ok(await req('GET', '/v1/me/ideas/routine', 'ada'));
+    expect(routine.when.more).toEqual([{ hour: 18, minute: 0 }]);
+    const told: { text: string; answers: unknown }[] = [];
+    let found = false;
+    const wake = async () => {
+      const at = new Date('2027-01-05T07:00:00Z');
+      await withSystem(db, (c) =>
+        c.query('update routines set next_run_at = $2 where id = $1', [routine.id, at]),
+      );
+      await runDue(
+        db,
+        {
+          mailer: { send: async () => {} },
+          publicUrl: PUBLIC,
+          say: async (_account, text, answers) => (told.push({ text, answers }), true),
+          ideas: async (ask) => {
+            expect(ask.text).toBe('mes clients');
+            const answers = [{ label: 'Oui', data: 'idea:1:yes' }];
+            return found
+              ? {
+                  lines: ['Une', 'Deux'],
+                  path: '',
+                  pieces: ['Une', 'Deux'].map((text) => ({ text, answers })),
+                }
+              : null;
+          },
+        },
+        at,
+      );
+      return (await ok(await req('GET', '/v1/me/ideas/routine', 'ada'))).routine;
+    };
+    expect((await wake()).lastState).toBe('nothing');
+    expect(told).toHaveLength(0);
+    found = true;
+    const after = await wake();
+    expect(after.lastState).toBe('sent');
+    expect(after.nextRunAt).toBe('2027-01-05T17:00:00.000Z');
+    expect(told.map((t) => t.text)).toEqual(['Une', 'Deux']);
+
+    const settled: unknown[] = [];
+    const app = new Hono();
+    app.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: { ...bot, settle: async (_chat, touch) => void settled.push(touch) },
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        touched: async (_account, data) => ({ say: `reçu ${data}`, follow: async () => 'fait' }),
+      }),
+    );
+    const touch = { id: 'q', message: 7, data: 'idea:1:yes' };
+    const body = JSON.stringify({ ...message(777, {}), touched: touch });
+    const press = () =>
+      app.request(WEBHOOK_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+        body,
+      });
+    said.length = 0;
+    await press();
+    await press();
+    await expect.poll(() => said.map((s) => s.text)).toEqual(['reçu idea:1:yes', 'fait']);
+    expect(settled).toEqual([touch]);
+    await ok(await req('DELETE', '/v1/messenger', 'ada'));
+  });
+
   it('C7: after unlinking, a message creates nothing', async () => {
     const count = (await notes(spaces.foyer!)).length;
     await hook(message(501, { text: 'Après déliaison' }));

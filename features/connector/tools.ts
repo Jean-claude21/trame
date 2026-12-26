@@ -1644,16 +1644,25 @@ async function beyond(
       return fail(
         `${person.client} may not use the outside tools. The person can allow it in Settings › Access.`,
       );
-    if (name === 'tools') return text([await describeTools(db, account, args)]);
+    if (name === 'tools') return text([await describeTools(db, account, args, deps.tools)]);
     const wanted = String(args.tool ?? '')
       .trim()
       .toLowerCase();
     const tool = (await listTools(db, account)).find(
       (t) => t.id === wanted || t.name.toLowerCase() === wanted,
     );
-    if (reading && !tool?.actions.find((a) => a.name === args.action)?.reads)
+    const known = tool && deps.tools.offered.find((o) => o.address === tool.address)?.carrier;
+    // A catalogue's one action reads or acts: the service says which, for each call (spec 083).
+    if (
+      reading &&
+      known?.action !== args.action &&
+      !tool?.actions.find((a) => a.name === args.action)?.reads
+    )
       return fail(`${person.client} may only read.`);
-    const answer = await callOutside(db, deps.tools, account, args, { via: 'chat' });
+    const answer = await callOutside(db, deps.tools, account, args, {
+      via: 'chat',
+      readsOnly: reading,
+    });
     if (answer.state === 'waiting')
       heldCall(answer.id, {
         account: account.id,

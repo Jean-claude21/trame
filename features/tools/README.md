@@ -5,6 +5,9 @@ Les outils reliés d'une personne (spec 048) : une adresse MCP, ou l'API web d'u
 - **À qui** : à la personne seule (`tools`), dans tous ses espaces. Personne d'autre ne les voit.
 - **Droit par geste** : `yes` part, `ask` attend l'accord, `no` ne part jamais. Un geste qui lit commence à
   `yes`, un geste qui écrit à `ask`. S'il cesse de se dire en lecture, il redemande.
+- **Un catalogue** (`Carrier`, spec 083) : une action qui en porte d'autres. Le service dit ce qu'est celle qui est
+  demandée : lire gratuitement part, le reste attend. « Toujours » n'ajoute que celle-là (`inner`).
+- **Lecture seule** (`readsOnly`, `among`) : pour qui cherche des idées, rien d'autre ne part.
 - **Valeurs imposées** (`fixed`) : ajoutées à chaque appel, elles gagnent sur ce qui est demandé.
 - **Une seule porte** : `callTool` puis `decideCall` ; chaque appel est écrit (`tool_calls`), le résultat gardé
   est court. Une clé ou une connexion est scellée par le coffre et ne ressort jamais.
