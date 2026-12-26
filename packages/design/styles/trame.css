@@ -928,10 +928,19 @@ a.it{color:inherit;text-decoration:none}
 .sec-h a.n{text-decoration:none}.sec-h a.n:hover{color:var(--text)}
 
 /* Skills (spec 024): a list, and the skill read as Markdown or written as its source. */
-/* The list keeps 260px beside the skill; when the skill would get under 60%, it goes below. */
-.skills{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.skills-list{flex:1 1 260px}
-.skills-main{flex:999 1 0;min-width:60%}
+.skills{flex:1;min-height:0;display:flex;gap:16px;padding:16px 24px 24px}
+.skills-list{flex:0 0 clamp(240px,30%,340px);display:flex;flex-direction:column;overflow:hidden}
+.skills-main{flex:1;overflow-y:auto}
+/* Each side scrolls on its own (spec 080). */
+.skills-rows{flex:1;min-height:0;overflow-y:auto}
+.skills-find{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;flex:none;border-bottom:1px solid var(--b1);color:var(--text-3)}.skills-find:focus-within{box-shadow:inset 0 -2px 0 var(--acc-fill)}
+.skills-find .ico{width:15px;height:15px;flex:none}.skills-find input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:13px}.skills-find input::placeholder{color:var(--text-3)}
+.skills-group>summary{position:sticky;top:0;z-index:1;height:36px;background:var(--card);cursor:pointer;list-style:none}.skills-group>summary::-webkit-details-marker{display:none}.skills-group>summary:hover{background:var(--section)}
+.skills-group>summary h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skills-group+.skills-group{border-top:1px solid var(--b1)}.skills-group:not([open])>summary{border-bottom:0}
+.skills-back{display:none}
+/* Too narrow for both: the list, then the skill alone with its way back. */
+@container panel (max-width:680px){.skills{padding:14px 14px 90px}.skills-list{flex:1}.skills-main{display:none}.skills[data-reading] .skills-list{display:none}.skills[data-reading] .skills-main{display:block}.skills-back{display:inline-flex;margin:8px 8px 0;height:44px}.ph:has(+.skills[data-reading]),.ph:has(+.skills) .sub{display:none}.skill>.blk-h{height:auto;flex-wrap:wrap;padding-bottom:8px}.skill>.blk-h h2{flex:1 1 70%}.skills-find{height:48px}.skills-find input{font-size:16px}.skills-group>summary{height:44px}}
 .skills-list .it{text-align:left;color:var(--text-2)}
 .skills-list .it .icon{margin-top:2px;flex:none;color:var(--text-3)}
 .skills-list .it.on{background:var(--section)}.skills-list .it.on b{color:var(--text)}
@@ -2039,7 +2048,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .comp-ring{position:absolute;inset:1px;border-radius:50%;border:2px solid var(--green);opacity:calc(.55 + .45*var(--loud,0));transform:scale(calc(.94 + .12*var(--loud,0)));background:color-mix(in oklab,var(--green) calc(10% + 24%*var(--loud,0)),transparent)}
 .comp-ring[data-who=muted]{border-color:var(--orange);background:none}
 .comp[data-state=near] .iconbtn{animation:near .16s var(--ease-enter)}@keyframes near{from{opacity:0}}
-.desk body{display:flex;justify-content:flex-end}.desk.on-left body{justify-content:flex-start}
+.desk body{display:flex;justify-content:flex-end;align-items:flex-start}.desk.on-left body{justify-content:flex-start}
 .desk .comp{flex:none}
 .on-left .comp-pill{flex-direction:row-reverse}
 @media (max-width:560px){html:not(.desk) .comp[data-state=rest],html:not(.desk) .comp[data-state=near]{inset:auto 12px 12px auto;width:max-content;border:1px solid var(--b1);border-radius:6px}}

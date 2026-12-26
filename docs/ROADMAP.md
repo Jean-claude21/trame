@@ -118,3 +118,4 @@ Légende : ✅ livrée · 🔨 en cours · ⏳ à faire · ⏸ attend l'auteur
 | 077 logos-invites-apps           | logos officiels de Google et Telegram, inviter dès la création et depuis la barre, copier le lien, « Applications »                           | ✅   |
 | 078 ready-for-people             | premiers pas en commençant par parler, limite d'IA dite avant la fin, pannes écrites à l'exploitant, restauration essayée                     | ✅   |
 | 079 several-ways                 | une routine arrive par un ou plusieurs canaux à cocher ; ce qui a manqué est dit ; changer les canaux sur sa ligne                            | ✅   |
+| 080 skills-in-order              | compétences par catégorie, repliables et cherchées, liste et texte qui défilent ; la fenêtre Windows s'ouvre à la taille de son contenu       | ✅   |

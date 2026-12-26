@@ -81,6 +81,7 @@ export interface Skill {
   name: string;
   description: string;
   body: string;
+  category: string;
   updatedAt: string;
 }
 
@@ -860,7 +861,7 @@ export async function restoreViewIn(
 }
 
 const SKILL_COLUMNS =
-  'id, name, description, body, to_char(updated_at, \'YYYY-MM-DD"T"HH24:MI:SS"Z"\') as "updatedAt"';
+  'id, name, description, body, category, to_char(updated_at, \'YYYY-MM-DD"T"HH24:MI:SS"Z"\') as "updatedAt"';
 
 /** One skill of a space, or null. */
 export async function skillIn(c: Scoped, spaceId: string, id: string): Promise<Skill | null> {
@@ -884,9 +885,9 @@ export async function createSkillIn(
   const skill = parseOrThrow(SkillInput, input, 'invalid_skill');
   const row = (
     await c.query<Skill>(
-      `insert into skills (space_id, name, description, body) values ($1, $2, $3, $4)
+      `insert into skills (space_id, name, description, body, category) values ($1, $2, $3, $4, $5)
        returning ${SKILL_COLUMNS}`,
-      [spaceId, skill.name, skill.description, skill.body],
+      [spaceId, skill.name, skill.description, skill.body, skill.category],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.skill_created', row.id, { space: spaceId });
@@ -906,13 +907,14 @@ export async function updateSkillIn(
   const patch = parseOrThrow(SkillPatch, input, 'invalid_skill');
   const after = (
     await c.query<Skill>(
-      `update skills set name = $2, description = $3, body = $4, updated_at = now() where id = $1
+      `update skills set name = $2, description = $3, body = $4, category = $5, updated_at = now() where id = $1
        returning ${SKILL_COLUMNS}`,
       [
         id,
         patch.name ?? before.name,
         patch.description ?? before.description,
         patch.body ?? before.body,
+        patch.category ?? before.category,
       ],
     )
   ).rows[0]!;
@@ -946,8 +948,10 @@ export async function restoreSkillIn(
   skill: Skill,
 ): Promise<void> {
   await c.query(
-    'insert into skills (id, space_id, name, description, body) values ($1, $2, $3, $4, $5)',
-    [skill.id, spaceId, skill.name, skill.description, skill.body],
+    `insert into skills (id, space_id, name, description, body, category)
+     values ($1, $2, $3, $4, $5, $6)`,
+    // One removed before spec 080 has no category in the journal.
+    [skill.id, spaceId, skill.name, skill.description, skill.body, skill.category ?? ''],
   );
   await journal(c, account, 'structure.skill_restored', skill.id, { space: spaceId });
 }

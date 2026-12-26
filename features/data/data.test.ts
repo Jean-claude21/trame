@@ -217,7 +217,12 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
           { op: 'entry.create', type: null, values: { text: 'Appeler la propriétaire' } },
           {
             op: 'skill.create',
-            skill: { name: 'Relance', description: 'Le 1er du mois.', body: '1. Lire le bail' },
+            skill: {
+              name: 'Relance',
+              description: 'Le 1er du mois.',
+              body: '1. Lire le bail',
+              category: 'Logement',
+            },
           },
         ],
       }),
@@ -257,7 +262,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     // A checkbox reads as a word, never « true » (spec 027).
     expect(sheet).toContain('- **Caution versée** : oui');
     expect(strFromU8(zip['Moi/Compétences/Relance.SKILL.md']!)).toBe(
-      '---\nname: "Relance"\ndescription: "Le 1er du mois."\n---\n\n1. Lire le bail\n',
+      '---\nname: "Relance"\ndescription: "Le 1er du mois."\ncategory: "Logement"\n---\n\n1. Lire le bail\n',
     );
     // trame.json keeps everything as stored: fields, raw values, provenance, file places.
     const all = JSON.parse(strFromU8(zip['Moi/trame.json']!));
@@ -283,7 +288,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
         tables: { [bails]: { summary: { rent: 'sum' } } },
       }),
     );
-    expect(all.skills.map((k: { name: string }) => k.name)).toEqual(['Relance']);
+    expect(all.skills).toMatchObject([{ name: 'Relance', category: 'Logement' }]);
     expect(all.habits).toEqual(['Les baux vont dans Maison']);
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
     expect(

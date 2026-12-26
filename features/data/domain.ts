@@ -180,11 +180,17 @@ export function entryMarkdown(
 }
 
 /** A skill as a SKILL.md: its name and when to use it in a front matter, then its Markdown. */
-export function skillMarkdown(skill: { name: string; description: string; body: string }): string {
+export function skillMarkdown(skill: {
+  name: string;
+  description: string;
+  body: string;
+  category: string;
+}): string {
   return [
     '---',
     `name: ${yaml(skill.name)}`,
     `description: ${yaml(skill.description.replace(/\s*\n\s*/g, ' '))}`,
+    ...(skill.category ? [`category: ${yaml(skill.category)}`] : []),
     '---',
     '',
     skill.body.trim(),

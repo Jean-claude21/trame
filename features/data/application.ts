@@ -3,7 +3,7 @@ import { AppError, recordJournal, withAccount, withSystem, type Database } from 
 import type { Account } from '@trame/accounts';
 import { listPeople } from '@trame/spaces';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
-import { entrySheets, skillSheets } from './sheets.ts';
+import { entrySheets, skillSheets, type SkillRow } from './sheets.ts';
 import { safeName, TEXTS, uniqueNames, type Field, type Locale } from './domain.ts';
 
 /** Originals put in one export, at most: beyond, the files are listed but not copied. */
@@ -73,8 +73,8 @@ export async function exportArchive(
           `select id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, pinned
            from views where space_id = $1 order by position, created_at, id`,
         ),
-        skills: await q<{ id: string; name: string; description: string; body: string }>(
-          'select id, name, description, body from skills where space_id = $1 order by lower(name)',
+        skills: await q<SkillRow>(
+          'select id, name, description, body, category from skills where space_id = $1 order by lower(name)',
         ),
         habits: await q<{ text: string }>(
           'select text from habits where space_id = $1 order by created_at, id',
