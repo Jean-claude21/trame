@@ -349,7 +349,7 @@ export function googleCalendar(options: GoogleCalendarOptions) {
       event: {
         id: string;
         known: boolean;
-        entry: string;
+        entry: string | null;
         title: string;
         start: string;
         end: string;
@@ -372,7 +372,7 @@ export function googleCalendar(options: GoogleCalendarOptions) {
         ...body,
         id: event.id,
         source: { title: 'Trame', url: event.url },
-        extendedProperties: { private: { trame: event.entry } },
+        ...(event.entry ? { extendedProperties: { private: { trame: event.entry } } } : {}),
       };
       const send = (method: string, path: string, json: unknown) =>
         http(`${EVENTS}${path}?${new URLSearchParams({ fields: FIELDS })}`, {

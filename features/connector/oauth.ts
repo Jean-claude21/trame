@@ -263,6 +263,8 @@ export async function assistantOf(
   access: Access;
   rights: Record<string, Right>;
   verify: boolean;
+  /** It may use the outside tools the person connected. */
+  outside: boolean;
   paused: boolean;
   dailyLimit: number | null;
   grant: string;
@@ -276,11 +278,12 @@ export async function assistantOf(
       access: Access;
       rights: Record<string, Right>;
       verify: boolean;
+      outside: boolean;
       paused: boolean;
       dailyLimit: number | null;
       grant: string;
     }>(
-      `select a.id, a.email, cl.name as client, g.access, g.rights, g.verify,
+      `select a.id, a.email, cl.name as client, g.access, g.rights, g.verify, g.outside,
          g.paused_at is not null as paused, g.daily_limit as "dailyLimit", g.id as grant
        from oauth_tokens t
        join oauth_grants g on g.id = t.grant_id and g.revoked_at is null
@@ -309,6 +312,8 @@ export interface ConnectedAssistant {
   access: Access;
   rights: Record<string, Right>;
   verify: boolean;
+  /** It may use the outside tools the person connected. */
+  outside: boolean;
   dailyLimit: number | null;
   usedToday: number;
   paused: boolean;
@@ -328,11 +333,12 @@ export async function connectedAssistants(
       access: Access;
       rights: Record<string, Right>;
       verify: boolean;
+      outside: boolean;
       daily_limit: number | null;
       used_today: number;
       paused_at: Date | null;
     }>(
-      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.rights, g.verify,
+      `select g.id, c.name, g.created_at, g.last_used_at, g.access, g.rights, g.verify, g.outside,
          g.daily_limit, ${USED_TODAY} as used_today, g.paused_at from oauth_grants g
        join oauth_clients c on c.id = g.client_id
        where g.account_id = $1 and g.revoked_at is null order by g.created_at desc`,
@@ -346,6 +352,7 @@ export async function connectedAssistants(
       access: r.access,
       rights: r.rights,
       verify: r.verify,
+      outside: r.outside,
       dailyLimit: r.daily_limit,
       usedToday: r.used_today,
       paused: r.paused_at !== null,
@@ -381,6 +388,7 @@ const AssistantPatch = z
     access: z.enum(ACCESSES),
     rights: Rights,
     verify: z.boolean(),
+    outside: z.boolean(),
     dailyLimit: DailyLimit,
     paused: z.boolean(),
   })
@@ -399,13 +407,14 @@ export async function setAssistant(
     throw new AppError('invalid_access', 400, {
       path: parsed.error.issues[0]?.path.map(String).join('.') ?? '',
     });
-  const { access, rights, verify, dailyLimit, paused } = parsed.data;
+  const { access, rights, verify, outside, dailyLimit, paused } = parsed.data;
   await withAccount(db, person.id, async (c) => {
     const done = await c.query(
       `update oauth_grants set
          access = coalesce($3, access),
          rights = coalesce($4::jsonb, rights),
          verify = coalesce($5, verify),
+         outside = coalesce($9, outside),
          daily_limit = case when $6 then $7 else daily_limit end,
          paused_at = case when $8::boolean is null then paused_at
                           when $8 then coalesce(paused_at, now()) else null end
@@ -419,6 +428,7 @@ export async function setAssistant(
         dailyLimit !== undefined,
         dailyLimit ?? null,
         paused ?? null,
+        outside ?? null,
       ],
     );
     if (!done.rowCount) throw new AppError('not_found', 404);

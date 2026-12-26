@@ -24,6 +24,7 @@ export { localIdentity } from './local-identity.ts';
 export {
   accountsRoutes,
   requireAdmin,
+  ACTING,
   requireSession,
   sameOrigin,
   type AccountEnv,

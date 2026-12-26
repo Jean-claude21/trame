@@ -1244,6 +1244,44 @@ export async function listChanges(
   });
 }
 
+export interface DeletedEntry {
+  id: string;
+  title: string;
+  typeId: string;
+  type: string;
+  deletedAt: Date;
+  /** The Change that removed it: undoing it brings the entry back. */
+  change: string | null;
+}
+/** What was removed and can come back, the latest first (spec 081). */
+export async function listDeleted(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  before?: string,
+): Promise<DeletedEntry[]> {
+  await requireRole(db, account.id, spaceId, 'read');
+  return withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<DeletedEntry>(
+          `select e.id, coalesce(e.values ->> 'title', '') as title, e.type_id as "typeId", t.name as type,
+             e.deleted_at as "deletedAt", (
+               select ch.id from changes ch where ch.space_id = $1 and ch.state = 'applied'
+                 and ch.effects @> jsonb_build_array(jsonb_build_object('kind', 'entry.deleted', 'id', e.id))
+               order by ch.created_at desc limit 1) as change
+           from entries e join types t on t.id = e.type_id
+           where e.space_id = $1 and e.deleted_at is not null
+             and ($2::timestamptz is null or e.deleted_at < $2)
+           order by e.deleted_at desc, e.id limit 50`,
+          [spaceId, before ?? null],
+        )
+      ).rows,
+  );
+}
+
 /** Which kinds of Changes a space has, to show only the history filters that find something. */
 export async function changeSources(
   db: Database,

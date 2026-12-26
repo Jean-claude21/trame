@@ -116,13 +116,47 @@ export interface RemoteEvent {
 export interface EventToWrite {
   id: string;
   known: boolean;
-  entry: string;
+  /** The entry it is the date of; null for an event of its own (spec 081). */
+  entry: string | null;
   title: string;
   start: string;
   end: string;
   allDay: boolean;
   tz: string;
   url: string;
+}
+
+const LOCAL = /^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3]):[0-5]\d)?$/;
+const moment = z.string().regex(LOCAL);
+/** An event asked in words (spec 081): a day, or a local time; without end, an hour or that day. */
+export const EventInput = z.object({
+  title: z.string().trim().min(1).max(300),
+  start: moment,
+  end: moment.optional(),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+});
+export const EventPatch = EventInput.partial().extend({
+  /** The day it starts on now: where to look for it. */
+  day: z.iso.date(),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+});
+const later = (local: string, minutes: number) =>
+  new Date(Date.parse(`${local}:00Z`) + minutes * 60_000).toISOString().slice(0, 16);
+
+/** The span as the service takes it: a whole day ends before the next one; null when it makes no sense. */
+export function eventSpan(
+  start: string,
+  end?: string,
+): { start: string; end: string; allDay: boolean } | null {
+  const allDay = start.length === 10;
+  if (Number.isNaN(Date.parse(start)) || (end && Number.isNaN(Date.parse(end)))) return null;
+  if (end && (end.length === 10) !== allDay) return null;
+  if (allDay) {
+    if (end && end < start) return null;
+    return { start, end: later(`${end ?? start}T00:00`, 24 * 60).slice(0, 10), allDay };
+  }
+  if (end && end <= start) return null;
+  return { start, end: end ?? later(start, 60), allDay };
 }
 
 /** One dated collection that follows the calendar (spec 050). */

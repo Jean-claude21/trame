@@ -13,7 +13,7 @@ import {
   startAuthorization,
 } from './oauth.ts';
 import { countCall, holderOfKey, KEY_PREFIX } from '@trame/access';
-import { callTool, INSTRUCTIONS, TOOLS, type ConnectorDeps, type Person } from './tools.ts';
+import { callTool, INSTRUCTIONS, toolsOf, type ConnectorDeps, type Person } from './tools.ts';
 import { screenResources } from './screens.ts';
 
 export interface ConnectorRoutesOptions {
@@ -189,7 +189,7 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
         return answer({ contents: [found] });
       }
       case 'tools/list':
-        return answer({ tools: TOOLS });
+        return answer({ tools: toolsOf(withLinks, person) });
       case 'tools/call':
         if (access!.paused) return answer(refused(`${person.client} is paused in Trame.`));
         if (!(await countCall(db, access!.table, access!.id)))
@@ -242,6 +242,7 @@ export function connectorRoutes(options: ConnectorRoutesOptions): Hono<AccountEn
         access: a.access,
         rights: a.rights,
         verify: a.verify,
+        outside: a.outside,
         dailyLimit: a.dailyLimit,
         usedToday: a.usedToday,
         paused: a.paused,

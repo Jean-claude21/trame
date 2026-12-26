@@ -45,7 +45,12 @@ export function AccessSheet({ id }: Readonly<{ id: string }>) {
 
   const show = (a: Access) => {
     setAccess(a);
-    setDraft({ rights: a.rights, dailyLimit: a.dailyLimit, verify: a.verify });
+    setDraft({
+      rights: a.rights,
+      dailyLimit: a.dailyLimit,
+      verify: a.verify,
+      ...(a.kind === 'assistant' ? { outside: a.outside } : {}),
+    });
     setLimit(a.dailyLimit === null ? '' : String(a.dailyLimit));
     if (a.kind === 'assistant') setGeneral(a.access);
   };
@@ -92,6 +97,7 @@ export function AccessSheet({ id }: Readonly<{ id: string }>) {
     rights: access.rights,
     dailyLimit: access.dailyLimit,
     verify: access.verify,
+    outside: assistant?.outside,
   };
   const dirty =
     limitOk &&
@@ -100,6 +106,7 @@ export function AccessSheet({ id }: Readonly<{ id: string }>) {
       : saved !== null &&
         (values.dailyLimit !== saved.dailyLimit ||
           values.verify !== saved.verify ||
+          values.outside !== saved.outside ||
           !same(draft.rights, saved.rights) ||
           (assistant !== null && general !== assistant.access)));
 
@@ -280,7 +287,7 @@ export function AccessSheet({ id }: Readonly<{ id: string }>) {
         <p className="muted fnote">
           {assistant ? m.assistant_rights_explained() : m.access_rights_explained()}
         </p>
-        <label className="check verify">
+        <label className="check">
           <input
             type="checkbox"
             checked={draft.verify}
@@ -292,6 +299,19 @@ export function AccessSheet({ id }: Readonly<{ id: string }>) {
             <small className="muted">{m.access_verify_hint()}</small>
           </span>
         </label>
+        {assistant ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.outside ?? false}
+              onChange={(e) => setDraft({ ...draft, outside: e.target.checked })}
+            />
+            <span>
+              {m.access_outside()}
+              <small className="muted">{m.access_outside_hint()}</small>
+            </span>
+          </label>
+        ) : null}
         <label className="field">
           <span>{m.access_limit()}</span>
           <input

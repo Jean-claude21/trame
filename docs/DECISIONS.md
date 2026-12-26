@@ -831,3 +831,17 @@ catégorie fournie. Écrite avec d'autres majuscules ou accents, c'est la même.
 l'écrivent, donc ranger trente compétences se demande en une phrase.
 
 La fenêtre Windows suit la taille de ce qu'elle montre : rien de ce qu'elle montre ne doit donc prendre la sienne.
+
+## D-079 — Tout ce que fait la console, les IA le font
+
+Le chat, l'appel et le connecteur atteignent tout, par le même catalogue : chaque action nomme la route de la console qui la fait,
+appelée au nom de la personne. Une règle n'est donc jamais écrite deux fois. Une route ou une opération nouvelle est donnée aux IA ou
+réservée avec sa raison ; sinon le contrôle échoue et rien n'est fusionné.
+
+Ce qui est définitif, part vers quelqu'un ou ouvre une porte attend un oui, vérifié d'abord pour qu'on n'accorde jamais une chose
+impossible. Dans le chat, le oui vient d'un autre message de la personne. Par une autre IA ou à la voix, Trame ne voit pas les mots de la
+personne : il refuse seulement un oui immédiat, et l'IA marque l'outil comme définitif pour que son application demande. Qui veut
+plus de sûreté coupe les services de cette IA, ou la passe en lecture seule.
+
+Restent à la main de la personne, avec un lien exact : mot de passe, paiement, accord chez un service, clé secrète, droits d'une IA,
+suppression du compte.

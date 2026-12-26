@@ -30,12 +30,16 @@ import {
   INSTRUCTIONS,
   TOOLS as TRAME_TOOLS,
   type ConnectorDeps,
+  heldCall,
+  waitingIn,
 } from '@trame/connector';
 import {
   callTool as callOutside,
   endedCall,
-  findActions,
+  describeTools,
   listTools,
+  TOOLS_TOOL,
+  USE_TOOL,
   toolText,
   type Tools,
   type ToolVia,
@@ -73,8 +77,6 @@ import {
   TalkName,
   around,
   titleFor,
-  TOOLS_TOOL,
-  USE_TOOL,
   type Brain,
   type Ear,
   type Voice,
@@ -119,6 +121,8 @@ export interface Turn {
   space: { id: string; name: string };
   via: ToolVia;
   timeZone: string;
+  /** The message being answered; a call has none. */
+  id?: string;
   /** The drawings one may take up again, by id. */
   drawn?: (id: string) => Visual | undefined;
   /** The person's own words in this conversation. */
@@ -133,12 +137,21 @@ const TRAME: ToolDef[] = TRAME_TOOLS.map((t) => ({
   schema: t.inputSchema as Record<string, unknown>,
 }));
 /** Alone, Trame writes entries and uses the tools; it never reshapes, reschedules or decides. */
-const NOT_ALONE = new Set(['shape', 'schedule', 'decide', 'upload', 'draw', 'habit', KEEP.name]);
+const NOT_ALONE = new Set([
+  'shape',
+  'schedule',
+  'decide',
+  'upload',
+  'draw',
+  'habit',
+  'confirm',
+  KEEP.name,
+]);
 /** Aloud, what is long to describe is delegated: the voice stays quick. */
 const NOT_ALOUD = new Set(['shape', 'upload', 'skill']);
 
 export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
-  const all = [...TRAME, DRAW, TOOLS_TOOL, USE_TOOL, LOOK, SEARCH, KEEP];
+  const all = [...TRAME, DRAW, TOOLS_TOOL as ToolDef, USE_TOOL as ToolDef, LOOK, SEARCH, KEEP];
   if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
 }
@@ -325,6 +338,12 @@ export async function doTool(
           spaceId: space.id,
         });
         if (answer.state === 'done') answers.add(account.id, answer.text);
+        if (answer.state === 'waiting')
+          heldCall(answer.id, {
+            account: account.id,
+            said: `${String(args.action)} in ${String(args.tool)}`,
+            turn: turn.id,
+          });
         return {
           text: toolText(String(args.tool), answer),
           shown: answer.state === 'waiting' ? [{ kind: 'call', id: answer.id }] : [],
@@ -427,6 +446,9 @@ export async function doTool(
             client: 'Trame',
             access: 'edit',
             own: true,
+            outside: true,
+            timeZone: turn.timeZone,
+            ...(turn.id ? { turn: turn.id } : {}),
             ...(turn.via === 'routine' ? { via: 'routine' as const } : {}),
           },
           name,
@@ -471,45 +493,6 @@ export async function doTool(
       };
     throw error;
   }
-}
-
-/** The person's tools in words: all of them, or the closest actions of one. */
-async function describeTools(
-  db: Database,
-  account: Account,
-  args: Record<string, unknown>,
-): Promise<string> {
-  const all = (await listTools(db, account)).filter((t) => !t.paused);
-  const wanted = typeof args.tool === 'string' ? args.tool.trim().toLowerCase() : '';
-  if (!wanted)
-    return all.length
-      ? all
-          .map(
-            (t) =>
-              `- ${t.name} (${t.state === 'connected' ? `${t.actions.length} actions` : 'the person must sign in again'})${t.notes ? `: ${t.notes}` : ''}`,
-          )
-          .join('\n')
-      : 'No tool is connected. The person connects them in Settings › Services.';
-  const tool = all.find((t) => t.name.toLowerCase() === wanted || t.id === wanted);
-  if (!tool) return `No tool named ${wanted}. Connected: ${all.map((t) => t.name).join(', ')}.`;
-  const usable = tool.actions.filter((a) => a.right !== 'no');
-  const near = findActions(usable, typeof args.words === 'string' ? args.words : '');
-  const shown = (near.length ? near : usable).slice(0, 8);
-  return [
-    `${tool.name}${tool.notes ? ` (${tool.notes})` : ''}:`,
-    ...shown.map(
-      (a) =>
-        `- ${a.name} [${a.right === 'yes' ? 'goes at once' : 'waits for the person'}] ${a.description}\n  input: ${JSON.stringify(a.schema)}${Object.keys(a.fixed).length ? `\n  always sent: ${JSON.stringify(a.fixed)}` : ''}`,
-    ),
-    usable.length > shown.length
-      ? `Others: ${usable
-          .filter((a) => !shown.includes(a))
-          .map((a) => a.name)
-          .join(', ')}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join('\n');
 }
 
 /** The words every turn starts with. */
@@ -956,6 +939,9 @@ export async function talk(
   const asked = after ? await accepted(db, account, after) : text;
   const { id, title } = await openTalk(db, turn, parsed.data.talk, text || (files[0]?.name ?? ''));
   tell({ type: 'talk', id, title });
+  const waits = waitingIn(account.id, id);
+  // Its own mark for each message: a yes comes in a later one than the question.
+  turn.id = `${id}:${randomUUID()}`;
   const before = parsed.data.talk ? await readTalk(db, account, id) : [];
   await keep(db, account, id, [{ who: 'person', text, shown: files }]);
   const shown: Shown[] = [];
@@ -989,7 +975,15 @@ export async function talk(
       deps,
       turn,
       'text',
-      await instructionsOf(deps, turn, 'text', on),
+      [
+        await instructionsOf(deps, turn, 'text', on),
+        ...(waits.length
+          ? [
+              'Asked in this conversation and still waiting for their yes. If this message agrees, confirm it with its code, never ask manage again; if it refuses, confirm with answer no:',
+              ...waits,
+            ]
+          : []),
+      ].join('\n'),
       [
         ...before.slice(-MEMORY).map((m): Item => ({
           kind: 'said',

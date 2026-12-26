@@ -167,3 +167,32 @@ export function findActions<T extends { name: string; title: string; description
     .sort((x, y) => y.score - x.score)
     .map(({ a }) => a);
 }
+
+/** How an AI reaches the tools of the person: the same two gestures through every door. */
+export const TOOLS_TOOL = {
+  name: 'tools',
+  description:
+    'The outside tools the person connected (mail, notes, calendars, catalogues…). Without tool: their names and how to use them. With tool and words: the closest actions, with what each takes. Look here before use_tool.',
+  schema: {
+    type: 'object',
+    properties: {
+      tool: { type: 'string', description: 'A tool’s name.' },
+      words: { type: 'string', description: 'What you want to do, in English, a few words.' },
+    },
+  },
+};
+export const USE_TOOL = {
+  name: 'use_tool',
+  description:
+    'Does one action of a connected tool. Some go at once, others wait for the person’s word on their screen: then say what it would do and stop there.',
+  schema: {
+    type: 'object',
+    properties: {
+      tool: { type: 'string' },
+      action: { type: 'string', description: 'The exact name of the action.' },
+      input: { type: 'object' },
+      why: { type: 'string', description: 'In the person’s language, why, in a few words.' },
+    },
+    required: ['tool', 'action', 'input', 'why'],
+  },
+};

@@ -9,6 +9,8 @@ import {
   calendarStatus,
   chooseCalendars,
   listCalendars,
+  removeEvent,
+  writeEvent,
   type Calendar,
 } from './application.ts';
 import {
@@ -75,6 +77,26 @@ export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv>
     // An event that is an entry already shows once, as the entry.
     const mirrored = await mirroredEvents(db, c.get('account').id);
     return c.json({ ...read, events: read.events.filter((e) => !mirrored.has(e.id)) });
+  });
+
+  // One event at a time, in the main calendar (spec 081).
+  app.post('/v1/me/calendar/events', member, async (c) => {
+    const body: unknown = await c.req.json().catch(() => ({}));
+    return c.json(await writeEvent(db, calendar, c.get('account'), body, publicUrl), 201);
+  });
+  app.patch('/v1/me/calendar/events/:event', member, async (c) => {
+    const body: unknown = await c.req.json().catch(() => ({}));
+    return c.json(
+      await writeEvent(db, calendar, c.get('account'), body, publicUrl, c.req.param('event')),
+    );
+  });
+  app.delete('/v1/me/calendar/events/:event', member, async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { day?: unknown; timeZone?: unknown };
+    await removeEvent(db, calendar, c.get('account'), c.req.param('event'), {
+      day: String(body.day ?? ''),
+      tz: typeof body.timeZone === 'string' ? body.timeZone : 'UTC',
+    });
+    return c.body(null, 204);
   });
 
   // The collections that follow the calendar, both ways (spec 050).

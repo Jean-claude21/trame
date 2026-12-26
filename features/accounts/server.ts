@@ -68,6 +68,12 @@ export function sameOrigin(publicUrl: string): MiddlewareHandler {
 }
 
 /**
+ * Who a request made inside the server acts for (spec 081): Trame's own tools ask the console's routes
+ * in the person's place. A symbol of `env`, which nothing coming from the network can set.
+ */
+export const ACTING: unique symbol = Symbol('acting');
+
+/**
  * Lets a route through only with a live session; with `terms`, only once the person accepted the
  * current terms. Puts the account in the context. Other features use it for their own routes.
  */
@@ -76,8 +82,9 @@ export function requireSession(
   options: { terms?: boolean } = {},
 ): MiddlewareHandler<Env> {
   return async (c, next) => {
-    const token = getCookie(c, SESSION_COOKIE);
-    const account = token ? await resolveSession(db, token) : null;
+    const inside = (c.env as { [ACTING]?: Account } | undefined)?.[ACTING];
+    const token = inside ? null : getCookie(c, SESSION_COOKIE);
+    const account = inside ?? (token ? await resolveSession(db, token) : null);
     if (!account) throw new AppError('unauthenticated', 401);
     if (options.terms && needsTerms(account)) throw new AppError('terms_not_accepted', 403);
     c.set('account', account);
