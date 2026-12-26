@@ -391,6 +391,166 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
   });
 
+  it('082: in a call, what is shown is the chat’s own answer, from what was just said', async () => {
+    const talks = `/v1/spaces/${space}/talk`;
+    const { talk } = await json('POST', `${talks}/call`, {});
+    const ticket = tickets.at(-1)!;
+    // The voice holds no drawing, and no notation of one.
+    expect(ticket.tools.map((t) => t.name)).not.toContain('draw');
+    expect(ticket.instructions).not.toMatch(/\{\s*kind/);
+    expect((await json('POST', `${talks}/do`, { name: 'draw', args: {} })).text).toBe(
+      'No tool draw.',
+    );
+    const visual = { kind: 'chart', title: 'Parts', points: [{ label: 'A', value: 1 }] };
+    steps = [
+      { text: 'Voici.', calls: [['draw', { id: 'parts', visual }]] },
+      { text: '- un\n- deux' },
+    ];
+    asked.length = 0;
+    const done = await json('POST', `${talks}/do`, {
+      name: 'delegate',
+      args: { work: 'montre-le' },
+      talk,
+      said: [
+        { who: 'person', text: 'Je parle des parts du projet Bleu' },
+        { who: 'trame', text: 'Je regarde. delegate({"work": "x"})' },
+      ],
+    });
+    expect(done.written).toBe(`Voici.${placed('parts')}- un\n- deux`.replace(/\n{3,}/g, '\n\n'));
+    expect(done.shown).toMatchObject([{ kind: 'visual', id: 'parts' }]);
+    const heard = asked[0]!.items.map((i) => ('text' in i ? i.text : ''));
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toMatch(/^Je parle des parts du projet Bleu\n.*montre-le/);
+    // What the voice said by mistake is not kept; the answer on the screen is, as written.
+    await json('POST', `/v1/me/talks/${talk}/heard`, {
+      said: [
+        { who: 'trame', text: 'Voilà. {kind: "document", title: "Plan"' },
+        { who: 'trame', text: done.written, shown: done.shown, spoken: false },
+      ],
+    });
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    expect(messages).toMatchObject([
+      { text: 'Voilà.', spoken: true },
+      { text: done.written, spoken: false, shown: [{ id: 'parts' }] },
+    ]);
+  });
+
+  it('082: a drawing written out in the words is made for real, or asked for once', async () => {
+    const chart = { kind: 'chart', title: 'Parts', points: [{ label: 'A', value: 1 }] };
+    steps = [{ text: `Voici.\n\n\`\`\`chart\n${JSON.stringify(chart)}\n\`\`\`` }];
+    const events = await say({ text: 'Un diagramme' });
+    expect(events.find((e) => e.type === 'shown')?.shown.visual).toMatchObject({ title: 'Parts' });
+    const talk = events.find((e) => e.type === 'talk')!.id;
+    const kept = async () => (await json('GET', `/v1/me/talks/${talk}`)).messages.at(-1);
+    expect((await kept()).text).toBe(`Voici.${placed('chart')}`.trim());
+    // Named and never made: it is told so, and draws.
+    steps = [
+      { text: 'Le voilà.\n\n```drawing\nautre\n```' },
+      {
+        calls: [
+          ['draw', { id: 'autre', visual: { ...chart, points: [{ label: 'A', value: 2 }] } }],
+        ],
+      },
+      { text: 'Fait.' },
+    ];
+    await say({ talk, text: 'Encore' });
+    expect(await kept()).toMatchObject({ shown: [{ id: 'autre' }] });
+    expect((await kept()).text).toBe(`Le voilà.${placed('autre')}Fait.`);
+  });
+  it('082: the same figures are one drawing, whatever its name or its form', async () => {
+    const chart = (form: string, points: [string, number][], id: string) => ({
+      calls: [
+        [
+          'draw',
+          {
+            id,
+            visual: {
+              kind: 'chart',
+              form,
+              title: id,
+              points: points.map(([label, value]) => ({ label, value })),
+            },
+          },
+        ],
+      ] as [string, Json][],
+    });
+    const drawn = (events: Json[]) =>
+      events.filter((e) => e.type === 'shown').map((e) => [e.shown.id, e.shown.visual.form]);
+    steps = [chart('bars', [['Été', 3], ['Hiver', 5]], 'premier'), { text: 'Voilà.' }]; // prettier-ignore
+    const first = await say({ text: 'Un diagramme' });
+    const talk = first.find((e) => e.type === 'talk')!.id;
+    expect(drawn(first)).toEqual([['premier', 'bars']]);
+    steps = [chart('share', [['hiver', 5], ['ete', 3]], 'second'), { text: 'Voilà.' }]; // prettier-ignore
+    expect(drawn(await say({ talk, text: 'La répartition' }))).toEqual([['premier', 'share']]);
+    // Other figures are another drawing; two forms asked at once stay two.
+    steps = [
+      chart('bars', [['Été', 4], ['Hiver', 5]], 'autre'), // prettier-ignore
+      chart('share', [['Été', 4], ['Hiver', 5]], 'encore'), // prettier-ignore
+      { text: 'Voilà.' },
+    ];
+    expect(drawn(await say({ talk, text: 'Les deux' }))).toEqual([
+      ['autre', 'bars'],
+      ['encore', 'share'],
+    ]);
+  });
+
+  it('082: an answer is said aloud piece by piece, paid for what was made', async () => {
+    const used = async () => (await json('GET', '/v1/me/assistant')) as Json;
+    expect((await used()).notes).toBe(false);
+    expect((await call('POST', '/v1/me/talks/say', { text: 'Bonjour.' })).status).toBe(409);
+    deps.ear = { hear: async (s) => ({ text: ` ${s.mime} ${s.bytes.length} `, cost: 5 }) };
+    let fails = false;
+    deps.mouth = {
+      async *say(text) {
+        if (fails) throw new Error('down');
+        yield new TextEncoder().encode(text);
+        yield new Uint8Array([1, 2]);
+      },
+      price: (bytes) => bytes * 1000,
+    };
+    const before = (await used()).used;
+    const said = await call('POST', '/v1/me/talks/say', { text: 'Bonjour.' });
+    expect(said.headers.get('content-type')).toContain('audio/l16');
+    expect((await said.arrayBuffer()).byteLength).toBe(10);
+    const after = await used();
+    expect(after.notes).toBe(true);
+    expect(after.used).toBeGreaterThan(before);
+    fails = true;
+    expect((await call('POST', '/v1/me/talks/say', { text: 'Bonjour.' })).status).toBe(502);
+    expect((await call('POST', '/v1/me/talks/say', { text: '' })).status).toBe(400);
+    const listen = (file: File) => {
+      const body = new FormData();
+      body.set('file', file);
+      return app.request('/v1/me/talks/listen', {
+        method: 'POST',
+        headers: { cookie, origin: PUBLIC, 'x-trame-upload': '1' },
+        body,
+      });
+    };
+    const heard = await listen(new File([new Uint8Array(4)], 'n.wav', { type: 'audio/wav' }));
+    expect(await heard.json()).toEqual({ text: 'audio/wav 4' });
+    expect((await listen(new File(['x'], 'n.txt', { type: 'text/plain' }))).status).toBe(400);
+    // A recorded message is kept as said aloud; its answer knows it will be read.
+    asked.length = 0;
+    const events = await say({ text: 'Quel jour ?', spoken: true });
+    expect(JSON.stringify(asked[0]!.items)).toContain('read to them');
+    const { messages } = await json(
+      'GET',
+      `/v1/me/talks/${events.find((e) => e.type === 'talk')!.id}`,
+    );
+    expect(messages.map((x: Json) => [x.text, x.spoken])).toEqual([
+      ['Quel jour ?', true],
+      ['fini', false],
+    ]);
+    const limit = deps.dailyLimit;
+    deps.dailyLimit = 0;
+    fails = false;
+    expect((await call('POST', '/v1/me/talks/say', { text: 'Bonjour.' })).status).toBe(429);
+    deps.dailyLimit = limit;
+    deps.ear = null;
+    deps.mouth = null;
+  });
+
   it('061: the month of calls is counted, and a ceiling ends the call and refuses the next', async () => {
     const talks = `/v1/spaces/${space}/talk`;
     const before = (await json('GET', '/v1/me/assistant')).calls;

@@ -20,3 +20,47 @@ export const unplaced = (text: string, say: (id: string) => string = () => '') =
       return words ? `\n\n${words}\n\n` : '\n\n';
     })
     .trim();
+
+/** What Trame's draw makes, by name: made, never written in the words. */
+export const MADE = [
+  'structure',
+  'chart',
+  'question',
+  'document',
+  'images',
+  'entries',
+  'view',
+] as const;
+const NAMED = new RegExp(`\\n*\`\`\`(?:${MADE.join('|')})[^\\S\\n]*\\n[\\s\\S]*?(?:\`\`\`|$)`, 'g');
+/** The words while they come, without the notation of a drawing on its way to be made. */
+export const unwritten = (text: string) => text.replace(NAMED, '\n\n').trim();
+
+/** A drawing an answer writes out instead of making it: what it would hold, or only its name. */
+export interface WrittenDrawing {
+  block: string;
+  id?: string;
+  visual?: Record<string, unknown>;
+}
+const FENCED = /```([\w-]*)[^\S\n]*\n([\s\S]*?)\n?```/g;
+/**
+ * The drawings written in the words themselves. Trame alone puts the marks of what it drew, so any
+ * found in what was thought stands for nothing.
+ */
+export function writtenDrawings(text: string): WrittenDrawing[] {
+  return [...text.matchAll(FENCED)].flatMap(([block, lang, inside]): WrittenDrawing[] => {
+    if (lang === PLACE) return [{ block, id: inside!.trim() }];
+    let read: unknown;
+    try {
+      read = JSON.parse(inside!);
+    } catch {
+      return (MADE as readonly string[]).includes(lang!) ? [{ block }] : [];
+    }
+    if (typeof read !== 'object' || read === null) return [];
+    const { visual, id } = read as Record<string, unknown>;
+    const held = (typeof visual === 'object' && visual ? visual : read) as Record<string, unknown>;
+    const kind = held.kind ?? lang;
+    return (MADE as readonly string[]).includes(String(kind))
+      ? [{ block, ...(typeof id === 'string' ? { id } : {}), visual: { ...held, kind } }]
+      : [];
+  });
+}

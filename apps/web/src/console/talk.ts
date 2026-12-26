@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { Visual } from '@trame/contracts';
-import { picturesIn } from '@trame/render';
+import { figuresOf, type Visual } from '@trame/contracts';
+import { picturesIn, placedOnce, unplaced, unsaid, unwritten } from '@trame/render';
 
 /** What was shown or done beside the words (spec 049). */
 export type Shown =
@@ -29,6 +29,7 @@ export interface Said {
   who: 'person' | 'trame';
   text: string;
   shown: Shown[];
+  /** Said aloud; an answer shown in the middle of a call is not. */
   spoken?: boolean;
   /** Stopped or cut before its end. */
   cut?: boolean;
@@ -85,7 +86,8 @@ export function drawings(said: Said[]): Drawn[] {
 
 /** What the last answer drew, last: what « it » means when nothing else is said. */
 export const lastDrawn = (said: Said[]) => {
-  const last = said.filter((s) => s.who === 'trame').at(-1);
+  // The few words said over what stands on the screen do not take it away.
+  const last = said.filter((s) => s.who === 'trame' && !(s.spoken && !drawings([s]).length)).at(-1);
   return last ? drawings([last]).at(-1) : undefined;
 };
 /** The drawing the person has in mind: touched, opened, else the one just made. */
@@ -99,11 +101,11 @@ export function heard(
   add: { text?: string; shown?: Shown; spoken?: boolean },
 ): TalkState {
   const last = state.said.at(-1);
-  const said = last?.who === who ? state.said.slice(0, -1) : state.said;
-  const now: Said =
-    last?.who === who
-      ? last
-      : { who, text: '', shown: [], ...(add.spoken ? { spoken: true } : {}) };
+  const goesOn = last?.who === who && Boolean(last.spoken) === Boolean(add.spoken);
+  const said = goesOn ? state.said.slice(0, -1) : state.said;
+  const now: Said = goesOn
+    ? last
+    : { who, text: '', shown: [], ...(add.spoken ? { spoken: true } : {}) };
   const shown = add.shown
     ? [...now.shown.filter((s) => s.kind !== add.shown!.kind || s.id !== add.shown!.id), add.shown]
     : now.shown;
@@ -115,6 +117,42 @@ export function heard(
     on: add.spoken && add.shown?.kind === 'visual' ? add.shown.id : state.on,
   };
 }
+
+/** An answer shown whole in the middle of a call (spec 082): it is read, the voice only says its point. */
+export const wrote = (state: TalkState, text: string, shown: Shown[]): TalkState => ({
+  ...state,
+  said: [...state.said, { who: 'trame', text, shown, spoken: false }],
+  on: null,
+});
+/** What a call has on the screen: its last written answer. */
+export const paperOf = (said: Said[], call: Call | null) =>
+  call
+    ? said
+        .slice(call.from)
+        .filter((s) => s.who === 'trame' && !s.spoken)
+        .at(-1)
+    : undefined;
+
+/** The words of a turn as they are shown. */
+export const wordsOf = (s: Said) =>
+  s.who === 'trame' && s.spoken ? unsaid(s.text.trim()) : placedOnce(unwritten(s.text.trim()));
+/** An answer's words alone: what one takes away, and what tells which one is being said. */
+export const wordsAlone = (text: string) => unplaced(placedOnce(text.trim()));
+
+/** Whether the same figures are drawn again further down: a drawing stands where it was last made. */
+export const movedOn = (said: Said[], at: number, drawn: Drawn) => {
+  const figures = figuresOf(drawn.visual);
+  return (
+    figures !== null &&
+    said
+      .slice(at + 1)
+      .some((s) =>
+        s.shown.some(
+          (x) => x.kind === 'visual' && x.id === drawn.id && figuresOf(x.visual) === figures,
+        ),
+      )
+  );
+};
 
 /** What an event of the answer changes on screen. */
 export function told(state: TalkState, event: TalkEvent): TalkState {
@@ -186,6 +224,8 @@ export interface After {
 export interface Call {
   state: 'opening' | 'on';
   since: number;
+  /** How much was said before it. */
+  from: number;
   muted: boolean;
   who: () => 'person' | 'trame' | null;
   level: () => number;
@@ -203,7 +243,26 @@ export interface Recap {
 export const secondsLeft = (calls: Calls) =>
   calls.allowed === null ? null : Math.max(0, calls.allowed - calls.seconds);
 
+/** A message being recorded, then written out (spec 082); `failed` keeps it, to try again. */
+export interface Recording {
+  state: 'opening' | 'on' | 'reading' | 'failed';
+  since: number;
+  level: () => number;
+}
+/** The longest message one records. */
+export const NOTE_SECONDS = 300;
+
 export interface Talk extends TalkState {
+  /** Whether one can send recorded messages and listen to an answer. */
+  notes: boolean;
+  note: Recording | null;
+  startNote: () => Promise<void>;
+  sendNote: () => Promise<void>;
+  dropNote: () => void;
+  /** The answer being said, by its words alone. */
+  saying: { words: string; state: 'opening' | 'on' } | null;
+  sayAloud: (words: string) => void;
+  hush: () => void;
   /** Whether one can speak here. */
   voice: boolean;
   call: Call | null;

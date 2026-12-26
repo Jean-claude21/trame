@@ -17,6 +17,9 @@ L'IA de Trame (spec 049) : elle répond, montre, range et se sert des outils rel
 - **Répondre** (spec 056) : en Markdown dans le chat ; un dessin se tient où il est fait (`placed`, `@trame/render`).
 - **Donner et recevoir** (spec 055, `give.ts`) : un fichier donné est lu, tenu une heure en mémoire (`held.ts`), rangé
   par `keep_file` si on le demande ; un dessin devient un fichier ; une image du dehors est scellée.
+- **En appel** (spec 082) : la voix n'a ni `draw` ni notation ; `delegate` donne la réponse du chat, montrée entière.
+  Un dessin écrit en toutes lettres est dessiné (`drawWritten`), les mêmes chiffres gardent leur place (`figuresOf`).
+- **Voix dans le chat** (spec 082) : `talks/listen` écrit un message vocal, `talks/say` dit une réponse, au fil de l'eau.
 
 `domain.ts` : port `Brain`, consignes, outils. `application.ts` : la boucle. `server.ts` : réponse au fil de l'eau
 (SSE). Le modèle vit dans `packages/adapters/openai`.

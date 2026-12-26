@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
@@ -13,13 +12,12 @@ import {
   signInTool,
   toolLogo,
   useTools,
-  type OfferedTool,
   type Tool,
   type ToolAction,
   type ToolCall,
   type ToolRight,
 } from './tools.ts';
-import { TOOL_STATE } from './ToolsSection.tsx';
+import { TOOL_STATE, useAddTool } from './ToolRows.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const RIGHTS: { right: ToolRight; name: () => string }[] = [
@@ -29,133 +27,23 @@ const RIGHTS: { right: ToolRight; name: () => string }[] = [
 ];
 const backHere = () => `${location.pathname}?tab=services`;
 
-/** « Relier un outil » (spec 048): the known ones in one click, then any other by its address. */
+/** « Ajouter un nouveau service » (spec 082): any one, by its address; the known ones are in the list. */
 export function AddToolSheet() {
-  const { refresh, toast } = useConsole();
-  const navigate = useNavigate();
-  const list = useTools();
-  const [offer, setOffer] = useState<OfferedTool | null>(null);
+  const { add, busy } = useAddTool(backHere);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [kind, setKind] = useState<'mcp' | 'api'>('mcp');
   const [auth, setAuth] = useState<Tool['auth']>('oauth');
   const [key, setKey] = useState('');
   const [header, setHeader] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function add(input: Record<string, unknown>) {
-    setBusy(true);
-    try {
-      const tool = await call<Tool>('POST', '/v1/me/tools', input);
-      if (tool.state === 'sign_in' && !(await signInTool(tool.id, backHere()))) return;
-      toast(
-        tool.state === 'broken' ? doorText(tool.detail) : m.toast_tool_added({ name: tool.name }),
-        tool.state === 'broken' ? { refused: true } : {},
-      );
-      await refresh();
-      void navigate({
-        to: '.',
-        search: (prev: Record<string, unknown>) => ({ ...prev, add: `tool:${tool.id}` }),
-      });
-    } catch (error) {
-      toast(failure(error), { refused: true });
-    } finally {
-      setBusy(false);
-    }
-  }
-  const taken = new Set(list?.tools.map((t) => t.preset));
-
   return (
-    <aside className="sheet on" aria-label={m.tools_add()}>
-      <SheetHead title={m.tools_add()} />
+    <aside className="sheet on" aria-label={m.services_add_title()}>
+      <SheetHead title={m.services_add_title()} />
       <div className="sh-b">
-        <p className="muted">{m.tools_add_lead()}</p>
-        <section className="blk" style={{ marginTop: 14 }}>
-          {(list?.offered ?? [])
-            .filter((o) => !taken.has(o.id))
-            .map((o) => (
-              <div className="crow" key={o.id}>
-                <span className="lg">
-                  <Icon name={toolLogo(o.id)} />
-                </span>
-                <div className="body">
-                  <div className="ttl">
-                    <b>{o.name}</b>
-                  </div>
-                  <p>
-                    {!o.ready
-                      ? m.tools_not_ready()
-                      : o.auth === 'key'
-                        ? m.tools_needs_key()
-                        : m.tools_needs_account()}
-                  </p>
-                  {offer?.id === o.id ? (
-                    <form
-                      className="rem-row"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void add({
-                          name: o.name,
-                          address: o.address,
-                          auth: 'key',
-                          key,
-                          preset: o.id,
-                        });
-                      }}
-                    >
-                      <label className="field">
-                        <span>{m.tool_key()}</span>
-                        <input
-                          className="finp"
-                          type="password"
-                          autoComplete="off"
-                          required
-                          autoFocus
-                          value={key}
-                          onChange={(e) => setKey(e.target.value)}
-                        />
-                      </label>
-                      <button className="btn sm pri" type="submit" disabled={busy}>
-                        {m.tools_connect()}
-                      </button>
-                      <small className="muted">
-                        {m.tool_key_sealed()}{' '}
-                        {o.keyAt ? (
-                          <a href={o.keyAt} target="_blank" rel="noreferrer">
-                            {m.tools_key_at()}
-                          </a>
-                        ) : null}
-                      </small>
-                    </form>
-                  ) : null}
-                </div>
-                {offer?.id === o.id ? null : (
-                  <div className="crow-acts">
-                    <button
-                      className="btn sm"
-                      type="button"
-                      disabled={!o.ready || busy}
-                      onClick={() =>
-                        o.auth === 'key'
-                          ? setOffer(o)
-                          : void add({
-                              name: o.name,
-                              address: o.address,
-                              auth: 'oauth',
-                              preset: o.id,
-                            })
-                      }
-                    >
-                      {m.tools_connect()}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-        </section>
-        <div className="sh-sec">{m.tools_other()}</div>
+        <p className="muted">{m.services_add_lead()}</p>
         <form
           className="form"
+          style={{ marginTop: 14 }}
           onSubmit={(e) => {
             e.preventDefault();
             void add({
@@ -211,7 +99,7 @@ export function AddToolSheet() {
               <option value="none">{m.tool_auth_none()}</option>
             </select>
           </label>
-          {auth === 'key' && !offer ? (
+          {auth === 'key' ? (
             <>
               <label className="field">
                 <span>{m.tool_key()}</span>
@@ -238,7 +126,7 @@ export function AddToolSheet() {
             </>
           ) : null}
           <button className="btn pri" type="submit" disabled={busy}>
-            {m.tools_connect()}
+            {m.service_connect()}
           </button>
         </form>
       </div>
@@ -309,7 +197,7 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
   if (!tool)
     return (
       <aside className="sheet on">
-        <SheetHead title={m.tools_title()} />
+        <SheetHead title={m.talk_services()} />
         <div className="sh-b">
           <p className="muted">{m.error_tool_not_found()}</p>
         </div>

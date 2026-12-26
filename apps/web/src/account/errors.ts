@@ -41,6 +41,7 @@ const MESSAGES: Record<string, () => string> = {
   voice_lost: m.error_voice_lost,
   voice_idle: m.error_voice_idle,
   microphone: m.error_microphone,
+  note_empty: m.error_note_empty,
   talk_not_found: m.error_talk_not_found,
   tool_sign_in_failed: m.error_tool_sign_in_failed,
   tool_call_not_waiting: m.error_tool_call_not_waiting,

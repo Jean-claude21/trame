@@ -845,3 +845,19 @@ plus de sûreté coupe les services de cette IA, ou la passe en lecture seule.
 
 Restent à la main de la personne, avec un lien exact : mot de passe, paiement, accord chez un service, clé secrète, droits d'une IA,
 suppression du compte.
+
+## D-080 — Ce qui se montre passe par un seul chemin, qu'on écrive ou qu'on parle
+
+En appel, la voix ne tient aucun dessin et ne connaît aucune notation. Tout ce qui se voit mieux qu'il ne s'entend est répondu par l'IA du
+chat, avec ses propres outils, et s'affiche comme dans le chat ; la voix n'en dit que l'essentiel. Aucune forme (document, liste,
+graphique) n'a de traitement à part.
+
+Une IA croit volontiers avoir montré ce qu'elle a seulement lu. Ce n'est donc pas laissé à une consigne : le résultat d'une lecture dit
+que rien n'est à l'écran, un dessin écrit en toutes lettres est dessiné, et un dessin annoncé mais absent est redemandé une fois.
+
+Les mêmes chiffres sont un seul dessin : redemandés autrement, ils changent de forme sur place.
+
+Un message vocal est un message : ses mots sont écrits, et la réponse est écrite et dite. Le son n'est pas gardé. Écouter compte dans la
+limite du jour.
+
+Les services sont une seule liste, visible d'emblée, la même dans les réglages et depuis la conversation.

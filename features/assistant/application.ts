@@ -3,6 +3,7 @@ import { AppError, withAccount, withSystem, type Database } from '@trame/platfor
 import {
   chartGap,
   FILE_FORMATS,
+  figuresOf,
   Visual,
   wholeStructure,
   type FileDocument,
@@ -17,6 +18,8 @@ import {
   problemsIn,
   TOLD,
   unplaced,
+  unsaid,
+  writtenDrawings,
 } from '@trame/render';
 import { accountById, type Account } from '@trame/accounts';
 import { listChanges, listEntries, searchWords } from '@trame/entries';
@@ -73,12 +76,14 @@ import {
   privateIn,
   SEARCH,
   recall,
+  SayInput,
   TalkInput,
   TalkName,
   around,
   titleFor,
   type Brain,
   type Ear,
+  type Mouth,
   type Voice,
   type Item,
   type Shown,
@@ -92,6 +97,8 @@ export interface AssistantDeps {
   voice: Voice | null;
   /** Writes out a recorded message. */
   ear?: Ear | null;
+  /** Says an answer aloud. */
+  mouth?: Mouth | null;
   connector: ConnectorDeps;
   tools: Tools;
   /** Reads the words of a given file. */
@@ -125,8 +132,12 @@ export interface Turn {
   id?: string;
   /** The drawings one may take up again, by id. */
   drawn?: (id: string) => Visual | undefined;
+  /** What this conversation already shows, the last first; `now` in the answer being made. */
+  earlier?: () => { id: string; visual: Visual; now?: boolean }[];
   /** The person's own words in this conversation. */
   said?: string;
+  /** The last words of a call, for the written half that did not hear them. */
+  heard?: { who: 'person' | 'trame'; text: string }[];
   /** The files given in this conversation. */
   given?: Set<string>;
 }
@@ -147,8 +158,11 @@ const NOT_ALONE = new Set([
   'confirm',
   KEEP.name,
 ]);
-/** Aloud, what is long to describe is delegated: the voice stays quick. */
-const NOT_ALOUD = new Set(['shape', 'upload', 'skill']);
+/**
+ * Aloud, what is long to describe and what is shown is delegated: the voice stays quick, and the screen
+ * gets the very answer the chat would give (spec 082).
+ */
+const NOT_ALOUD = new Set(['shape', 'upload', 'skill', DRAW.name]);
 
 export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
   const all = [...TRAME, DRAW, TOOLS_TOOL as ToolDef, USE_TOOL as ToolDef, LOOK, SEARCH, KEEP];
@@ -235,7 +249,7 @@ export async function doTool(
   args: Record<string, unknown>,
   /** The drawing the person looks at, for work given aloud. */
   seen?: { id: string; visual: Visual },
-): Promise<{ text: string; shown: Shown[] }> {
+): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const { db } = deps;
   const { account, space } = turn;
   try {
@@ -301,34 +315,49 @@ export async function doTool(
             .map((s) => ` ${s.name}: ${s.total ?? s.rows.length} rows.`)
             .join('');
         }
-        const id = String(args.id ?? visual.kind).slice(0, 40);
+        const figures = figuresOf(visual);
+        const same =
+          visual.kind === 'chart'
+            ? turn.earlier?.().find(
+                (d) =>
+                  figuresOf(d.visual) === figures &&
+                  // Both at once, in two forms, were asked for.
+                  (!d.now || (d.visual.kind === 'chart' && d.visual.form === visual.form)),
+              )
+            : undefined;
+        const id = same?.id ?? String(args.id ?? visual.kind).slice(0, 40);
         return {
           text:
             visual.kind === 'question'
               ? 'Asked, the person sees it: stop here, their answer comes next.'
               : real
                 ? `Drawn, the person sees it:\n${JSON.stringify(real).slice(0, 8000)}`
-                : `Drawn, the person sees it.${rows}${left.length ? ` Left out: ${left.join('; ')}.` : ''}`,
+                : `Drawn, the person sees it${same ? `, in the place of ${id}: the same figures are one drawing` : ''}.${rows}${left.length ? ` Left out: ${left.join('; ')}.` : ''}`,
           shown: [{ kind: 'visual', id, visual }],
         };
       }
       case 'delegate': {
         if (turn.via !== 'voice') return { text: 'No tool delegate.', shown: [] };
-        const { text, shown } = await work(
+        const answer = written();
+        const mine: Turn = {
+          ...turn,
+          ...(seen ? { drawn: (id) => (id === seen.id ? seen.visual : turn.drawn?.(id)) } : {}),
+          earlier: () => [...drawnIn(answer.shown, true), ...(turn.earlier?.() ?? [])],
+        };
+        await work(
           deps,
-          seen ? { ...turn, drawn: () => seen.visual } : turn,
+          mine,
           'text',
           await instructionsOf(deps, turn, 'text'),
-          [
-            {
-              kind: 'said',
-              who: 'person',
-              text: `${String(args.work ?? '').slice(0, 8000)}\n[Asked aloud: your words will be said, two sentences at most. What is to be read goes in a drawing.]${seen ? inSight(seen.id, seen.visual) : ''}`,
-            },
-          ],
-          () => undefined,
+          passedOn(turn.heard ?? [], args.work, seen ? inSight(seen.id, seen.visual) : ''),
+          answer.listen,
         );
-        return { text: `${text}${recall(shown)}`, shown };
+        const text = answer.text();
+        return {
+          text: `On their screen now, whole; say its point, never read it out:\n${unplaced(text)}${recall(answer.shown)}`,
+          shown: latest(answer.shown),
+          written: text,
+        };
       }
       case 'tools':
         return { text: await describeTools(db, account, args), shown: [] };
@@ -549,6 +578,8 @@ async function work(
   ];
   const said: string[] = [];
   const shown: Shown[] = [];
+  let again = false;
+  let figures = false;
   for (let step = 0; step < MAX_STEPS; step++) {
     await checkLimit(deps, turn.account.id);
     const thought = await brain.think({
@@ -564,7 +595,25 @@ async function work(
     if (thought.text.trim()) {
       const [text, cost] = await mended(brain, thought.text.trim(), tell, signal);
       await spend(db, turn.account.id, cost);
-      said.push(text);
+      const made = mode === 'text' ? await drawWritten(deps, turn, text, shown, tell) : null;
+      said.push(made?.text ?? text);
+      const missing =
+        made?.missing ??
+        // On a call, what is not on the screen is nowhere.
+        (turn.via === 'voice' && figures && !shown.length && !/```|^\|/m.test(text)
+          ? 'you read figures as a chart, and no chart was made. If your words announce one,'
+          : null);
+      if (missing && !thought.calls.length && !again && step < MAX_STEPS - 1) {
+        again = true;
+        tell({ type: 'step' });
+        items.push(...thought.kept.map((item): Item => ({ kind: 'kept', item })));
+        items.push({
+          kind: 'said',
+          who: 'person',
+          text: `[From Trame, not from the person: ${missing} call draw now. Then add one sentence at most, without saying again what you wrote.]`,
+        });
+        continue;
+      }
     }
     if (!thought.calls.length) break;
     tell({ type: 'step' });
@@ -578,7 +627,16 @@ async function work(
         shown.push(s);
         tell({ type: 'shown', shown: s });
       }
-      items.push({ kind: 'result', id: call.id, text: done.text });
+      // Figures read « as a chart » look drawn already to the one who asked for them.
+      const bare = mode === 'text' && call.name === 'find' && call.args.chart;
+      if (bare) figures = true;
+      items.push({
+        kind: 'result',
+        id: call.id,
+        text: bare
+          ? `${done.text}\n[Figures only: no chart is on their screen until you call draw.]`
+          : done.text,
+      });
     }
     // A question ends the answer: the next words are the person's.
     if (shown.some((s) => s.kind === 'visual' && s.visual.kind === 'question')) break;
@@ -636,6 +694,77 @@ async function mended(
     }
   }
   return [text, cost];
+}
+
+/**
+ * A drawing written out in the answer is made for real, and its notation leaves the words. `missing`
+ * says what could not be.
+ */
+async function drawWritten(
+  deps: AssistantDeps,
+  turn: Turn,
+  text: string,
+  shown: Shown[],
+  tell: (event: TalkEvent) => void,
+): Promise<{ text: string; missing: string | null }> {
+  let missing: string | null = null;
+  for (const { block, id, visual } of writtenDrawings(text)) {
+    text = text.replace(block, () => '').trim();
+    tell({ type: 'mended', from: block, to: '' });
+    if (id && shown.some((s) => s.kind === 'visual' && s.id === id)) continue;
+    const what = visual ?? (id ? turn.drawn?.(id) : undefined);
+    const done =
+      what && (await doTool(deps, turn, DRAW.name, { ...(id ? { id } : {}), visual: what }));
+    for (const s of done?.shown ?? []) {
+      shown.push(s);
+      tell({ type: 'shown', shown: s });
+    }
+    if (!done?.shown.length)
+      missing = `${done?.text ?? 'a drawing was named but never made.'} Nothing shows:`;
+  }
+  return { text, missing };
+}
+
+/** Drawings of what was shown, the last first, once each. */
+const drawnIn = (shown: Shown[], now = false) =>
+  latest(shown)
+    .flatMap((s) => (s.kind === 'visual' ? [{ id: s.id, visual: s.visual, now }] : []))
+    .reverse();
+
+/**
+ * What the voice passes on, in the shape of the chat: their own words last, not what the voice said while
+ * it was already on it, which reads as work done.
+ */
+function passedOn(heard: { who: 'person' | 'trame'; text: string }[], work: unknown, seen: string) {
+  const at = heard.findLastIndex((m) => m.who === 'person');
+  const note = `[Said on a call; your voice understood: ${String(work ?? '').slice(0, 8000)}\nAnswer as in the chat, whole: they see only what you write and draw here, nothing was shown yet.]${seen}`;
+  return [
+    ...heard.slice(0, Math.max(at, 0)),
+    { who: 'person' as const, text: at < 0 ? note : `${heard[at]!.text}\n${note}` },
+  ].map((m): Item => ({ kind: 'said', ...m }));
+}
+
+/** An answer as it is written: its words, with each drawing standing where it was made. */
+function written(tell: (event: TalkEvent) => void = () => undefined) {
+  const shown: Shown[] = [];
+  const said: string[] = [''];
+  const listen = (event: TalkEvent) => {
+    if (event.type === 'shown') shown.push(event.shown);
+    if (event.type === 'text') said[said.length - 1] += event.delta;
+    if (event.type === 'step') said.push('');
+    if (event.type === 'mended')
+      said.forEach((s, i) => (said[i] = s.replace(event.from, () => event.to)));
+    tell(event);
+    if (event.type === 'shown' && event.shown.kind === 'visual')
+      listen({ type: 'text', delta: placed(event.shown.id) });
+  };
+  const text = () =>
+    said
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join('\n\n')
+      .replace(/\n{3,}/g, '\n\n');
+  return { listen, shown, text };
 }
 
 /** A drawing redone under the same name is kept once, as it ended. */
@@ -917,6 +1046,10 @@ async function accepted(
   return `I accepted ${action}. ${toolText(tool, answer)}\nGo on from there: what matters in it, for what I asked.`;
 }
 
+/** Told with a recorded message: its answer is heard as well as read. */
+const ALOUD_NOTE =
+  '\n[Said aloud. Your answer is written, then read to them: plain sentences first; what is only for the eyes, a table or a drawing, is not read.]';
+
 /** One message of the person and Trame's answer, told as it comes, kept at the end. */
 export async function talk(
   deps: AssistantDeps,
@@ -928,7 +1061,7 @@ export async function talk(
 ): Promise<void> {
   const parsed = TalkInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  const { text, on, timeZone, after } = parsed.data;
+  const { text, on, timeZone, after, spoken } = parsed.data;
   const files = parsed.data.files.map((f) => ({ kind: 'file' as const, ...f }));
   const { db } = deps;
   const turn: Turn = {
@@ -945,8 +1078,9 @@ export async function talk(
   // Its own mark for each message: a yes comes in a later one than the question.
   turn.id = `${id}:${randomUUID()}`;
   const before = parsed.data.talk === id ? await readTalk(db, account, id) : [];
-  await keep(db, account, id, [{ who: 'person', text, shown: files }]);
-  const shown: Shown[] = [];
+  await keep(db, account, id, [{ who: 'person', text, shown: files, spoken }]);
+  const answer = written(tell);
+  const { shown } = answer;
   turn.drawn = (wanted) => {
     for (const s of [...before.flatMap((m) => m.shown), ...shown].reverse())
       if (s.kind === 'visual' && s.id === wanted) return s.visual;
@@ -960,18 +1094,8 @@ export async function talk(
     [...before.flatMap((m) => m.shown), ...files].flatMap((s) => (s.kind === 'file' ? [s.id] : [])),
   );
   turn.said = [...before.filter((m) => m.who === 'person').map((m) => m.text), text].join('\n');
-  const said: string[] = [''];
-  const listen = (event: TalkEvent) => {
-    if (event.type === 'shown') shown.push(event.shown);
-    if (event.type === 'text') said[said.length - 1] += event.delta;
-    if (event.type === 'step') said.push('');
-    if (event.type === 'mended')
-      said.forEach((s, i) => (said[i] = s.replace(event.from, () => event.to)));
-    tell(event);
-    // A drawing stands in the answer where it was made: its place is written there.
-    if (event.type === 'shown' && event.shown.kind === 'visual')
-      listen({ type: 'text', delta: placed(event.shown.id) });
-  };
+  const earlier = drawnIn(before.flatMap((m) => m.shown));
+  turn.earlier = () => [...drawnIn(shown, true), ...earlier];
   try {
     await work(
       deps,
@@ -995,10 +1119,10 @@ export async function talk(
         {
           kind: 'said',
           who: 'person',
-          text: `${asked}${givenWords(files)}${looked && seen ? inSight(looked, seen) : ''}`,
+          text: `${asked}${spoken ? ALOUD_NOTE : ''}${givenWords(files)}${looked && seen ? inSight(looked, seen) : ''}`,
         },
       ],
-      listen,
+      answer.listen,
       signal,
     );
   } finally {
@@ -1006,10 +1130,7 @@ export async function talk(
     await keep(db, account, id, [
       {
         who: 'trame',
-        text: said
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .join('\n\n'),
+        text: answer.text(),
         shown: latest(shown),
       },
     ]);
@@ -1071,6 +1192,63 @@ export async function hearNote(
   const heard = await deps.ear.hear(sound);
   await spend(deps.db, accountId, heard.cost);
   return heard.text.trim() || null;
+}
+
+/** A piece of an answer said aloud (spec 082): the sound as it is made, paid for what was made. */
+export async function sayAloud(
+  deps: AssistantDeps,
+  account: Account,
+  input: unknown,
+  signal: AbortSignal,
+): Promise<ReadableStream<Uint8Array>> {
+  const { mouth } = deps;
+  if (!mouth) throw new AppError('voice_unavailable', 409);
+  const parsed = SayInput.safeParse(input);
+  if (!parsed.success) throw new AppError('invalid_talk', 400);
+  await checkLimit(deps, account.id);
+  let made = 0;
+  let paid = false;
+  const pay = async () => {
+    if (paid) return;
+    paid = true;
+    await spend(deps.db, account.id, mouth.price(made));
+  };
+  const stop = new AbortController();
+  const words = mouth.say(parsed.data.text, AbortSignal.any([signal, stop.signal]));
+  const sound = words[Symbol.asyncIterator]();
+  const next = async () => {
+    const step = await sound.next();
+    if (!step.done) made += step.value.length;
+    return step;
+  };
+  // Waited for here: a voice that fails is said as an error, not as a silence.
+  let first: IteratorResult<Uint8Array> | null;
+  try {
+    first = await next();
+    if (first.done) throw new Error('voice: no sound');
+  } catch (error) {
+    await pay();
+    if (!signal.aborted) deps.onError?.(error);
+    throw new AppError('voice_failed', 502);
+  }
+  return new ReadableStream({
+    async pull(out) {
+      try {
+        const step = first ?? (await next());
+        first = null;
+        if (!step.done) return out.enqueue(step.value);
+        await pay();
+        out.close();
+      } catch (error) {
+        await pay();
+        out.error(error);
+      }
+    },
+    async cancel() {
+      stop.abort();
+      await pay();
+    },
+  });
 }
 
 /** Notes looked at in one go; the rest waits for the next time. */
@@ -1195,7 +1373,7 @@ export async function doAloud(
   account: Account,
   spaceId: string,
   input: unknown,
-): Promise<{ text: string; shown: Shown[] }> {
+): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const parsed = AloudInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
   const { name, args, timeZone, drawing } = parsed.data;
@@ -1203,14 +1381,36 @@ export async function doAloud(
     return { text: `No tool ${name}.`, shown: [] };
   await checkLimit(deps, account.id);
   const space = await spaceFor(deps.db, account, spaceId);
+  const drawn = parsed.data.talk
+    ? drawnIn(
+        // Not kept yet, or erased since: nothing was drawn.
+        await readTalk(deps.db, account, parsed.data.talk).then(
+          (all) => all.flatMap((m) => m.shown),
+          () => [],
+        ),
+      )
+    : [];
   const turn: Turn = {
     account,
     space,
     via: 'voice',
     timeZone,
-    drawn: (id) => (id === drawing?.id ? drawing.visual : undefined),
+    // Without the marks of where drawings stand: it would copy them instead of drawing.
+    heard: parsed.data.said.flatMap((m) => {
+      const text = unplaced(unsaid(m.text));
+      return text ? [{ who: m.who, text }] : [];
+    }),
+    earlier: () => drawn,
+    drawn: (id) => [...(drawing ? [drawing] : []), ...drawn].find((d) => d.id === id)?.visual,
   };
-  return doTool(deps, turn, name, args, drawing);
+  const done = await doTool(deps, turn, name, args, drawing);
+  // Said with each result: a voice that only looked something up believes it has shown it.
+  return name === DELEGATE.name || done.shown.length
+    ? done
+    : {
+        ...done,
+        text: `${done.text}\n[For you alone: nothing of this is on their screen. If they asked to see it, call ${DELEGATE.name} now, and say nothing is shown before.]`,
+      };
 }
 
 /** What was said aloud, kept like the rest of the conversation, and what it cost. */
@@ -1231,7 +1431,7 @@ export async function keepHeard(
     deps.db,
     account,
     id,
-    said.map((s) => ({ ...s, spoken: true })),
+    said.map((s) => (s.spoken && s.who === 'trame' ? { ...s, text: unsaid(s.text) } : s)),
   );
   if (heard > 0 && deps.callSpent)
     await deps.callSpent(account.id, (await callsOf(deps, account.id)).seconds, heard);

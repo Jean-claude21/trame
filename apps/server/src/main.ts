@@ -50,7 +50,7 @@ import {
   workAlone,
   type AssistantDeps,
 } from '@trame/assistant';
-import { voiceNotes, voiceTickets } from '@trame/adapter-voice';
+import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
 import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
 import { pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
@@ -291,6 +291,15 @@ const assistant: AssistantDeps | null = db
             models: [config.TRAME_VOICE_MODEL, config.TRAME_VOICE_SPARE],
             voice: config.TRAME_VOICE_NAME,
             price: { heard: 0.005, spoken: 0.018 },
+          })
+        : null,
+      mouth: config.TRAME_VOICE_KEY
+        ? voiceWords({
+            apiKey: config.TRAME_VOICE_KEY,
+            model: config.TRAME_MOUTH_MODEL,
+            voice: config.TRAME_VOICE_NAME,
+            // The price of 2027: today's is half of it.
+            price: 18,
           })
         : null,
       ear: config.TRAME_VOICE_KEY

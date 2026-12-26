@@ -47,6 +47,8 @@ const Env = z.object({
   TRAME_VOICE_NAME: z.string().default('Kore'),
   // Writes out the recorded messages, with the same key (spec 062).
   TRAME_EAR_MODEL: z.string().default('gemini-transcribe-1'),
+  // Says an answer aloud, with the same key and voice (spec 082).
+  TRAME_MOUTH_MODEL: z.string().default('gemini-3.8-flash-tts'),
   // Dollars one person may use in a day, writing and voice.
   TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),

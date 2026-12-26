@@ -1,7 +1,15 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { placedIn, placedOnce, unplaced } from '@trame/render';
+import { aloud, placedIn, unplaced } from '@trame/render';
 import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from './api.ts';
@@ -11,7 +19,19 @@ import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { CallEnd, CallView } from './Calling.tsx';
 import { Strand } from './Strand.tsx';
-import { drawings, useTalk, type Call, type Said, type Shown, type TalkRow } from './talk.ts';
+import {
+  drawings,
+  movedOn,
+  useTalk,
+  wordsOf,
+  type Call,
+  type Said,
+  type Shown,
+  type TalkRow,
+} from './talk.ts';
+import { Listen, NoteBar, NoteButton } from './VoiceNote.tsx';
+import { ServicesList } from './ServicesSection.tsx';
+import { useSheet } from './ToolRows.tsx';
 import { Marked } from './Palette.tsx';
 import { formatMoment } from './routines.ts';
 import type { ToolCall } from './tools.ts';
@@ -455,7 +475,7 @@ function Words() {
       {talk.said.length ? null : <Start />}
       <div className="wlist" role="log" aria-live="polite" aria-busy={talk.work !== null}>
         {talk.said.map((s, i) => (
-          <Turn key={i} said={s} coming={talk.work !== null && i === talk.said.length - 1} />
+          <Turn key={i} said={s} at={i} coming={talk.work !== null && i === talk.said.length - 1} />
         ))}
       </div>
       {talk.work !== null ? (
@@ -491,7 +511,13 @@ export function toTheEnd(box: HTMLElement, aloud: boolean) {
   box.scrollTop = aloud ? box.scrollHeight : Math.min(box.scrollHeight, top);
 }
 
-function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
+/** One turn of the conversation; `at` is its place in it, `whole` when it stands alone on a call. */
+export function Turn({
+  said,
+  at,
+  coming,
+  whole = false,
+}: Readonly<{ said: Said; at: number; coming: boolean; whole?: boolean }>) {
   const open = useOpenEntry();
   const talk = useTalk();
   if (said.who === 'person')
@@ -502,7 +528,8 @@ function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
         {said.text}
       </div>
     );
-  const text = placedOnce(said.text.trim());
+  const text = wordsOf(said);
+  if (!text && !said.shown.length && !said.cut) return null;
   const inside = new Set(placedIn(text));
   // Beside one opened large, the others are only named.
   const here = drawings([said]);
@@ -511,7 +538,8 @@ function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
     if (!shown) return undefined;
     return (
       <div className="drawn" data-drawing={id}>
-        {talk.on || talk.call ? (
+        {/* The same figures drawn again further down stand there, not twice. */}
+        {(!whole && (talk.on || talk.call)) || movedOn(talk.said, at, shown) ? (
           <Beside shown={shown} />
         ) : (
           <Drawing shown={shown} className="drawn-in" onGrow={() => talk.look(id)} />
@@ -532,7 +560,12 @@ function Turn({ said, coming }: Readonly<{ said: Said; coming: boolean }>) {
           <Fragment key={s.id}>{draw(s.id)}</Fragment>
         ),
       )}
-      {coming || said.spoken || !unplaced(text) ? null : <Take text={text} />}
+      {coming || said.spoken || whole || !unplaced(text) ? null : (
+        <div className="ans-acts">
+          {aloud(text) ? <Listen text={text} /> : null}
+          <Take text={text} />
+        </div>
+      )}
     </div>
   );
 }
@@ -722,9 +755,46 @@ function Start() {
   );
 }
 
+/** The services, from the conversation: the list of the settings, one click from the field (spec 082). */
+function ServicesPanel({ onClose }: Readonly<{ onClose: () => void }>) {
+  const talk = useTalk();
+  const { space } = useConsole();
+  const sheet = useSheet();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [onClose]);
+  return (
+    <>
+      <div className="menu-catch" onClick={onClose} />
+      <div
+        className="talk-srv"
+        role="dialog"
+        aria-label={m.talk_services()}
+        tabIndex={-1}
+        ref={box}
+      >
+        <ServicesList
+          // Back from a sign-in elsewhere, this very conversation is open again.
+          back={() => `/s/${space.id}/talk${talk.id ? `?t=${talk.id}` : ''}`}
+          onAdd={() => {
+            onClose();
+            sheet('tool');
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
 function Field() {
   const talk = useTalk();
   const [text, setText] = useState('');
+  const [services, setServices] = useState(false);
+  const closeServices = useCallback(() => setServices(false), []);
   const field = useRef<HTMLTextAreaElement>(null);
   const busy = talk.work !== null && !talk.call;
   const { onPaste } = useGiving();
@@ -754,49 +824,70 @@ function Field() {
     // Refused before an answer: the words come back in the field.
     if (!(await talk.send(words))) setText((now) => now || words);
   }
+  if (talk.note)
+    return (
+      <div className="tfield">
+        <GivingRow />
+        <NoteBar />
+      </div>
+    );
   return (
-    <form className="tfield" onSubmit={(e) => void send(e)}>
-      <GivingRow />
-      <GiveButton />
-      <textarea
-        onPaste={onPaste}
-        ref={field}
-        rows={1}
-        maxLength={8000}
-        value={text}
-        disabled={talk.available === false}
-        aria-label={m.talk_title()}
-        placeholder={talk.call ? m.voice_field() : m.talk_field()}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
-        }}
-      />
-      {busy ? (
-        <button className="btn" type="button" onClick={talk.stop}>
-          {m.talk_stop()}
-        </button>
-      ) : talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
+    <>
+      {services ? <ServicesPanel onClose={closeServices} /> : null}
+      <form className="tfield" onSubmit={(e) => void send(e)}>
+        <GivingRow />
+        <GiveButton />
         <button
-          className="btn pri speak"
           type="button"
-          title={m.voice_start_title()}
-          onClick={() => void talk.startCall()}
+          className="iconbtn give"
+          aria-label={m.talk_services_title()}
+          title={m.talk_services_title()}
+          aria-expanded={services}
+          onClick={() => setServices(!services)}
         >
-          <Icon name="i-mic" />
-          {m.voice_start()}
+          <Icon name="i-plug" />
         </button>
-      ) : (
-        <button
-          className="iconbtn"
-          type="submit"
-          aria-label={m.talk_send()}
-          title={m.talk_send()}
-          disabled={!full || reading}
-        >
-          <Icon name="i-back" />
-        </button>
-      )}
-    </form>
+        <textarea
+          onPaste={onPaste}
+          ref={field}
+          rows={1}
+          maxLength={8000}
+          value={text}
+          disabled={talk.available === false}
+          aria-label={m.talk_title()}
+          placeholder={talk.call ? m.voice_field() : m.talk_field()}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
+          }}
+        />
+        {busy || text.trim() || reading ? null : <NoteButton />}
+        {busy ? (
+          <button className="btn" type="button" onClick={talk.stop}>
+            {m.talk_stop()}
+          </button>
+        ) : talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
+          <button
+            className="btn speak"
+            type="button"
+            title={m.voice_start_title()}
+            onClick={() => void talk.startCall()}
+          >
+            <Icon name="i-call" />
+            <span>{m.call_start_short()}</span>
+          </button>
+        ) : (
+          <button
+            className="iconbtn"
+            type="submit"
+            aria-label={m.talk_send()}
+            title={m.talk_send()}
+            disabled={!full || reading}
+          >
+            <Icon name="i-back" />
+          </button>
+        )}
+      </form>
+    </>
   );
 }

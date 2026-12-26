@@ -391,6 +391,8 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/spaces/:/talk/call': { why: 'the call itself' },
   'POST /v1/spaces/:/talk/do': { why: 'the call itself' },
   'POST /v1/me/talks/:/heard': { why: 'the call itself' },
+  'POST /v1/me/talks/listen': { why: 'the chat itself' },
+  'POST /v1/me/talks/say': { why: 'the chat itself' },
 };
 
 /** Operations of a Change that no gesture writes, and why. */
