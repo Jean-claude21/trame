@@ -121,6 +121,32 @@ describe.skipIf(!adminUrl)('skills, the tenth notion, through the single pipe (s
     expect(await skills()).toEqual([]);
   });
 
+  it('stands under a category, changed, taken off and undone like the rest (080 S2)', async () => {
+    const made = await change([
+      { op: 'skill.create', skill: { name: 'Bilan', category: '  Travail ' } },
+      { op: 'skill.create', skill: { name: 'Menu' } },
+    ]);
+    const id = made.effects[0].id as string;
+    const under = async () => (await skills()).map((s) => [s.name, s.category]);
+    expect(await under()).toEqual([
+      ['Bilan', 'Travail'],
+      ['Menu', ''],
+    ]);
+    // Renaming it leaves its category alone.
+    await change([{ op: 'skill.update', skill: id, values: { description: 'Le vendredi.' } }]);
+    expect((await under())[0]).toEqual(['Bilan', 'Travail']);
+    const off = await change([{ op: 'skill.update', skill: id, values: { category: '' } }]);
+    expect((await under())[0]).toEqual(['Bilan', '']);
+    expect((await undo(off.id)).status).toBe(200);
+    expect((await under())[0]).toEqual(['Bilan', 'Travail']);
+    const gone = await change([{ op: 'skill.delete', skill: id }]);
+    expect((await undo(gone.id)).status).toBe(200);
+    expect((await under())[0]).toEqual(['Bilan', 'Travail']);
+    const long = { op: 'skill.update', skill: id, values: { category: 'x'.repeat(41) } };
+    expect((await call('POST', `/v1/spaces/${space}/changes`, { ops: [long] })).status).toBe(400);
+    for (const s of await skills()) await change([{ op: 'skill.delete', skill: s.id }]);
+  });
+
   it('refuses a skill without a name, and an unknown one (C1)', async () => {
     const bad = await call('POST', `/v1/spaces/${space}/changes`, {
       ops: [{ op: 'skill.create', skill: { name: ' ', body: 'x' } }],

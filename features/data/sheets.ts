@@ -80,11 +80,16 @@ export function entrySheets(
   });
 }
 
+export interface SkillRow {
+  id: string;
+  name: string;
+  description: string;
+  body: string;
+  category: string;
+}
+
 /** Each skill as the SKILL.md any assistant reads (spec 024). */
-export function skillSheets(
-  skills: { id: string; name: string; description: string; body: string }[],
-  locale: Locale,
-): Sheet[] {
+export function skillSheets(skills: SkillRow[], locale: Locale): Sheet[] {
   const t = TEXTS[locale];
   const named = uniqueNames();
   return skills.map((skill) => ({

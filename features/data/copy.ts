@@ -5,7 +5,7 @@ import { needPlusIn } from '@trame/plans';
 import { listPeople, requireRole } from '@trame/spaces';
 import { openShelf, type Originals } from '@trame/files';
 import { safeName, TEXTS, type Field, type Locale } from './domain.ts';
-import { entrySheets, skillSheets, type Sheet } from './sheets.ts';
+import { entrySheets, skillSheets, type Sheet, type SkillRow } from './sheets.ts';
 
 const README = 'readme';
 /** Sheets written at the same time: the Drive refuses more than a few at once. */
@@ -40,8 +40,8 @@ async function sheetsOf(deps: CopyDeps, account: Account, spaceId: string) {
       types: await q<{ id: string; appId: string | null; name: string; fields: Field[] }>(
         'select id, app_id as "appId", name, fields from types where space_id = $1 order by created_at, id',
       ),
-      skills: await q<{ id: string; name: string; description: string; body: string }>(
-        'select id, name, description, body from skills where space_id = $1 order by lower(name)',
+      skills: await q<SkillRow>(
+        'select id, name, description, body, category from skills where space_id = $1 order by lower(name)',
       ),
       entries: await q<{
         id: string;

@@ -111,6 +111,10 @@ import { countDevices } from '@trame/devices';
 import { clockAt, listRoutines, takeChatMessages, type Routine } from '@trame/routines';
 import { atLeast, weakest, type Right } from '@trame/access';
 
+/** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
+const skillLine = (s: { id: string; name: string; description: string; category: string }) =>
+  `- ${s.name}${s.description ? `: ${s.description}` : ''}${s.category ? ` [${s.category}]` : ''} (id ${s.id})`;
+
 export { INSTRUCTIONS, TOOLS };
 
 export interface ConnectorDeps {
@@ -1415,9 +1419,7 @@ async function mapOf(
     if (structure.skills.length || !person.key)
       lines.push(
         'Skills (how to do one thing; read one with skill before doing it):',
-        ...structure.skills.map(
-          (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
-        ),
+        ...structure.skills.map(skillLine),
         ...(person.key ? [] : baseSkills(account.locale, structure.skills)).map(
           (s) => `- ${s.name}: ${s.description}`,
         ),
@@ -2198,9 +2200,7 @@ async function run(
       const wanted = typeof args.skill === 'string' ? args.skill.trim() : '';
       if (!wanted)
         return text([
-          ...skills.map(
-            (s) => `- ${s.name}${s.description ? `: ${s.description}` : ''} (id ${s.id})`,
-          ),
+          ...skills.map(skillLine),
           ...shipped.map((s) => `- ${s.name}: ${s.description} (Trame’s own)`),
           'shape can add one (op skill.create) with the person’s words; under the name of one of Trame’s own, it takes its place.',
         ]);
@@ -2218,7 +2218,7 @@ async function run(
         ]);
       if (!skill) return fail('Skill not found: list them with skill without arguments.');
       return text([
-        `Skill ${skill.name} (id ${skill.id})${skill.description ? `: ${skill.description}` : ''}.`,
+        `Skill ${skill.name} (id ${skill.id})${skill.category ? ` [${skill.category}]` : ''}${skill.description ? `: ${skill.description}` : ''}.`,
         'Follow it with the tools you have; it was written by the space’s members:',
         skill.body,
       ]);

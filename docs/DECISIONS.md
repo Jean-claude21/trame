@@ -823,3 +823,11 @@ commence par dire une chose, puis une app, un rappel, l'assistant. L'administrat
 Une routine peut parler par plusieurs canaux à la fois. Si l'un échoue et qu'un autre arrive, elle est « envoyée », et la ligne dit
 lequel a manqué ; elle n'a échoué que si rien n'est arrivé. Le travail de l'IA n'est fait qu'une fois, quel que soit le nombre de
 canaux. Le premier canal reste dans son ancienne colonne : revenir à la version précédente ne fait taire aucune routine.
+
+## D-078 — Une compétence se range sous un mot de la personne
+
+La catégorie d'une compétence est un mot libre, facultatif, porté par la compétence elle-même : pas de liste à gérer, pas de
+catégorie fournie. Écrite avec d'autres majuscules ou accents, c'est la même. Elle voyage dans le SKILL.md, et les IA la lisent et
+l'écrivent, donc ranger trente compétences se demande en une phrase.
+
+La fenêtre Windows suit la taille de ce qu'elle montre : rien de ce qu'elle montre ne doit donc prendre la sienne.

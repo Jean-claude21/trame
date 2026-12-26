@@ -275,6 +275,8 @@ export const SkillInput = z.object({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(400).default(''),
   body: z.string().max(100_000).default(''),
+  /** A word of the person's own to find it under (spec 080); empty: none. */
+  category: z.string().trim().max(40).default(''),
 });
 export type SkillInput = z.input<typeof SkillInput>;
 /** A skill's change: what it leaves out stays as it is. */
@@ -282,6 +284,7 @@ export const SkillPatch = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   description: z.string().trim().max(400).optional(),
   body: z.string().max(100_000).optional(),
+  category: z.string().trim().max(40).optional(),
 });
 
 /** A view's change: what it leaves out stays as it is (no default fills it in). */

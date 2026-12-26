@@ -881,6 +881,7 @@ async function undoEffect(
         name: before.name,
         description: before.description,
         body: before.body,
+        category: before.category ?? '',
       });
       return;
     }

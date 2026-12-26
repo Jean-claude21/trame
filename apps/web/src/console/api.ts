@@ -175,6 +175,7 @@ export interface Skill {
   name: string;
   description: string;
   body: string;
+  category: string;
   updatedAt: string;
 }
 export interface Structure {
@@ -264,11 +265,14 @@ export type Operation =
       values: Partial<Pick<View, 'name' | 'kind' | 'filter' | 'mode' | 'layout' | 'pinned'>>;
     }
   | { op: 'view.delete'; view: string }
-  | { op: 'skill.create'; skill: { name: string; description?: string; body?: string } }
+  | {
+      op: 'skill.create';
+      skill: { name: string; description?: string; body?: string; category?: string };
+    }
   | {
       op: 'skill.update';
       skill: string;
-      values: { name?: string; description?: string; body?: string };
+      values: { name?: string; description?: string; body?: string; category?: string };
     }
   | { op: 'skill.delete'; skill: string }
   | { op: 'routine.create'; routine: RoutineInput }

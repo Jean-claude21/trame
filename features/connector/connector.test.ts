@@ -1577,7 +1577,12 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       ops: [
         {
           op: 'skill.create',
-          skill: { name: 'Bilan', description: 'Le vendredi.', body: '## Étapes\n1. Lire' },
+          skill: {
+            name: 'Bilan',
+            description: 'Le vendredi.',
+            body: '## Étapes\n1. Lire',
+            category: 'Travail',
+          },
         },
       ],
     });
@@ -1586,7 +1591,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(
       (await call(ada, 'decide', { space: 'Moi', change: waiting, answer: 'accept' })).text,
     ).toBe(`Change ${waiting}: applied.`);
-    expect((await call(ada, 'find')).text).toContain('- Bilan: Le vendredi. (id ');
+    expect((await call(ada, 'find')).text).toContain('- Bilan: Le vendredi. [Travail] (id ');
     const read = await call(ada, 'skill', { space: 'Moi', skill: 'bilan' });
     expect(read.text).toContain('## Étapes\n1. Lire');
     expect((await call(ada, 'skill', { space: 'Moi', skill: 'autre' })).text).toContain(
@@ -1600,7 +1605,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const ids_ = [...listed.text.matchAll(/id ([0-9a-f-]{36})$/gm)].map((m) => m[1]!);
     for (const routine of ids_)
       await call(ada, 'schedule', { space: 'Moi', routine, remove: true });
-    const skill = /- Bilan: Le vendredi\. \(id ([0-9a-f-]{36})\)/.exec(
+    const skill = /- Bilan: Le vendredi\. \[Travail\] \(id ([0-9a-f-]{36})\)/.exec(
       (await call(ada, 'find')).text,
     )![1]!;
     await call(ada, 'schedule', {
