@@ -170,6 +170,8 @@ export function blocksOf(markdown: string): Block[] {
             const ordered = list.ordered ? Number(list.start || 1) + i : undefined;
             const box = item.checked;
             let inside = row;
+            // A bullet with nothing after it says nothing.
+            if (box === undefined && !item.text.trim()) return [];
             return [
               {
                 kind: 'item',

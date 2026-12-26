@@ -9,6 +9,7 @@ export {
   callsOf,
   usageOf,
   hearNote,
+  sayAloud,
   tidyAlone,
   workAlone,
   type AssistantDeps,

@@ -19,7 +19,8 @@ import { Placing } from '@/render/fences.tsx';
 import { Markdown } from '@/render/Markdown.tsx';
 import { OpenElsewhere, useOpenEntry } from '@/console/open.ts';
 import { Strand } from '@/console/Strand.tsx';
-import { drawings, lastDrawn, useTalk, type Shown } from '@/console/talk.ts';
+import { drawings, lastDrawn, paperOf, useTalk, wordsOf, type Shown } from '@/console/talk.ts';
+import { NoteBar, NoteButton } from '@/console/VoiceNote.tsx';
 import { Beside, toTheEnd, workText } from '@/console/TalkView.tsx';
 import type { ToolCall } from '@/console/tools.ts';
 import { shapeOf, visualName } from '@/console/VisualBlock.tsx';
@@ -315,7 +316,7 @@ export function Companion() {
                   title={m.comp_talk_keys()}
                   onClick={speak}
                 >
-                  <Icon name="i-mic" />
+                  <Icon name="i-call" />
                 </button>
               ) : null}
               <button
@@ -405,7 +406,7 @@ function Rest({
                   title={m.comp_talk_keys()}
                   onClick={onTalk}
                 >
-                  <Icon name="i-mic" />
+                  <Icon name="i-call" />
                 </button>
               ) : null}
               <button
@@ -527,9 +528,16 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
   const last = talk.said.at(-1);
   const me = last?.who === 'person' ? last : talk.said.filter((s) => s.who === 'person').at(-1);
   const it = last?.who === 'trame' ? last : undefined;
+  const paper = paperOf(talk.said, talk.call);
+  // The voice's few words first, then what it put on the screen, read from its start.
+  const said = [it === paper ? undefined : it, paper].flatMap((s) => (s ? [wordsOf(s)] : []));
+  const page = paper ? talk.said.indexOf(paper) : -1;
   useLayoutEffect(() => {
-    if (box.current) toTheEnd(box.current, talk.call !== null);
-  }, [talk.said, talk.call]);
+    if (box.current && page < 0) toTheEnd(box.current, talk.call !== null);
+  }, [talk.said, talk.call, page]);
+  useLayoutEffect(() => {
+    if (box.current && page >= 0) box.current.scrollTop = 0;
+  }, [page]);
   const open = useOpenEntry();
   const state = talk.call
     ? talk.call.state === 'opening'
@@ -539,21 +547,21 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
         : m.voice_listening()
     : null;
   return (
-    <div className="comp-say" ref={box} role="log" aria-live="polite">
+    <div className={paper ? 'comp-say reads' : 'comp-say'} ref={box} role="log" aria-live="polite">
       {me ? (
         <div className="me">
           {me.shown.map((s) => (s.kind === 'file' ? <Gave key={s.id} file={s} /> : null))}
           {me.text}
         </div>
       ) : null}
-      {it?.text.trim() ? (
-        <div className="it">
+      {said.filter(Boolean).map((words, i) => (
+        <div className="it" key={i}>
           {/* What it draws stands above, larger. */}
           <Placing.Provider value={() => null}>
-            <Markdown text={it.text.trim()} onEntry={open} />
+            <Markdown text={words} onEntry={open} />
           </Placing.Provider>
         </div>
-      ) : null}
+      ))}
       {recap
         ? null
         : it?.shown
@@ -603,6 +611,13 @@ function Type({
     onSent();
     if (!(await talk.send(words))) setText((now) => now || words);
   }
+  if (talk.note)
+    return (
+      <div className="comp-type">
+        <GivingRow />
+        <NoteBar />
+      </div>
+    );
   return (
     <form className="comp-type" onSubmit={(e) => void send(e)}>
       <GivingRow />
@@ -631,7 +646,9 @@ function Type({
         >
           <Icon name="i-back" />
         </button>
-      ) : null}
+      ) : reading ? null : (
+        <NoteButton />
+      )}
     </form>
   );
 }

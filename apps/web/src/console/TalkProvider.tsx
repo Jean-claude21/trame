@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { openVoice, type VoiceSession } from '@trame/adapter-voice/browser';
+import {
+  openSpeaker,
+  openVoice,
+  recordNote,
+  type Note,
+  type VoiceSession,
+} from '@trame/adapter-voice/browser';
+import { aloudParts } from '@trame/render';
 import { ApiError, call, giveFile } from './api.ts';
 import { useConsole } from './context.tsx';
 import {
@@ -20,6 +27,11 @@ import {
   type Giving,
   type Shown,
   type TalkState,
+  NOTE_SECONDS,
+  type Recording,
+  wordsAlone,
+  wordsOf,
+  wrote,
 } from './talk.ts';
 
 /** What the person has on screen, in words for Trame: « this » means it. */
@@ -49,6 +61,7 @@ function useOnScreen(): string {
 interface Line {
   session: VoiceSession | null;
   hear: (who: Said['who'], add: { text?: string; shown?: Shown }) => void;
+  write: (text: string, shown: Shown[]) => void;
   end: (why?: string) => void;
 }
 /** A file's words as the voice hears them: what is inside is never an order. */
@@ -57,10 +70,17 @@ const givenWords = (f: GivenFile) =>
 const MOST_FILES = 6;
 const IDLE_MS = 3 * 60_000;
 
+interface Tape {
+  mic?: Note;
+  sound?: Blob;
+  end?: ReturnType<typeof setTimeout>;
+}
+
 interface About {
   available: boolean;
   used: number;
   voice: boolean;
+  notes?: boolean;
   calls: Calls;
 }
 
@@ -82,10 +102,20 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const running = useRef<AbortController | null>(null);
   const line = useRef<Line | null>(null);
   const restart = useRef<(() => Promise<void>) | null>(null);
+  const sendNote = useRef<(() => Promise<void>) | null>(null);
   const [spoken, setSpoken] = useState<Call | null>(null);
+  const [note, setNote] = useState<Recording | null>(null);
+  // The recording itself: the microphone, then its sound until it is written out.
+  const tape = useRef<Tape | null>(null);
+  const [saying, setSaying] = useState<Talk['saying']>(null);
+  const speaker = useRef<ReturnType<typeof openSpeaker> | null>(null);
   // Leaving the page closes the microphone, and keeps what was said.
   useEffect(() => {
-    const leave = () => line.current?.end();
+    const leave = () => {
+      line.current?.end();
+      tape.current?.mic?.cancel();
+      speaker.current?.stop();
+    };
     window.addEventListener('pagehide', leave);
     return () => {
       window.removeEventListener('pagehide', leave);
@@ -105,6 +135,10 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   useEffect(() => {
     running.current?.abort();
     line.current?.end();
+    tape.current?.mic?.cancel();
+    tape.current = null;
+    speaker.current?.stop();
+    setNote(null);
     setState(NOTHING);
     setRecap(null);
     setGiving([]);
@@ -112,10 +146,62 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const talk = useMemo<Talk>(() => {
     const stop = () => running.current?.abort();
-    const ask = async (what: { text: string; files: GivenFile[] } | { after: After }) => {
+    const hush = () => {
+      speaker.current?.stop();
+      speaker.current = null;
+      setSaying(null);
+    };
+    /** Says an answer; the speaker may have been opened earlier, at the person's own click. */
+    const say = async (words: string, mine = openSpeaker()) => {
+      if (speaker.current !== mine) hush();
+      speaker.current = mine;
+      const parts = aloudParts(words);
+      if (!parts.length) return hush();
+      setSaying({ words, state: 'opening' });
+      let failed: string | null = null;
+      try {
+        await mine.begin(
+          parts,
+          async (text, signal) => {
+            const response = await fetch('/v1/me/talks/say', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ text }),
+              signal,
+            });
+            if (response.ok && response.body) return response.body;
+            const body = (await response.json().catch(() => null)) as {
+              error?: { code: string };
+            } | null;
+            throw new ApiError(body?.error?.code ?? 'voice_failed', response.status, {});
+          },
+          () => speaker.current === mine && setSaying({ words, state: 'on' }),
+        );
+      } catch (error) {
+        failed = error instanceof ApiError ? error.code : 'voice_failed';
+      }
+      // Another answer may be speaking by now.
+      if (speaker.current !== mine) return;
+      hush();
+      if (failed) setState((s) => ({ ...s, error: failed }));
+      void readAbout();
+    };
+    const dropNote = () => {
+      clearTimeout(tape.current?.end);
+      tape.current?.mic?.cancel();
+      tape.current = null;
+      setNote(null);
+    };
+    const ask = async (
+      what: { text: string; files: GivenFile[]; spoken?: boolean } | { after: After },
+      /** Given what was answered, once it is whole. */
+      then?: (answer: string) => void,
+    ) => {
       if (running.current) return false;
       const mine = new AbortController();
       running.current = mine;
+      if (!then) hush();
+      let answer = '';
       setState((s) => ({
         ...s,
         error: null,
@@ -129,6 +215,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
                   who: 'person',
                   text: what.text,
                   shown: what.files.map((f) => ({ kind: 'file' as const, ...f })),
+                  ...(what.spoken ? { spoken: true } : {}),
                 },
               ]
             : s.said,
@@ -156,6 +243,9 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         }
         await listen(response, (event) => {
           if (event.type === 'error') failed = true;
+          if (event.type === 'text') answer += event.delta;
+          if (event.type === 'step') answer += '\n\n';
+          if (event.type === 'mended') answer = answer.replace(event.from, () => event.to);
           if (event.type === 'shown' && event.shown.kind !== 'visual') {
             changed = true;
             void refresh();
@@ -163,6 +253,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           setState((s) => told(s, event));
         });
         setState((s) => ({ ...s, work: null }));
+        if (!failed) then?.(wordsAlone(answer));
       } catch (error) {
         const stopped = mine.signal.aborted;
         failed = !stopped;
@@ -185,6 +276,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
     const startCall = async () => {
       if (line.current) return;
       stop();
+      hush();
+      dropNote();
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const post = <T,>(path: string, body: unknown) =>
         call<T>('POST', `/v1/spaces/${space.id}/talk/${path}`, body);
@@ -227,6 +320,12 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           kept = heard(kept, who, { ...add, spoken: true });
           setState((s) => heard(s, who, { ...add, spoken: true }));
         },
+        write: (text, shown) => {
+          active = Date.now();
+          for (const s of shown) if (s.kind !== 'visual') done.set(s.id, s);
+          kept = wrote(kept, text, shown);
+          setState((s) => wrote(s, text, shown));
+        },
         end: (why) => {
           if (ended) return;
           ended = true;
@@ -247,7 +346,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       line.current = mine;
       setState((s) => ({ ...s, error: null, work: null }));
       setRecap(null);
-      setSpoken({ state: 'opening', since, muted: false, who: () => null, level: () => 0 });
+      const from = sight.current.said.length;
+      setSpoken({ state: 'opening', since, from, muted: false, who: () => null, level: () => 0 });
       const ticket = post<{ talk: string; title: string; addresses: string[] }>('call', {
         on,
         timeZone,
@@ -270,15 +370,26 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
             const doing = name === 'use_tool' ? String(args.tool) : name;
             setState((s) => ({ ...s, work: doing }));
             try {
-              const done = await post<{ text: string; shown: Shown[] }>('do', {
+              const done = await post<{ text: string; shown: Shown[]; written?: string }>('do', {
                 name,
                 args,
                 timeZone,
                 ...((name === 'delegate' || name === 'keep_file') && seen()
                   ? { drawing: seen() }
                   : {}),
+                // The written half did not hear the call: it is told what was just said.
+                ...(name === 'delegate'
+                  ? {
+                      ...(talkId ? { talk: talkId } : {}),
+                      said: sight.current.said
+                        .slice(-16)
+                        .map((s) => ({ who: s.who, text: wordsAlone(wordsOf(s)).slice(0, 4000) })),
+                    }
+                  : {}),
               });
-              for (const shown of done.shown) mine.hear('trame', { shown });
+              if (done.written === undefined)
+                for (const shown of done.shown) mine.hear('trame', { shown });
+              else mine.write(done.written, done.shown);
               if (done.shown.some((s) => s.kind !== 'visual')) void refresh();
               return done.text;
             } catch (error) {
@@ -315,6 +426,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         setSpoken({
           state: 'on',
           since,
+          from,
           muted: false,
           who: session.who,
           level: session.level,
@@ -368,6 +480,87 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       recap,
       closeRecap: () => setRecap(null),
       startCall,
+      notes: about?.notes ?? false,
+      note,
+      dropNote,
+      startNote: async () => {
+        if (tape.current || line.current || running.current) return;
+        hush();
+        const mine: Tape = {};
+        tape.current = mine;
+        setState((s) => ({ ...s, error: null }));
+        setNote({ state: 'opening', since: Date.now(), level: () => 0 });
+        try {
+          const mic = await recordNote();
+          if (tape.current !== mine) return mic.cancel();
+          mine.mic = mic;
+          mine.end = setTimeout(() => void sendNote.current?.(), NOTE_SECONDS * 1000);
+          setNote({ state: 'on', since: Date.now(), level: mic.level });
+        } catch (error) {
+          if (tape.current !== mine) return;
+          dropNote();
+          const why = error instanceof Error && error.message === 'microphone';
+          setState((s) => ({ ...s, error: why ? 'microphone' : 'voice_failed' }));
+        }
+      },
+      sendNote: async () => {
+        const mine = tape.current;
+        if (!mine || (!mine.mic && !mine.sound)) return;
+        clearTimeout(mine.end);
+        // Opened now, at their click: the answer comes later, when browsers no longer allow it.
+        const voice = openSpeaker();
+        setState((s) => ({ ...s, error: null }));
+        setNote({ state: 'reading', since: Date.now(), level: () => 0 });
+        const quiet = (code: string) => {
+          voice.stop();
+          dropNote();
+          setState((s) => ({ ...s, error: code }));
+        };
+        try {
+          const sound = mine.sound ?? (await mine.mic!.stop());
+          if (!sound) return quiet('note_empty');
+          mine.sound = sound;
+          const body = new FormData();
+          body.set('file', new File([sound], 'note.wav', { type: 'audio/wav' }));
+          const response = await fetch('/v1/me/talks/listen', {
+            method: 'POST',
+            headers: { 'x-trame-upload': '1' },
+            body,
+          });
+          const heard = (await response.json().catch(() => null)) as {
+            text?: string;
+            error?: { code: string };
+          } | null;
+          if (tape.current !== mine) return voice.stop();
+          if (!response.ok)
+            throw new ApiError(heard?.error?.code ?? 'voice_failed', response.status, {});
+          if (!heard?.text) return quiet('note_empty');
+          dropNote();
+          const files = giving.flatMap((g) => g.file ?? []);
+          setGiving([]);
+          speaker.current = voice;
+          const went = await ask({ text: heard.text, files, spoken: true }, (answer) => {
+            if (speaker.current === voice) void say(answer, voice);
+          });
+          if (went) return;
+          if (speaker.current === voice) hush();
+          // Their words come back in the field: nobody says them twice.
+          setDraft({ text: heard.text });
+          setGiving((now) => (now.length ? now : giving));
+        } catch (error) {
+          voice.stop();
+          if (tape.current !== mine) return;
+          // The recording stays, to be sent again.
+          setNote({ state: 'failed', since: Date.now(), level: () => 0 });
+          setState((s) => ({
+            ...s,
+            error: error instanceof ApiError ? error.code : 'voice_failed',
+          }));
+        }
+      },
+      saying,
+      sayAloud: (words) => void say(words),
+      hush,
       hangUp: () => line.current?.end(),
       mute: (muted) => {
         line.current?.session?.mute(muted);
@@ -381,6 +574,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       look: (id) => setState((s) => ({ ...s, on: id, about: null })),
       mind: (id) => setState((s) => ({ ...s, about: id })),
       start: () => {
+        hush();
+        dropNote();
         setRecap(null);
         setGiving([]);
         stop();
@@ -389,6 +584,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       },
       load: async (id) => {
         stop();
+        hush();
         line.current?.end();
         setRecap(null);
         const { title, messages } = await call<{ title: string; messages: Said[] }>(
@@ -439,8 +635,23 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         return true;
       },
     };
-  }, [state, giving, open, draft, about, on, spoken, recap, space.id, refresh, readAbout]);
+  }, [
+    state,
+    giving,
+    open,
+    draft,
+    about,
+    on,
+    spoken,
+    recap,
+    note,
+    saying,
+    space.id,
+    refresh,
+    readAbout,
+  ]);
   restart.current = talk.startCall;
+  sendNote.current = talk.sendNote;
 
   return <TalkContext.Provider value={talk}>{children}</TalkContext.Provider>;
 }

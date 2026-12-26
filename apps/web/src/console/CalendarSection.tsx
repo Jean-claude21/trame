@@ -8,7 +8,7 @@ import { failure, useConsole } from './context.tsx';
 import { formatDate, formatTime } from './format.ts';
 import { Sure } from './Sure.tsx';
 
-interface Status {
+export interface CalendarStatus {
   state: CalendarState;
   email: string;
   writes: boolean;
@@ -24,29 +24,30 @@ interface Own {
 /** The hour today; the day before that. */
 const lastTime = (iso: string) =>
   Date.now() - Date.parse(iso) < 86_400_000 ? formatTime(iso) : formatDate(iso);
-const OFF: Status = { state: 'off', email: '', writes: false, lists: false };
+export const CALENDAR_OFF: CalendarStatus = {
+  state: 'off',
+  email: '',
+  writes: false,
+  lists: false,
+};
 
 /** The person's own calendar: beside the agenda (spec 017), and followed both ways (spec 050). */
-export function CalendarSection() {
+export function CalendarSection({
+  status,
+  setStatus,
+}: Readonly<{ status: CalendarStatus; setStatus: (now: CalendarStatus) => void }>) {
   const { toast } = useConsole();
-  const [status, setStatus] = useState<Status | null>(null);
-  useEffect(() => {
-    call<Status>('GET', '/v1/me/calendar')
-      .then(setStatus)
-      .catch(() => setStatus({ ...OFF, state: 'unavailable' }));
-  }, []);
   const [sure, setSure] = useState(false);
   async function disconnect() {
     setSure(false);
     try {
       await call('DELETE', '/v1/me/calendar');
-      setStatus(OFF);
+      setStatus(CALENDAR_OFF);
       toast(m.calendar_disconnected());
     } catch (error) {
       toast(failure(error), { refused: true });
     }
   }
-  if (!status) return null;
   const { state, email, writes, lists } = status;
   const consent = () =>
     void connectCalendar().catch((e: unknown) => toast(failure(e), { refused: true }));
@@ -58,20 +59,12 @@ export function CalendarSection() {
       <div className="body">
         <div className="ttl">
           <b>{m.calendar_brand()}</b>
-          {state === 'unavailable' ? null : (
-            <span
-              className={
-                state === 'connected' ? 'state ok' : state === 'broken' ? 'state warn' : 'state'
-              }
-            >
+          {state === 'connected' || state === 'broken' ? (
+            <span className={state === 'connected' ? 'state ok' : 'state warn'}>
               <i />
-              {state === 'connected'
-                ? m.calendar_state_ok()
-                : state === 'broken'
-                  ? m.calendar_state_broken()
-                  : m.messenger_not_linked()}
+              {state === 'connected' ? m.calendar_state_ok() : m.calendar_state_broken()}
             </span>
-          )}
+          ) : null}
         </div>
         {state === 'unavailable' ? (
           <p>{m.calendar_unavailable()}</p>
@@ -119,7 +112,7 @@ export function CalendarSection() {
           ) : null}
           {state === 'connected' ? null : (
             <button className="btn sm pri" type="button" onClick={consent}>
-              {state === 'broken' ? m.calendar_reconnect() : m.calendar_connect()}
+              {state === 'broken' ? m.calendar_reconnect() : m.service_connect()}
             </button>
           )}
         </div>

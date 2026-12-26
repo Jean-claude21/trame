@@ -139,3 +139,59 @@ export function voiceNotes({
     },
   };
 }
+
+/** Sound of one second: 16-bit, 24 kHz. */
+const SECOND = 48_000;
+/** What the provider counts for a second of sound. */
+const TOKENS_A_SECOND = 25;
+
+/** Written words said aloud, as they are made. */
+export function voiceWords({
+  apiKey,
+  model,
+  voice,
+  price,
+}: {
+  apiKey: string;
+  model: string;
+  voice: string;
+  /** Dollars per million tokens of sound. */
+  price: number;
+}) {
+  return {
+    async *say(text: string, signal?: AbortSignal): AsyncGenerator<Uint8Array> {
+      const late = AbortSignal.timeout(90_000);
+      const response = await fetch(`https://${HOST}/v1beta/interactions`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          stream: true,
+          // Nothing of what is said stays at the provider.
+          store: false,
+          input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
+          response_format: { type: 'audio' },
+          generation_config: { speech_config: [{ voice }] },
+        }),
+        signal: signal ? AbortSignal.any([signal, late]) : late,
+      });
+      if (!response.ok || !response.body)
+        throw new Error(`voice words ${response.status}: ${(await response.text()).slice(0, 300)}`);
+      const decoder = new TextDecoder();
+      let rest = '';
+      for await (const bytes of response.body) {
+        rest += decoder.decode(bytes, { stream: true });
+        const lines = rest.split('\n');
+        rest = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!line.startsWith('data:') || !line.includes('"audio"')) continue;
+          const { delta } = JSON.parse(line.slice(5)) as {
+            delta?: { type?: string; data?: string };
+          };
+          if (delta?.type === 'audio' && delta.data) yield Buffer.from(delta.data, 'base64');
+        }
+      }
+    },
+    price: (bytes: number) => Math.ceil((bytes / SECOND) * TOKENS_A_SECOND * price),
+  };
+}

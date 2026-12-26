@@ -1,6 +1,6 @@
 import type { Skill } from './api.ts';
 
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export interface SkillGroup {

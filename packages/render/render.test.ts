@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aloud,
+  aloudParts,
   blocksOf,
   framed,
   mathWords,
@@ -15,6 +17,9 @@ import {
   problemsIn,
   safeSvg,
   unplaced,
+  unsaid,
+  unwritten,
+  writtenDrawings,
 } from './index.ts';
 
 const kinds = (md: string) => blocksOf(md).map((b) => b.kind);
@@ -137,5 +142,60 @@ describe('a page in a closed frame (spec 058)', () => {
     expect(picturesIn(`x\n\n\`\`\`page\n${good}\n\`\`\``)).toMatchObject([
       { lang: 'page', text: good },
     ]);
+  });
+});
+
+describe('what is heard (spec 082)', () => {
+  it('says the words, never what is for the eyes', () => {
+    const text = [
+      '## Le mois',
+      'Tu as dépensé **128 €**, voir [le détail](https://x.test/a) ou https://x.test/b',
+      '- Courses',
+      '- ',
+      '- Sorties !',
+      '| a | b |\n| - | - |\n| 1 | 2 |',
+      '```mermaid\nflowchart TD\n a --> b\n```',
+      '```drawing\nparts\n```',
+      'Fin.',
+    ].join('\n\n');
+    expect(aloud(text)).toBe(
+      'Le mois.\nTu as dépensé 128 €, voir le détail ou.\nCourses.\nSorties !\nFin.',
+    );
+    expect(aloud('```js\nlet a;\n```')).toBe('');
+  });
+  it('is cut between sentences, and loses nothing', () => {
+    const text = `${'Une phrase assez courte. '.repeat(40)}${'x'.repeat(900)}`;
+    const parts = aloudParts(text, 200);
+    expect(parts.every((p) => p.length <= 200)).toBe(true);
+    expect(parts[0]!.endsWith('.')).toBe(true);
+    expect(parts.join('').replace(/\s/g, '')).toBe(aloud(text).replace(/\s/g, ''));
+  });
+  it('drops a notation said by mistake, whole or not finished', () => {
+    expect(unsaid('Je regarde. {kind: "document", title: "Plan", a: {b: 1}} Voilà.')).toBe(
+      'Je regarde. Voilà.',
+    );
+    expect(unsaid('Je regarde. delegate({"work": "le pl')).toBe('Je regarde.');
+    expect(unsaid('Un ensemble {a, b} et 3 : 2.')).toBe('Un ensemble {a, b} et 3 : 2.');
+  });
+});
+
+describe('a drawing written out instead of made (spec 082)', () => {
+  it('finds what it holds, or its name, and leaves other blocks alone', () => {
+    const chart = '```chart\n{"title":"D","points":[]}\n```';
+    const named = '```json\n{"id":"d","visual":{"kind":"chart","title":"D"}}\n```';
+    const mark = '```drawing\nmy-costs\n```';
+    const code =
+      '```json\n{"kind":"dog"}\n```\n```mermaid\nflowchart TD\n A-->B\n```\n```ts\nconst a = 1\n```';
+    expect(writtenDrawings([chart, named, mark, code].join('\n\n'))).toEqual([
+      { block: chart, visual: { title: 'D', points: [], kind: 'chart' } },
+      { block: named, id: 'd', visual: { kind: 'chart', title: 'D' } },
+      { block: mark, id: 'my-costs' },
+    ]);
+    expect(writtenDrawings('```chart\nnot json\n```')).toEqual([
+      { block: '```chart\nnot json\n```' },
+    ]);
+    // While it comes, its notation is not seen; code is.
+    expect(unwritten('Voici.\n\n```chart\n{"title":')).toBe('Voici.');
+    expect(unwritten(code)).toBe(code);
   });
 });

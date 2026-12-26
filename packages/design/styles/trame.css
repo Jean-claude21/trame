@@ -2123,3 +2123,38 @@ symbol[id^=l-]{stroke:none}
 .tidy .ways{margin:14px 0 0}.tg .ways{margin:12px 0 4px}.tg:has(.ways){align-items:flex-start}.tg:has(.ways)>.sw{margin-top:5px}
 .ways-b{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer}
 .ways-b svg{width:13px;height:13px;flex:none}.ways-b[aria-expanded=true] svg{transform:rotate(180deg)}
+/* Services in one list, and what is said and heard in the conversation (spec 082). */
+.srv{display:flex;flex-direction:column;min-width:0}
+.srv-top{display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:2}
+.srv-find{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--b2);border-radius:var(--r2);background:var(--card);color:var(--text-2)}
+.srv-find:focus-within{outline:2px solid var(--acc-fill);outline-offset:-1px}
+.srv-find input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--text);box-shadow:none}
+.srv-top .btn{flex:none}
+.srv .srv-top+section .sec-h:first-of-type{margin-top:18px}.srv section+section .sec-h:first-of-type{margin-top:24px}
+.srv-row>.crow{border-bottom:0}.srv-row+.srv-row{border-top:1px solid var(--b1)}
+.srv-row .crow{padding:12px 14px}.srv-row .crow .body{gap:3px}.srv-row .crow .body>:is(.field,.steps,.btn,.cal-own,.cal-syncs,form){margin-top:6px}
+.srv-none{padding:20px 0 6px}.srv .fnote{margin-top:12px}
+.srv-wait{padding:14px;display:grid;gap:14px}.srv-wait i{height:32px;border-radius:var(--r2);background:var(--section);animation:soft 1.2s ease-in-out infinite alternate}
+.talk-say{position:relative}
+.talk-srv{position:absolute;left:12px;right:12px;bottom:58px;z-index:45;max-height:min(560px,calc(100% - 72px));overflow-y:auto;padding:12px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop,0 12px 32px rgb(0 0 0/.18));outline:0}
+.talk-srv .srv-top{top:-12px;margin:-12px -12px 0;padding:12px 12px 8px;background:var(--popover)}
+@container talk (max-width:640px){.talk-srv .srv-row .crow{flex-wrap:wrap}.talk-srv .srv-row .crow .body{flex-basis:calc(100% - 46px)}.talk-srv .crow-acts{width:100%;padding-left:46px}}
+.talk:not(.shows) .talk-srv{max-width:690px;margin-inline:auto}
+.ans-acts{display:flex;gap:2px;margin-left:-8px}.ans-acts .take-ans{margin-left:0}.ans-acts [aria-pressed=true]{color:var(--acc-ink)}
+.notebar{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:30px}
+.notebar-in{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--text-2)}
+.notebar-in .strand{height:28px;margin:0}.notebar-in .num{flex:none}.notebar-in .near{color:var(--orange)}
+.tfield textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp-type .iconbtn.rec,.comp-type .notebar .iconbtn{background:transparent;color:var(--text-2)}.comp-type .iconbtn.rec .ico,.comp-type .notebar .iconbtn .ico{transform:none}
+.comp-type .notebar{min-height:46px;padding-left:10px}
+.callv .paper{text-align:left;outline-offset:-2px}
+@media (max-width:760px){
+ .srv-top{flex-wrap:wrap}.srv-find{flex-basis:100%;height:44px}.srv-top .btn{flex:1;justify-content:center}.srv-find input{font-size:16px}.srv-top .btn,.srv .crow-acts .btn{min-height:44px}
+ .talk-srv{left:8px;right:8px;bottom:68px;max-height:calc(100% - 80px)}
+ .notebar .btn{height:44px}.notebar .iconbtn{width:44px;height:44px}
+}
+@container talk (max-width:460px){.tfield .speak{width:44px;padding:0;justify-content:center}.tfield .speak span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (prefers-reduced-motion:reduce){.srv-wait i{animation:none}}
+.comp-say.reads{max-height:440px}.comp-see~.comp-say.reads{max-height:240px}
+.sheet .form .btn[type=submit]{justify-content:center}
+.srv form.rem-row{align-items:flex-end}.srv form.rem-row .field{flex:1 1 200px}.srv form.rem-row small{flex-basis:100%}

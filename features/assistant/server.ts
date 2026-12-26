@@ -8,6 +8,8 @@ import {
   forgetTalk,
   keepHeard,
   openCall,
+  hearNote,
+  sayAloud,
   listTalks,
   nameCalls,
   nameTalk,
@@ -18,6 +20,7 @@ import {
   usageOf,
   type AssistantDeps,
 } from './application.ts';
+import { MAX_HEARD_BYTES } from './domain.ts';
 import { giveFile, openPicture, renderFile } from './give.ts';
 
 /** Trame's own AI (`/v1/spaces/:space/talk`), told as it comes, and the conversations kept. */
@@ -35,6 +38,7 @@ export function assistantRoutes(
     return c.json({
       available: Boolean(deps.brain),
       voice: Boolean(deps.voice),
+      notes: Boolean(deps.ear && deps.mouth),
       used: Math.min(1, used.cost / deps.dailyLimit),
       calls,
     });
@@ -77,6 +81,41 @@ export function assistantRoutes(
       }),
     );
   });
+  // A recorded message becomes words (spec 082); the recording is kept nowhere.
+  app.post('/v1/me/talks/listen', member, async (c) => {
+    if (!deps.ear) throw new AppError('voice_unavailable', 409);
+    if (Number(c.req.header('content-length') ?? 0) > MAX_HEARD_BYTES + 64 * 1024)
+      throw new AppError('file_too_large', 413, { max: MAX_HEARD_BYTES });
+    const file = (await c.req.formData().catch(() => null))?.get('file');
+    if (!(file instanceof File) || !file.type.startsWith('audio/'))
+      throw new AppError('invalid_upload', 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    try {
+      return c.json({
+        text: (await hearNote(deps, c.get('account').id, { bytes, mime: file.type })) ?? '',
+      });
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      options.onError?.(error);
+      throw new AppError('voice_failed', 502);
+    }
+  });
+  app.post('/v1/me/talks/say', member, async (c) =>
+    c.body(
+      await sayAloud(
+        deps,
+        c.get('account'),
+        await c.req.json().catch(() => ({})),
+        c.req.raw.signal,
+      ),
+      200,
+      {
+        'content-type': 'audio/l16;rate=24000',
+        'cache-control': 'no-store',
+        'x-accel-buffering': 'no',
+      },
+    ),
+  );
   app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talk/render', member, async (c) => {
     const { bytes, mime, name } = await renderFile(
       deps,

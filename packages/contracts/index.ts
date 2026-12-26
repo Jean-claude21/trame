@@ -116,6 +116,7 @@ export {
   structureLinks,
   wholeStructure,
   chartRows,
+  figuresOf,
   chartGap,
   asDocument,
   fileFormats,

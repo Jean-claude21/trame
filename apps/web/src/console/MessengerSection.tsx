@@ -4,7 +4,7 @@ import { call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import * as m from '@/paraglide/messages.js';
 
-interface Status {
+export interface MessengerStatus {
   configured: boolean;
   bot: string | null;
   linked: boolean;
@@ -15,25 +15,23 @@ interface Status {
  * Settings › Services › Telegram (mockup `services`, spec 015): a code to send to the bot, then the
  * space where messages arrive. Everything sent is kept as a note; the person's AI files it later.
  */
-export function MessengerSection() {
+export function MessengerSection({
+  status,
+  setStatus,
+}: Readonly<{ status: MessengerStatus; setStatus: (now: MessengerStatus) => void }>) {
   const { spaces, toast } = useConsole();
-  const [status, setStatus] = useState<Status | null>(null);
   const [code, setCode] = useState<{ code: string; link: string } | null>(null);
-  useEffect(() => {
-    void call<Status>('GET', '/v1/messenger').then(setStatus, () => setStatus(null));
-  }, []);
   // While a code is shown, look again when the person comes back from Telegram (no polling).
   useEffect(() => {
     if (!code) return;
     const back = () =>
-      void call<Status>('GET', '/v1/messenger').then((s) => {
+      void call<MessengerStatus>('GET', '/v1/messenger').then((s) => {
         setStatus(s);
         if (s.linked) setCode(null);
       });
     window.addEventListener('focus', back);
     return () => window.removeEventListener('focus', back);
-  }, [code]);
-  if (!status) return null;
+  }, [code, setStatus]);
 
   async function ask() {
     try {
@@ -43,14 +41,14 @@ export function MessengerSection() {
     }
   }
   async function check() {
-    const s = await call<Status>('GET', '/v1/messenger');
+    const s = await call<MessengerStatus>('GET', '/v1/messenger');
     setStatus(s);
     if (s.linked) setCode(null);
     else toast(m.messenger_not_yet());
   }
   async function arrive(space: string) {
     try {
-      setStatus(await call<Status>('POST', '/v1/messenger', { space }));
+      setStatus(await call<MessengerStatus>('POST', '/v1/messenger', { space }));
       toast(m.messenger_space_set());
     } catch (error) {
       toast(failure(error), { refused: true });
@@ -58,7 +56,7 @@ export function MessengerSection() {
   }
   async function unlink() {
     try {
-      setStatus(await call<Status>('DELETE', '/v1/messenger'));
+      setStatus(await call<MessengerStatus>('DELETE', '/v1/messenger'));
       toast(m.messenger_unlinked());
     } catch (error) {
       toast(failure(error), { refused: true });
@@ -79,12 +77,7 @@ export function MessengerSection() {
               <i />
               {m.messenger_linked()}
             </span>
-          ) : (
-            <span className="state">
-              <i />
-              {m.messenger_not_linked()}
-            </span>
-          )}
+          ) : null}
         </div>
         <p>{m.messenger_lead()}</p>
         {!status.configured ? (
@@ -135,8 +128,8 @@ export function MessengerSection() {
             {m.messenger_done()}
           </button>
         ) : (
-          <button className="btn sm" type="button" onClick={() => void ask()}>
-            {m.messenger_link()}
+          <button className="btn sm pri" type="button" onClick={() => void ask()}>
+            {m.service_connect()}
           </button>
         )}
       </div>

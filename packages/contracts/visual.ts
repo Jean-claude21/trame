@@ -256,6 +256,19 @@ export function wholeStructure(d: Drawn): { drawn: Drawn; missing: string[] } {
 }
 
 type Charted = Extract<Visual, { kind: 'chart' }>;
+/**
+ * What a chart is made of, whatever its name, its form or the order it is told in: two charts with the
+ * same figures are one drawing. Null for what is no chart.
+ */
+export function figuresOf(d: Visual): string | null {
+  if (d.kind !== 'chart') return null;
+  const { rows } = chartRows(d);
+  return JSON.stringify(
+    rows
+      .map((r) => [r.label.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, ''), ...r.values])
+      .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)),
+  );
+}
 /** A drawn chart as rows of values, one per series, whatever the way it was written. */
 export function chartRows(d: Charted): {
   series: string[];

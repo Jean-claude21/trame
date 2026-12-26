@@ -3,8 +3,8 @@ import { Icon, Mascot, type Mood } from '@trame/design';
 import { errorText } from '@/account/errors.ts';
 import { useConsole } from './context.tsx';
 import { Drawing } from './Drawing.tsx';
-import { drawings, secondsLeft, useTalk, type Call } from './talk.ts';
-import { Beside, workText } from './TalkView.tsx';
+import { drawings, paperOf, secondsLeft, useTalk, wordsOf, type Call } from './talk.ts';
+import { Beside, Turn, workText } from './TalkView.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -64,6 +64,11 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
   const { mood, seconds } = useFace(c, talk.work !== null);
   const shown = drawings(talk.said).find((d) => d.id === talk.on);
   const last = talk.said.at(-1);
+  // What the chat answered on the call stays in front of them until something else does.
+  const paper = shown ? undefined : paperOf(talk.said, c);
+  const sees = Boolean(shown ?? paper);
+  const heard = last === paper ? talk.said.filter((s) => s.spoken).at(-1) : last;
+  const words = heard ? wordsOf(heard) : '';
   const left = secondsLeft(talk.calls);
   const state =
     talk.work !== null
@@ -74,25 +79,30 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
           ? m.voice_muted()
           : m.voice_listening();
   return (
-    <div className={shown ? 'callv shows' : 'callv'}>
+    <div className={sees ? 'callv shows' : 'callv'}>
       <div className="callv-top">
         <Mascot kind={viewer.mascot} mood={mood} />
         <div className="callv-say" role="log" aria-live="polite">
-          {last?.text.trim() ? (
-            <p className={last.who}>{lastWords(last.text, shown ? 110 : 180)}</p>
+          {heard && words ? (
+            <p className={heard.who}>{lastWords(words, sees ? 110 : 180)}</p>
           ) : null}
           <small role="status">
             {state} · <span className="num">{clock(seconds)}</span>
           </small>
         </div>
       </div>
-      {last?.who === 'trame'
+      {last?.who === 'trame' && last !== paper
         ? last.shown
             .filter((s) => s.kind !== 'visual')
             .slice(-2)
             .map((s) => <Beside key={`${s.kind}-${s.id}`} shown={s} />)
         : null}
       {shown ? <Drawing shown={shown} className="surface" onClose={() => talk.look(null)} /> : null}
+      {paper ? (
+        <div className="surface paper" role="region" aria-label={m.call_paper()} tabIndex={0}>
+          <Turn said={paper} at={talk.said.indexOf(paper)} coming={false} whole />
+        </div>
+      ) : null}
       {left !== null && left - seconds < 120 ? (
         <p className="callv-left">{minutesText(talk.calls, seconds)}</p>
       ) : null}

@@ -57,6 +57,14 @@ export interface Voice {
 export interface Ear {
   hear(sound: { bytes: Uint8Array; mime: string }): Promise<{ text: string; cost: number }>;
 }
+/** Says words aloud, written by an adapter: 16-bit sound at 24 kHz, as it is made. */
+export interface Mouth {
+  say(text: string, signal?: AbortSignal): AsyncIterable<Uint8Array>;
+  /** Millionths of a dollar for so many bytes of sound. */
+  price(bytes: number): number;
+}
+/** One piece of an answer said aloud: the next one is asked when it is nearly over. */
+export const SayInput = z.object({ text: z.string().trim().min(1).max(1500) });
 /** A recording goes in one request, whose limit is 20 MB once encoded. */
 export const MAX_HEARD_BYTES = 14_000_000;
 
@@ -118,6 +126,8 @@ export const TalkInput = z
     on: z.string().max(300).default(''),
     /** The drawing in front of them, by its id in this conversation. */
     drawing: z.string().max(40).optional(),
+    /** Said aloud by the person: the answer is read to them too. */
+    spoken: z.boolean().default(false),
     timeZone: z.string().min(1).max(64).default('UTC'),
   })
   .refine((t) => t.text || t.files.length || (t.after && t.talk));
@@ -131,6 +141,12 @@ export const AloudInput = z.object({
   args: z.record(z.string(), z.unknown()).default({}),
   /** What they look at, for the work given to the quiet half: it did not see it. */
   drawing: z.object({ id: z.string().min(1).max(40), visual: Visual }).optional(),
+  /** The conversation, for its drawings, and its last words: some are not kept yet. */
+  talk: z.uuid().optional(),
+  said: z
+    .array(z.object({ who: z.enum(['person', 'trame']), text: z.string().max(4000) }))
+    .max(16)
+    .default([]),
   timeZone: z.string().min(1).max(64).default('UTC'),
 });
 const ShownInput = z.discriminatedUnion('kind', [
@@ -176,8 +192,10 @@ export const HeardInput = z.object({
     .array(
       z.object({
         who: z.enum(['person', 'trame']),
-        text: z.string().trim().max(8000),
+        text: z.string().trim().max(60_000),
         shown: z.array(ShownInput).max(20).default([]),
+        /** False for an answer shown on the screen in the middle of a call. */
+        spoken: z.boolean().default(true),
       }),
     )
     .max(60),
@@ -208,14 +226,14 @@ export function meantVisual(args: Record<string, unknown>): unknown {
 export const DRAW: ToolDef = {
   name: 'draw',
   description:
-    'Not for a diagram, a map of ideas, a formula or a page: in writing, those are blocks of your answer, no tool; aloud, the body of a document. Shows something drawn by Trame: numbers (chart), pictures (images), a file to take away or a page to read (document), how an app is made (structure), what Trame holds (entries, view), something to answer (question). In writing it stands in your answer, right where you call it; aloud, on their screen. The same id replaces what it showed. visual is one of: ' +
+    'Shows something drawn by Trame: numbers (chart; « a diagram » of what they count is one), pictures (images), a file to take away or a page to read (document), how an app is made (structure), what Trame holds (entries, view), something to answer (question). In writing it stands in your answer, right where you call it; aloud, on their screen. The same id replaces what it showed. visual is one of: ' +
     '{kind:"chart", title? (what it shows, as a sentence), form:"bars"|"line" (the order is time)|"share" (parts of one whole), unit? (always when there is one: €, km), points:[{label, value}]}, or with several series: {…, series:[names, 6 at most], points:[{label, values:[one per series, null when unknown]}], compare?:true (two series, the same thing before then now: the change is said)} (real numbers only: from Trame, a tool or the person; one unit per chart) | ' +
     '{kind:"structure", title: the app’s name, collections (what others belong to first):[{name, note?, fields:[{label, kind:"text"|"date"|"money"|"number"|"choice"|"checkbox"|"file"|"link"|"person"|"rollup"|"formula", options?:[…] (every choice says them), to?: the collection a link points to (or a rollup reads), multiple?, required?, detail?: unit, currency or what is computed}]}], views?:[{name, kind:"table"|"kanban"|"calendar"|"timeline"|"tree"|"tracker"|"feed"|"gallery"|"chart"|"overview"}]} (the collections of an app in Trame and only that, never steps, exchanges or ideas, which are a diagram: how an app is made, or would be: every collection with every field and the links between them, complete enough to judge; never a diagram of names for that; in writing, only when they ask to see it drawn). For what already exists: {kind:"structure", app:<name or id>} or {kind:"structure", type:<name or id>}, or app:"all" for the whole space, Trame fills it in | ' +
     '{kind:"question", title: the question, fields:[{key, label, kind:"text"|"date"|"number"|"money"|"choice"|"checkbox", options?, multiple?, long?, required?}]} (something you need to go on, never settings to play with, that is easier to touch or write than to say: one choice makes buttons, several fields a small form; then stop, the answer comes as their next words) | ' +
     '{kind:"document", title: the file’s name, body?: Markdown (headings, lists, tables, and the blocks said below; the title is already on top), sheets?:[{name, from:{type or view, where?, sort?, query?, columns?:[field keys]} as find takes them (rows Trame holds: always read this way, never copied) | columns:[…], rows:[[text, number, true/false, "2026-01-31"]]}]} (what they want as a file: a letter, a report, a list, a spreadsheet; drawing it is making it: it is filed nowhere, they take it in PDF, Word, Excel or CSV with the buttons under it, and correct it by telling you) | ' +
     '{kind:"images", title?, images:[{file: a file id of the space} | {url: copied exactly from what a tool answered or the person wrote, page?: where it is from, same rule} | {same: 2 (a picture of the drawing being replaced, by its place)}, each with caption?]} (never an address you remember or make up) | ' +
     '{kind:"entries", title?, entries:[entry ids]} (live, they open and change here) | ' +
-    '{kind:"view", view:<view id>} (a saved view, live, as the person knows it). When they ask to see something the space already holds, show its view, else its entries: never copy it into figures or a table.',
+    '{kind:"view", view:<view id>} (a saved view, live, as the person knows it). Steps, exchanges, a map of ideas, a formula or a page are not drawn here: those are blocks of your answer. When they ask to see something the space already holds, show its view, else its entries: never copy it into figures or a table.',
   schema: {
     type: 'object',
     properties: {
@@ -289,13 +307,13 @@ export const KEEP: ToolDef = {
 export const DELEGATE: ToolDef = {
   name: 'delegate',
   description:
-    'Gives work to your quiet half, which can create and change apps, collections and views, and chain many steps. It takes a few seconds: say you are on it, go on talking, then say what came back.',
+    'Their screen: the only way anything shows on it, a chart, a diagram, a table, a list, a text. Call it at once, without looking anything up before: it knows this conversation, finds what it needs itself and shows its answer just as in the chat, laid out or drawn the way that serves best. It also creates and changes apps, collections and views, and chains many steps. It takes a few seconds: say you are on it, then say the point of what came back.',
   schema: {
     type: 'object',
     properties: {
       work: {
         type: 'string',
-        description: 'What to do, complete: it did not hear the conversation.',
+        description: 'What they want, close to their own words, with what you already found.',
       },
     },
     required: ['work'],
@@ -338,10 +356,11 @@ export function instructionsFor(ask: {
     text: [
       'You write in the chat, and the chat is where they read: the whole answer goes there, in Markdown. Its length is what the question needs. A simple question, or a write: one or two sentences. « Explain », « compare », « plan », « in detail », « what is the structure of »: a complete answer, in parts with ## titles, lists, what matters in bold, a table when several things share the same traits. No preamble, no title over a short answer, no list of what you could do next.',
       'Asked what the structure of an app is or would be, or how to organise something in Trame: write it whole in the chat, do not draw it, unless they ask to see it drawn or want the app created: then draw {kind:"structure"}, which shows the collections of an app in Trame and nothing else. What it is for, then one ### part per collection with a table of its fields (name, kind, detail: choices, unit, what is computed), then the links between them, then the views.',
-      `Beyond words, your Markdown takes ${ask.formats} And code in a fence that names its language. Trame draws them right there. A diagram (steps, exchanges, causes, a calendar, ideas) is always written so in your answer, never through draw, never in characters.`,
-      'Make a diagram when they ask for one, or when a real chain or web of links reads better drawn; never one that repeats your words. Use draw for numbers to compare or follow (chart), a file or a page to take away (document), pictures, or something you need answered (question): it stands in your answer where you call it. Say what a drawing shows before it, and go on after.',
+      `Beyond words, your Markdown takes ${ask.formats} And code in a fence that names its language. Trame draws them right there. A diagram of steps, exchanges, causes, a calendar or ideas is always written so in your answer, never through draw, never in characters. A diagram of numbers is a chart: it exists only once draw is called, never written out.`,
+      'Make a diagram when they ask for one, or when a real chain or web of links reads better drawn; never one that repeats your words. Use draw, one drawing for the same figures, for numbers to compare or follow (chart), a file or a page to take away (document), pictures, or something you need answered (question): it stands in your answer where you call it. Say what a drawing shows before it, and go on after.',
     ].join(' '),
-    voice: `You speak: one or two short sentences, no lists, no ids, no Markdown, no reading out what is on screen. Never leave a silence: before any tool, first say a few words about what you are doing (« je regarde »), then call it. What is longer to hear than to see goes on their screen: call draw early, then say only the point while it shows. A complete answer, a comparison, steps, a text, a link: {kind:"document"} with body, in Markdown. « Schéma », how things are linked: a document whose body is one diagram. Numbers: chart. In a body you can put ${ask.formats} What the space holds is given below: go straight to the right collection, without asking for the map again. Showing how an app would be made is yours: draw its structure at once, whole, and say only its idea. For building or changing apps and collections, or work in many steps, use delegate and tell the person it is under way. It sees the drawing in front of them: « make this one » is enough.`,
+    voice:
+      'You speak: one or two short sentences, no lists, no ids, no Markdown, never a notation nor the name of a tool, no reading out what is on screen. Never leave a silence: before any tool, first say a few words about what you are doing (« je regarde »), then call it. You are heard, not read. What is said whole in a sentence or two you answer yourself. An answer that holds more than two or three things, one after the other or side by side, is never spoken: it goes to delegate, even when you know it or could look it up. So does all they ask to see, read, compare or keep, whatever its form, and so does work in many steps, or that builds or changes apps and collections: the answer shows on their screen, whole, and you say only its point. Nothing else shows anything: until it has answered in this turn, never say something is on their screen. What the space holds is given below: go straight to the right collection, without asking for the map again.',
     alone:
       'You run alone, as a routine: nobody answers you. Do the work with the tools, then write what the person must know, short, to be read in a message. If nothing is worth telling, answer exactly NOTHING. An action that waits for the person is fine: say what waits.',
   }[ask.mode];
