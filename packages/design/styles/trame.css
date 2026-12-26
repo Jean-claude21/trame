@@ -2095,3 +2095,16 @@ symbol[id^=l-]{stroke:none}
 .modal h3+.muted{margin:4px 0 14px}
 .invite-else{margin:20px 0 10px}
 @media (max-width:760px){.app-row{flex-wrap:wrap}.app-row .body{flex-basis:calc(100% - 40px)}.app-row>.btn{margin-left:34px}}
+
+/* First steps and the day's written AI (spec 078). */
+.first-h .iconbtn{margin-left:auto}
+.wsteps.first{margin-top:0}
+.ai-day{margin:16px 0;display:grid;gap:8px}
+.ai-day p{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ai-day b{font-weight:550}.ai-day span{color:var(--text-2)}
+.ai-day small{color:var(--text-3);font-size:12.5px}
+.ai-day progress{appearance:none;width:100%;height:6px;border:0;border-radius:var(--r1);overflow:hidden;background:var(--b1)}
+.ai-day progress::-webkit-progress-bar{background:var(--b1)}
+.ai-day progress::-webkit-progress-value{background:var(--acc-fill)}
+.ai-day progress::-moz-progress-bar{background:var(--acc-fill)}
+.ai-near{display:flex;align-items:flex-start;gap:8px;width:min(690px,calc(100% - 24px));margin:0 auto 4px;font-size:13px;color:var(--text-2)}.ai-near .ico{flex:none;margin-top:1px}
+@media (max-width:760px){.wsteps .wstep:not(.tall) .body{flex-basis:calc(100% - 40px)}}

@@ -19,6 +19,7 @@ import { WaitingCall } from './ToolSheet.tsx';
 import { Drawing } from './Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
 import { shapeOf, visualName } from './VisualBlock.tsx';
+import { AiNearEnd } from './AiToday.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WORK: Record<string, () => string> = {
@@ -93,6 +94,7 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
         ) : null}
         <div className="talk-say">
           <Words />
+          <AiNearEnd />
           <Field />
         </div>
       </div>

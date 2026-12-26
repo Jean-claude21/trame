@@ -14,6 +14,7 @@ import {
   VIA_TEXT,
   whoOf,
 } from './format.ts';
+import { FirstSteps } from './FirstSteps.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import type { ToolCall } from './tools.ts';
@@ -133,7 +134,7 @@ export function Home({
 
   if (first)
     return (
-      <Welcome notes={notes}>
+      <Welcome notes={notes} reminder={plugged.routines.length > 0}>
         {waiting ? (
           <>
             <div className="sec-h">
@@ -171,6 +172,11 @@ export function Home({
         <CallCard />
         <RemindHere />
         <Plugged {...plugged} />
+        <FirstSteps
+          kept={entries.length > 0}
+          reminder={plugged.routines.length > 0}
+          assistant={plugged.accesses.some((a) => a.kind === 'assistant')}
+        />
 
         <div className="sec-h">
           <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
