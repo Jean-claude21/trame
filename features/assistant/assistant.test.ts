@@ -20,7 +20,7 @@ import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 import { FILES_MIGRATIONS, type LocalStore } from '@trame/files';
 import { ROUTINES_MIGRATIONS, routinesRoutes, runDue } from '@trame/routines';
 import { ACCESS_MIGRATIONS } from '@trame/access';
-import { CONNECTOR_MIGRATIONS } from '@trame/connector';
+import { askInside, CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { TOOLS_MIGRATIONS, toolsRoutes, type ToolDoor, type Tools } from '@trame/tools';
 import {
   ASSISTANT_MIGRATIONS,
@@ -201,6 +201,26 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       .split('\n')
       .filter((l) => l.startsWith('data:'))
       .map((l) => JSON.parse(l.slice(5)) as Json);
+
+  it('081: a conversation erased from inside itself ends in peace, and the next words open a new one', async () => {
+    deps.connector.ask = askInside(app, PUBLIC);
+    steps = [{ text: 'Bonjour' }];
+    const talk = (await say({ text: 'Salut' }))[0]!.id as string;
+    steps = [{ calls: [['manage', { action: 'conversation_delete', input: { talk } }]] }, {}];
+    await say({ talk, text: 'Efface cette conversation' });
+    // The code waits in this conversation: the next message is told of it.
+    steps = [{ text: 'Rien' }];
+    await say({ talk, text: 'Attends' });
+    const code = /\{code:"([^"]+)"\}/.exec(asked.at(-1)!.instructions)![1]!;
+    steps = [{ calls: [['confirm', { code, answer: 'yes' }]] }, { text: 'Effacée' }];
+    const events = await say({ talk, text: 'Oui' });
+    expect(events.filter((e) => e.type === 'error')).toEqual([]);
+    expect((await call('GET', `/v1/me/talks/${talk}`)).status).toBe(404);
+    const next = await say({ talk, text: 'Et demain ?' });
+    expect(next[0]).toMatchObject({ type: 'talk' });
+    expect(next[0]!.id).not.toBe(talk);
+    delete deps.connector.ask;
+  });
 
   it('C1 C2: answers as it goes, files through the pipe, shows; all of it is kept and undone', async () => {
     steps = [
