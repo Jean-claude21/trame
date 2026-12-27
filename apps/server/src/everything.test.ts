@@ -219,7 +219,7 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
       auth: 'none',
       notes: 'maps and routes',
     });
-    expect(await said()).toContain('- Atlas: maps and routes');
+    expect(await said()).toContain('- Atlas: Read, Send. maps and routes');
     expect(await said()).toContain('Never say you have no access');
     await json('DELETE', `/v1/me/tools/${made.id}`);
   });
