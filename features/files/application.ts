@@ -494,6 +494,31 @@ async function twinOf(c: Scoped, spaceId: string, sha: string, except?: string) 
   ).rows[0];
 }
 
+/** The same original held for another space, by whoever dropped it: nothing is stored twice (spec 085). */
+export async function holdElsewhere(
+  db: Database,
+  account: Account,
+  uploadId: string,
+  toSpace: string,
+): Promise<string | null> {
+  await requireRole(db, account.id, toSpace, 'propose');
+  return withSystem(db, async (c) => {
+    const twin = await c.query(
+      `select 1 from files f join uploads u on u.sha256 = f.sha256
+       where u.id = $1 and f.space_id = $2 and f.forgotten_at is null`,
+      [uploadId, toSpace],
+    );
+    if (twin.rowCount) return null;
+    const held = await c.query<{ id: string }>(
+      `insert into uploads (space_id, account_id, name, mime, size, sha256, store, ref, link, path, text)
+       select $3, account_id, name, mime, size, sha256, store, ref, link, path, text
+       from uploads where id = $1 and account_id = $2 returning id`,
+      [uploadId, account.id, toSpace],
+    );
+    return held.rows[0]?.id ?? null;
+  });
+}
+
 /** `file.add`: the held upload becomes a file of the space. */
 export async function addFileIn(c: Scoped, spaceId: string, uploadId: string): Promise<string> {
   const up = await takeUpload(c, spaceId, uploadId);

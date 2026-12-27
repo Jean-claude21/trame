@@ -9,7 +9,15 @@ export type Shown =
   | { kind: 'call'; id: string }
   /** The pages an answer comes from (spec 071). */
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
+  /** A service that worked for this answer (spec 085). */
+  | ({ kind: 'used'; id: string } & Service)
   | ({ kind: 'file' } & GivenFile);
+/** A connected service at work: its name, which one it is, what it does. */
+export interface Service {
+  name: string;
+  preset: string | null;
+  does: string;
+}
 /** A file given in the conversation: what was read in it (spec 055). */
 export interface GivenFile {
   id: string;
@@ -38,7 +46,7 @@ export type TalkEvent =
   | { type: 'talk'; id: string; title: string }
   | { type: 'text'; delta: string }
   | { type: 'step' }
-  | { type: 'work'; tool: string }
+  | { type: 'work'; tool: string; service?: Service }
   | { type: 'mended'; from: string; to: string }
   | { type: 'shown'; shown: Shown }
   | { type: 'end' }
@@ -51,6 +59,8 @@ export interface TalkState {
   said: Said[];
   /** What Trame is doing now: null when it waits, '' when it thinks, else the tool it uses. */
   work: string | null;
+  /** The connected service that does it, when it is one. */
+  service: Service | null;
   /** The drawing opened large; aloud, the last one opens by itself. */
   on: string | null;
   /** The drawing the next words are about: the one a part was touched in. */
@@ -62,6 +72,7 @@ export const NOTHING: TalkState = {
   title: '',
   said: [],
   work: null,
+  service: null,
   on: null,
   about: null,
   error: null,
@@ -160,26 +171,26 @@ export function told(state: TalkState, event: TalkEvent): TalkState {
     case 'talk':
       return { ...state, id: event.id, title: event.title };
     case 'text':
-      return heard({ ...state, work: '' }, 'trame', { text: event.delta });
+      return heard({ ...state, work: '', service: null }, 'trame', { text: event.delta });
     case 'step': {
       const last = state.said.at(-1);
       return last?.who === 'trame' && last.text
-        ? { ...heard(state, 'trame', { text: '\n\n' }), work: '' }
+        ? { ...heard(state, 'trame', { text: '\n\n' }), work: '', service: null }
         : state;
     }
     case 'work':
-      return { ...state, work: event.tool };
+      return { ...state, work: event.tool, service: event.service ?? null };
     case 'mended':
       return {
         ...state,
         said: state.said.map((s) => ({ ...s, text: s.text.replace(event.from, () => event.to) })),
       };
     case 'shown':
-      return { ...heard(state, 'trame', { shown: event.shown }), work: '' };
+      return { ...heard(state, 'trame', { shown: event.shown }), work: '', service: null };
     case 'end':
-      return { ...state, work: null };
+      return { ...state, work: null, service: null };
     case 'error':
-      return { ...state, work: null, error: event.code };
+      return { ...state, work: null, service: null, error: event.code };
   }
 }
 

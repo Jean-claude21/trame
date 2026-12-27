@@ -111,6 +111,8 @@ export interface OfferedTool {
   ready: boolean;
   /** The account it shares with others: those are connected by one agreement (spec 084). */
   account?: string;
+  /** What it reaches, in a sentence. */
+  covers?: string;
   carrier?: Carrier;
 }
 
@@ -218,11 +220,32 @@ export function findActions<T extends { name: string; title: string; description
     .map(({ a }) => a);
 }
 
+/**
+ * What a connected tool reaches, so that an AI thinks of it without hearing its name (spec 085): the words
+ * it is offered with, else what its first actions say; the person's own notes always come with it.
+ */
+export function coversOf(
+  tool: { address: string; notes: string; actions: Pick<ToolAction, 'name' | 'title' | 'right'>[] },
+  offered: Pick<OfferedTool, 'address' | 'covers'>[],
+): string {
+  const known = offered.find((o) => o.address === tool.address)?.covers;
+  const does = tool.actions
+    .filter((a) => a.right !== 'no')
+    .slice(0, 12)
+    .map((a) => a.title || a.name)
+    .join(', ');
+  return [known ?? (does ? cut(does, 400) : ''), tool.notes].filter(Boolean).join('. ');
+}
+
+/** When to think of the connected tools: the same rule through every door. */
+export const REACH =
+  'What they ask may be out of Trame without them naming where: think of the connected tool that covers it, and look there at once. Nothing found in Trame is not an answer yet: what they receive, plan or keep elsewhere may hold it, so look there too before saying you found nothing or asking them for it. Never say you have no access to a site, an account or a network, nor send them there, before having looked in these tools, a catalogue’s own search included; then say what you tried.';
+
 /** How an AI reaches the tools of the person: the same two gestures through every door. */
 export const TOOLS_TOOL = {
   name: 'tools',
   description:
-    'The outside tools the person connected (mail, notes, calendars, catalogues…). Without tool: their names and how to use them. With tool and words: the closest actions, with what each takes. Look here before use_tool.',
+    'The outside tools the person connected (mail, notes, calendars, catalogues…). Without tool: their names and what each one covers. With tool and words: the closest actions, with what each takes. Look here before use_tool.',
   schema: {
     type: 'object',
     properties: {
@@ -241,7 +264,11 @@ export const USE_TOOL = {
       tool: { type: 'string' },
       action: { type: 'string', description: 'The exact name of the action.' },
       input: { type: 'object' },
-      why: { type: 'string', description: 'In the person’s language, why, in a few words.' },
+      why: {
+        type: 'string',
+        description:
+          'What this does for them, in their language, three to eight words starting with a verb (« cherche des offres d’emploi »): it shows beside the tool’s name while it works.',
+      },
     },
     required: ['tool', 'action', 'input', 'why'],
   },

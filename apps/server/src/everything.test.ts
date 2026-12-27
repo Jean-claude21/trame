@@ -208,6 +208,15 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
       })
     ).effects[0].id as string;
 
+  it('085: without a calendar to write in, it is said before any yes is asked', async () => {
+    const asks = { title: 'Point', start: '2030-01-07T10:00', guests: ['zoe@example.com'] };
+    const { text, failed } = await manage('event_create', asks);
+    expect(failed).toBe(true);
+    expect(text).toContain('not connected');
+    expect(text).toContain('settings?tab=services');
+    expect(text).not.toContain('confirm {code');
+  });
+
   it('E1 E2 E8: the calendar is read with the entries, written, and cleared after a yes', async () => {
     const days = { from: '2027-01-11', to: '2027-01-17', timeZone: 'Europe/Paris' };
     expect((await does('find', days)).text).toContain('calendar_connect');

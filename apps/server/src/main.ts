@@ -245,9 +245,10 @@ const tools: Tools = {
     local: config.NODE_ENV !== 'production',
   }),
   vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
-  offered: TOOL_PRESETS.map(({ id, name, address, auth, keyAt, client, carrier }) => ({
+  offered: TOOL_PRESETS.map(({ id, name, covers, address, auth, keyAt, client, carrier }) => ({
     id,
     name,
+    covers,
     address,
     auth,
     ...(keyAt ? { keyAt } : {}),

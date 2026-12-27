@@ -179,6 +179,20 @@ async function touchesAccess(db: Database, account: Account, change: string): Pr
   return Boolean(found.rowCount);
 }
 
+/** Whether their calendar can be written in: a yes is never asked for what cannot be done (spec 085). */
+async function calendarMissing(deps: ManageDeps, account: Account, page: string) {
+  const { status, body } = await deps.ask!(account, 'GET', '/v1/me/calendar');
+  const { state, writes } = (body ?? {}) as { state?: string; writes?: boolean };
+  if (status >= 400 || (state === 'connected' && writes)) return null;
+  const why = {
+    unavailable: 'this installation of Trame has no calendar',
+    off: 'their calendar is not connected',
+    broken: 'the access to their calendar ended, it is to be connected again',
+    connected: 'Trame may read their calendar, not write in it',
+  }[state ?? 'off'];
+  return `Not asked nor done: ${why}. Say so now, before any other question${state === 'unavailable' ? '.' : `, and give this address, where they connect it and let Trame write: ${page}`}`;
+}
+
 /** The event a change is about, looked up before anyone is asked: a yes is for something that exists. */
 async function eventAsked(deps: ManageDeps, account: Account, input: Row, zone = 'UTC') {
   const day = encodeURIComponent(String(input.day).slice(0, 10));
@@ -272,6 +286,10 @@ export async function manage(
   const reaches = action.yesWith?.some((key) =>
     Array.isArray(input[key]) ? input[key].length : input[key],
   );
+  if (action.first) {
+    const missing = await calendarMissing(deps, account, pageAddress(base, space.id, 'services'));
+    if (missing) return { text: missing, failed: true };
+  }
   if (!action.yes && !reaches) return go();
   const event = action.route.includes('/events/:event')
     ? await eventAsked(deps, account, input, asker.timeZone)

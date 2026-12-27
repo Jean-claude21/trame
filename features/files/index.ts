@@ -7,6 +7,7 @@ export {
   driveDisconnect,
   driveEmail,
   dropFile,
+  holdElsewhere,
   openShelf,
   type Shelf,
   fileContent,

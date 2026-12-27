@@ -115,6 +115,8 @@ import {
   callTool as callOutside,
   describeTools,
   listTools,
+  REACH,
+  reachOf,
   TOOLS_TOOL,
   toolText,
   USE_TOOL,
@@ -147,6 +149,19 @@ export const toolsOf = (deps: Pick<ConnectorDeps, 'tools'>, person: Person) => [
   ),
   ...(deps.tools && person.outside && !person.key ? OUTSIDE : []),
 ];
+
+/** The same, where each outside tool of this person says what it covers (spec 085). */
+export async function toolsListed(deps: ConnectorDeps, person: Person) {
+  const all = toolsOf(deps, person);
+  const account = await accountById(deps.db, person.id);
+  if (!deps.tools || !account || !all.some((t) => t.name === TOOLS_TOOL.name)) return all;
+  const reach = await reachOf(deps.db, account, deps.tools.offered);
+  return all.map((t) =>
+    t.name === TOOLS_TOOL.name && reach.length
+      ? { ...t, description: `${t.description}\n${REACH}\nConnected now:\n${reach.join('\n')}` }
+      : t,
+  );
+}
 
 /** Set apart from some apps, an access is not the person: it stays with entries. */
 const setApart = (person: Person) =>

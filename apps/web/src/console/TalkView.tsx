@@ -38,6 +38,7 @@ import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
 import { Drawing } from './Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
+import { Used, Working } from './AtWork.tsx';
 import { shapeOf, visualName } from './VisualBlock.tsx';
 import { AiNearEnd } from './AiToday.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -50,6 +51,7 @@ const WORK: Record<string, () => string> = {
   skill: m.talk_w_show,
   draw: m.talk_w_draw,
   tools: m.talk_w_tools,
+  search_web: m.talk_w_web,
   remember: m.talk_w_write,
   change: m.talk_w_write,
   schedule: m.talk_w_write,
@@ -481,7 +483,7 @@ function Words() {
       {talk.work !== null ? (
         <p className="job" role="status">
           <i aria-hidden="true" />
-          {workText(talk.work)}
+          <Working work={talk.work} service={talk.service} />
         </p>
       ) : talk.call ? (
         <p className="job still" role="status">
@@ -554,12 +556,13 @@ export function Turn({
       </Placing.Provider>
       {said.cut ? <small className="muted">{m.talk_cut()}</small> : null}
       {said.shown.map((s) =>
-        s.kind !== 'visual' ? (
+        s.kind === 'used' ? null : s.kind !== 'visual' ? (
           <Beside key={`${s.kind}-${s.id}`} shown={s} />
         ) : inside.has(s.id) ? null : (
           <Fragment key={s.id}>{draw(s.id)}</Fragment>
         ),
       )}
+      <Used shown={said.shown} />
       {coming || said.spoken || whole || !unplaced(text) ? null : (
         <div className="ans-acts">
           {aloud(text) ? <Listen text={text} /> : null}
@@ -604,6 +607,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
         {visualName(shown.visual, structure)}
       </button>
     );
+  if (shown.kind === 'used') return <Used shown={[shown]} />;
   if (shown.kind === 'file') return <Gave file={shown} />;
   if (shown.kind === 'sources')
     return (

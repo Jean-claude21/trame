@@ -9,6 +9,8 @@ export {
   endedCall,
   listCalls,
   listTools,
+  reachOf,
+  serviceNamed,
   toolText,
   type Tool,
   type ToolCallRow,

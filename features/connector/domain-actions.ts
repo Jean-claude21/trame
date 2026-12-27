@@ -20,9 +20,15 @@ export interface TrameAction {
   fixed?: Record<string, unknown>;
   /** Without these, or with another value, nobody is even asked: a yes is for something that can be done. */
   needs?: Record<string, readonly string[] | null>;
+  /** What must be connected first: said before anyone is asked for a yes (spec 085). */
+  first?: 'calendar';
   /** Never taken from an assistant, with where it is done. */
   never?: { key: string; page: Page };
 }
+
+/** Whether an action works in the person's own calendar: it then shows as that service. */
+export const inCalendar = (action: unknown) =>
+  typeof action === 'string' && Boolean(ACTIONS[action]?.route.includes('/me/calendar'));
 
 export const PAGES = {
   account: 'name, language, devices, sign out, closing the account',
@@ -130,6 +136,7 @@ export const ACTIONS: Record<string, TrameAction> = {
   event_create: {
     does: 'puts an event in their own calendar (an appointment they want kept in Trame is an entry)',
     route: 'POST /v1/me/calendar/events',
+    first: 'calendar',
     input:
       '{title, start:"YYYY-MM-DDTHH:MM" or a day, end? (an hour later, or that day, when left out), timeZone, guests?:[e-mail addresses], meet?:true for a video link, place?, notes?}. An address is never guessed: take it from the person, their contacts (use_tool) or their entries; ask which one when several fit. Guests receive the invitation. Give back the video link',
     yesWith: ['guests'],
@@ -137,6 +144,7 @@ export const ACTIONS: Record<string, TrameAction> = {
   event_change: {
     does: 'changes an event of their main calendar',
     route: 'PATCH /v1/me/calendar/events/:event',
+    first: 'calendar',
     input: `{event:${ID}, day:"YYYY-MM-DD" it starts on now, timeZone, title?, start?, end?, place?, notes?, meet?: true or false, guests?: the whole new list, tell: true when it has guests (they are told)}`,
     needs: { day: null },
     yesWith: ['guests', 'tell'],
@@ -144,6 +152,7 @@ export const ACTIONS: Record<string, TrameAction> = {
   event_delete: {
     does: 'deletes an event of their main calendar',
     route: 'DELETE /v1/me/calendar/events/:event',
+    first: 'calendar',
     input: `{event:${ID}, day it starts on, timeZone, tell: true when it has guests (they are told)}`,
     yes: true,
     needs: { day: null },

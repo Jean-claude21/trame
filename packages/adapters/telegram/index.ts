@@ -86,6 +86,14 @@ export function readUpdate(body: unknown): Incoming | null {
   };
 }
 
+/** A few short words stand side by side; longer or more go two by two. */
+function inRows<T extends { label: string }>(answers: T[]): T[][] {
+  if (answers.length <= 3 && answers.every((a) => a.label.length <= 12)) return [answers];
+  const rows: T[][] = [];
+  for (let i = 0; i < answers.length; i += 2) rows.push(answers.slice(i, i + 2));
+  return rows;
+}
+
 /** Where Telegram calls Trame, and the header carrying the secret. */
 export const WEBHOOK_PATH = '/messenger/telegram';
 export const SECRET_HEADER = 'x-telegram-bot-api-secret-token';
@@ -127,7 +135,9 @@ export function telegramBot(options: { token: string; fetch?: typeof fetch }) {
         ...(answers?.length
           ? {
               reply_markup: {
-                inline_keyboard: [answers.map((a) => ({ text: a.label, callback_data: a.data }))],
+                inline_keyboard: inRows(answers).map((row) =>
+                  row.map((a) => ({ text: a.label, callback_data: a.data })),
+                ),
               },
             }
           : {}),

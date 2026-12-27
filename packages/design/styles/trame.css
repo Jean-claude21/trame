@@ -1722,6 +1722,9 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .words .job{display:flex;align-items:center;gap:9px;margin-top:12px;color:var(--text-3);font-size:12.5px}
 .words .job i{width:14px;height:2px;border-radius:2px;background:var(--acc-ink);animation:jobgo 1.1s var(--ease-standard) infinite alternate;transform-origin:left}@keyframes jobgo{from{transform:scaleX(.25)}}
 .words .err{margin-top:12px}
+.svc{display:inline-flex;align-items:center;gap:7px;min-width:0}.svc>.ico{flex:none;width:16px;height:16px}.svc>span{min-width:0;overflow-wrap:anywhere}.svc b{font-weight:600;color:var(--text-2)}
+.used{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;color:var(--text-3);font-size:12.5px;line-height:1.4}
+.callv-say .svc{vertical-align:middle}
 .talk-start{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .talk-start p{font-size:16px;line-height:1.4;letter-spacing:-.02em;margin-bottom:10px;text-wrap:balance}
 .talk-start button{padding:8px 11px;border:1px solid var(--b1);border-radius:var(--r2);color:var(--text-2);line-height:1.4}.talk-start button:hover{background:var(--section);color:var(--text)}
