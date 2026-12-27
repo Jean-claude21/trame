@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
+import { createFileRoute, notFound, Outlet, useMatch } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
 import { readSpace } from '@/console/api.ts';
 import { TableSettings } from '@trame/contracts';
@@ -12,6 +12,7 @@ import { AddToolSheet, ToolSheet } from '@/console/ToolSheet.tsx';
 import { RoutineSheet } from '@/console/RoutineSheet.tsx';
 import { AccessSheet } from '@/console/AccessSheet.tsx';
 import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
+import { SharedScope } from '@/shares/SharedScope.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -70,7 +71,9 @@ export const Route = createFileRoute('/s/$space')({
 
 function Layout() {
   const { viewer } = Route.useRouteContext();
-  const { spaces, space, structure, files } = Route.useLoaderData();
+  const { spaces, space, structure, files, shared } = Route.useLoaderData();
+  // On something shared with them, a sheet reads that part, not their space.
+  const part = useMatch({ from: '/s/$space/shared/$share', shouldThrow: false })?.loaderData;
   const search = Route.useSearch();
   const sheet = search.e ? (
     <EntrySheet key={search.e} id={search.e} />
@@ -106,9 +109,10 @@ function Layout() {
       space={space}
       structure={structure}
       files={files}
+      shared={shared}
     >
       <TalkProvider>
-        <Shell sheet={sheet}>
+        <Shell sheet={part ? <SharedScope part={part}>{sheet}</SharedScope> : sheet}>
           <Outlet />
         </Shell>
       </TalkProvider>

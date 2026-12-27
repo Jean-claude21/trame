@@ -26,6 +26,7 @@ import { ACCESS_MIGRATIONS } from '@trame/access';
 import fr from '@trame/i18n/messages/fr.json' with { type: 'json' };
 import en from '@trame/i18n/messages/en.json' with { type: 'json' };
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
+import type { SharedWith } from './tools.ts';
 
 const messages = { fr, en };
 
@@ -35,6 +36,9 @@ const PASSWORD = 'un-mot-de-passe-long';
 const BACK = 'https://assistant.test/callback';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** What the person is shown by others, as the console would say it. */
+let shared: SharedWith[] = [];
 
 describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', () => {
   let test: TestDatabase;
@@ -159,7 +163,10 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     );
     app.route(
       '/',
-      connectorRoutes({ deps: { db, originals, publicUrl: PUBLIC }, publicUrl: PUBLIC }),
+      connectorRoutes({
+        deps: { db, originals, publicUrl: PUBLIC, sharedWith: () => Promise.resolve(shared) },
+        publicUrl: PUBLIC,
+      }),
     );
     app.onError((error, c) => {
       const { status, body } = toErrorBody(error);
@@ -1727,5 +1734,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(shown.text).toContain('Gaz décembre · Maison · Facture');
     expect(shown.text).toContain('Montant (amount): 64.10 EUR [read: note]');
     expect((await call(ada, 'find', { space: 'Moi', type: 'Notes' })).text).not.toContain(id);
+  });
+
+  it('says what others share with the person, in the map and beside a search (spec 086, P11)', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    expect((await call(ada, 'find', {})).text).not.toContain('Shared with them');
+    shared = [{ id: 'share-1', kind: 'app', name: 'Atelier', from: 'Pia', right: 'read' }];
+    for (const args of [{}, { query: 'introuvable' }, { query: 'introuvable', space: 'all' }]) {
+      const said = (await call(ada, 'find', args)).text;
+      expect(said).toContain('- "Atelier" (app, from "Pia", they may only read), share share-1');
+      expect(said.split('Shared with them').length).toBe(2);
+    }
+    shared = [];
   });
 });

@@ -19,6 +19,8 @@ import {
   canApply,
   type Change,
   type Space,
+  type SharedRow,
+  rootOf,
   type Structure,
   type FileItem,
   fileUrl,
@@ -49,6 +51,8 @@ export interface Console {
   structure: Structure;
   /** The files of the space, without their text (spec 008). */
   files: FileItem[];
+  /** What other people share with the person (spec 086). */
+  shared: SharedRow[];
   /** Reloads every loader of the screen after a write. */
   refresh: () => Promise<void>;
   /** Counts the reloads: a sheet that reads on its own follows a write or an undo. */
@@ -94,6 +98,7 @@ export function ConsoleProvider({
   space,
   structure,
   files,
+  shared = [],
   children,
 }: Readonly<{
   viewer: MeResponse;
@@ -101,6 +106,7 @@ export function ConsoleProvider({
   space: Space;
   structure: Structure;
   files: FileItem[];
+  shared?: SharedRow[];
   children: ReactNode;
 }>) {
   const router = useRouter();
@@ -148,7 +154,7 @@ export function ConsoleProvider({
   const submit = useCallback<Console['submit']>(
     async (body, done) => {
       try {
-        const change = await call<Change>('POST', `/v1/spaces/${space.id}/changes`, {
+        const change = await call<Change>('POST', `${rootOf(space)}/changes`, {
           via: 'console',
           ...body,
         });
@@ -162,7 +168,12 @@ export function ConsoleProvider({
         else show(m.toast_proposed());
         return change;
       } catch (error) {
-        if (unreached(error) && (await keepForLater(viewer.id, space.id, body.ops))) {
+        // Kept for later, it would be sent to the space: a part shared with them has its own door.
+        if (
+          !space.shared &&
+          unreached(error) &&
+          (await keepForLater(viewer.id, space.id, body.ops))
+        ) {
           show(m.queue_kept());
           // For the screen it is done: the field empties, so the same words are not kept twice.
           return WAITING;
@@ -172,7 +183,7 @@ export function ConsoleProvider({
         return null;
       }
     },
-    [viewer.id, space.id, refresh, show],
+    [viewer.id, space, refresh, show],
   );
 
   async function undo(id: string) {
@@ -187,7 +198,18 @@ export function ConsoleProvider({
 
   return (
     <ConsoleContext.Provider
-      value={{ viewer, spaces, space, structure, files, refresh, revision, toast: show, submit }}
+      value={{
+        viewer,
+        spaces,
+        space,
+        structure,
+        files,
+        shared,
+        refresh,
+        revision,
+        toast: show,
+        submit,
+      }}
     >
       {children}
       <div
@@ -214,7 +236,7 @@ export function ConsoleProvider({
                 {m.plan_see()}
               </a>
             ) : null}
-            {toast.undo && canApply(space.role) ? (
+            {toast.undo && canApply(space.role) && !space.shared ? (
               <button className="btn sm ghost" type="button" onClick={() => undo(toast.undo!)}>
                 <svg className="ico" aria-hidden="true">
                   <use href="#i-undo" />
@@ -276,7 +298,7 @@ export function KeptFile({ id }: Readonly<{ id: string }>) {
         >
           {m.file_open()}
         </a>
-        <a className="btn sm ghost" href={fileUrl(space.id, file, true)} download={file.name}>
+        <a className="btn sm ghost" href={fileUrl(space, file, true)} download={file.name}>
           {m.file_download()}
         </a>
       </span>

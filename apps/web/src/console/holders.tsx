@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Icon } from '@trame/design';
 import type { App, Structure, Type, View } from './api.ts';
+import { useConsole } from './context.tsx';
 import { Dot } from './Shell.tsx';
 
 /**
@@ -108,6 +109,18 @@ export function HolderLink({
   'aria-label'?: string;
   title?: string;
 }>) {
+  // A part shared with them is one page: what is named there opens on it.
+  if (useConsole().space.shared)
+    return (
+      <Link
+        className={className}
+        to="."
+        search={(p: Record<string, unknown>) => ({ ...p, ...search })}
+        {...rest}
+      >
+        {children}
+      </Link>
+    );
   if (holder.whole)
     return (
       <Link className={className} to="/s/$space/all" params={{ space }} search={search} {...rest}>

@@ -29,6 +29,8 @@ export function TextEditor(props: Omit<TextEditorProps, 'findEntries'>) {
   const findEntries = useCallback(
     async (words: string) => {
       const path = words ? `search?q=${encodeURIComponent(words)}` : 'entries?limit=12';
+      // Only what is shared with them can be named there.
+      if (space.shared) return [];
       const { entries } = await call<{ entries: Entry[] }>('GET', `/v1/spaces/${space.id}/${path}`);
       return entries.map((e) => ({
         id: e.id,
@@ -36,7 +38,7 @@ export function TextEditor(props: Omit<TextEditorProps, 'findEntries'>) {
         type: typeById(structure, e.typeId)?.name ?? '',
       }));
     },
-    [space.id, structure],
+    [space.id, space.shared, structure],
   );
   const plain = (
     <textarea

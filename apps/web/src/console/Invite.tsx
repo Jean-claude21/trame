@@ -15,21 +15,14 @@ const THEIR_ROLE = {
 };
 
 /** Copies the invitation's link, to send wherever one talks (spec 077). It opens for that address only. */
-export function CopyLink({
-  space,
-  invitation,
-  main,
-}: Readonly<{ space: string; invitation: string; main?: boolean }>) {
+export function CopyLink({ path, main }: Readonly<{ path: string; main?: boolean }>) {
   const { toast } = useConsole();
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState('');
   async function copy() {
     setBusy(true);
     try {
-      const made =
-        link ||
-        (await call<{ link: string }>('POST', `/v1/spaces/${space}/invitations/${invitation}/link`))
-          .link;
+      const made = link || (await call<{ link: string }>('POST', path)).link;
       setLink(made);
       await navigator.clipboard.writeText(made);
       toast(m.invite_copied());
@@ -98,7 +91,11 @@ export function InviteForm({
               : m.invite_not_mailed({ email: sent.email })}{' '}
             {m.invite_link_hint({ email: sent.email })}
           </p>
-          <CopyLink space={space.id} invitation={sent.id} main={!sent.mailed} key={sent.id} />
+          <CopyLink
+            path={`/v1/spaces/${space.id}/invitations/${sent.id}/link`}
+            main={!sent.mailed}
+            key={sent.id}
+          />
         </div>
       ) : null}
       <label className="field">
@@ -201,7 +198,7 @@ export function PendingInvitation({
         </small>
       </span>
       <span className="end inv-acts">
-        <CopyLink space={space} invitation={invitation.id} />
+        <CopyLink path={`/v1/spaces/${space}/invitations/${invitation.id}/link`} />
         <button className="btn sm ghost" type="button" onClick={onCancel}>
           {m.invite_cancel()}
         </button>

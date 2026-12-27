@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@trame/design';
-import { isComputed, isRequired, type Field, type Value } from './api.ts';
+import { isLocked, isRequired, type Field, type Value } from './api.ts';
 import { FieldInput, toPatch } from './FieldInput.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -28,7 +28,7 @@ export function EntryForm({
   relative?: boolean;
 }>) {
   // Computed values are Trame's, never typed (spec 029).
-  const fields = every.filter((f) => !isComputed(f));
+  const fields = every.filter((f) => !isLocked(f));
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
   const [busy, setBusy] = useState(false);
   async function send(e: FormEvent) {

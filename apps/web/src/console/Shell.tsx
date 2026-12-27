@@ -17,6 +17,7 @@ import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { silenceHere } from './push.ts';
 import { getLocale } from '@/paraglide/runtime.js';
+import { SharedLink } from '@/shares/SharedLink.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The colour dot of an app (mockup `dot`). */
@@ -144,7 +145,7 @@ export function setTheme() {
 
 /** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
 export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {
-  const { viewer, spaces, space, structure } = useConsole();
+  const { viewer, spaces, space, structure, shared } = useConsole();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [switcher, setSwitcher] = useState(false);
@@ -390,6 +391,22 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <p className="side-hint">{m.nav_no_apps()}</p>
               )}
             </nav>
+            {shared.length ? (
+              <>
+                <div className="side-sec">
+                  <span>{m.shared_with_you()}</span>
+                </div>
+                <nav className="nav" aria-label={m.shared_with_you()}>
+                  {shared.map((s) => (
+                    <SharedLink
+                      key={s.id}
+                      shared={s}
+                      className={`ni${on(`${base}/shared/${s.id}`)}`}
+                    />
+                  ))}
+                </nav>
+              </>
+            ) : null}
           </div>
           <nav className="nav">
             <Link

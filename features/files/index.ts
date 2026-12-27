@@ -34,7 +34,7 @@ export {
   type Readers,
   type UploadResult,
 } from './application.ts';
-export { filesRoutes, type FilesRoutesOptions } from './server.ts';
+export { sendFile, filesRoutes, type FilesRoutesOptions } from './server.ts';
 
 export const FILES_MIGRATIONS: MigrationSource = {
   scope: 'files',

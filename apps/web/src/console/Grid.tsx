@@ -13,7 +13,7 @@ import {
 } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-import { canPropose, isComputed, type Entry, type Field, type Type } from './api.ts';
+import { canPropose, isComputed, isLocked, type Entry, type Field, type Type } from './api.ts';
 import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from './context.tsx';
 import { FieldInput, toPatch } from './FieldInput.tsx';
@@ -246,7 +246,7 @@ export function TypeTable({
 
   /** Changes a value in place; what cannot be typed in a cell opens the entry instead. */
   function edit(entry: Entry, field: Field, row: number) {
-    if (!writes || isComputed(field)) return open(entry.id);
+    if (!writes || isLocked(field)) return open(entry.id);
     if (field.kind === 'checkbox')
       return void submit(
         {
@@ -387,13 +387,13 @@ export function TypeTable({
                   {cols.map((f, col) => {
                     const now =
                       editing?.row === row && editing.id === entry.id && editing.key === f.key;
-                    const editable = writes && col > 0 && !isComputed(f);
+                    const editable = writes && col > 0 && !isLocked(f);
                     return (
                       <td
                         key={f.key}
                         role="gridcell"
                         data-cell={`${row}:${col}`}
-                        aria-readonly={!writes || isComputed(f)}
+                        aria-readonly={!writes || isLocked(f)}
                         tabIndex={
                           Math.min(at.row, rows.length - 1) === row &&
                           Math.min(at.col, cols.length - 1) === col

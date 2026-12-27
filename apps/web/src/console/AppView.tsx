@@ -13,7 +13,9 @@ import {
 } from '@trame/contracts';
 import {
   canApply,
+  canAddIn,
   canPropose,
+  canShape,
   fileUrl,
   isImage,
   MAX_ENTRIES,
@@ -45,6 +47,8 @@ import { TypeOptions } from './TypeOptions.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { OnDevice } from './OnDevice.tsx';
+import { ShareButton } from '@/shares/ShareButton.tsx';
+import { SharedLink } from '@/shares/SharedLink.tsx';
 
 /** The views that read today's date. */
 const CLOCKED = new Set<string>(['calendar', 'timeline', 'tracker', 'chart', 'overview']);
@@ -116,7 +120,7 @@ function TableView({
             <div className="sec-h">
               <h3>{type.name}</h3>
               <div className="sp" />
-              {canPropose(space.role) ? (
+              {canAddIn(space, type.id) ? (
                 <Link
                   className="lk"
                   to="."
@@ -169,7 +173,7 @@ function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entr
             <button className="gcard" type="button" key={entry.id} onClick={() => open(entry.id)}>
               <span className="gpv">
                 {image ? (
-                  <img src={fileUrl(space.id, image)} alt="" loading="lazy" />
+                  <img src={fileUrl(space, image)} alt="" loading="lazy" />
                 ) : (
                   <Icon name="i-file" />
                 )}
@@ -228,7 +232,11 @@ export function AppView({
   const chosen = holder.types.find((t) => t.id === only);
   const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
-  const tabs = saved.some((v) => v.kind === 'table') ? saved : [tableView(holder), ...saved];
+  // Of a view shared alone, only that view shows.
+  const tabs =
+    saved.some((v) => v.kind === 'table') || space.shared?.kind === 'view'
+      ? saved
+      : [tableView(holder), ...saved];
   const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
   // A view made for some collections shows those, unless one is picked.
   const kept = holder.types.filter((t) => view.filter.types?.includes(t.id));
@@ -262,7 +270,8 @@ export function AppView({
   // A filter always shows; so does what is not saved.
   const barOpen = filterOpen || Boolean(query) || narrowed || drafted;
   // The whole space adds nowhere in particular: each collection has its own « Ajouter ».
-  const first = holder.whole ? undefined : types[0];
+  const first =
+    holder.whole && !space.shared ? undefined : types.find((t) => canAddIn(space, t.id));
   const search = (patch: Record<string, unknown>) =>
     void navigate({
       to: '.',
@@ -474,7 +483,7 @@ export function AppView({
             </Link>
           ))}
         </div>
-        {view.id && canApply(space.role) ? (
+        {view.id && canShape(space) ? (
           <Link
             className="iconbtn"
             to="."
@@ -489,7 +498,7 @@ export function AppView({
             <Icon name="i-pen" />
           </Link>
         ) : null}
-        {types.length && canPropose(space.role) ? (
+        {types.length && canPropose(space.role) && !space.shared ? (
           <Link
             className="iconbtn"
             to="."
@@ -522,7 +531,10 @@ export function AppView({
         >
           <Icon name="i-filter" />
         </button>
-        {holder.whole ? null : (
+        {space.role === 'owner' && (view.id || !holder.whole) ? (
+          <ShareButton holder={holder} view={view} />
+        ) : null}
+        {holder.whole || space.shared ? null : (
           <HolderLink
             className="btn sm ghost"
             space={space.id}
@@ -534,7 +546,7 @@ export function AppView({
             <span className="hm-l">{m.structure()}</span>
           </HolderLink>
         )}
-        {first && canPropose(space.role) ? (
+        {first ? (
           <Link
             className="btn sm pri"
             to="."
@@ -576,7 +588,7 @@ export function AppView({
           {drafted ? (
             <span className="fb-save">
               <span className="muted">{m.table_not_saved()}</span>
-              {canPropose(space.role) ? (
+              {canPropose(space.role) && !space.shared ? (
                 <button
                   className="btn sm pri"
                   type="button"
@@ -613,7 +625,7 @@ export function AppView({
           <div className="empty big">
             <b>{m.app_empty()}</b>
             <p>{m.app_empty_lead()}</p>
-            {first && canPropose(space.role) ? (
+            {first ? (
               <Link
                 className="btn pri"
                 to="."
@@ -636,7 +648,7 @@ export function AppView({
 
 /** The phone's list of apps (mockup `V.apps`). */
 export function AppsList() {
-  const { space, structure } = useConsole();
+  const { space, structure, shared } = useConsole();
   const holders = allHolders(structure);
   return (
     <>
@@ -689,6 +701,18 @@ export function AppsList() {
         ) : (
           <div className="empty">{m.nav_no_apps()}</div>
         )}
+        {shared.length ? (
+          <>
+            <div className="sec-h">
+              <h3>{m.shared_with_you()}</h3>
+            </div>
+            <section className="blk" style={{ maxWidth: 560 }}>
+              {shared.map((s) => (
+                <SharedLink key={s.id} shared={s} className="it click" tall />
+              ))}
+            </section>
+          </>
+        ) : null}
       </div>
     </>
   );

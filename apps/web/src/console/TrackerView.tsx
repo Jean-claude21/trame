@@ -13,8 +13,8 @@ import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import {
   call,
-  canApply,
-  canPropose,
+  canAddIn,
+  canShape,
   MAX_ENTRIES,
   type EntriesRead,
   type Entry,
@@ -45,6 +45,8 @@ function useEntriesOf(types: string[], have: Entry[], held: string[]): Entry[] |
   const [read, setRead] = useState<Entry[] | null>(null);
   useEffect(() => {
     if (!missing) return;
+    // Of what is shared with them, all was read: the rest is not theirs to see.
+    if (space.shared) return setRead([]);
     let on = true;
     Promise.all(
       missing
@@ -58,7 +60,7 @@ function useEntriesOf(types: string[], have: Entry[], held: string[]): Entry[] |
     return () => {
       on = false;
     };
-  }, [missing, space.id, revision]);
+  }, [missing, space.id, space.shared, revision]);
   return useMemo(() => (missing ? read && [...have, ...read] : have), [missing, read, have]);
 }
 
@@ -111,7 +113,7 @@ export function TrackerView({
     return (
       <div className="empty">
         <p>{m.track_gone()}</p>
-        {canApply(space.role) ? (
+        {canShape(space) ? (
           <Link
             className="btn sm"
             to="."
@@ -144,7 +146,7 @@ export function TrackerView({
             .reverse();
   const logged = all.filter((e) => e.typeId === log.id);
   const marks = marksOf(track, log.fields, logged, days);
-  const writes = canPropose(space.role);
+  const writes = canAddIn(space, log.id);
   const amount = log.fields.find((f) => f.key === track.amount);
   const open = (id: string) =>
     void navigate({

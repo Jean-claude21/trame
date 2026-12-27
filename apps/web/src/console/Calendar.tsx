@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
-import { canPropose, type CalendarMode, type Entry, type Field, type Type } from './api.ts';
+import {
+  canAddIn,
+  canPropose,
+  type CalendarMode,
+  type Entry,
+  type Field,
+  type Type,
+} from './api.ts';
 import { useConsole } from './context.tsx';
 import { appColor, daysUntil, formatDate, relative, titleOf } from './format.ts';
 import { openProps } from './press.ts';
@@ -237,7 +244,9 @@ export function Calendar({
   const to = days[days.length - 1]!;
   const writes = canPropose(space.role);
   // Collections an entry can be added to from a slot: those with a date field.
-  const dated = types.filter((t) => t.fields.some((f) => f.kind === 'date'));
+  const dated = types.filter(
+    (t) => canAddIn(space, t.id) && t.fields.some((f) => f.kind === 'date'),
+  );
 
   // A phone opens on one day; the mode chosen last is kept on this device.
   useEffect(() => {

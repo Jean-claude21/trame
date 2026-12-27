@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { AppError, type Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import {
@@ -90,31 +90,33 @@ export function filesRoutes(options: FilesRoutesOptions): Hono<AccountEnv> {
     c.json(await readFile(db, c.get('account'), c.req.param('id'), c.req.param('file'))),
   );
 
-  // Images, PDF, sound, video and plain text show in the page; anything else is only ever downloaded.
   app.get('/v1/spaces/:id/files/:file/content', member, async (c) => {
-    const { bytes, mime, name } = await fileContent(
-      db,
-      originals,
-      c.get('account'),
-      c.req.param('id'),
-      c.req.param('file'),
+    return sendFile(
+      c,
+      await fileContent(db, originals, c.get('account'), c.req.param('id'), c.req.param('file')),
     );
-    const inline = showsInline(mime) && c.req.query('download') === undefined;
-    const range = rangeOf(c.req.header('range'), bytes.length);
-    if (range === undefined)
-      return c.body(null, 416, { 'content-range': `bytes */${bytes.length}` });
-    const part = range ? bytes.subarray(range.from, range.to + 1) : bytes;
-    return c.body(part as Uint8Array<ArrayBuffer>, range ? 206 : 200, {
-      'accept-ranges': 'bytes',
-      ...(range ? { 'content-range': `bytes ${range.from}-${range.to}/${bytes.length}` } : {}),
-      'content-type': inline ? mime : 'application/octet-stream',
-      'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
-      'x-content-type-options': 'nosniff',
-      // The browser's PDF viewer does not open in a sandbox; nothing else needs to run.
-      'content-security-policy': `default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'${mime === 'application/pdf' ? '' : '; sandbox'}`,
-      'cache-control': 'private, max-age=300',
-    });
   });
 
   return app;
+}
+
+/** A file's bytes to a browser: shown when that is safe, else downloaded. */
+export function sendFile(
+  c: Context,
+  { bytes, mime, name }: { bytes: Uint8Array; mime: string; name: string },
+): Response {
+  const inline = showsInline(mime) && c.req.query('download') === undefined;
+  const range = rangeOf(c.req.header('range'), bytes.length);
+  if (range === undefined) return c.body(null, 416, { 'content-range': `bytes */${bytes.length}` });
+  const part = range ? bytes.subarray(range.from, range.to + 1) : bytes;
+  return c.body(part as Uint8Array<ArrayBuffer>, range ? 206 : 200, {
+    'accept-ranges': 'bytes',
+    ...(range ? { 'content-range': `bytes ${range.from}-${range.to}/${bytes.length}` } : {}),
+    'content-type': inline ? mime : 'application/octet-stream',
+    'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
+    'x-content-type-options': 'nosniff',
+    // The browser's PDF viewer does not open in a sandbox; nothing else needs to run.
+    'content-security-policy': `default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'${mime === 'application/pdf' ? '' : '; sandbox'}`,
+    'cache-control': 'private, max-age=300',
+  });
 }

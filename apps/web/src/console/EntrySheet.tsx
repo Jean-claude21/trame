@@ -23,6 +23,8 @@ import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
 import { filled, TemplateForm, templateFrom } from './templates.tsx';
 import { ValueView } from './ValueView.tsx';
+import { SharedEntrySheet } from '@/shares/SharedEntry.tsx';
+import { ShareModal } from '@/shares/ShareModal.tsx';
 import {
   formatTime,
   formatValue,
@@ -80,8 +82,13 @@ interface SheetData {
   linkedHere?: LinkedGroup[];
 }
 
-/** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
+/** The sheet of an entry, or of what is shared of it (spec 086). */
 export function EntrySheet({ id }: Readonly<{ id: string }>) {
+  return useConsole().space.shared ? <SharedEntrySheet id={id} /> : <OwnEntrySheet id={id} />;
+}
+
+/** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
+function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
   const { viewer, space, structure, files, submit, revision } = useConsole();
   const close = useClose();
   const [data, setData] = useState<SheetData | null>(null);
@@ -89,6 +96,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [modelling, setModelling] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -158,6 +166,24 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   return (
     <aside className="sheet on" aria-label={titleOf(entry)}>
       <SheetHead title={titleOf(entry)}>
+        {!editing && !deleted && space.role === 'owner' ? (
+          <button
+            className="iconbtn"
+            type="button"
+            aria-label={m.share_entry()}
+            title={m.share_entry()}
+            aria-haspopup="dialog"
+            onClick={() => setSharing(true)}
+          >
+            <Icon name="i-users" />
+          </button>
+        ) : null}
+        {sharing ? (
+          <ShareModal
+            parts={[{ kind: 'entry', target: entry.id, name: titleOf(entry) }]}
+            onClose={() => setSharing(false)}
+          />
+        ) : null}
         {!editing && !deleted && canPropose(space.role) ? (
           <button className="btn sm ghost" type="button" onClick={() => setEditing(true)}>
             <Icon name="i-pen" />
