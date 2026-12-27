@@ -18,6 +18,7 @@ import { Habits } from './Habits.tsx';
 import { Tidy } from './Tidy.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
+import { SharesSection } from '@/shares/SharesSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The settings, one tab at a time (audit 028): each tab one question. */
@@ -251,6 +252,8 @@ export function SettingsView({
                 </section>
               </>
             ) : null}
+
+            {owner ? <SharesSection /> : null}
 
             {owner && shared ? (
               <>

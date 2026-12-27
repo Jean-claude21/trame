@@ -989,9 +989,10 @@ export async function submitChange(
   account: Account,
   spaceId: string,
   input: unknown,
-  options: { internal?: boolean } = {},
+  /** `guest`: not a member, and already checked to write only the part shared with them (spec 086). */
+  options: { internal?: boolean; guest?: boolean } = {},
 ): Promise<Change> {
-  const role = await requireRole(db, account.id, spaceId, 'propose');
+  const role = options.guest ? 'edit' : await requireRole(db, account.id, spaceId, 'propose');
   const parsed = ChangeInput.safeParse(input);
   if (!parsed.success) {
     throw new AppError('invalid_change', 400, {

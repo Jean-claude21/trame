@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -86,6 +86,31 @@ export function useDrop(handlers: {
   return { picker, busy, send, pick: () => input.current?.click() };
 }
 
+/** Opens the file's sheet; or the file itself, when only it is shared with them (spec 086). */
+function FileBody({ file, children }: Readonly<{ file: FileItem; children: ReactNode }>) {
+  const { space } = useConsole();
+  if (space.shared)
+    return (
+      <a className="fbody" href={fileUrl(space, file)} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  return (
+    <Link
+      className="fbody"
+      to="."
+      search={(p: Record<string, unknown>) => ({
+        ...p,
+        f: file.id,
+        e: undefined,
+        add: undefined,
+      })}
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** One file in a record or a list (mockup `fileRow`). */
 export function FileBox({
   file,
@@ -97,30 +122,25 @@ export function FileBox({
     <div className="filebox">
       <span className="pv">
         {isImage(file.mime) && !file.missingSince ? (
-          <img src={fileUrl(space.id, file)} alt="" loading="lazy" />
+          <img src={fileUrl(space, file)} alt="" loading="lazy" />
         ) : (
           <Icon name="i-file" />
         )}
       </span>
-      <Link
-        className="fbody"
-        to="."
-        search={(p: Record<string, unknown>) => ({
-          ...p,
-          f: file.id,
-          e: undefined,
-          add: undefined,
-        })}
-      >
+      <FileBody file={file}>
         <b>
           {file.name}
           {role ? <span className="muted"> · {role}</span> : null}
         </b>
         <small>
-          {file.missingSince ? <span className="warnc">{m.files_missing()}</span> : whereOf(file)}
+          {file.missingSince ? (
+            <span className="warnc">{m.files_missing()}</span>
+          ) : space.shared ? null : (
+            whereOf(file)
+          )}
           {file.uses > 1 ? ` · ${m.files_used_by_count({ count: file.uses })}` : ''}
         </small>
-      </Link>
+      </FileBody>
       {onRemove ? (
         <button
           className="iconbtn"
@@ -203,7 +223,7 @@ export function FilesView({ unfiled }: Readonly<{ unfiled: boolean }>) {
               >
                 <span className="lead-ic fthumb">
                   {isImage(file.mime) && !file.missingSince ? (
-                    <img src={fileUrl(space.id, file)} alt="" loading="lazy" />
+                    <img src={fileUrl(space, file)} alt="" loading="lazy" />
                   ) : (
                     <Icon name="i-file" />
                   )}

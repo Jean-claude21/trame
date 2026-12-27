@@ -92,7 +92,7 @@ export function Dashboard({
   const own = OWN_BLOCKS.filter((k) => !blocks.some((b) => 'show' in b && b.show === k));
   return (
     <div className="pb dash">
-      {canPropose(space.role) ? (
+      {canPropose(space.role) && !space.shared ? (
         <div className="dash-top">
           {editing ? (
             <>

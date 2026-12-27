@@ -6,6 +6,7 @@ import { accountsRoutes, localIdentity, type Account } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
+import { sharesRoutes } from '@trame/shares';
 import { structureRoutes } from '@trame/structure';
 import {
   onWrite,
@@ -442,6 +443,7 @@ const features = db
         log,
       }),
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
+      sharesRoutes({ db, mailer, originals, publicUrl: config.TRAME_PUBLIC_URL }),
       structureRoutes({ db }),
       entriesRoutes({ db }),
       accessRoutes({

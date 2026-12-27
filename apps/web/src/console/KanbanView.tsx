@@ -2,7 +2,7 @@ import { useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { stageOf, type TableSettings } from '@trame/contracts';
-import { canPropose, type Entry, type Field, type Type } from './api.ts';
+import { canAddIn, canPropose, isLocked, type Entry, type Field, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatDate, titleOf } from './format.ts';
 import { omit } from './table.ts';
@@ -20,7 +20,7 @@ function Board({
   const { space, submit } = useConsole();
   const navigate = useNavigate();
   const [over, setOver] = useState<string | null>(null);
-  const writes = canPropose(space.role);
+  const writes = canPropose(space.role) && !isLocked(stage);
   const none = entries.filter((e) => !stage.options.includes(e.values[stage.key] as string));
   const date = type.fields.find((f) => f.kind === 'date');
   const columns = [
@@ -89,7 +89,7 @@ function Board({
               ) : null}
             </button>
           ))}
-          {col.key && writes ? (
+          {col.key && canAddIn(space, type.id) ? (
             <Link
               className="kadd"
               to="."

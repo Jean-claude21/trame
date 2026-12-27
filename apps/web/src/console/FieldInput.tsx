@@ -61,13 +61,15 @@ function LinkInput({
   const { space } = useConsole();
   const [options, setOptions] = useState<Entry[]>([]);
   useEffect(() => {
+    if (space.shared)
+      return setOptions(space.shared.entries.filter((e) => e.typeId === field.target));
     void call<{ entries: Entry[] }>(
       'GET',
       `/v1/spaces/${space.id}/entries?type=${field.target}&limit=500`,
     )
       .then((r) => setOptions(r.entries))
       .catch(() => setOptions([]));
-  }, [space.id, field.target]);
+  }, [space.id, space.shared, field.target]);
   const current = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
   return (
     <select

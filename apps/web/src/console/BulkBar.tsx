@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Icon } from '@trame/design';
 import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
-import { canApply, isComputed, isRequired, type Entry, type Field, type Type } from './api.ts';
+import {
+  canApply,
+  isComputed,
+  isLocked,
+  isRequired,
+  type Entry,
+  type Field,
+  type Type,
+} from './api.ts';
 import { useConsole } from './context.tsx';
 import { carried, FieldInput, toPatch } from './FieldInput.tsx';
 
@@ -11,7 +19,7 @@ const MOST = 200;
 
 /** Fields that can take one same value in many entries: never a unique one, a computed one, a file. */
 const sameable = (f: Field) =>
-  !isComputed(f) && f.kind !== 'file' && !(f.kind === 'text' && f.unique);
+  !isLocked(f) && f.kind !== 'file' && !(f.kind === 'text' && f.unique);
 
 /**
  * What to do with the entries chosen in a table (spec 032). Each action is one Change, so one
@@ -29,7 +37,8 @@ export function BulkBar({
     fields.find((f) => f.key !== 'title')?.key ?? fields[0]?.key ?? '',
   );
   const [value, setValue] = useState<unknown>(undefined);
-  const targets = structure.types.filter((t) => t.id !== type.id);
+  // In what is shared with them, a person adds and corrects; the rest is its owner's.
+  const targets = space.shared ? [] : structure.types.filter((t) => t.id !== type.id);
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
   const field = fields.find((f) => f.key === key);
@@ -134,15 +143,17 @@ export function BulkBar({
                 {m.entry_move_submit()}
               </button>
             ) : null}
-            <button
-              className="btn sm ghost danger"
-              type="button"
-              aria-expanded={mode === 'delete'}
-              onClick={() => choose('delete')}
-            >
-              <Icon name="i-x" />
-              {m.bulk_delete()}
-            </button>
+            {space.shared ? null : (
+              <button
+                className="btn sm ghost danger"
+                type="button"
+                aria-expanded={mode === 'delete'}
+                onClick={() => choose('delete')}
+              >
+                <Icon name="i-x" />
+                {m.bulk_delete()}
+              </button>
+            )}
           </>
         )}
         <button className="btn sm ghost bulk-clear" type="button" onClick={onDone}>

@@ -63,7 +63,7 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
   /** The original is read whole: the text Trame keeps for search may be shorter. */
   async function write() {
     try {
-      const original = await fetch(fileUrl(space.id, file, true));
+      const original = await fetch(fileUrl(space, file, true));
       if (!original.ok) throw new ApiError('file_missing', original.status);
       setWriting(await original.text());
     } catch (error) {
@@ -121,7 +121,7 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
       void navigate({ to: '.', search: (p: Record<string, unknown>) => ({ ...p, f: undefined }) });
   }
 
-  const open = file.store === 'drive' && file.link ? file.link : fileUrl(space.id, file);
+  const open = file.store === 'drive' && file.link ? file.link : fileUrl(space, file);
   return (
     <aside className="sheet on" aria-label={file.name}>
       <SheetHead title={file.name} />
@@ -333,7 +333,7 @@ export function FileSheet({ id }: Readonly<{ id: string }>) {
             <Icon name={file.store === 'drive' ? 'l-drive' : 'i-file'} />
             {file.store === 'drive' ? m.files_open_drive() : m.files_open()}
           </a>
-          <a className="btn sm ghost" href={fileUrl(space.id, file, true)}>
+          <a className="btn sm ghost" href={fileUrl(space, file, true)}>
             {m.files_download()}
           </a>
           {writes ? (

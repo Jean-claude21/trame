@@ -20,6 +20,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ResetRouteImport } from './routes/reset'
 import { Route as ShareRouteImport } from './routes/share'
+import { Route as SharedRouteImport } from './routes/shared'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -42,6 +43,7 @@ import { Route as SSpaceSkillsRouteImport } from './routes/s.$space.skills'
 import { Route as SSpaceTalkRouteImport } from './routes/s.$space.talk'
 import { Route as SSpaceAppAppRouteImport } from './routes/s.$space.app.$app'
 import { Route as SSpaceCTypeRouteImport } from './routes/s.$space.c.$type'
+import { Route as SSpaceSharedShareRouteImport } from './routes/s.$space.shared.$share'
 import { Route as SSpaceAppAppStructureRouteImport } from './routes/s.$space.app.$app_.structure'
 import { Route as SSpaceCTypeStructureRouteImport } from './routes/s.$space.c.$type_.structure'
 
@@ -98,6 +100,11 @@ const ResetRoute = ResetRouteImport.update({
 const ShareRoute = ShareRouteImport.update({
   id: '/share',
   path: '/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedRoute = SharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -210,6 +217,11 @@ const SSpaceCTypeRoute = SSpaceCTypeRouteImport.update({
   path: '/c/$type',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceSharedShareRoute = SSpaceSharedShareRouteImport.update({
+  id: '/shared/$share',
+  path: '/shared/$share',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceAppAppStructureRoute = SSpaceAppAppStructureRouteImport.update({
   id: '/app/$app_/structure',
   path: '/app/$app/structure',
@@ -233,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
@@ -255,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -270,6 +284,7 @@ export interface FileRoutesByTo {
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
@@ -291,6 +306,7 @@ export interface FileRoutesByTo {
   '/s/$space': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -307,6 +323,7 @@ export interface FileRoutesById {
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
   '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
@@ -329,6 +346,7 @@ export interface FileRoutesById {
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app_/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type_/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -346,6 +364,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/reset'
     | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
@@ -368,6 +387,7 @@ export interface FileRouteTypes {
     | '/s/$space/'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   fileRoutesByTo: FileRoutesByTo
@@ -383,6 +403,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/reset'
     | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
@@ -404,6 +425,7 @@ export interface FileRouteTypes {
     | '/s/$space'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   id:
@@ -419,6 +441,7 @@ export interface FileRouteTypes {
     | '/plan'
     | '/reset'
     | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
@@ -441,6 +464,7 @@ export interface FileRouteTypes {
     | '/s/$space/'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app_/structure'
     | '/s/$space/c/$type_/structure'
   fileRoutesById: FileRoutesById
@@ -457,6 +481,7 @@ export interface RootRouteChildren {
   PlanRoute: typeof PlanRoute
   ResetRoute: typeof ResetRoute
   ShareRoute: typeof ShareRoute
+  SharedRoute: typeof SharedRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -545,6 +570,13 @@ declare module '@tanstack/react-router' {
       path: '/share'
       fullPath: '/share'
       preLoaderRoute: typeof ShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared': {
+      id: '/shared'
+      path: '/shared'
+      fullPath: '/shared'
+      preLoaderRoute: typeof SharedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -701,6 +733,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceCTypeRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/shared/$share': {
+      id: '/s/$space/shared/$share'
+      path: '/shared/$share'
+      fullPath: '/s/$space/shared/$share'
+      preLoaderRoute: typeof SSpaceSharedShareRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/app/$app_/structure': {
       id: '/s/$space/app/$app_/structure'
       path: '/app/$app/structure'
@@ -732,6 +771,7 @@ interface SSpaceRouteChildren {
   SSpaceIndexRoute: typeof SSpaceIndexRoute
   SSpaceAppAppRoute: typeof SSpaceAppAppRoute
   SSpaceCTypeRoute: typeof SSpaceCTypeRoute
+  SSpaceSharedShareRoute: typeof SSpaceSharedShareRoute
   SSpaceAppAppStructureRoute: typeof SSpaceAppAppStructureRoute
   SSpaceCTypeStructureRoute: typeof SSpaceCTypeStructureRoute
 }
@@ -750,6 +790,7 @@ const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceIndexRoute: SSpaceIndexRoute,
   SSpaceAppAppRoute: SSpaceAppAppRoute,
   SSpaceCTypeRoute: SSpaceCTypeRoute,
+  SSpaceSharedShareRoute: SSpaceSharedShareRoute,
   SSpaceAppAppStructureRoute: SSpaceAppAppStructureRoute,
   SSpaceCTypeStructureRoute: SSpaceCTypeStructureRoute,
 }
@@ -769,6 +810,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanRoute: PlanRoute,
   ResetRoute: ResetRoute,
   ShareRoute: ShareRoute,
+  SharedRoute: SharedRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   WelcomeRoute: WelcomeRoute,

@@ -2189,3 +2189,16 @@ symbol[id^=l-]{stroke:none}
 .ev-win footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px}.ev-win footer:empty{display:none}
 .crow .body>p::first-letter,.ts-said::first-letter{text-transform:uppercase}
 @media (max-width:760px){.srv-top{position:static;box-shadow:none}.acc-list .check{min-height:44px}.ev-win footer .btn{flex:1;justify-content:center;min-height:44px}.ev-win header .iconbtn{width:44px;height:44px;margin:-11px -13px 0 0}}
+/* A part of a space shared with someone (spec 086). */
+.modal.share{top:max(24px,8vh);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - max(48px,16vh));overflow-y:auto}
+.share-what{width:max-content;max-width:100%;margin-bottom:14px;overflow-x:auto}.share-what button{white-space:nowrap}
+.share-see{border:1px solid var(--b1);border-radius:var(--r3);padding:10px 12px}.share-see summary{cursor:pointer;font-weight:550}
+.share-see fieldset{border:0;margin:12px 0 0;padding:0;min-width:0}.share-see legend{color:var(--text-3);font-size:12.5px;margin-bottom:4px;padding:0}
+.share-see .check{margin:0}.share-see input{accent-color:var(--acc-fill)}.share-see .hint{margin:10px 0 0}
+.share-who{margin-top:20px;padding-top:14px;border-top:1px solid var(--b1)}.share-who h4{margin:0 0 4px;font-size:13px;font-weight:600}
+.share-who .it{padding-inline:0}.share-r{flex-wrap:wrap}.share-r .body{min-width:0;flex:1 1 180px}.share-r b{overflow-wrap:anywhere}
+.shared-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 16px;background:var(--section);border-bottom:1px solid var(--b1);color:var(--text-2);font-size:12.5px}
+.shared-bar .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.shared-prop{display:contents}.props>.shared-prop>div{padding:8px 11px;border-bottom:1px solid var(--b1);min-height:38px;display:flex;align-items:center;gap:8px}
+.props>.shared-prop:last-child>div{border-bottom:0}.shared-one{max-width:760px}
+@media (max-width:760px){.modal.share{top:12px;max-height:calc(100dvh - 24px)}.share-see .check,.share-see summary{min-height:44px;display:flex;align-items:center}.share-what button{height:40px}}

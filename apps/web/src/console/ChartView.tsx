@@ -13,7 +13,7 @@ import {
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-import { canApply, type Entry, type Field, type Type } from './api.ts';
+import { canShape, type Entry, type Field, type Type } from './api.ts';
 import {
   changeText,
   fieldOf,
@@ -81,7 +81,7 @@ export function ChartView({
     return (
       <div className="empty">
         <p>{m.chart_gone()}</p>
-        {canApply(space.role) ? (
+        {canShape(space) ? (
           <Link
             className="btn sm"
             to="."

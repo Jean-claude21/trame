@@ -14,7 +14,7 @@ import {
   type Branch,
   type TreeSettings,
 } from '@trame/contracts';
-import { canPropose, type Entry, type Type, type View } from './api.ts';
+import { canAddIn, canPropose, type Entry, type Type, type View } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatWhen, titleOf } from './format.ts';
 import { useOpenEntry } from './open.ts';
@@ -84,6 +84,7 @@ function Tree({
     }
   }, [kept_]);
   const writes = canPropose(space.role);
+  const adds = canAddIn(space, type.id);
   const done = doneOf(type.fields);
   const dated = dateOf(type.fields);
 
@@ -247,7 +248,7 @@ function Tree({
                       : m.tree_count({ count: children.length })}
                   </small>
                 ) : null}
-                {writes && !compact ? (
+                {adds && !compact ? (
                   <button
                     type="button"
                     className="iconbtn tr-a"
@@ -277,7 +278,7 @@ function Tree({
           {m.feed_next({ count: lines.length - seen.length })}
         </button>
       ) : null}
-      {!writes || compact ? null : adding === 'top' ? (
+      {!adds || compact ? null : adding === 'top' ? (
         <Adder
           type={type}
           values={{}}

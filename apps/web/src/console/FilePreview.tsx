@@ -15,7 +15,7 @@ export function FilePreview({ file }: Readonly<{ file: FileItem }>) {
   const [pdf, setPdf] = useState(false);
   useEffect(() => setPdf(navigator.pdfViewerEnabled), []);
   useEffect(() => setFailed(false), [file.sha256]);
-  const url = fileUrl(space.id, file);
+  const url = fileUrl(space, file);
   const fail = () => setFailed(true);
   if (!file.missingSince && !failed) {
     if (isImage(file.mime))

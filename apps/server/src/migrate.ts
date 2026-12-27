@@ -2,6 +2,7 @@
 // It connects as the tables' owner (DATABASE_OWNER_URL), or as DATABASE_URL when only one is set.
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { SHARES_MIGRATIONS } from '@trame/shares';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
@@ -52,6 +53,7 @@ try {
     DEVICES_MIGRATIONS,
     DATA_MIGRATIONS,
     PLANS_MIGRATIONS,
+    SHARES_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

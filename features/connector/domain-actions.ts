@@ -57,6 +57,8 @@ export const pageAddress = (base: string, space: string, page: Page): string =>
 
 const ID = 'its id';
 const ROLES = ['read', 'propose', 'edit'];
+const SHARED_PART =
+  '{kind:"app"|"type"|"view"|"entry" (type: a collection), target: its id, fields?:{<collection id>:[keys shown]} (left out: what the view shows, or every field), timeZone}';
 export const ACTIONS: Record<string, TrameAction> = {
   // What can be read.
   history: {
@@ -243,6 +245,77 @@ export const ACTIONS: Record<string, TrameAction> = {
     input: '{member: accountId}',
     yes: true,
   },
+  shares: {
+    does: 'what a space shows to people outside it: which part, to whom, which fields',
+    route: 'GET /v1/spaces/:space/shares',
+  },
+  share_preview: {
+    does: 'exactly what someone would see of a part (entries, fields), before sharing it: tell the person, then share_add',
+    route: 'POST /v1/spaces/:space/shares/preview',
+    input: SHARED_PART,
+  },
+  share_add: {
+    does: 'shows a part of a space (an app, a collection, a view, an entry) to someone who is not a member, by e-mail, and nothing else of it. To let someone in the whole space: invite',
+    route: 'POST /v1/spaces/:space/shares',
+    input: `{email, right:"read"|"edit" (add and correct, never delete), ${SHARED_PART.slice(1)}`,
+    yes: true,
+    needs: {
+      email: null,
+      right: ['read', 'edit'],
+      kind: ['app', 'type', 'view', 'entry'],
+      target: null,
+    },
+  },
+  share_change: {
+    does: 'changes what a share shows, or what the person may do',
+    route: 'PATCH /v1/spaces/:space/shares/:share',
+    input: `{share:${ID}, right?:"read"|"edit", fields?:{<collection id>:[keys shown]}}`,
+    yes: true,
+  },
+  share_link: {
+    does: 'a link to hand to someone a part was shared with; it opens for their address only',
+    route: 'POST /v1/spaces/:space/shares/:share/link',
+    input: `{share:${ID}}`,
+    yes: true,
+  },
+  share_remove: {
+    does: 'stops showing a part to someone, at once',
+    route: 'DELETE /v1/spaces/:space/shares/:share',
+    input: `{share:${ID}}`,
+    yes: true,
+  },
+  shared: {
+    does: 'what other people share with the person: look there too when they ask about something you do not find in their spaces',
+    route: 'GET /v1/shared',
+  },
+  shared_open: {
+    does: 'reads what someone shares with them',
+    route: 'GET /v1/shared/:share',
+    input: `{share:${ID}}`,
+  },
+  shared_write: {
+    does: 'adds to or corrects what someone shares with them, when they may',
+    route: 'POST /v1/shared/:share/changes',
+    input: `{share:${ID}, ops:[{op:"entry.create", type, values:{key: value}} | {op:"entry.update", entry, values}]}`,
+  },
+  shared_read: {
+    does: 'what the link of a share the person received opens',
+    route: 'POST /v1/shares/read',
+    input: '{token: what follows token= in its link}',
+  },
+  shared_accept: {
+    does: 'opens a share they received',
+    route: 'POST /v1/shares/accept',
+    input: '{token}',
+    yes: true,
+    needs: { token: null },
+  },
+  shared_leave: {
+    does: 'gives up what someone shares with them',
+    route: 'DELETE /v1/shared/:share',
+    input: `{share:${ID}}`,
+    yes: true,
+  },
   idea_add: {
     does: 'puts to them an idea you found by reading what they hold and connected: rare, resting on a fact just read; it waits in Trame for their answer',
     route: 'POST /v1/spaces/:space/ideas',
@@ -419,6 +492,7 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   },
   'GET /v1/spaces/:/changes/sources': { why: 'only draws the filters of a screen' },
   'GET /v1/spaces/:/files/:/content': { why: 'the bytes; show gives the words and the link' },
+  'GET /v1/shared/:/files/:/content': { why: 'the bytes; the person opens them in Trame' },
   'GET /v1/me/pictures': { why: 'draws a picture on a screen' },
   'GET /v1/oauth/requests/:': { why: 'the consent screen of an AI' },
   'POST /v1/oauth/requests/:': { why: 'only the person lets an AI in' },

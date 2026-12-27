@@ -23,9 +23,34 @@ export interface Space {
   members: number;
   /** The collection that receives quick notes (spec 021), or none. */
   captureTypeId: string | null;
+  /** Set when this is only a part of someone's space, shown to the person (spec 086). */
+  shared?: SharedPart;
 }
+/** What someone shares with the person: the same shapes as a space, holding only that part. */
+export interface SharedPart {
+  id: string;
+  kind: 'app' | 'type' | 'view' | 'entry';
+  name: string;
+  from: string;
+  right: 'read' | 'edit';
+  /** The collections where they may add. */
+  adds: string[];
+  /** The fields they may write, by collection. */
+  writes: Record<string, string[]>;
+  structure: Structure;
+  files: FileItem[];
+  entries: Entry[];
+  names: Names;
+}
+export type SharedRow = Pick<SharedPart, 'id' | 'kind' | 'name' | 'from' | 'right'>;
 /** Every field may be required (spec 021); without the setting, only the title is. */
-type FieldBase = { key: string; label: string; required?: boolean };
+type FieldBase = {
+  key: string;
+  label: string;
+  required?: boolean;
+  /** Shown, but not theirs to write (a part shared with them, spec 086). */
+  locked?: boolean;
+};
 /** How a value shows (spec 029): display only, the stored value never changes. */
 export interface Shown {
   decimals?: number;
@@ -103,6 +128,9 @@ export type Field = FieldBase &
 /** Whether a value is computed by Trame, never written (spec 029). */
 export const isComputed = (field: { kind: string }) =>
   field.kind === 'rollup' || field.kind === 'formula';
+/** Whether the person cannot write it: computed, or only shown to them. */
+export const isLocked = (field: { kind: string; locked?: boolean }) =>
+  isComputed(field) || field.locked === true;
 /** Whether a value must be given: as the server's `isRequired`. */
 export const isRequired = (field: Field) => field.required ?? field.key === 'title';
 export type Kind = Field['kind'];
@@ -329,8 +357,12 @@ export const isImage = (mime: string) =>
  * The URL of a file's original, served from its owner's Drive through the console. The fingerprint
  * changes with each version, so a cached copy of an older version is never shown.
  */
-export const fileUrl = (space: string, file: { id: string; sha256: string }, download = false) =>
-  `/v1/spaces/${space}/files/${file.id}/content?v=${file.sha256.slice(0, 16)}${download ? '&download' : ''}`;
+export const fileUrl = (
+  space: Pick<Space, 'id' | 'shared'>,
+  file: { id: string; sha256: string },
+  download = false,
+) =>
+  `${rootOf(space)}/files/${file.id}/content?v=${file.sha256.slice(0, 16)}${download ? '&download' : ''}`;
 
 /** Sends a file as a form (`file`), with the header every file drop carries. */
 export async function sendFile<T>(path: string, file: File): Promise<T> {
@@ -516,6 +548,24 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 
 export const canApply = (role: Role) => role === 'edit' || role === 'owner';
 export const canPropose = (role: Role) => role !== 'read';
+/** Whether the person changes how things are laid out: never in what is only shared with them. */
+export const canShape = (space: Pick<Space, 'role' | 'shared'>) =>
+  canApply(space.role) && !space.shared;
+/** Whether the person adds entries there. */
+export const canAddIn = (space: Pick<Space, 'role' | 'shared'>, type: string) =>
+  space.shared ? space.shared.adds.includes(type) : canPropose(space.role);
+/** Where a space, or the part of one, is read and written. */
+export const rootOf = (space: Pick<Space, 'id' | 'shared'>) =>
+  space.shared ? `/v1/shared/${space.id}` : `/v1/spaces/${space.id}`;
+/** What someone shares; undefined when it is not shared (any more). */
+export const readShared = async (id: string) => {
+  try {
+    return await read<SharedPart>(`/v1/shared/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
+};
 
 /** Another hour of the same days (spec 083). */
 export interface Clock {
@@ -587,9 +637,10 @@ export async function readSpace(id: string) {
   const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
   const space = spaces.find((s) => s.id === id);
   if (!space) return undefined;
-  const [structure, { files }] = await Promise.all([
+  const [structure, { files }, { shared }] = await Promise.all([
     read<Structure>(`/v1/spaces/${space.id}/structure`),
     read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
+    read<{ shared: SharedRow[] }>('/v1/shared'),
   ]);
-  return { spaces, space, structure, files };
+  return { spaces, space, structure, files, shared };
 }

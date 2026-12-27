@@ -146,7 +146,7 @@ function Card({
           {titleOf(entry)}
         </button>
       </h2>
-      {picture ? <img src={fileUrl(space.id, picture)} alt="" loading="lazy" /> : null}
+      {picture ? <img src={fileUrl(space, picture)} alt="" loading="lazy" /> : null}
       {words ? (
         <div ref={box} className={whole ? 'fd-t' : cut ? 'fd-t cut fade' : 'fd-t cut'}>
           <Markdown text={words} onEntry={open} />

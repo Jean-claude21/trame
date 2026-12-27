@@ -16,9 +16,30 @@ export const readInvitation = createServerFn({ method: 'GET' })
     return response.ok ? ((await response.json()) as InvitationResponse) : null;
   });
 
-/** Only a path of this console (`/connect?r=…`, `/share`), never another site. */
+export interface ShareLink {
+  name: string;
+  from: string;
+  email: string;
+  right: 'read' | 'edit';
+  state: 'pending' | 'expired' | 'open';
+}
+/** What the link of a share says, before anyone signs in; null when it is known no more (spec 086). */
+export const readShareLink = createServerFn({ method: 'GET' })
+  .validator((token: string) => token)
+  .handler(async ({ data: token }): Promise<ShareLink | null> => {
+    if (!token) return null;
+    const response = await fetch(`${API()}/v1/shares/read`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    return response.ok ? ((await response.json()) as ShareLink) : null;
+  });
+
+/** Only a path of this console (`/connect?r=…`, `/share`, `/shared?token=…`), never another site. */
 export function safeNext(raw: unknown): string | undefined {
-  return typeof raw === 'string' && /^\/(connect\?r=[0-9a-f-]{36}|share)$/.test(raw)
+  return typeof raw === 'string' &&
+    /^\/(connect\?r=[0-9a-f-]{36}|share|shared\?token=[\w-]{43})$/.test(raw)
     ? raw
     : undefined;
 }
