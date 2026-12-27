@@ -26,6 +26,7 @@ import {
   askInside,
   callTool,
   CONNECTOR_MIGRATIONS,
+  toolsListed,
   toolsOf,
   waitingIn,
   type ConnectorDeps,
@@ -207,6 +208,21 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
         ops: [{ op: 'entry.create', type, values: { title, ...values } }],
       })
     ).effects[0].id as string;
+
+  it('085: another assistant reads what each connected service covers, and to look there first', async () => {
+    const said = async () =>
+      (await toolsListed(deps, me)).find((t) => t.name === 'tools')!.description;
+    expect(await said()).not.toContain('Never say you have no access');
+    const made = await json('POST', '/v1/me/tools', {
+      name: 'Atlas',
+      address: 'https://atlas.test',
+      auth: 'none',
+      notes: 'maps and routes',
+    });
+    expect(await said()).toContain('- Atlas: maps and routes');
+    expect(await said()).toContain('Never say you have no access');
+    await json('DELETE', `/v1/me/tools/${made.id}`);
+  });
 
   it('085: without a calendar to write in, it is said before any yes is asked', async () => {
     const asks = { title: 'Point', start: '2030-01-07T10:00', guests: ['zoe@example.com'] };

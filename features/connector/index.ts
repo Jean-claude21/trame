@@ -8,6 +8,7 @@ export {
   callTool,
   habitLines,
   sheetRows,
+  toolsListed,
   toolsOf,
   type ConnectorDeps,
   type Person,
