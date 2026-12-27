@@ -6,7 +6,7 @@ import { accountsRoutes, localIdentity, type Account } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
-import { sharesRoutes } from '@trame/shares';
+import { listShared, sharesRoutes } from '@trame/shares';
 import { structureRoutes } from '@trame/structure';
 import {
   onWrite,
@@ -283,6 +283,7 @@ sellPlans(Boolean(store));
 // What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
 const connector: ConnectorDeps = {
   db: db!,
+  sharedWith: (account: Account) => listShared(db!, account),
   tools,
   // The routes of the console, asked from inside: `app` is made below, before anyone calls.
   ask: (...asked) => askInside(app, config.TRAME_PUBLIC_URL)(...asked),

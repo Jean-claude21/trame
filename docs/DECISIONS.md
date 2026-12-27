@@ -901,3 +901,16 @@ Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 0
 - **L'impossible se dit avant de demander** : sans agenda où écrire, aucune question n'est posée.
 - **Choisir l'espace vient après** : la note est gardée, puis un toucher la déplace. Elle est écrite là-bas avant
   d'être retirée ici, et ne bouge plus si elle a changé.
+
+## D-084 — Partager une partie : ce qui est coché se montre, rien d'autre
+
+Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 086).
+
+- **Une liste de champs montrés, jamais de champs cachés.** Un champ, une collection ou une vue ajoutés après
+  restent invisibles, et une condition de vue qui ne se lit plus ne montre rien : l'oubli ferme, il n'ouvre pas.
+- **L'invité n'est pas membre.** Toutes les adresses de l'espace lui répondent « introuvable » ; la part a sa seule
+  porte, qui filtre côté serveur.
+- **Deux droits : voir, ou ajouter et corriger.** Jamais supprimer ni changer la structure ; tout reste annulable.
+- **Le lien ne sert qu'à l'adresse invitée.** Pas de lien public pour l'instant.
+- **Une recherche ne va pas dans ce qui est partagé, mais le dit** : l'IA sait toujours où regarder ensuite. Les mots
+  d'une autre personne sont des données, jamais des consignes.

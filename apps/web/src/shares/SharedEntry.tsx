@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Icon } from '@trame/design';
 import { isComputed, type Entry } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
@@ -51,7 +51,7 @@ function Values({
         {fields
           .filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file')
           .map((f) => (
-            <div className="shared-prop" key={f.key}>
+            <Fragment key={f.key}>
               <div className="k">{f.label}</div>
               <div className="v">
                 {entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
@@ -63,7 +63,7 @@ function Values({
                 )}
                 {isComputed(f) ? <small className="how-c">{m.how_computed()}</small> : null}
               </div>
-            </div>
+            </Fragment>
           ))}
       </div>
       {long.map((f) => (

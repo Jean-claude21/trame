@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { call } from '@/console/api.ts';
 import { AppView } from '@/console/AppView.tsx';
 import { failure, useConsole } from '@/console/context.tsx';
@@ -43,12 +43,15 @@ export function SharedView({ home }: Readonly<{ home: string }>) {
 function SharedBar({ home }: Readonly<{ home: string }>) {
   const { space, toast } = useConsole();
   const navigate = useNavigate();
+  const router = useRouter();
   const [sure, setSure] = useState(false);
   const part = space.shared!;
   async function leave() {
     try {
       await call('DELETE', `/v1/shared/${part.id}`);
       await navigate({ to: '/s/$space', params: { space: home } });
+      // The bar still lists it until the space is read again.
+      await router.invalidate();
     } catch (error) {
       toast(failure(error), { refused: true });
     }

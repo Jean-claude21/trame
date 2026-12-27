@@ -163,7 +163,7 @@ export function ShareModal({
         ) : null}
         <form className="form" onSubmit={(e) => void send(e)}>
           {preview ? (
-            <details className="share-see" open={Boolean(changing) || undefined}>
+            <details className="share-see" open>
               <summary>
                 {m.share_sees({ count: preview.entries })}
                 {hidden ? ` · ${m.share_hidden({ count: hidden })}` : ''}
