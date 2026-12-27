@@ -3,7 +3,6 @@ import { AppError, withAccount, withSystem, type Database } from '@trame/platfor
 import { accountById, type Account } from '@trame/accounts';
 import { ensurePersonalSpace, listSpaces, roleIn } from '@trame/spaces';
 import { submitChange } from '@trame/entries';
-import { readStructure } from '@trame/structure';
 import { dropFile, type Originals } from '@trame/files';
 import {
   CODE_ALPHABET,
@@ -11,10 +10,12 @@ import {
   CODE_MINUTES,
   MAX_DOWNLOAD,
   MessengerSettings,
+  movedBy,
   repliesFor,
   type Incoming,
   type Messenger,
 } from './domain.ts';
+import { moveKept, noteIn, placesFor } from './moving.ts';
 
 const hash = (code: string) => createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
 
@@ -134,6 +135,23 @@ async function nextTidy(
   return `${when} ${french ? 'à' : 'at'} ${show({ hour: '2-digit', minute: '2-digit' })}`;
 }
 
+/** Says where it was kept, with the other spaces a touch away. */
+async function sayKept(
+  deps: ReceiveDeps,
+  chatId: string,
+  account: Account,
+  lines: string[],
+  kept: { change: string; space: string; text: boolean } | null,
+) {
+  if (!lines.length) return;
+  const places = kept ? await placesFor(deps.db, account, kept) : [];
+  await deps.messenger.say(
+    chatId,
+    [...lines, ...(places.length ? [repliesFor(account.locale).elsewhere] : [])].join('\n'),
+    ...(places.length ? [places] : []),
+  );
+}
+
 export interface ReceiveDeps {
   db: Database;
   messenger: Messenger;
@@ -232,6 +250,25 @@ export async function receive(
   if (incoming.touched) {
     const { chatId, touched } = incoming;
     await messenger.settle?.(chatId, touched).catch((error: unknown) => deps.onError?.(error));
+    const goes = movedBy(touched.data);
+    if (goes) {
+      const moved = await moveKept(db, account, goes.change, goes.space).catch((error: unknown) => {
+        if (!(error instanceof AppError)) deps.onError?.(error);
+        return null;
+      });
+      if (!moved) {
+        await messenger.say(chatId, say.notMoved);
+        return 'failed';
+      }
+      await sayKept(
+        deps,
+        chatId,
+        account,
+        [say.kept(moved.space.name, await nextTidy(deps, moved.space.id, account))],
+        { ...moved, space: moved.space.id },
+      );
+      return 'answered';
+    }
     const answer = await deps.touched?.(account.id, touched.data);
     if (!answer) return 'failed';
     await messenger.say(chatId, answer.say);
@@ -254,7 +291,6 @@ export async function receive(
   }
   const here = (await listSpaces(db, account)).find((s) => s.id === spaceId);
   const spaceName = here?.name ?? '';
-  const captureOf = here?.captureTypeId ?? null;
 
   try {
     const ops: Record<string, unknown>[] = [];
@@ -315,26 +351,22 @@ export async function receive(
       }
     }
     if (text) {
-      // Text lands in the space's collection for quick notes, in its long text (or its title).
-      const structure = await readStructure(db, account, spaceId);
-      const capture = structure.types.find((t) => t.id === captureOf);
-      if (!capture) {
+      const note = here && (await noteIn(db, account, here, text));
+      if (!note) {
         await messenger.say(incoming.chatId, say.noCapture);
         return 'failed';
       }
-      const field =
-        capture.fields.find((f) => f.kind === 'text' && f.long) ??
-        capture.fields.find((f) => f.key === 'title')!;
-      ops.push({ op: 'entry.create', type: capture.id, values: { [field.key]: text } });
+      ops.push(note);
     }
-    if (ops.length)
-      await submitChange(db, account, spaceId, {
+    const kept =
+      ops.length > 0 &&
+      (await submitChange(db, account, spaceId, {
         ops: ops as never,
         via: 'messenger',
         said: text.slice(0, 2000),
         // Someone who may only propose sends proposals, as in the console.
         propose: role === 'propose',
-      });
+      }));
     const lines = [
       warning,
       keptName
@@ -342,8 +374,14 @@ export async function receive(
         : text
           ? say.kept(spaceName, await nextTidy(deps, spaceId, account))
           : null,
-    ].filter(Boolean);
-    if (lines.length) await messenger.say(incoming.chatId, lines.join('\n'));
+    ].filter((line) => line !== null);
+    await sayKept(
+      deps,
+      incoming.chatId,
+      account,
+      lines,
+      kept ? { change: kept.id, space: spaceId, text: Boolean(text) } : null,
+    );
     return ops.length ? 'kept' : 'failed';
   } catch {
     await messenger.say(incoming.chatId, say.failed).catch(() => undefined);

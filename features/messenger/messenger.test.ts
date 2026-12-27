@@ -49,10 +49,11 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
   const cookies: Record<string, string> = {};
   const ids: Record<string, string> = {};
   const spaces: Record<string, string> = {};
-  const said: { chat: string; text: string }[] = [];
+  const said: { chat: string; text: string; places?: { label: string; data: string }[] }[] = [];
   const bot: Messenger = {
     name: 'trame_test_bot',
-    say: async (chat, text) => void said.push({ chat, text }),
+    say: async (chat, text, places) =>
+      void said.push({ chat, text, ...(places ? { places } : {}) }),
     download: async (id) => new TextEncoder().encode(`le fichier ${id}`),
   };
   let update = 1000;
@@ -206,7 +207,9 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
 
   it('C2: a text becomes a note of the chosen space, signed messenger, and the bot says kept', async () => {
     await hook(message(501, { text: 'Rappeler le plombier jeudi' }));
-    expect(lastSaid()).toBe('Gardé dans « Foyer ». Ton IA le rangera.');
+    expect(lastSaid()).toBe(
+      'Gardé dans « Foyer ». Ton IA le rangera.\nPour le mettre ailleurs, touche un espace :',
+    );
     const found = (await notes(spaces.foyer!)).find(
       (n) => n.values.text === 'Rappeler le plombier jeudi',
     );
@@ -234,7 +237,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
         file: { id: 'big', name: 'photo.jpg', mime: 'image/jpeg', size: 2000 },
       }),
     );
-    expect(lastSaid()).toMatch(/^« photo-\d{12}\.jpg » gardé dans « Foyer »\.$/);
+    expect(lastSaid()).toMatch(/^« photo-\d{12}\.jpg » gardé dans « Foyer »\.\n/);
     const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
       .files as Json[];
     expect(files.some((f) => /^photo-/.test(f.name))).toBe(true);
@@ -298,7 +301,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
       body: JSON.stringify(message(501, { voice })),
     });
     expect(lastSaid()).toBe(
-      '« Racheter du café demain »\nGardé dans « Foyer ». Trame le range lundi 7 janvier à 21:00.',
+      '« Racheter du café demain »\nGardé dans « Foyer ». Trame le range lundi 7 janvier à 21:00.\nPour le mettre ailleurs, touche un espace :',
     );
     expect(
       (await notes(spaces.foyer!)).some((n) => n.values.text === 'Racheter du café demain'),
@@ -306,6 +309,75 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
       .files as Json[];
     expect(files.some((x) => /^vocal-\d{12}\.ogg$/.test(x.name))).toBe(true);
+  });
+
+  describe('085: the space chosen under each message', () => {
+    const touch = (data: string, chat = 501): Incoming => ({
+      ...message(chat, {}),
+      touched: { id: 't', message: 1, data },
+    });
+    const last = () => said[said.length - 1]!;
+    const filesOf = async (space: string) =>
+      (await ok(await req('GET', `/v1/spaces/${space}/files`, 'ada'))).files as Json[];
+    const texts = async (space: string) => (await notes(space)).map((n) => n.values.text);
+    let home = '';
+    beforeAll(async () => {
+      home = await withSystem(db, async (c) => {
+        const mine = "select id from spaces where kind = 'personal' and created_by = $1";
+        return (await c.query<{ id: string }>(mine, [ids.ada])).rows[0]!.id;
+      });
+    });
+
+    it('S7 S8: words and a file go where one touches, and can go again', async () => {
+      await hook(
+        message(501, {
+          caption: 'Devis du toit',
+          file: { id: 'roof', name: 'toit.pdf', mime: 'application/pdf', size: 900 },
+        }),
+      );
+      expect(last().places).toHaveLength(1);
+      expect(Buffer.byteLength(last().places![0]!.data)).toBeLessThanOrEqual(64);
+      const first = last().places![0]!;
+      await hook(touch(first.data));
+      expect(last().text).toMatch(/^Gardé dans « (?!Foyer)/);
+      expect(last().places!.map((p) => p.label)).toEqual(['Foyer']);
+      expect(await texts(home)).toContain('Devis du toit');
+      expect(await texts(spaces.foyer!)).not.toContain('Devis du toit');
+      expect((await filesOf(home)).map((f) => f.name)).toContain('toit.pdf');
+      expect((await filesOf(spaces.foyer!)).map((f) => f.name)).not.toContain('toit.pdf');
+      const back = last().places![0]!;
+      // The same button twice moves it once.
+      await hook(touch(first.data));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      await hook(touch(back.data));
+      expect(await texts(spaces.foyer!)).toContain('Devis du toit');
+      expect(await texts(home)).not.toContain('Devis du toit');
+    });
+
+    it('S9: corrected since, or touched by someone else, it stays where it is, once', async () => {
+      await hook(message(501, { text: 'Appeler Zoé' }));
+      const { data } = last().places![0]!;
+      const { code } = await ok(await req('POST', '/v1/messenger/code', 'bob'));
+      await hook(message(888, { text: code }));
+      await hook(touch(data, 888));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      const note = (await notes(spaces.foyer!)).find((n) => n.values.text === 'Appeler Zoé')!;
+      await ok(
+        await req('POST', `/v1/spaces/${spaces.foyer}/changes`, 'ada', {
+          ops: [{ op: 'entry.update', entry: note.id, values: { text: 'Appeler Zoé lundi' } }],
+        }),
+      );
+      await hook(touch(data));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      expect(await texts(spaces.foyer!)).toContain('Appeler Zoé lundi');
+      expect(await texts(home)).not.toContain('Appeler Zoé');
+    });
+
+    it('S10: with one space to write in, no button', async () => {
+      await hook(message(888, { text: 'Seul chez moi' }));
+      expect(last().text).toMatch(/^Gardé dans/);
+      expect(last().places).toBeUndefined();
+    });
   });
 
   it('C4: an unlinked chat creates nothing and is told how to link', async () => {

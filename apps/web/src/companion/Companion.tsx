@@ -21,7 +21,8 @@ import { OpenElsewhere, useOpenEntry } from '@/console/open.ts';
 import { Strand } from '@/console/Strand.tsx';
 import { drawings, lastDrawn, paperOf, useTalk, wordsOf, type Shown } from '@/console/talk.ts';
 import { NoteBar, NoteButton } from '@/console/VoiceNote.tsx';
-import { Beside, toTheEnd, workText } from '@/console/TalkView.tsx';
+import { Beside, toTheEnd } from '@/console/TalkView.tsx';
+import { Used, Working } from '@/console/AtWork.tsx';
 import type { ToolCall } from '@/console/tools.ts';
 import { shapeOf, visualName } from '@/console/VisualBlock.tsx';
 import { Drawing } from '@/console/Drawing.tsx';
@@ -565,12 +566,13 @@ function Say({ recap }: Readonly<{ recap: boolean }>) {
       {recap
         ? null
         : it?.shown
-            .filter((s) => s.kind !== 'visual')
+            .filter((s) => s.kind !== 'visual' && s.kind !== 'used')
             .map((s) => <Beside key={`${s.kind}-${s.id}`} shown={s} />)}
+      {recap || !it ? null : <Used shown={it.shown} />}
       {talk.work !== null ? (
         <p className="job" role="status">
           <i aria-hidden="true" />
-          {workText(talk.work)}
+          <Working work={talk.work} service={talk.service} />
         </p>
       ) : state && !it ? (
         <p className="hear" role="status">

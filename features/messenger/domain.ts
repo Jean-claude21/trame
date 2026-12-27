@@ -26,6 +26,19 @@ export interface Messenger {
   download(fileId: string): Promise<Uint8Array>;
 }
 
+// A button carries 64 bytes at most: two ids are written short.
+const short = (id: string) => Buffer.from(id.replace(/-/g, ''), 'hex').toString('base64url');
+const long = (id: string) =>
+  Buffer.from(id, 'base64url')
+    .toString('hex')
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+/** What the button of a space carries: which kept message, and where it goes (spec 085). */
+export const moveData = (change: string, space: string) => `mv:${short(change)}.${short(space)}`;
+export function movedBy(data: string): { change: string; space: string } | null {
+  const [, change, space] = /^mv:([\w-]{22})\.([\w-]{22})$/.exec(data) ?? [];
+  return change && space ? { change: long(change), space: long(space) } : null;
+}
+
 /** Codes are six digits or letters: easy to type on a phone, only good for ten minutes. */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 6;
@@ -52,6 +65,10 @@ export interface Replies {
   noSpace: string;
   failed: string;
   noCapture: string;
+  /** Over the buttons of the other spaces. */
+  elsewhere: string;
+  /** Filed, corrected or moved since: it stays where it is. */
+  notMoved: string;
   /** What a yes asked for could not be done. */
   notDone: string;
 }
@@ -64,11 +81,13 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
     notHeardKept: 'Je n’ai pas pu écouter ce message : son enregistrement est gardé.',
     keptFile: (name: string, space: string) => `« ${name} » gardé dans « ${space} ».`,
     linked: (space: string) =>
-      `Relié. Tes messages arrivent dans « ${space} » : écris une note, dis-la en vocal, envoie une photo ou un document.`,
+      `Relié. Sans rien choisir, tes messages arrivent dans « ${space} » : écris une note, dis-la en vocal, envoie une photo ou un document.`,
     unknown:
       'Ce compte n’est pas relié. Dans Trame, ouvre Réglages › Services, touche « Relier » et envoie ici le code affiché.',
     badCode:
       'Ce code ne marche pas (dix minutes, une seule fois). Demande-en un nouveau dans Trame.',
+    elsewhere: 'Pour le mettre ailleurs, touche un espace :',
+    notMoved: 'Je ne l’ai pas déplacé : il a déjà changé, ou cet espace ne le reçoit pas.',
     notDone: 'Je n’ai pas pu le faire : demande-le-moi dans Trame.',
     noFiles:
       'Pas de fichier gardé : le stockage des fichiers n’est pas branché. Ta légende est gardée comme note.',
@@ -86,10 +105,12 @@ export const REPLIES: Record<'fr' | 'en', Replies> = {
     notHeardKept: 'I could not listen to this message: its recording is kept.',
     keptFile: (name: string, space: string) => `“${name}” kept in “${space}”.`,
     linked: (space: string) =>
-      `Linked. Your messages arrive in “${space}”: write a note, say it in a voice message, send a photo or a document.`,
+      `Linked. Unless you choose, your messages arrive in “${space}”: write a note, say it in a voice message, send a photo or a document.`,
     unknown:
       'This account is not linked. In Trame, open Settings › Services, tap “Link” and send the code shown there.',
     badCode: 'This code does not work (ten minutes, once). Ask for a new one in Trame.',
+    elsewhere: 'To put it elsewhere, tap a space:',
+    notMoved: 'I did not move it: it already changed, or that space does not receive it.',
     notDone: 'I could not do it: ask me in Trame.',
     noFiles: 'No file kept: file storage is not connected. Your caption is kept as a note.',
     tooBig: 'This file is over 20 MB: the messenger does not let it through.',

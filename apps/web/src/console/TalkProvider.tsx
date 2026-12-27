@@ -218,7 +218,8 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
                   ...(what.spoken ? { spoken: true } : {}),
                 },
               ]
-            : s.said,
+            : // What follows a yes starts its own paragraph.
+              told(s, { type: 'step' }).said,
       }));
       let changed = false;
       let failed = false;
@@ -246,7 +247,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           if (event.type === 'text') answer += event.delta;
           if (event.type === 'step') answer += '\n\n';
           if (event.type === 'mended') answer = answer.replace(event.from, () => event.to);
-          if (event.type === 'shown' && event.shown.kind !== 'visual') {
+          if (event.type === 'shown' && !['visual', 'used'].includes(event.shown.kind)) {
             changed = true;
             void refresh();
           }
@@ -322,7 +323,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         },
         write: (text, shown) => {
           active = Date.now();
-          for (const s of shown) if (s.kind !== 'visual') done.set(s.id, s);
+          for (const s of shown) if (s.kind !== 'visual' && s.kind !== 'used') done.set(s.id, s);
           kept = wrote(kept, text, shown);
           setState((s) => wrote(s, text, shown));
         },
@@ -348,12 +349,19 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       setRecap(null);
       const from = sight.current.said.length;
       setSpoken({ state: 'opening', since, from, muted: false, who: () => null, level: () => 0 });
-      const ticket = post<{ talk: string; title: string; addresses: string[] }>('call', {
+      let services: { name: string; preset: string | null }[] = [];
+      const ticket = post<{
+        talk: string;
+        title: string;
+        addresses: string[];
+        services: { name: string; preset: string | null }[];
+      }>('call', {
         on,
         timeZone,
         ...(state.id ? { talk: state.id } : {}),
       }).then((r) => {
         talkId = r.talk;
+        ({ services } = r);
         if (!ended) setState((s) => ({ ...s, id: r.talk, title: r.title }));
         return r;
       });
@@ -367,8 +375,16 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           tool: async ({ name, args }) => {
             active = Date.now();
             working++;
-            const doing = name === 'use_tool' ? String(args.tool) : name;
-            setState((s) => ({ ...s, work: doing }));
+            const asked = ['tools', 'use_tool'].includes(name) && args.tool;
+            const service = asked
+              ? {
+                  name: String(args.tool),
+                  preset: null,
+                  ...services.find((s) => s.name.toLowerCase() === String(args.tool).toLowerCase()),
+                  does: typeof args.why === 'string' ? args.why : '',
+                }
+              : null;
+            setState((s) => ({ ...s, work: name, service }));
             try {
               const done = await post<{ text: string; shown: Shown[]; written?: string }>('do', {
                 name,
@@ -390,7 +406,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
               if (done.written === undefined)
                 for (const shown of done.shown) mine.hear('trame', { shown });
               else mine.write(done.written, done.shown);
-              if (done.shown.some((s) => s.kind !== 'visual')) void refresh();
+              if (done.shown.some((s) => s.kind !== 'visual' && s.kind !== 'used')) void refresh();
               return done.text;
             } catch (error) {
               if (error instanceof ApiError && error.code === 'assistant_day_spent')
@@ -398,7 +414,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
               return 'It failed: say so.';
             } finally {
               working--;
-              if (!working && !ended) setState((s) => ({ ...s, work: null }));
+              if (!working && !ended) setState((s) => ({ ...s, work: null, service: null }));
             }
           },
           ended: (why) => {

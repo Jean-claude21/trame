@@ -4,7 +4,8 @@ import { errorText } from '@/account/errors.ts';
 import { useConsole } from './context.tsx';
 import { Drawing } from './Drawing.tsx';
 import { drawings, paperOf, secondsLeft, useTalk, wordsOf, type Call } from './talk.ts';
-import { Beside, Turn, workText } from './TalkView.tsx';
+import { Working } from './AtWork.tsx';
+import { Beside, Turn } from './TalkView.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -71,13 +72,15 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
   const words = heard ? wordsOf(heard) : '';
   const left = secondsLeft(talk.calls);
   const state =
-    talk.work !== null
-      ? workText(talk.work)
-      : c.state === 'opening'
-        ? m.voice_opening()
-        : c.muted
-          ? m.voice_muted()
-          : m.voice_listening();
+    talk.work !== null ? (
+      <Working work={talk.work} service={talk.service} />
+    ) : c.state === 'opening' ? (
+      m.voice_opening()
+    ) : c.muted ? (
+      m.voice_muted()
+    ) : (
+      m.voice_listening()
+    );
   return (
     <div className={sees ? 'callv shows' : 'callv'}>
       <div className="callv-top">
@@ -93,7 +96,7 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
       </div>
       {last?.who === 'trame' && last !== paper
         ? last.shown
-            .filter((s) => s.kind !== 'visual')
+            .filter((s) => s.kind !== 'visual' && s.kind !== 'used')
             .slice(-2)
             .map((s) => <Beside key={`${s.kind}-${s.id}`} shown={s} />)
         : null}

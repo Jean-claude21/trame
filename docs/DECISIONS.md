@@ -889,3 +889,15 @@ Pris en autonomie le 26/12/2026, sur la demande « Google complet » (spec 084).
 - **Un nom inconnu est refusé.** Une IA qui écrit un champ que Trame n'a pas l'apprend, au lieu d'un faux « fait ».
 - **Un oui ne se demande pas deux fois** : la même demande dans la même conversation rend le même code.
 - **Un refus garde les mots du service**, sans jamais laisser passer une clé.
+
+## D-083 — Ce qui est relié se cherche avant de dire non ; une note est gardée avant d'être rangée
+
+Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 085).
+
+- **Chaque service dit ce qu'il couvre**, en une phrase que toute IA reçoit. Ne rien trouver dans Trame n'est pas
+  encore une réponse : elle cherche aussi dans ce qui est relié. Même règle pour le chat, l'appel et le MCP.
+- **Le service au travail se voit** par son logo, et reste sous la réponse qui en vient.
+- **La carte seule dit qu'elle attend** : une phrase écrite resterait après le oui.
+- **L'impossible se dit avant de demander** : sans agenda où écrire, aucune question n'est posée.
+- **Choisir l'espace vient après** : la note est gardée, puis un toucher la déplace. Elle est écrite là-bas avant
+  d'être retirée ici, et ne bouge plus si elle a changé.

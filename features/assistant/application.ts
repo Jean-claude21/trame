@@ -30,6 +30,7 @@ import {
   callTool as callTrame,
   habitLines,
   drawnOf,
+  inCalendar,
   INSTRUCTIONS,
   TOOLS as TRAME_TOOLS,
   type ConnectorDeps,
@@ -37,10 +38,13 @@ import {
   waitingIn,
 } from '@trame/connector';
 import {
+  REACH,
   callTool as callOutside,
   endedCall,
   describeTools,
   listTools,
+  reachOf,
+  serviceNamed,
   TOOLS_TOOL,
   USE_TOOL,
   toolText,
@@ -86,6 +90,7 @@ import {
   type Mouth,
   type Voice,
   type Item,
+  type Service,
   type Shown,
   type TalkEvent,
   type ToolDef,
@@ -256,6 +261,8 @@ const noneLeft = (calls: { seconds: number; allowed: number | null }) =>
 /** Rows of a sheet shown before its file is made. */
 const SHEET_SHOWN = 50;
 
+/** What manage answers when it waits for a yes instead of doing. */
+const HELD = /confirm \{code:"/;
 const CHANGE = /^(Applied|Proposed) \(change ([0-9a-f-]{36})\)/m;
 
 /**
@@ -401,7 +408,12 @@ export async function doTool(
           });
         return {
           text: toolText(String(args.tool), answer),
-          shown: answer.state === 'waiting' ? [{ kind: 'call', id: answer.id }] : [],
+          shown:
+            answer.state === 'waiting'
+              ? [{ kind: 'call', id: answer.id }]
+              : answer.state === 'done'
+                ? [{ kind: 'used', id: answer.id, ...(await atWork(db, account, args)) }]
+                : [],
         };
       }
       case 'look': {
@@ -536,7 +548,9 @@ export async function doTool(
                   state: change[1] === 'Applied' ? 'applied' : 'proposed',
                 },
               ]
-            : [],
+            : name === 'manage' && !result.isError && inCalendar(args.action) && !HELD.test(text)
+              ? [{ kind: 'used', id: randomUUID(), ...CALENDAR }]
+              : [],
         };
       }
     }
@@ -550,6 +564,22 @@ export async function doTool(
   }
 }
 
+/** Their own calendar, named by the console as it names it everywhere. */
+const CALENDAR: Service = { name: '', preset: 'calendar', does: '' };
+
+/** The service a gesture asks, as the person sees it while it works. */
+async function atWork(
+  db: Database,
+  account: Account,
+  args: Record<string, unknown>,
+): Promise<Service> {
+  const named = String(args.tool ?? '');
+  const does = typeof args.why === 'string' ? args.why.trim().slice(0, 120) : '';
+  return { name: named, preset: null, ...(await serviceNamed(db, account, named)), does };
+}
+/** What came of it, apart from which services worked. */
+const results = (shown: Shown[]) => shown.filter((s) => s.kind !== 'used');
+
 /** The words every turn starts with. */
 export async function instructionsOf(
   deps: AssistantDeps,
@@ -557,11 +587,7 @@ export async function instructionsOf(
   mode: 'text' | 'voice' | 'alone',
   on = '',
 ): Promise<string> {
-  const tools = (await listTools(deps.db, turn.account))
-    .filter(
-      (t) => !t.paused && t.state === 'connected' && (turn.looks?.among.includes(t.id) ?? true),
-    )
-    .map((t) => t.name);
+  const tools = await reachOf(deps.db, turn.account, deps.tools.offered, turn.looks?.among);
   let now: string;
   try {
     now = new Intl.DateTimeFormat('en-GB', {
@@ -583,6 +609,7 @@ export async function instructionsOf(
     space: turn.space,
     on,
     tools,
+    reach: REACH,
     formats: TOLD,
   });
 }
@@ -630,7 +657,7 @@ async function work(
       const missing =
         made?.missing ??
         // On a call, what is not on the screen is nowhere.
-        (turn.via === 'voice' && figures && !shown.length && !/```|^\|/m.test(text)
+        (turn.via === 'voice' && figures && !results(shown).length && !/```|^\|/m.test(text)
           ? 'you read figures as a chart, and no chart was made. If your words announce one,'
           : null);
       if (missing && !thought.calls.length && !again && step < MAX_STEPS - 1) {
@@ -650,7 +677,15 @@ async function work(
     items.push(...thought.kept.map((item): Item => ({ kind: 'kept', item })));
     // Reads may go together; writes keep their order, one Change after the other.
     for (const call of thought.calls) {
-      tell({ type: 'work', tool: call.name === 'use_tool' ? String(call.args.tool) : call.name });
+      tell({
+        type: 'work',
+        tool: call.name,
+        ...(call.args.tool && ['tools', 'use_tool'].includes(call.name)
+          ? { service: await atWork(db, turn.account, call.args) }
+          : call.name === 'manage' && inCalendar(call.args.action)
+            ? { service: CALENDAR }
+            : {}),
+      });
       const done = await doTool(deps, turn, call.name, call.args);
       deps.onTool?.(call.name, call.args, done.text);
       for (const s of done.shown) {
@@ -1068,11 +1103,15 @@ async function accepted(
   db: Database,
   account: Account,
   after: { kind: 'call' | 'change'; id: string },
+  used: (by: Shown) => void,
 ): Promise<string> {
   if (after.kind === 'change')
     return `I accepted the proposed change ${after.id}: it is applied. If what I asked for needs more, do it now; else say in one sentence that it is there.`;
-  const { tool, action, answer } = await endedCall(db, account, after.id);
-  if (answer.state === 'done') answers.add(account.id, answer.text);
+  const { tool, preset, action, why, answer } = await endedCall(db, account, after.id);
+  if (answer.state === 'done') {
+    answers.add(account.id, answer.text);
+    used({ kind: 'used', id: after.id, name: tool, preset, does: why });
+  }
   return `I accepted ${action}. ${toolText(tool, answer)}\nGo on from there: what matters in it, for what I asked.`;
 }
 
@@ -1101,7 +1140,8 @@ export async function talk(
     timeZone,
   };
   await checkLimit(deps, account.id);
-  const asked = after ? await accepted(db, account, after) : text;
+  const worked: Shown[] = [];
+  const asked = after ? await accepted(db, account, after, (s) => worked.push(s)) : text;
   const { id, title } = await openTalk(db, turn, parsed.data.talk, text || (files[0]?.name ?? ''));
   tell({ type: 'talk', id, title });
   const waits = waitingIn(account.id, id);
@@ -1111,6 +1151,7 @@ export async function talk(
   await keep(db, account, id, [{ who: 'person', text, shown: files, spoken }]);
   const answer = written(tell);
   const { shown } = answer;
+  for (const s of worked) answer.listen({ type: 'shown', shown: s });
   turn.drawn = (wanted) => {
     for (const s of [...before.flatMap((m) => m.shown), ...shown].reverse())
       if (s.kind === 'visual' && s.id === wanted) return s.visual;
@@ -1376,7 +1417,13 @@ export async function openCall(
   account: Account,
   spaceId: string,
   input: unknown,
-): Promise<{ talk: string; title: string; addresses: string[] }> {
+): Promise<{
+  talk: string;
+  title: string;
+  addresses: string[];
+  /** The connected tools, so that the one at work shows by its logo. */
+  services: { name: string; preset: string | null }[];
+}> {
   const { db, voice } = deps;
   if (!voice) throw new AppError('voice_unavailable', 409);
   const parsed = CallInput.safeParse(input);
@@ -1418,7 +1465,8 @@ export async function openCall(
   const { id: talk, title } = await openTalk(db, turn, parsed.data.talk, null);
   // The first minute is counted now: a call that never says how long it lasted still counts.
   await spend(db, account.id, voice.price(60, 0));
-  return { talk, title, addresses };
+  const services = (await listTools(db, account)).map(({ name, preset }) => ({ name, preset }));
+  return { talk, title, addresses, services };
 }
 
 /** A gesture asked aloud: the same tools, the same rights, the same drawings as in writing. */
@@ -1459,7 +1507,7 @@ export async function doAloud(
   };
   const done = await doTool(deps, turn, name, args, drawing);
   // Said with each result: a voice that only looked something up believes it has shown it.
-  return name === DELEGATE.name || done.shown.length
+  return name === DELEGATE.name || results(done.shown).length
     ? done
     : {
         ...done,

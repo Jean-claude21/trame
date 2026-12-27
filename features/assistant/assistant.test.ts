@@ -351,6 +351,74 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(outside).toEqual(['read_mail', 'send_mail']);
   });
 
+  it('085: each tool says what it covers; the one at work shows, and stays under the answer', async () => {
+    tools.offered = [
+      {
+        id: 'post',
+        name: 'Courrier',
+        covers: 'their letters',
+        address: 'https://t.test',
+        auth: 'key',
+        ready: true,
+      },
+    ];
+    steps = [
+      {
+        calls: [
+          [
+            'use_tool',
+            { tool: 'courrier', action: 'read_mail', input: {}, why: 'lit tes lettres' },
+          ],
+        ],
+      },
+      { text: 'Rien de neuf.' },
+    ];
+    const events = await say({ text: 'Quoi de neuf ?' });
+    expect(asked[0]!.instructions).toContain('- Courrier: their letters');
+    expect(asked[0]!.instructions).toContain('Never say you have no access');
+    expect(events.find((e) => e.type === 'work' && e.service)).toMatchObject({
+      tool: 'use_tool',
+      service: { name: 'Courrier', does: 'lit tes lettres' },
+    });
+    const talk = events[0]!.id as string;
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    expect(messages.at(-1).shown).toMatchObject([
+      { kind: 'used', name: 'Courrier', does: 'lit tes lettres' },
+    ]);
+    // What waited shows once it is done; until then its card alone says it.
+    steps = [
+      {
+        calls: [
+          ['use_tool', { tool: 'Courrier', action: 'send_mail', input: {}, why: 'écrit à Zoé' }],
+        ],
+      },
+      { text: 'J’écris à Zoé.' },
+    ];
+    const waits = await say({ talk, text: 'Écris à Zoé' });
+    expect(waits.filter((e) => e.shown).map((e) => e.shown.kind)).toEqual(['call']);
+    const { id } = waits.find((e) => e.shown)!.shown;
+    await json('POST', `/v1/me/tool-calls/${id}/decide`, { accept: true });
+    steps = [{ text: 'Envoyé.' }];
+    const after = await say({ talk, after: { kind: 'call', id } });
+    expect(after.find((e) => e.shown)!.shown).toMatchObject({ kind: 'used', does: 'écrit à Zoé' });
+    // Aloud, the same words and what draws its logo.
+    const { talk: aloud, services } = await json('POST', `/v1/spaces/${space}/talk/call`, {});
+    const read = { tool: 'Courrier', action: 'read_mail', input: {}, why: 'lit' };
+    const { shown } = await json('POST', `/v1/spaces/${space}/talk/do`, {
+      name: 'use_tool',
+      args: read,
+    });
+    expect(shown).toMatchObject([{ kind: 'used', name: 'Courrier' }]);
+    const heard = { said: [{ who: 'trame', text: 'Rien.', shown }], heard: 1, spoken: 1 };
+    expect((await call('POST', `/v1/me/talks/${aloud}/heard`, heard)).status).toBe(200);
+    expect(services).toEqual([{ name: 'Courrier', preset: null }]);
+    expect(tickets.at(-1)!.instructions).toContain('- Courrier: their letters');
+    tools.offered = [];
+    // Without words of its own, its actions say it.
+    await say({ text: 'Et ?' });
+    expect(asked.at(-1)!.instructions).toMatch(/- Courrier: \w+/);
+  });
+
   it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {
     const talks = `/v1/spaces/${space}/talk`;
     const { talk, addresses } = await json('POST', `${talks}/call`, { title: 'À la voix' });
@@ -796,7 +864,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       { calls: [['use_tool', { tool: 'Courrier', action: 'read_mail', input: {}, why: 'voir' }]] },
       { calls: [['draw', { id: 'p', visual: { images } }]] },
     ];
-    const { visual } = (await say({ text: 'Montre' })).find((e) => e.type === 'shown')!.shown;
+    const { visual } = (await say({ text: 'Montre' })).find((e) => e.shown?.visual)!.shown;
     expect(fetched).toEqual([url]);
     expect(visual.images).toHaveLength(1);
     expect(visual.images[0]).toMatchObject({ source: 'images.test' });
