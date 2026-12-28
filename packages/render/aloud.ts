@@ -33,6 +33,16 @@ const said = (runs: Run[]) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** The words of a text on one line, without its marks: what a table cell has room for. */
+export function plain(markdown: string): string {
+  const words = blocksOf(markdown)
+    .flatMap((b) => ('runs' in b ? [b.runs.map((r) => r.text).join('')] : []))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return words || markdown.replace(/\s+/g, ' ').trim();
+}
+
 /** An answer as it is heard: its words, without tables, code, drawings, addresses nor marks. */
 export function aloud(markdown: string): string {
   return blocksOf(unplaced(unsaid(markdown)))

@@ -39,7 +39,7 @@ export function assistantRoutes(
       available: Boolean(deps.brain),
       voice: Boolean(deps.voice),
       notes: Boolean(deps.ear && deps.mouth),
-      used: Math.min(1, used.cost / deps.dailyLimit),
+      used: Math.min(1, used.limited / deps.dailyLimit),
       calls,
     });
   });

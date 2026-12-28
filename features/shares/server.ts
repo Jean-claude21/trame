@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import { sendFile, type Originals } from '@trame/files';
 import type { Database } from '@trame/platform';
+import { sendPicture, type OpenPicture } from '@trame/previews';
 import type { SpacesMailer } from '@trame/spaces';
 import {
   acceptShare,
@@ -14,12 +15,13 @@ import {
   removeShare,
   shareInfo,
 } from './application.ts';
-import { readShared, sharedFile, writeShared } from './reading.ts';
+import { readShared, sharedFile, sharedPicture, sharedPreviews, writeShared } from './reading.ts';
 
 export interface SharesRoutesOptions {
   db: Database;
   mailer: SpacesMailer;
   originals: Originals;
+  picture: OpenPicture;
   /** The console's public address: the links point there. */
   publicUrl: string;
 }
@@ -29,7 +31,7 @@ const body = async (c: Context) =>
 
 /** `/v1/spaces/:id/shares` for who shares; `/v1/shared` is the only door of who receives. */
 export function sharesRoutes(options: SharesRoutesOptions): Hono<AccountEnv> {
-  const { db, mailer, originals } = options;
+  const { db, mailer, originals, picture } = options;
   const app = new Hono<AccountEnv>();
   const member = requireSession(db, { terms: true });
 
@@ -85,6 +87,19 @@ export function sharesRoutes(options: SharesRoutesOptions): Hono<AccountEnv> {
     sendFile(
       c,
       await sharedFile(db, originals, c.get('account'), c.req.param('share'), c.req.param('file')),
+    ),
+  );
+  // The same shape as the space's own door; what a guest asks for is not read, only what is shown.
+  app.post('/v1/shared/:share/previews', member, async (c) =>
+    c.json({
+      previews: (await sharedPreviews(db, c.get('account'), c.req.param('share'))).previews,
+    }),
+  );
+  app.get('/v1/shared/:share/previews/:preview/picture', member, async (c) =>
+    sendPicture(
+      c,
+      picture,
+      await sharedPicture(db, c.get('account'), c.req.param('share'), c.req.param('preview')),
     ),
   );
   app.delete('/v1/shared/:share', member, async (c) => {

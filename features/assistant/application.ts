@@ -201,33 +201,50 @@ export async function spaceFor(db: Database, account: Account, id: string) {
   return { id: space.id, name: space.name };
 }
 
-/** What the day has cost so far. */
+/** What the day has cost so far; `limited` leaves out the calls whose minutes a plan counts. */
 export async function usageOf(db: Database, accountId: string) {
   return withAccount(db, accountId, async (c) => {
     const row = (
-      await c.query<{ cost: string; seconds: number }>(
-        'select cost, spoken_seconds as seconds from assistant_days where account_id = $1 and day = current_date',
+      await c.query<{ cost: string; counted: string; seconds: number }>(
+        'select cost, counted_cost as counted, spoken_seconds as seconds from assistant_days where account_id = $1 and day = current_date',
         [accountId],
       )
     ).rows[0];
-    return { cost: Number(row?.cost ?? 0), seconds: row?.seconds ?? 0 };
+    const cost = Number(row?.cost ?? 0);
+    return { cost, limited: cost - Number(row?.counted ?? 0), seconds: row?.seconds ?? 0 };
   });
 }
 export async function spend(
   db: Database,
   accountId: string,
   cost: number,
-  { seconds = 0, call = 0 }: { seconds?: number; call?: number } = {},
+  {
+    seconds = 0,
+    call = 0,
+    counted = false,
+  }: {
+    seconds?: number;
+    call?: number;
+    /** A plan counts these minutes: they do not touch the day's limit. */
+    counted?: boolean;
+  } = {},
 ) {
   if (cost <= 0 && seconds <= 0) return;
   await withSystem(db, (c) =>
     c.query(
-      `insert into assistant_days (account_id, day, cost, spoken_seconds, call_seconds)
-       values ($1, current_date, $2, $3, $4)
+      `insert into assistant_days (account_id, day, cost, spoken_seconds, call_seconds, counted_cost)
+       values ($1, current_date, $2, $3, $4, $5)
        on conflict (account_id, day) do update set cost = assistant_days.cost + excluded.cost,
+         counted_cost = assistant_days.counted_cost + excluded.counted_cost,
          spoken_seconds = assistant_days.spoken_seconds + excluded.spoken_seconds,
          call_seconds = assistant_days.call_seconds + excluded.call_seconds`,
-      [accountId, Math.ceil(cost), Math.round(seconds), Math.round(call)],
+      [
+        accountId,
+        Math.ceil(cost),
+        Math.round(seconds),
+        Math.round(call),
+        counted ? Math.ceil(cost) : 0,
+      ],
     ),
   );
 }
@@ -235,7 +252,7 @@ export async function checkLimit(
   deps: Pick<AssistantDeps, 'db' | 'dailyLimit'>,
   accountId: string,
 ) {
-  if ((await usageOf(deps.db, accountId)).cost >= deps.dailyLimit)
+  if ((await usageOf(deps.db, accountId)).limited >= deps.dailyLimit)
     throw new AppError('assistant_day_spent', 429);
 }
 
@@ -1428,8 +1445,10 @@ export async function openCall(
   if (!voice) throw new AppError('voice_unavailable', 409);
   const parsed = CallInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  await checkLimit(deps, account.id);
-  if (noneLeft(await callsOf(deps, account.id))) throw new AppError('calls_spent', 429);
+  // Minutes included or bought are theirs: only calls no plan counts fall under the day's limit.
+  const calls = await callsOf(deps, account.id);
+  if (calls.allowed === null) await checkLimit(deps, account.id);
+  if (noneLeft(calls)) throw new AppError('calls_spent', 429);
   const turn: Turn = {
     account,
     space: await spaceFor(db, account, spaceId),
@@ -1464,7 +1483,7 @@ export async function openCall(
   }
   const { id: talk, title } = await openTalk(db, turn, parsed.data.talk, null);
   // The first minute is counted now: a call that never says how long it lasted still counts.
-  await spend(db, account.id, voice.price(60, 0));
+  await spend(db, account.id, voice.price(60, 0), { counted: calls.allowed !== null });
   const services = (await listTools(db, account)).map(({ name, preset }) => ({ name, preset }));
   return { talk, title, addresses, services };
 }
@@ -1481,7 +1500,7 @@ export async function doAloud(
   const { name, args, timeZone, drawing } = parsed.data;
   if (!toolsFor('voice').some((t) => t.name === name))
     return { text: `No tool ${name}.`, shown: [] };
-  await checkLimit(deps, account.id);
+  if ((await callsOf(deps, account.id)).allowed === null) await checkLimit(deps, account.id);
   const space = await spaceFor(deps.db, account, spaceId);
   const drawn = parsed.data.talk
     ? drawnIn(
@@ -1535,12 +1554,14 @@ export async function keepHeard(
     id,
     said.map((s) => (s.spoken && s.who === 'trame' ? { ...s, text: unsaid(s.text) } : s)),
   );
-  if (heard > 0 && deps.callSpent)
-    await deps.callSpent(account.id, (await callsOf(deps, account.id)).seconds, heard);
+  const before = await callsOf(deps, account.id);
+  const counted = before.allowed !== null;
+  if (heard > 0 && deps.callSpent) await deps.callSpent(account.id, before.seconds, heard);
   await spend(deps.db, account.id, deps.voice?.price(heard, spoken) ?? 0, {
     seconds: heard + spoken,
     // The microphone is open for the whole call: what it heard is how long the call lasted.
     call: heard,
+    counted,
   });
   if (heard >= 1)
     await withSystem(deps.db, (c) =>
@@ -1550,7 +1571,7 @@ export async function keepHeard(
       ),
     );
   if (end) return { over: null, title: await nameCall(deps, account, id) };
-  const over = (await usageOf(deps.db, account.id)).cost >= deps.dailyLimit;
-  if (over) return { over: 'assistant_day_spent' };
+  const over = (await usageOf(deps.db, account.id)).limited >= deps.dailyLimit;
+  if (over && !counted) return { over: 'assistant_day_spent' };
   return { over: noneLeft(await callsOf(deps, account.id)) ? 'calls_spent' : null };
 }

@@ -1,11 +1,12 @@
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { stageOf, type TableSettings } from '@trame/contracts';
+import { stageOf, type Names, type TableSettings } from '@trame/contracts';
 import { canAddIn, canPropose, isLocked, type Entry, type Field, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
-import { formatDate, titleOf } from './format.ts';
-import { omit } from './table.ts';
+import { CardFields, Cover, useCover } from './Cards.tsx';
+import { titleOf } from './format.ts';
+import { cardFields, omit } from './table.ts';
 import * as m from '@/paraglide/messages.js';
 
 type Choice = Extract<Field, { kind: 'choice' }>;
@@ -16,13 +17,22 @@ function Board({
   type,
   stage,
   entries,
-}: Readonly<{ type: Type; stage: Choice; entries: Entry[] }>) {
+  settings,
+  names,
+}: Readonly<{
+  type: Type;
+  stage: Choice;
+  entries: Entry[];
+  settings: TableSettings | undefined;
+  names: Names;
+}>) {
   const { space, submit } = useConsole();
   const navigate = useNavigate();
   const [over, setOver] = useState<string | null>(null);
   const writes = canPropose(space.role) && !isLocked(stage);
   const none = entries.filter((e) => !stage.options.includes(e.values[stage.key] as string));
-  const date = type.fields.find((f) => f.kind === 'date');
+  const fields = cardFields('kanban', type, settings);
+  const cover = useCover();
   const columns = [
     ...(none.length ? [{ key: '', label: m.stage_none(), list: none }] : []),
     ...stage.options.map((o) => ({
@@ -79,14 +89,11 @@ function Board({
                 })
               }
             >
-              <b>{titleOf(entry)}</b>
-              {date && typeof entry.values[date.key] === 'string' ? (
-                <span className="row">
-                  <span className="muted" style={{ fontSize: 12 }}>
-                    {formatDate(entry.values[date.key] as string)}
-                  </span>
-                </span>
+              {settings?.cover ? (
+                <Cover picture={cover(type.fields, entry, settings.cover)} />
               ) : null}
+              <b>{titleOf(entry)}</b>
+              <CardFields fields={fields} entry={entry} names={names} bare={!settings?.columns} />
             </button>
           ))}
           {col.key && canAddIn(space, type.id) ? (
@@ -118,12 +125,14 @@ export function KanbanView({
   types,
   entries,
   tables,
+  names,
   tools,
   onSettings,
 }: Readonly<{
   types: Type[];
   entries: Entry[];
   tables: Record<string, TableSettings>;
+  names: Names;
   tools: (type: Type) => ReactNode;
   onSettings: (type: string, next: TableSettings) => void;
 }>) {
@@ -165,7 +174,13 @@ export function KanbanView({
                 </select>
               </label>
             ) : null}
-            <Board type={type} stage={stage} entries={mine} />
+            <Board
+              type={type}
+              stage={stage}
+              entries={mine}
+              settings={tables[type.id]}
+              names={names}
+            />
             <p className="kfoot">{m.entries_count({ count: mine.length })}</p>
           </section>
         );

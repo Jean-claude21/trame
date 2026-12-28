@@ -2202,3 +2202,44 @@ symbol[id^=l-]{stroke:none}
 .shared-bar:has(.acts){flex-wrap:wrap}.shared-bar .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .shared-one{max-width:760px}
 @media (max-width:760px){.modal.share{top:12px;max-height:calc(100dvh - 24px)}.share-see .check,.share-see summary{min-height:44px;display:flex;align-items:center}.share-what button{height:40px}}
+
+/* What a card shows, field by field, and values in small (spec 087). */
+.cf{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0;max-width:100%;margin-top:4px;font-size:12.5px;color:var(--text-2)}
+.cf-v{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.cf-v>small{color:var(--text-3);font-size:11.5px;white-space:nowrap}
+.cf-v>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-v>.val-opts{white-space:normal}
+.tree .cf,.tl-n .cf{margin-top:0}
+.val-files{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.val-file{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:170px;height:26px;padding:0;border-radius:var(--r1);font-size:12.5px;color:var(--text-2)}
+button.val-file{cursor:pointer}
+button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
+.val-file img{width:34px;height:26px;object-fit:cover;border-radius:var(--r1);background:var(--section);display:block}
+.val-file .ico{width:15px;height:15px;flex:none;color:var(--icon)}
+.val-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val-box{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid var(--b2);border-radius:var(--r1);vertical-align:middle}
+.val-box.on{background:var(--acc-fill);border-color:var(--acc-fill);color:var(--on-acc)}
+.val-box .ico{width:12px;height:12px}
+.tbl td :is(.val-long,.val-link){display:inline-block;max-width:340px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.val-site{color:var(--text-2)}
+.lp-site{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:100%;padding:0 8px;font-size:12px;color:var(--text-3)}
+.lp-site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpv .lp-site .ico{width:16px;height:16px;flex:none}
+.fd-c .lp-site:empty{display:block;height:0;padding:0}
+.lp{display:flex;align-items:flex-start;gap:6px;width:100%;margin-top:8px}
+.lp a{display:flex;flex:1;min-width:0;gap:10px;padding:8px;border:1px solid var(--b1);border-radius:var(--r3);color:var(--text);text-decoration:none}
+.lp a:hover{border-color:var(--b2)}
+.lp img{width:92px;height:62px;flex:none;object-fit:cover;border-radius:var(--r2);background:var(--section)}
+.lp-w{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;line-height:1.4}
+.lp-w b,.lp-w span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.lp-w b{font-weight:550}.lp-w span{color:var(--text-3)}
+.gcard .gpv{aspect-ratio:16/9;height:auto}
+.kc .gpv{display:grid;place-items:center;width:100%;height:92px;margin-bottom:6px;border-radius:var(--r2);background:var(--section);color:var(--icon)}
+.tt-cover{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--b1);font-size:13px}
+.tt-cover .finp{width:auto}
+@media (max-width:760px){button.val-file{min-height:44px}.val-file img{width:44px;height:34px}}
+.props .v:has(>.lp){flex-wrap:wrap}.props .v:has(>.lp)>.val-link{display:none}
+/* The fields panel stays short, so that the view being set is seen under it. */
+.tt-cols{display:block;width:100%;columns:240px auto;column-gap:28px;max-height:34vh;overflow-y:auto}.tt-cols li{break-inside:avoid}
+.props .lp{margin-top:0}.props .lp a{flex-direction:column;gap:7px}.props .lp img{width:100%;height:84px}
+@media (max-width:760px){.tbl td.t{min-width:150px}.tt-cols{columns:auto}}

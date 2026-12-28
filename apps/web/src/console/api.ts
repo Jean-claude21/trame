@@ -70,7 +70,7 @@ export type Field = FieldBase &
         kind: 'text';
         long: boolean;
         unique: boolean;
-        format?: 'plain' | 'email' | 'phone' | 'url';
+        format?: 'plain' | 'email' | 'phone' | 'url' | 'place';
         default?: string;
       }
     | {

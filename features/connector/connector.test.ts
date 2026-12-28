@@ -1404,6 +1404,66 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     expect(wrong.text).toMatch(/track_amount|invalid_layout/);
   });
 
+  it('087 A10, A12: sets the fields a view shows and shows the same ones; a place is written and found', async () => {
+    const { access_token: ada } = await connect('ada', 'edit', 'Claude');
+    const shape = async (ops: unknown[]) => {
+      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      if (!/^Applied/.test(sent.text))
+        await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
+    };
+    const text = (key: string, label: string, format?: string) => ({
+      key,
+      label,
+      kind: 'text',
+      ...(format ? { format } : {}),
+    });
+    const fields = [
+      text('title', 'Titre'),
+      text('a', 'Un'),
+      text('b', 'Deux'),
+      text('site', 'Site', 'url'),
+      text('at', 'Adresse', 'place'),
+    ];
+    await shape([{ op: 'type.create', type: { name: 'Fiches 087', fields } }]);
+    const type = (
+      await withSystem(db, (c) =>
+        c.query<{ id: string }>(`select id from types where name = 'Fiches 087'`),
+      )
+    ).rows[0]!.id;
+    const tables = { [type]: { columns: ['at', 'site'], cover: 'site' } };
+    await shape([
+      { op: 'view.create', view: { typeId: type, name: 'Cartes 087', kind: 'gallery', tables } },
+    ]);
+    await call(ada, 'remember', {
+      space: 'Moi',
+      ops: ['10 rue de Rivoli, Paris', '3 quai Perrache, Lyon'].map((at, i) => ({
+        op: 'entry.create',
+        type,
+        values: { title: `F${i}`, a: 'x', b: 'y', at },
+      })),
+    });
+    const find = (more: object) => call(ada, 'find', { space: 'Moi', ...more });
+    expect((await find({ view: 'Cartes 087' })).screen).toMatchObject({
+      total: 2,
+      columns: ['Adresse', 'Site'],
+    });
+    expect((await find({ type })).screen).toMatchObject({
+      columns: ['Un', 'Deux', 'Site', 'Adresse'],
+    });
+    const where = { rules: [{ field: 'at', op: 'contains', value: 'lyon' }] };
+    expect((await find({ type, where })).screen).toMatchObject({ total: 1 });
+    const wrong = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'view.create',
+          view: { typeId: type, name: 'X', kind: 'gallery', tables: { [type]: { cover: 'a' } } },
+        },
+      ],
+    });
+    expect(wrong.text).toMatch(/cover/);
+  });
+
   it('reads a feed and a timeline, and ticks what was read (spec 044, C6, C7)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const shape = async (ops: unknown[]) => {

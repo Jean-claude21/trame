@@ -16,11 +16,15 @@ import {
   type Bar,
   type Span,
   type TimelineScale,
+  type Names,
+  type TableSettings,
 } from '@trame/contracts';
 import { canPropose, type Entry, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { titleOf } from './format.ts';
+import { CardFields } from './Cards.tsx';
 import { useOpenEntry } from './open.ts';
+import { cardFields } from './table.ts';
 import { atNoon, iso } from './time.ts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
@@ -56,10 +60,14 @@ export function TimelineView({
   types,
   entries,
   spans = {},
+  tables = {},
+  names = {},
   compact = false,
 }: Readonly<{
   types: Type[];
   entries: Entry[];
+  tables?: Record<string, TableSettings>;
+  names?: Names;
   spans?: Record<string, Span> | undefined;
   /** In a dashboard or on the home page: three months, a few rows, nothing to set. */
   compact?: boolean;
@@ -214,6 +222,13 @@ export function TimelineView({
               key={row.entry.id}
               row={row}
               range={range}
+              said={
+                <CardFields
+                  fields={cardFields('timeline', row.type, tables[row.type.id])}
+                  entry={row.entry}
+                  names={names}
+                />
+              }
               move={move?.id === row.entry.id ? move : null}
               writes={writes}
               today={today}
@@ -253,6 +268,7 @@ const whenOf = (bar: Bar) =>
 function Line({
   row,
   range,
+  said,
   move,
   writes,
   today,
@@ -263,6 +279,8 @@ function Line({
 }: Readonly<{
   row: Row;
   range: Bar;
+  /** The fields chosen for its line. */
+  said: React.ReactNode;
   move: Move | null;
   writes: boolean;
   today: string;
@@ -338,6 +356,7 @@ function Line({
           {whenOf(bar)}
           {late ? ` · ${m.timeline_late()}` : ''}
         </small>
+        {said}
       </button>
       <div className="tl-t" ref={track}>
         {children}

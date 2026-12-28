@@ -1,11 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@trame/design';
-import { doneOf, doneOption, feedFields, isDone } from '@trame/contracts';
-import { canPropose, fileUrl, isImage, type Entry, type Type } from './api.ts';
+import {
+  doneOf,
+  doneOption,
+  feedFields,
+  isDone,
+  type Names,
+  type TableSettings,
+} from '@trame/contracts';
+import { canPropose, type Entry, type Type } from './api.ts';
+import { CardFields, useCover } from './Cards.tsx';
 import { useConsole } from './context.tsx';
 import { formatDay, formatWhen, titleOf } from './format.ts';
 import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
+import { LinkPicture } from './previews.tsx';
+import { cardFields } from './table.ts';
 import { dateField } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -25,7 +35,17 @@ function pageOf(value: unknown): URL | null {
  * Entries read one under the other (spec 044): the text, where it comes from, its picture, and « done »
  * at hand. What is done leaves the feed; what is ticked now stays in its place until the page changes.
  */
-export function FeedView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
+export function FeedView({
+  types,
+  entries,
+  tables,
+  names,
+}: Readonly<{
+  types: Type[];
+  entries: Entry[];
+  tables: Record<string, TableSettings>;
+  names: Names;
+}>) {
   const { space, submit } = useConsole();
   const [hide, setHide] = useState(true);
   const [most, setMost] = useState(SLICE);
@@ -73,6 +93,8 @@ export function FeedView({ types, entries }: Readonly<{ types: Type[]; entries: 
               entry={entry}
               type={type}
               named={types.length > 1}
+              settings={tables[type.id]}
+              names={names}
               over={overOf(entry)}
               {...(doneIn.get(type.id) && writes
                 ? { onTick: (over: boolean) => void tick(entry, over) }
@@ -97,33 +119,33 @@ function Card({
   entry,
   type,
   named,
+  settings,
+  names,
   over,
   onTick,
 }: Readonly<{
   entry: Entry;
   type: Type;
   named: boolean;
+  settings: TableSettings | undefined;
+  names: Names;
   over: boolean;
   onTick?: (over: boolean) => void;
 }>) {
-  const { space, files } = useConsole();
   const open = useOpenEntry();
   const [whole, setWhole] = useState(false);
   const [cut, setCut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const { text, link, image } = feedFields(type.fields);
+  const fields = cardFields('feed', type, settings);
+  const { text, link } = feedFields(fields);
+  // The text and the page have their place; the other fields chosen come under them.
+  const others = fields.filter((f) => f !== text && f !== link);
   const words = text ? String(entry.values[text.key] ?? '').trim() : '';
   useLayoutEffect(() => {
     if (box.current && !whole) setCut(box.current.scrollHeight > box.current.clientHeight + 4);
   }, [words, whole]);
   const page = link ? pageOf(entry.values[link.key]) : null;
-  const refs =
-    image && Array.isArray(entry.values[image.key]) ? (entry.values[image.key] as unknown[]) : [];
-  const picture = refs
-    .map((r) =>
-      files.find((f) => f.id === (typeof r === 'string' ? r : (r as { file: string }).file)),
-    )
-    .find((f) => f && isImage(f.mime) && !f.missingSince);
+  const picture = useCover()(type.fields, entry, settings?.cover);
   const dated = dateField(type);
   const day = dated ? entry.values[dated.key] : undefined;
   const done = doneOf(type.fields);
@@ -146,12 +168,17 @@ function Card({
           {titleOf(entry)}
         </button>
       </h2>
-      {picture ? <img src={fileUrl(space, picture)} alt="" loading="lazy" /> : null}
+      {picture?.src ? (
+        <img src={picture.src} alt="" loading="lazy" />
+      ) : picture?.address ? (
+        <LinkPicture address={picture.address} quiet />
+      ) : null}
       {words ? (
         <div ref={box} className={whole ? 'fd-t' : cut ? 'fd-t cut fade' : 'fd-t cut'}>
           <Markdown text={words} onEntry={open} />
         </div>
       ) : null}
+      <CardFields fields={others} entry={entry} names={names} />
       {cut || onTick ? (
         <div className="fd-a">
           {onTick ? (

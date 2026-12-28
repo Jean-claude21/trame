@@ -1,7 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@trame/design';
 import { isLocked, isRequired, type Field, type Value } from './api.ts';
+import { useConsole } from './context.tsx';
 import { FieldInput, toPatch } from './FieldInput.tsx';
+import { siteOf } from './links.ts';
+import { titleOfPage } from './previews.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The fields of an entry to fill in, and what is asked with them. */
@@ -31,6 +34,24 @@ export function EntryForm({
   const fields = every.filter((f) => !isLocked(f));
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
   const [busy, setBusy] = useState(false);
+  const { space } = useConsole();
+  // An address pasted in an entry without a name gives it the page's title, to keep or to change.
+  const link = fields.find((f) => f.kind === 'text' && f.format === 'url');
+  const pasted = link ? String(draft[link.key] ?? '') : '';
+  const nameless = !relative && !space.shared && !String(draft.title ?? '').trim();
+  useEffect(() => {
+    if (!nameless || !siteOf(pasted)) return;
+    let gone = false;
+    const wait = setTimeout(() => {
+      void titleOfPage(space, pasted).then((title) => {
+        if (title && !gone) setDraft((d) => (String(d.title ?? '').trim() ? d : { ...d, title }));
+      });
+    }, 700);
+    return () => {
+      gone = true;
+      clearTimeout(wait);
+    };
+  }, [space, pasted, nameless]);
   async function send(e: FormEvent) {
     e.preventDefault();
     setBusy(true);

@@ -15,6 +15,7 @@
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
     "@trame/platform": "workspace:*",
+    "@trame/previews": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "hono": "^4.13.12",

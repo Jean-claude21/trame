@@ -98,11 +98,11 @@ export function typesOfPart<T extends AType, V extends AView>(
   return view.filter.types?.length ? own.filter((t) => view.filter.types!.includes(t.id)) : own;
 }
 
-/** What is shown when nobody chose: the columns a table shows, else every field. */
+/** What is shown when nobody chose: the fields a view shows, else every field. */
 export function firstFields(types: AType[], view?: AView): FieldsShown {
   return Object.fromEntries(
     types.map((t) => {
-      const columns = view?.kind === 'table' ? view.tables[t.id]?.columns : undefined;
+      const columns = view?.tables[t.id]?.columns;
       const keys = t.fields.map((f) => f.key);
       return [t.id, columns ? keys.filter((k) => k === 'title' || columns.includes(k)) : keys];
     }),

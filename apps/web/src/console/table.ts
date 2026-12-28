@@ -1,4 +1,14 @@
-import type { DateStep, Names, StoredValue, SummaryOp, TableSettings } from '@trame/contracts';
+import {
+  dateOf,
+  feedFields,
+  shownFields,
+  type DateStep,
+  type Names,
+  type StoredValue,
+  type SummaryOp,
+  type TableSettings,
+  type ViewKind,
+} from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { isComputed, type Field, type Type, type Value } from './api.ts';
@@ -25,6 +35,23 @@ export function columnsOf(type: Type, chosen?: string[]): Field[] {
     ...type.fields.filter(isComputed).slice(0, 3),
   ];
 }
+
+/** What a card shows beside its name when nobody chose, layout by layout (spec 087). */
+export function firstFields(kind: ViewKind, type: Type): Field[] {
+  const some = (...list: (Field | null | undefined)[]) =>
+    list.filter((f): f is Field => Boolean(f));
+  if (kind === 'table') return columnsOf(type).filter((f) => f.key !== 'title');
+  if (kind === 'kanban') return some(type.fields.find((f) => f.kind === 'date'));
+  if (kind === 'tree') return some(dateOf(type.fields));
+  if (kind === 'feed') {
+    const { text, link } = feedFields(type.fields);
+    return some(link, text);
+  }
+  return [];
+}
+/** What a card shows beside its name: what was chosen, else what its layout starts with. */
+export const cardFields = (kind: ViewKind, type: Type, settings?: TableSettings): Field[] =>
+  shownFields(type.fields, settings?.columns, firstFields(kind, type));
 
 export const SUMMARY_NAME: Record<SummaryOp, () => string> = {
   filled: m.sum_filled,
@@ -94,5 +121,5 @@ export const activeCount = (s: TableSettings) => ({
   where: (s.where?.rules ?? []).flatMap((r) => ('rules' in r ? r.rules : [r])).length,
   sort: s.sort?.length ?? 0,
   group: s.group?.length ?? 0,
-  columns: s.columns ? 1 : 0,
+  columns: s.columns || s.cover !== undefined ? 1 : 0,
 });

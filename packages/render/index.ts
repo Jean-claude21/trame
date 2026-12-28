@@ -1,6 +1,6 @@
 export { blocksOf, type Block, type Run } from './read.ts';
 export { mathWords } from './math.ts';
-export { aloud, aloudParts, unsaid } from './aloud.ts';
+export { aloud, aloudParts, plain, unsaid } from './aloud.ts';
 export {
   PIECES,
   isDrawing,

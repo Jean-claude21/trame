@@ -381,7 +381,7 @@
   "field_options_of": "Options du champ {label}",
   "field_remove_short": "Retirer",
   "field_title_stays": "Le titre reste toujours.",
-  "filter": "Filtrer et organiser",
+  "filter": "Affichage",
   "filter_clear": "Effacer",
   "filter_none": "Aucune entrée ne répond à ce filtre.",
   "filter_placeholder": "Mots à chercher dans cette app",
@@ -1466,7 +1466,7 @@
   "order_desc": "décroissant",
   "column_up": "Avancer « {name} »",
   "column_down": "Reculer « {name} »",
-  "columns_default": "Colonnes d’origine",
+  "columns_default": "Affichage d’origine",
   "tool_pick_one": "Choisis une seule collection pour la filtrer par champ.",
   "table_not_saved": "Réglages non enregistrés",
   "table_save": "Enregistrer dans la vue",
@@ -2865,5 +2865,14 @@
   "error_share_invalid": "Ce lien de partage ne marche plus.",
   "error_share_other_email": "Ce partage est destiné à une autre adresse.",
   "error_shared_not_allowed": "Ce partage ne te permet pas de faire ce changement.",
-  "error_shared_outside": "Ce changement touche à ce qui n’est pas partagé avec toi."
+  "error_shared_outside": "Ce changement touche à ce qui n’est pas partagé avec toi.",
+  "shown_fields": "Champs affichés",
+  "cover": "Image de couverture",
+  "cover_first": "La première trouvée",
+  "cover_none": "Aucune",
+  "file_enlarge": "Agrandir {name}",
+  "files_more": "et {count} de plus",
+  "place_open": "Voir {place} sur une carte",
+  "shown_format_place": "Lieu",
+  "preview_again": "Actualiser l’aperçu"
 }

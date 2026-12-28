@@ -118,8 +118,10 @@ export const TableSettings = z.object({
   sort: z.array(SortKey).max(3).optional(),
   group: z.array(GroupKey).max(3).optional(),
   summary: z.record(Key, z.enum(SUMMARY_OPS)).optional(),
-  /** The columns shown, in order; the name comes first whatever this says. */
+  /** The fields shown, in order, in every layout that shows entries; the name always comes first. */
   columns: z.array(Key).max(80).optional(),
+  /** The picture of a card: a file or a web address, or none; the first one there is when left out. */
+  cover: Key.nullable().optional(),
   /** In columns: the single choice whose options are the stages; the first one when left out. */
   stage: Key.optional(),
 });
@@ -239,6 +241,30 @@ export function summaryOps(field: Pick<TableField, 'kind'>): SummaryOp[] {
 
 /** Whether a field can make groups: files cannot, nor can a long text make useful ones. */
 export const canGroup = (field: Pick<TableField, 'kind'>) => field.kind !== 'file';
+
+/** Whether a field can give a card its picture: a file, or the page a web address opens. */
+export const canCover = (field: Pick<TableField, 'kind' | 'format'>) =>
+  field.kind === 'file' || (field.kind === 'text' && field.format === 'url');
+
+/** The fields a card takes its picture from, best first: the one chosen, else files, then links. */
+export function coverFields<F extends TableField>(fields: F[], chosen?: string | null): F[] {
+  if (chosen === null) return [];
+  const can = fields.filter(canCover);
+  const one = can.find((f) => f.key === chosen);
+  return one
+    ? [one]
+    : [...can.filter((f) => f.kind === 'file'), ...can.filter((f) => f.kind !== 'file')];
+}
+
+/** The fields shown beside the name: those chosen that still exist, in order; else `first`. */
+export function shownFields<F extends TableField>(
+  fields: F[],
+  chosen: string[] | undefined,
+  first: F[],
+): F[] {
+  if (!chosen) return first;
+  return chosen.flatMap((key) => fields.filter((f) => f.key === key && key !== 'title'));
+}
 
 /** The person who reads, in a value or a condition on a person. */
 export const ME = 'me';
@@ -583,7 +609,7 @@ export function summarize(
 }
 
 export type TableProblem = {
-  code: 'unknown_field' | 'condition' | 'condition_value' | 'group' | 'summary' | 'stage';
+  code: 'unknown_field' | 'condition' | 'condition_value' | 'group' | 'summary' | 'stage' | 'cover';
   field: string;
 };
 
@@ -620,6 +646,11 @@ export function tableProblem(
     const field = byKey.get(settings.stage);
     if (!field) return { code: 'unknown_field', field: settings.stage };
     if (!canStage(field)) return { code: 'stage', field: settings.stage };
+  }
+  if (settings.cover) {
+    const field = byKey.get(settings.cover);
+    if (!field) return { code: 'unknown_field', field: settings.cover };
+    if (!canCover(field)) return { code: 'cover', field: settings.cover };
   }
   for (const [key, op] of Object.entries(settings.summary ?? {})) {
     const field = byKey.get(key);
@@ -708,5 +739,8 @@ export function pruneSettings(
     ...(Object.keys(summary).length ? { summary } : {}),
     ...(s.stage && tableProblem(fields, { stage: s.stage }) === null ? { stage: s.stage } : {}),
     ...(columns.length || s.columns?.length === 0 ? { columns } : {}),
+    ...(s.cover === null || (s.cover && tableProblem(fields, { cover: s.cover }) === null)
+      ? { cover: s.cover }
+      : {}),
   };
 }
