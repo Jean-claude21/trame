@@ -12,12 +12,16 @@ import {
   treeProblem,
   withHolders,
   type Branch,
+  type Names,
+  type TableSettings,
   type TreeSettings,
 } from '@trame/contracts';
 import { canAddIn, canPropose, type Entry, type Type, type View } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatWhen, titleOf } from './format.ts';
+import { CardFields } from './Cards.tsx';
 import { useOpenEntry } from './open.ts';
+import { cardFields } from './table.ts';
 import { needsForm } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -33,10 +37,14 @@ export function TreeView({
   type,
   all,
   shown,
+  settings,
+  names = {},
   compact = false,
 }: Readonly<{
   view: View;
   type: Type | undefined;
+  settings?: TableSettings | undefined;
+  names?: Names;
   /** Every entry of the page: what a filter hides still holds its branch. */
   all: Entry[];
   shown: Entry[];
@@ -45,7 +53,7 @@ export function TreeView({
   const tree = view.layout.tree;
   if (!tree || !type || treeProblem(tree, type))
     return <div className="empty">{m.tree_gone()}</div>;
-  return <Tree {...{ view, type, tree, all, shown, compact }} />;
+  return <Tree {...{ view, type, tree, all, shown, compact, names }} settings={settings ?? {}} />;
 }
 
 function Tree({
@@ -55,9 +63,13 @@ function Tree({
   all,
   shown,
   compact,
+  settings,
+  names,
 }: Readonly<{
   view: View;
   type: Type;
+  settings: TableSettings;
+  names: Names;
   tree: TreeSettings;
   all: Entry[];
   shown: Entry[];
@@ -240,7 +252,15 @@ function Tree({
                 <button type="button" className="tr-n" onClick={() => open(entry.id)}>
                   {title}
                 </button>
-                {typeof day === 'string' && day ? <small>{formatWhen(day)}</small> : null}
+                {settings.columns ? (
+                  <CardFields
+                    fields={cardFields('tree', type, settings)}
+                    entry={entry}
+                    names={names}
+                  />
+                ) : typeof day === 'string' && day ? (
+                  <small>{formatWhen(day)}</small>
+                ) : null}
                 {children.length ? (
                   <small className={done && ready === children.length ? 'full' : undefined}>
                     {done

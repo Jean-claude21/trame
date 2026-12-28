@@ -8,7 +8,6 @@ import {
   isRequired,
   type Entry,
   type Field,
-  type Kind,
   type Structure,
   type Type,
 } from './api.ts';
@@ -23,9 +22,8 @@ import {
   EMPTY_DRAFT,
   FieldSettings,
   KIND_ICON,
+  KindSelect,
   KIND_NAME,
-  NEW_KINDS,
-  COMPUTED_KINDS,
   ROLLUP_NAME,
   SAME_SPAN,
   type FieldDraft,
@@ -645,18 +643,11 @@ export function StructureView({
                             aria-label={m.field_name()}
                             onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                           />
-                          <select
-                            className="finp"
-                            value={draft.kind}
-                            aria-label={m.field_kind()}
-                            onChange={(e) => setDraft({ ...draft, kind: e.target.value as Kind })}
-                          >
-                            {[...NEW_KINDS, ...COMPUTED_KINDS].map((k) => (
-                              <option key={k} value={k}>
-                                {KIND_NAME[k]()}
-                              </option>
-                            ))}
-                          </select>
+                          <KindSelect
+                            draft={draft}
+                            computed
+                            onChange={(patch) => setDraft({ ...draft, ...patch })}
+                          />
                           <button
                             className="btn sm"
                             type="button"

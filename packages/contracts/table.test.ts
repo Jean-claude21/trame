@@ -17,6 +17,8 @@ import {
   type Condition,
   type TableEntry,
   type TableField,
+  coverFields,
+  shownFields,
 } from './table.ts';
 
 const F: TableField[] = [
@@ -291,6 +293,36 @@ describe('what is linked, and stages (spec 034)', () => {
     expect(stageOf(two, 'm')?.key).toBe('state');
     expect(stageOf(many)).toBeNull();
     expect(tableProblem(two, { stage: 'm' })?.code).toBe('stage');
+  });
+});
+
+describe('what a card shows (spec 087)', () => {
+  const fields: TableField[] = [
+    { key: 'title', label: 'Nom', kind: 'text' },
+    { key: 'site', label: 'Site', kind: 'text', format: 'url' },
+    { key: 'photo', label: 'Photo', kind: 'file' },
+    { key: 'cost', label: 'Prix', kind: 'money' },
+  ];
+  const keys = (list: TableField[]) => list.map((f) => f.key);
+  it('A1, A2: is what was chosen, in order, else what the layout starts with', () => {
+    expect(keys(shownFields(fields, ['cost', 'title', 'gone', 'site'], []))).toEqual([
+      'cost',
+      'site',
+    ]);
+    expect(keys(shownFields(fields, undefined, [fields[3]!]))).toEqual(['cost']);
+    expect(shownFields(fields, [], [fields[3]!])).toEqual([]);
+  });
+  it('A3, A4: takes its picture from a file before a link, from the field chosen, or from none', () => {
+    expect(keys(coverFields(fields))).toEqual(['photo', 'site']);
+    expect(keys(coverFields(fields, 'site'))).toEqual(['site']);
+    expect(keys(coverFields(fields, 'gone'))).toEqual(['photo', 'site']);
+    expect(coverFields(fields, null)).toEqual([]);
+    expect(tableProblem(fields, { cover: 'cost' })).toEqual({ code: 'cover', field: 'cost' });
+    expect(pruneSettings(fields, { cover: 'cost' })).toEqual({});
+    expect(pruneSettings(fields, { cover: null, columns: ['gone', 'cost'] })).toEqual({
+      cover: null,
+      columns: ['cost'],
+    });
   });
 });
 

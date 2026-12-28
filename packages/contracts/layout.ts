@@ -3,7 +3,7 @@ import { ChartSettings } from './chart.ts';
 import { TrackSettings } from './track.ts';
 import { feedFields, Spans } from './flow.ts';
 import { TreeSettings } from './tree.ts';
-import { stageOf, type TableField } from './table.ts';
+import { canCover, stageOf, type TableField } from './table.ts';
 
 /** The layouts of a saved view, in the order they are offered. */
 export const VIEW_KINDS = [
@@ -51,7 +51,8 @@ export type ViewLayout = z.infer<typeof ViewLayout>;
 /**
  * The layouts these collections make possible: a table, a tracker, a tree, a chart and an overview always (what
  * a tracker needs may be made for it); columns with
- * a single choice; a calendar or a timeline with a date; a feed with a long text; a gallery with files.
+ * a single choice; a calendar or a timeline with a date; a feed with a long text; a gallery with files or
+ * web addresses.
  */
 export function viewKindsFor(types: { fields: TableField[] }[]): ViewKind[] {
   const has = (kind: string) => types.some((t) => t.fields.some((f) => f.kind === kind));
@@ -59,7 +60,7 @@ export function viewKindsFor(types: { fields: TableField[] }[]): ViewKind[] {
     if (k === 'kanban') return types.some((t) => stageOf(t.fields));
     if (k === 'calendar' || k === 'timeline') return has('date');
     if (k === 'feed') return types.some((t) => feedFields(t.fields).text);
-    if (k === 'gallery') return has('file');
+    if (k === 'gallery') return types.some((t) => t.fields.some(canCover));
     return true;
   });
 }

@@ -3,6 +3,7 @@
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { SHARES_MIGRATIONS } from '@trame/shares';
+import { PREVIEWS_MIGRATIONS } from '@trame/previews';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
@@ -54,6 +55,7 @@ try {
     DATA_MIGRATIONS,
     PLANS_MIGRATIONS,
     SHARES_MIGRATIONS,
+    PREVIEWS_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

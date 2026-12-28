@@ -1,0 +1,22 @@
+{
+  "name": "@trame/previews",
+  "private": true,
+  "type": "module",
+  "description": "What a web address shows before it is opened: its title, its site, its picture.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

@@ -2,7 +2,15 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { apiAddress } from './api.ts';
-import { isInside, pictureKind, pictureOpener, refusal, toolDoor, type Link } from './index.ts';
+import {
+  isInside,
+  pageOpener,
+  pictureKind,
+  pictureOpener,
+  refusal,
+  toolDoor,
+  type Link,
+} from './index.ts';
 
 /** A small service: an MCP server with a sign-in, and a web API, as the real ones answer. */
 let server: Server;
@@ -50,6 +58,15 @@ beforeAll(async () => {
         return bearer === 'Bearer k'
           ? say(200, { path: url.pathname, query: url.search, method: req.method })
           : say(401, {});
+      if (url.pathname === '/page')
+        return res
+          .writeHead(200, { 'content-type': 'text/html; charset=iso-8859-1' })
+          .end(
+            Buffer.concat([
+              Buffer.from('<title>\xe9t\xe9</title>', 'latin1'),
+              Buffer.alloc(900_000, 32),
+            ]),
+          );
       if (url.pathname !== '/mcp') return say(404, {});
       if (bearer !== `Bearer ${live}`)
         return say(
@@ -225,5 +242,18 @@ describe('outside pictures (spec 055)', () => {
     // A page, then an address inside a network.
     expect(await pictureOpener({ local: true })(`${base}/`)).toBeNull();
     await expect(pictureOpener()('https://127.0.0.1/a.png')).rejects.toThrow('inside a network');
+  });
+});
+
+describe('a page to preview (spec 087)', () => {
+  it('A8: reads its top in its own letters, and never an address inside a network', async () => {
+    const page = await pageOpener({ local: true })(`${base}/page`);
+    expect(page!.html).toContain('<title>été</title>');
+    expect(page!.html.length).toBeLessThan(700_000);
+    expect(await pageOpener({ local: true })(`${base}/v1/x`)).toBeNull();
+    await expect(pageOpener()(`${base}/page`)).rejects.toThrow();
+    await expect(pageOpener()('https://127.0.0.1/')).rejects.toMatchObject({
+      reason: 'address_refused',
+    });
   });
 });

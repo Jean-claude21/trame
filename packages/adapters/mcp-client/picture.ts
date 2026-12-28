@@ -29,3 +29,45 @@ export function pictureOpener(options: { local?: boolean } = {}) {
     return mime ? { bytes, mime } : null;
   };
 }
+
+const MAX_PAGE = 600_000;
+/** Opens a public https page, and reads its first part: what a page says of itself is at its top. */
+export function pageOpener(options: { local?: boolean } = {}) {
+  const fetchFn = guardedFetch(options);
+  return async (address: string) => {
+    const response = await fetchFn(address, {
+      signal: AbortSignal.timeout(8_000),
+      headers: {
+        accept: 'text/html,application/xhtml+xml',
+        'accept-language': 'fr,en;q=0.8',
+        'user-agent': 'Mozilla/5.0 (compatible; TrameLinkPreview/1.0)',
+      },
+    });
+    const type = response.headers.get('content-type') ?? '';
+    if (!response.ok || !/html/i.test(type) || !response.body) {
+      await response.body?.cancel();
+      return null;
+    }
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    const reader = response.body.getReader();
+    while (size < MAX_PAGE) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      size += value.byteLength;
+    }
+    await reader.cancel().catch(() => undefined);
+    const bytes = Buffer.concat(parts);
+    const said =
+      /charset=["']?([\w-]+)/i.exec(type)?.[1] ??
+      /<meta[^>]+charset=["']?([\w-]+)/i.exec(bytes.subarray(0, 2048).toString('latin1'))?.[1];
+    let html: string;
+    try {
+      html = new TextDecoder(said ?? 'utf-8').decode(bytes);
+    } catch {
+      html = new TextDecoder().decode(bytes);
+    }
+    return { html, address: response.url || address };
+  };
+}

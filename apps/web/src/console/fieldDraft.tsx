@@ -56,7 +56,7 @@ export interface FieldDraft {
   /** Formula (spec 029). */
   expr: string;
   /** Display settings (spec 029); an empty text means « as Trame chooses ». */
-  format: 'plain' | 'email' | 'phone' | 'url';
+  format: 'plain' | 'email' | 'phone' | 'url' | 'place';
   decimals: string;
   style: NonNullable<Shown['style']>;
   max: string;
@@ -152,6 +152,51 @@ export const NEW_KINDS: Kind[] = [
   'link',
   'person',
 ];
+
+/** Texts that open, offered by their own name beside the kinds (spec 087). */
+const TEXTS = { 'text:url': m.shown_format_url, 'text:place': m.shown_format_place } as const;
+
+/** The kinds a new field may have, in a list to choose from. */
+export function KindSelect({
+  draft,
+  computed = false,
+  onChange,
+}: Readonly<{
+  draft: FieldDraft;
+  /** With those Trame computes. */
+  computed?: boolean;
+  onChange: (patch: Partial<FieldDraft>) => void;
+}>) {
+  const opens = `text:${draft.format}`;
+  return (
+    <select
+      className="finp"
+      aria-label={m.field_kind()}
+      value={draft.kind === 'text' && !draft.long && opens in TEXTS ? opens : draft.kind}
+      onChange={(e) => {
+        const [kind, format = 'plain'] = e.target.value.split(':');
+        onChange({
+          kind: kind as Kind,
+          format: format as FieldDraft['format'],
+          ...(format === 'plain' ? {} : { long: false }),
+        });
+      }}
+    >
+      {[...NEW_KINDS, ...(computed ? COMPUTED_KINDS : [])].flatMap((k) => [
+        <option key={k} value={k}>
+          {KIND_NAME[k]()}
+        </option>,
+        ...(k === 'text'
+          ? Object.entries(TEXTS).map(([value, name]) => (
+              <option key={value} value={value}>
+                {name()}
+              </option>
+            ))
+          : []),
+      ])}
+    </select>
+  );
+}
 
 /** Kinds computed by Trame (spec 029): offered where the collection exists, in its structure. */
 export const COMPUTED_KINDS: Kind[] = ['rollup', 'formula'];
@@ -908,13 +953,18 @@ function ShownSettings({
   );
   if (k === 'text' && !draft.long)
     parts.push(
-      select('format', m.shown_format(), ['plain', 'email', 'phone', 'url'] as const, (v) =>
-        ({
-          plain: m.shown_format_plain,
-          email: m.shown_format_email,
-          phone: m.shown_format_phone,
-          url: m.shown_format_url,
-        })[v](),
+      select(
+        'format',
+        m.shown_format(),
+        ['plain', 'email', 'phone', 'url', 'place'] as const,
+        (v) =>
+          ({
+            plain: m.shown_format_plain,
+            email: m.shown_format_email,
+            phone: m.shown_format_phone,
+            url: m.shown_format_url,
+            place: m.shown_format_place,
+          })[v](),
       ),
     );
   if (k === 'number' || k === 'money' || computed)

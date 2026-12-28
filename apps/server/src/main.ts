@@ -6,6 +6,7 @@ import { accountsRoutes, localIdentity, type Account } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
+import { previewsRoutes } from '@trame/previews';
 import { listShared, sharesRoutes } from '@trame/shares';
 import { structureRoutes } from '@trame/structure';
 import {
@@ -63,7 +64,7 @@ import {
 import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
 import { openaiBrain } from '@trame/adapter-openai';
 import { toolsRoutes, type Tools } from '@trame/tools';
-import { pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
+import { pageOpener, pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
 import { readOffice, writeOffice } from '@trame/adapter-office';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
@@ -132,6 +133,7 @@ if (config.NODE_ENV === 'production')
 const readPdf = async (bytes: Uint8Array) =>
   (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
 const readers = { pdf: readPdf, office: readOffice };
+const picture = pictureOpener({ local: config.NODE_ENV !== 'production' });
 const originals: Originals =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
     ? {
@@ -331,7 +333,7 @@ const assistant: AssistantDeps | null = db
         : null,
       readers,
       office: writeOffice,
-      picture: pictureOpener({ local: config.NODE_ENV !== 'production' }),
+      picture,
       onError: (error) => log.error('assistant: a part failed', { error }),
       // What people say is never logged: only on a developer’s own machine, to follow the AI.
       ...(config.NODE_ENV === 'development' && config.LOG_LEVEL === 'debug'
@@ -444,7 +446,12 @@ const features = db
         log,
       }),
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
-      sharesRoutes({ db, mailer, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      sharesRoutes({ db, mailer, originals, picture, publicUrl: config.TRAME_PUBLIC_URL }),
+      previewsRoutes({
+        db,
+        picture,
+        page: pageOpener({ local: config.NODE_ENV !== 'production' }),
+      }),
       structureRoutes({ db }),
       entriesRoutes({ db }),
       accessRoutes({

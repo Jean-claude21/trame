@@ -642,6 +642,26 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     delete deps.callSeconds;
   });
 
+  it('087: minutes a plan counts are never cut by the day’s limit, nor taken from it', async () => {
+    const talks = `/v1/spaces/${space}/talk`;
+    const limit = deps.dailyLimit;
+    const { used, calls } = await json('GET', '/v1/me/assistant');
+    deps.callSeconds = async () => calls.seconds + 7200;
+    const { talk } = await json('POST', `${talks}/call`, { title: 'Appel' });
+    const lasted = (heard: number) =>
+      json('POST', `/v1/me/talks/${talk}/heard`, { said: [], heard, spoken: heard });
+    for (let i = 0; i < 6; i++) expect(await lasted(600)).toEqual({ over: null });
+    // An hour of voice: the writing keeps what it had.
+    expect((await json('GET', '/v1/me/assistant')).used).toBeCloseTo(used);
+    // The day of writing is spent: a call still opens, a message does not.
+    deps.dailyLimit = 0;
+    expect((await call('POST', `${talks}/call`, { title: 'Appel' })).status).toBe(200);
+    // Without a plan, the limit protects as before.
+    delete deps.callSeconds;
+    expect((await call('POST', `${talks}/call`, { title: 'Appel' })).status).toBe(429);
+    deps.dailyLimit = limit;
+  });
+
   it('062: the notes that wait are filed alone, and nothing is asked when none is new', async () => {
     await json('POST', `/v1/spaces/${space}/talk/do`, {
       name: 'remember',

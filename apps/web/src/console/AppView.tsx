@@ -16,8 +16,6 @@ import {
   canAddIn,
   canPropose,
   canShape,
-  fileUrl,
-  isImage,
   MAX_ENTRIES,
   type EntriesRead,
   type Entry,
@@ -27,16 +25,16 @@ import {
   type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
-import { formatValue, titleOf } from './format.ts';
+import { formatValue } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { filterEntries, linkedIn, viewEntries } from './views.ts';
 import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { FeedView } from './FeedView.tsx';
+import { GalleryView } from './GalleryView.tsx';
 import { TimelineView } from './TimelineView.tsx';
 import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
-import { useOpenEntry } from './open.ts';
 import { KanbanView } from './KanbanView.tsx';
 import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
@@ -145,50 +143,6 @@ function TableView({
         </section>
       ))}
     </>
-  );
-}
-
-/** Cards with each entry's files (mockup `VK.gallery`): the first image shows, from the Drive. */
-function GalleryView({ types, entries }: Readonly<{ types: Type[]; entries: Entry[] }>) {
-  const open = useOpenEntry();
-  const { space, files: known } = useConsole();
-  const refs = (entry: Entry) => {
-    const type = types.find((t) => t.id === entry.typeId);
-    return (type?.fields ?? [])
-      .filter((f) => f.kind === 'file')
-      .flatMap((f) =>
-        Array.isArray(entry.values[f.key]) ? (entry.values[f.key] as unknown[]) : [],
-      )
-      .map((r) => (typeof r === 'string' ? r : (r as { file: string }).file));
-  };
-  return (
-    <div className="pb">
-      <div className="gal">
-        {entries.map((entry) => {
-          const ids = refs(entry);
-          const image = ids
-            .map((id) => known.find((f) => f.id === id))
-            .find((f) => f && isImage(f.mime) && !f.missingSince);
-          return (
-            <button className="gcard" type="button" key={entry.id} onClick={() => open(entry.id)}>
-              <span className="gpv">
-                {image ? (
-                  <img src={fileUrl(space, image)} alt="" loading="lazy" />
-                ) : (
-                  <Icon name="i-file" />
-                )}
-              </span>
-              <b>{titleOf(entry)}</b>
-              <small>
-                {types.find((t) => t.id === entry.typeId)?.name} ·{' '}
-                {ids.length ? m.value_files({ count: ids.length }) : m.no_file()}
-              </small>
-            </button>
-          );
-        })}
-      </div>
-      <p className="kfoot">{m.entries_count({ count: entries.length })}</p>
-    </div>
   );
 }
 
@@ -335,7 +289,7 @@ export function AppView({
         type={type}
         settings={asSet(type.id)}
         onChange={(next) => setTable(type.id, next)}
-        onlyWhere={kind !== 'table'}
+        kind={kind}
       >
         <button className="btn sm ghost" type="button" onClick={() => exportTable(type)}>
           <Icon name="i-file" />
@@ -383,11 +337,27 @@ export function AppView({
     const props = { types, entries: shown };
     switch (kind) {
       case 'kanban':
-        return <KanbanView {...props} tables={tables} tools={tools} onSettings={keepWhere} />;
+        return (
+          <KanbanView
+            {...props}
+            tables={tables}
+            names={names}
+            tools={tools}
+            onSettings={keepWhere}
+          />
+        );
       case 'calendar':
         return <Calendar key={view.id} types={types} entries={shown} opens={view.mode} />;
       case 'timeline':
-        return <TimelineView key={view.id} {...props} spans={view.layout.spans} />;
+        return (
+          <TimelineView
+            key={view.id}
+            {...props}
+            spans={view.layout.spans}
+            tables={tables}
+            names={names}
+          />
+        );
       case 'tree':
         return (
           <TreeView
@@ -396,10 +366,14 @@ export function AppView({
             type={types.find((t) => t.id === view.layout.tree?.type)}
             all={entries}
             shown={treeOrder()}
+            settings={tables[view.layout.tree?.type ?? '']}
+            names={names}
           />
         );
       case 'feed':
-        return <FeedView key={view.id} types={types} entries={inOrder()} />;
+        return (
+          <FeedView key={view.id} types={types} entries={inOrder()} tables={tables} names={names} />
+        );
       case 'tracker':
         return (
           <TrackerView
@@ -411,7 +385,7 @@ export function AppView({
           />
         );
       case 'gallery':
-        return <GalleryView {...props} />;
+        return <GalleryView types={types} entries={inOrder()} tables={tables} names={names} />;
       case 'chart':
         return (
           <div className="pb">
@@ -522,7 +496,7 @@ export function AppView({
           </select>
         ) : null}
         <button
-          className={`iconbtn${barOpen ? ' on' : ''}`}
+          className={`btn sm ghost${barOpen ? ' open' : ''}`}
           type="button"
           aria-label={m.filter()}
           aria-expanded={barOpen}
@@ -530,6 +504,7 @@ export function AppView({
           onClick={() => setFilterOpen(!filterOpen)}
         >
           <Icon name="i-filter" />
+          <span className="hm-l">{m.filter()}</span>
         </button>
         {space.role === 'owner' && (view.id || !holder.whole) ? (
           <ShareButton holder={holder} view={view} />

@@ -39,6 +39,7 @@ import {
   DATE_SPANS,
   type DateSpan,
   tableProblem,
+  shownFields,
   stageOf,
   valueOf,
   waysOf,
@@ -1969,7 +1970,9 @@ async function run(
         const entries = found.slice(skip, skip + limit);
         const left = found.length - skip - entries.length;
         const order = settings.sort?.length ? 'in the order asked' : 'newest first';
-        const shown = type.fields.filter((f) => f.key !== 'title' && f.kind !== 'file').slice(0, 4);
+        // The fields the view shows, as on their screen (spec 087).
+        const drawable = type.fields.filter((f) => f.key !== 'title' && f.kind !== 'file');
+        const shown = shownFields(drawable, settings.columns, drawable.slice(0, 4)).slice(0, 6);
         const full = (e: Entry) => fullLines(structure, type, e);
         const { names } = read.tables[0]!;
         // A view in columns or in a calendar comes in its own order (spec 040).

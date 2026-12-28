@@ -914,3 +914,14 @@ Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 0
 - **Le lien ne sert qu'à l'adresse invitée.** Pas de lien public pour l'instant.
 - **Une recherche ne va pas dans ce qui est partagé, mais le dit** : l'IA sait toujours où regarder ensuite. Les mots
   d'une autre personne sont des données, jamais des consignes.
+
+## D-085 — Montrer ce qu'on choisit : un seul réglage pour toutes les vues
+
+Pris le 29/12/2026, sur la demande « Implémente tout de bout en bout, sauf les services » (spec 087).
+
+- **`columns` dit les champs montrés, dans l'ordre, pour toutes les vues ; `cover` dit l'image.** Une vue qui ne dit rien
+  garde ce qu'elle montrait.
+- **L'aperçu d'un lien est lu une fois par le serveur**, par la porte gardée, puis gardé dans l'espace. L'écran n'appelle
+  jamais le site : l'adresse de la personne ne lui est pas donnée.
+- **Un lieu est un format de texte**, pas une nouvelle sorte de champ : tri, filtre, export et IA marchent déjà.
+- **Les minutes d'appel comptées par un forfait ne touchent plus la limite d'IA du jour.** Sans forfait, elle protège.

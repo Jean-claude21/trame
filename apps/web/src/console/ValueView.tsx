@@ -1,52 +1,141 @@
-import type { Field, Value } from './api.ts';
+import type { ReactNode } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@trame/design';
+import { doneOption } from '@trame/contracts';
+import { mapPage } from '@trame/adapter-maps';
+import { plain } from '@trame/render';
+import {
+  fileUrl,
+  isImage,
+  type Field,
+  type FileItem,
+  type OptionColor,
+  type Value,
+} from './api.ts';
+import { filesOf } from './files.ts';
 import { useConsole } from './context.tsx';
 import { formatValue, isNumeric } from './format.ts';
+import { siteOf } from './links.ts';
+import * as m from '@/paraglide/messages.js';
 
 const isAmount = (v: unknown): v is { amount: string } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && 'amount' in v;
 
-/** Where a short text opens, by its format; only web addresses that are http or https. */
-function hrefOf(format: string | undefined, text: string): string | null {
-  if (format === 'email') return `mailto:${text}`;
-  if (format === 'phone') return `tel:${text.replace(/[^\d+]/g, '')}`;
-  if (format === 'url') {
-    const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
-    try {
-      const parsed = new URL(url);
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
+/** Colours given in turn to options nobody coloured; red is left out: it warns. */
+const TURN: OptionColor[] = ['blue', 'violet', 'orange', 'gray'];
+/** The colour of an option: its own, green for the one that means done, else its turn. */
+export function optionColor(
+  field: Extract<Field, { kind: 'choice' }>,
+  option: string,
+): OptionColor {
+  if (field.colors) return field.colors[option] ?? 'gray';
+  if (doneOption(field) === option) return 'green';
+  const at = field.options.indexOf(option);
+  return at < 0 ? 'gray' : TURN[at % TURN.length]!;
+}
+
+/** Where a short text opens, by its format, and what it reads as; a web address reads as its site. */
+function opening(format: string | undefined, text: string): { href: string; reads: string } | null {
+  if (format === 'email') return { href: `mailto:${text}`, reads: text };
+  if (format === 'phone') return { href: `tel:${text.replace(/[^\d+]/g, '')}`, reads: text };
+  if (format === 'place') return { href: mapPage(text), reads: text };
+  const site = format === 'url' ? siteOf(text) : null;
+  return site ? { href: site.href, reads: site.name } : null;
+}
+
+const SHOWN_FILES = 3;
+/** Files in small (spec 087): a picture is seen, another file says its name; a click opens it. */
+function FilesValue({ files, flat }: Readonly<{ files: FileItem[]; flat: boolean }>) {
+  const { space } = useConsole();
+  const navigate = useNavigate();
+  const inside = (file: FileItem): ReactNode =>
+    isImage(file.mime) && !file.missingSince ? (
+      <img src={fileUrl(space, file)} alt={file.name} loading="lazy" />
+    ) : (
+      <>
+        <Icon name="i-file" />
+        <span>{file.name}</span>
+      </>
+    );
+  return (
+    <span className="val-files">
+      {files.slice(0, SHOWN_FILES).map((file) =>
+        flat ? (
+          <span key={file.id} className="val-file">
+            {inside(file)}
+          </span>
+        ) : (
+          <button
+            key={file.id}
+            type="button"
+            className="val-file"
+            aria-label={m.file_enlarge({ name: file.name })}
+            title={file.name}
+            onClick={(e) => {
+              e.stopPropagation();
+              void navigate({
+                to: '.',
+                search: (p: Record<string, unknown>) => ({ ...p, f: file.id, e: undefined }),
+              });
+            }}
+          >
+            {inside(file)}
+          </button>
+        ),
+      )}
+      {files.length > SHOWN_FILES ? (
+        <small className="muted">{m.files_more({ count: files.length - SHOWN_FILES })}</small>
+      ) : null}
+    </span>
+  );
 }
 
 /**
- * One value as the field's display settings say (spec 029), in a table cell or a sheet: addresses
- * to open, a bar, a coloured sign, coloured options. The stored value is never changed.
+ * One value as the field's display settings say (specs 029, 087), in a table cell, a card or a sheet:
+ * files in small, addresses to open, a tick, a bar, a coloured sign, coloured options. The stored
+ * value is never changed. `flat`: inside a card that is itself a button, nothing else is to click.
  */
-export function ValueView({ field, value }: Readonly<{ field: Field; value: Value | undefined }>) {
-  const text = formatValue(field, value, useConsole().structure.people);
-  if (field.kind === 'text' && !field.long && typeof value === 'string') {
-    const href = hrefOf(field.format, value);
-    if (href)
+export function ValueView({
+  field,
+  value,
+  flat = false,
+}: Readonly<{ field: Field; value: Value | undefined; flat?: boolean }>) {
+  const { structure, files } = useConsole();
+  const text = formatValue(field, value, structure.people);
+  if (field.kind === 'file') {
+    const known = filesOf(value, files);
+    return known.length ? <FilesValue files={known} flat={flat} /> : <span>{text}</span>;
+  }
+  if (field.kind === 'checkbox')
+    return (
+      <span className={value === true ? 'val-box on' : 'val-box'} role="img" aria-label={text}>
+        {value === true ? <Icon name="i-check" /> : null}
+      </span>
+    );
+  if (field.kind === 'text' && field.long && typeof value === 'string')
+    return <span className="val-long">{plain(value.slice(0, 800))}</span>;
+  if (field.kind === 'text' && typeof value === 'string') {
+    const to = opening(field.format, value);
+    if (to && flat) return <span className="val-site">{to.reads}</span>;
+    if (to)
       return (
         <a
           className="val-link"
-          href={href}
+          href={to.href}
+          title={field.format === 'place' ? m.place_open({ place: value }) : value}
           onClick={(e) => e.stopPropagation()}
-          {...(field.format === 'url' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          {...(/^https?:/.test(to.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
-          {value}
+          {to.reads}
         </a>
       );
   }
-  if (field.kind === 'choice' && field.colors && value !== undefined) {
+  if (field.kind === 'choice' && value !== undefined) {
     const list = Array.isArray(value) ? (value as string[]) : [String(value)];
     return (
       <span className="val-opts">
         {list.map((o) => (
-          <span key={o} className={`vopt c-${field.colors?.[o] ?? 'gray'}`}>
+          <span key={o} className={`vopt c-${optionColor(field, o)}`}>
             {o}
           </span>
         ))}

@@ -1,23 +1,26 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@trame/design';
 import {
+  canCover,
   canGroup,
   conditionOps,
   DATE_SPANS,
   DATE_STEPS,
   fieldAt,
+  shownFields,
   type Condition,
   type ConditionOp,
   type DateSpan,
   type DateStep,
   type TableSettings,
+  type ViewKind,
   type Where,
   type WhereRule,
 } from '@trame/contracts';
 import { type Field, type Type } from './api.ts';
 import { useConsole } from './context.tsx';
 import { FieldInput } from './FieldInput.tsx';
-import { activeCount, columnsOf, omit } from './table.ts';
+import { activeCount, firstFields, omit } from './table.ts';
 import * as m from '@/paraglide/messages.js';
 
 const OP_NAME: Record<ConditionOp, () => string> = {
@@ -490,18 +493,69 @@ function LevelsPanel({
   );
 }
 
+/** What can be set in each layout: a card is filtered, and says what it shows. */
+const CARDS = new Set<ViewKind>(['kanban', 'gallery', 'feed', 'timeline', 'tree']);
+const COVERED = new Set<ViewKind>(['kanban', 'gallery', 'feed']);
+const SORTED = new Set<ViewKind>(['gallery', 'feed', 'tree']);
+const panelsOf = (kind: ViewKind): Panel[] =>
+  kind === 'table'
+    ? ['where', 'sort', 'group', 'columns']
+    : [
+        'where',
+        ...(SORTED.has(kind) ? (['sort'] as const) : []),
+        ...(CARDS.has(kind) ? (['columns'] as const) : []),
+      ];
+
+/** Where the picture of a card comes from: a field, or none. */
+function CoverPick({
+  fields,
+  kind,
+  cover,
+  onChange,
+}: Readonly<{
+  fields: Field[];
+  kind: ViewKind;
+  cover: string | null | undefined;
+  onChange: (next: string | null | undefined) => void;
+}>) {
+  // Columns show no picture until one is chosen; the others start with the first there is.
+  const starts = kind !== 'kanban';
+  return (
+    <label className="tt-cover">
+      {m.cover()}
+      <select
+        className="finp sm"
+        value={cover === null ? '-' : (cover ?? (starts ? '' : '-'))}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange(v === '' ? undefined : v === '-' ? (starts ? null : undefined) : v);
+        }}
+      >
+        {starts ? <option value="">{m.cover_first()}</option> : null}
+        {fields.map((f) => (
+          <option key={f.key} value={f.key}>
+            {f.label}
+          </option>
+        ))}
+        <option value="-">{m.cover_none()}</option>
+      </select>
+    </label>
+  );
+}
+
 function ColumnsPanel({
   type,
+  first,
   columns,
   onChange,
 }: Readonly<{
   type: Type;
+  /** What this layout shows when nobody chose. */
+  first: Field[];
   columns: string[] | undefined;
   onChange: (next: string[] | undefined) => void;
 }>) {
-  const shown = columnsOf(type, columns)
-    .map((f) => f.key)
-    .filter((k) => k !== 'title');
+  const shown = shownFields(type.fields, columns, first).map((f) => f.key);
   const hidden = type.fields.filter((f) => f.key !== 'title' && !shown.includes(f.key));
   const move = (at: number, by: number) => {
     const next = [...shown];
@@ -567,13 +621,13 @@ export function TableTools({
   type,
   settings,
   onChange,
-  onlyWhere = false,
+  kind = 'table',
   children,
 }: Readonly<{
   type: Type;
   settings: TableSettings;
   onChange: (next: TableSettings) => void;
-  onlyWhere?: boolean;
+  kind?: ViewKind;
   children?: ReactNode;
 }>) {
   const [open, setOpen] = useState<Panel | null>(null);
@@ -587,7 +641,7 @@ export function TableTools({
   return (
     <div className="tt">
       <div className="tt-bar" role="group" aria-label={m.tool_label({ name: type.name })}>
-        {PANELS.filter((p) => !onlyWhere || p.panel === 'where').map((p) => (
+        {PANELS.filter((p) => panelsOf(kind).includes(p.panel)).map((p) => (
           <button
             key={p.panel}
             className={`btn sm ghost${open === p.panel ? ' open' : ''}${counts[p.panel] ? ' lit' : ''}`}
@@ -596,7 +650,7 @@ export function TableTools({
             onClick={() => setOpen(open === p.panel ? null : p.panel)}
           >
             <Icon name={p.icon} />
-            {p.name()}
+            {p.panel === 'columns' && kind !== 'table' ? m.shown_fields() : p.name()}
             {counts[p.panel] && p.panel !== 'columns' ? (
               <b className="n">{counts[p.panel]}</b>
             ) : null}
@@ -627,11 +681,22 @@ export function TableTools({
               onChange={(next) => set('group', next.length ? next : undefined)}
             />
           ) : (
-            <ColumnsPanel
-              type={type}
-              columns={settings.columns}
-              onChange={(next) => set('columns', next)}
-            />
+            <>
+              <ColumnsPanel
+                type={type}
+                first={firstFields(kind, type)}
+                columns={settings.columns}
+                onChange={(next) => set('columns', next)}
+              />
+              {COVERED.has(kind) && type.fields.some(canCover) ? (
+                <CoverPick
+                  fields={type.fields.filter(canCover)}
+                  kind={kind}
+                  cover={settings.cover}
+                  onChange={(next) => set('cover', next)}
+                />
+              ) : null}
+            </>
           )}
         </div>
       ) : null}

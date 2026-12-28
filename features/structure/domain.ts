@@ -69,8 +69,8 @@ export const Field = z.discriminatedUnion('kind', [
     kind: z.literal('text'),
     long: z.boolean().default(false),
     unique: z.boolean().default(false),
-    /** Short text: shown as plain text, or as an e-mail, phone or web address to open. */
-    format: z.enum(['plain', 'email', 'phone', 'url']).optional(),
+    /** Short text: shown as plain text, or as an e-mail, phone, web address or place to open. */
+    format: z.enum(['plain', 'email', 'phone', 'url', 'place']).optional(),
     default: z.string().trim().min(1).max(500).optional(),
   }),
   z.object({

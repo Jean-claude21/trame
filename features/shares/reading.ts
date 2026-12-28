@@ -12,6 +12,7 @@ import {
 } from '@trame/entries';
 import { fileContent, listFiles, type FileRow, type Originals } from '@trame/files';
 import { AppError, withSystem, type Database } from '@trame/platform';
+import { knownPreviews, previewPicture, type Preview } from '@trame/previews';
 import { can, roleIn } from '@trame/spaces';
 import { readStructure, type Structure, type Type, type View } from '@trame/structure';
 import {
@@ -217,6 +218,32 @@ export async function sharedFile(
   const { sharer, shape, entries } = await openPart(db, share);
   if (!filesShown(shape.types, entries).has(file)) throw new AppError('file_not_found', 404);
   return fileContent(db, originals, sharer, share.spaceId, file);
+}
+
+/** The previews, already read, of the web addresses the shown fields hold; no page is opened for a guest. */
+export async function sharedPreviews(
+  db: Database,
+  account: Account,
+  id: string,
+): Promise<{ spaceId: string; previews: Preview[] }> {
+  const share = await mine(db, account, id);
+  const { shape, entries } = await openPart(db, share);
+  const held = entries.flatMap((e) =>
+    (shape.types.find((t) => t.id === e.typeId)?.fields ?? [])
+      .filter((f) => f.kind === 'text' && f.format === 'url')
+      .flatMap((f) => (typeof e.values[f.key] === 'string' ? [e.values[f.key] as string] : [])),
+  );
+  return {
+    spaceId: share.spaceId,
+    previews: await knownPreviews(db, share.spaceId, [...new Set(held)]),
+  };
+}
+
+/** Where the picture of one of those previews is; any other does not exist for them. */
+export async function sharedPicture(db: Database, account: Account, id: string, preview: string) {
+  const { spaceId, previews } = await sharedPreviews(db, account, id);
+  if (!previews.some((p) => p.picture === preview)) throw new AppError('preview_not_found', 404);
+  return previewPicture(db, spaceId, preview);
 }
 
 const Values = z.record(z.string().min(1).max(60), z.unknown());

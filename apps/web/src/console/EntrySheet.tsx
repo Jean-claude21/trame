@@ -22,6 +22,7 @@ import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
 import { filled, TemplateForm, templateFrom } from './templates.tsx';
+import { LinkCard } from './previews.tsx';
 import { ValueView } from './ValueView.tsx';
 import { SharedEntrySheet } from '@/shares/SharedEntry.tsx';
 import { ShareModal } from '@/shares/ShareModal.tsx';
@@ -215,6 +216,11 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
                     ) : (
                       <ValueView field={f} value={entry.values[f.key]} />
                     )}
+                    {f.kind === 'text' &&
+                    f.format === 'url' &&
+                    typeof entry.values[f.key] === 'string' ? (
+                      <LinkCard address={entry.values[f.key] as string} />
+                    ) : null}
                     {isComputed(f) ? <small className="how-c">{m.how_computed()}</small> : null}
                   </Prop>
                 ))}

@@ -17,6 +17,7 @@ import { ENTRIES_MIGRATIONS, entriesRoutes, submitChange } from '@trame/entries'
 import { FILES_MIGRATIONS, filesRoutes, type LocalStore } from '@trame/files';
 import { ROUTINES_MIGRATIONS, routinesRoutes } from '@trame/routines';
 import { ACCESS_MIGRATIONS, accessRoutes } from '@trame/access';
+import { PREVIEWS_MIGRATIONS, previewsRoutes } from '@trame/previews';
 import { SHARES_MIGRATIONS, sharesRoutes } from '@trame/shares';
 import { createApp } from './app.ts';
 
@@ -31,6 +32,7 @@ describe.skipIf(!adminUrl)('a part of a space, shared (spec 086)', () => {
   let app: Hono;
   let space = '';
   const mails: { to: string; subject: string; text: string }[] = [];
+  const pages: string[] = [];
   const kept = new Map<string, Uint8Array>();
   const local: LocalStore = {
     put: async ({ name, bytes }) => {
@@ -106,9 +108,22 @@ describe.skipIf(!adminUrl)('a part of a space, shared (spec 086)', () => {
       ROUTINES_MIGRATIONS,
       ACCESS_MIGRATIONS,
       SHARES_MIGRATIONS,
+      PREVIEWS_MIGRATIONS,
     ]);
     const mailer = { send: async (m: (typeof mails)[number]) => void mails.push(m) };
     const originals = { kind: 'local' as const, local };
+    const page = async (address: string) => {
+      pages.push(address);
+      if (address.includes('refuses')) throw new Error('no');
+      return {
+        address,
+        html: '<title>Own</title><meta property="og:title" content="L&#39;atelier &amp; co"><meta content="/une.png" property="og:image">',
+      };
+    };
+    const picture = async (address: string) =>
+      address === 'https://shop.example/une.png'
+        ? { bytes: new Uint8Array([1, 2]), mime: 'image/png' }
+        : null;
     app = createApp({
       features: [
         accountsRoutes({ db, mailer, admins: [], publicUrl: PUBLIC, log: createLogger('error') }),
@@ -118,7 +133,8 @@ describe.skipIf(!adminUrl)('a part of a space, shared (spec 086)', () => {
         accessRoutes({ db, submit: (a, s, i) => submitChange(db, a, s, i, { internal: true }) }),
         filesRoutes({ db, originals, publicUrl: PUBLIC }),
         routinesRoutes({ db, deps: { mailer, publicUrl: PUBLIC } }),
-        sharesRoutes({ db, mailer, originals, publicUrl: PUBLIC }),
+        sharesRoutes({ db, mailer, originals, picture, publicUrl: PUBLIC }),
+        previewsRoutes({ db, page, picture }),
       ],
     });
     for (const name of ['ada', 'ben', 'cleo']) await signUp(name);
@@ -532,6 +548,52 @@ describe.skipIf(!adminUrl)('a part of a space, shared (spec 086)', () => {
     expect(after.fields.some((f: Json) => f.key === 'pro')).toBe(false);
     expect(titles(await read(s))).toEqual([]);
     await remove(s);
+  });
+
+  it('087 A7, A8, A9: a link is read once, kept bare when refused, and shown to a guest only if its field is', async () => {
+    const type = randomUUID();
+    await change([
+      {
+        op: 'type.create',
+        id: type,
+        type: {
+          name: 'Liens',
+          fields: [
+            { key: 'title', label: 'Nom', kind: 'text' },
+            { key: 'site', label: 'Site', kind: 'text', format: 'url' },
+          ],
+        },
+      },
+    ]);
+    const addresses = ['shop.example/a', 'https://refuses.example', 'not an address'];
+    await make(type, { title: 'Un', site: addresses[0] });
+    const at = `/v1/spaces/${space}/previews`;
+    const got = await ask('ada', 'POST', at, { addresses });
+    expect(got.body.previews).toMatchObject([
+      { address: 'shop.example/a', title: "L'atelier & co", site: 'shop.example' },
+      { address: 'https://refuses.example', title: '', site: 'refuses.example', picture: null },
+    ]);
+    await ask('ada', 'POST', at, { addresses });
+    expect(pages).toEqual(['https://shop.example/a', 'https://refuses.example/']);
+    await ask('ada', 'POST', at, { addresses: ['shop.example/a'], again: true });
+    expect(pages).toHaveLength(3);
+    const { picture } = got.body.previews[0];
+    const image = await raw('ada', 'GET', `${at}/${picture}/picture`);
+    expect([image.status, image.headers.get('content-type')]).toEqual([200, 'image/png']);
+    // Someone else has no door to them.
+    expect((await ask('ben', 'POST', at, { addresses })).status).toBe(404);
+    expect((await raw('ben', 'GET', `${at}/${picture}/picture`)).status).toBe(404);
+    const seen = await share({ kind: 'type', target: type });
+    const guest = `/v1/shared/${seen}/previews`;
+    expect((await ask('ben', 'POST', guest, { addresses })).body.previews).toHaveLength(1);
+    expect((await raw('ben', 'GET', `${guest}/${picture}/picture`)).status).toBe(200);
+    await ask('ada', 'PATCH', `/v1/spaces/${space}/shares/${seen}`, {
+      fields: { [type]: ['title'] },
+    });
+    expect((await ask('ben', 'POST', guest, { addresses })).body.previews).toEqual([]);
+    expect((await raw('ben', 'GET', `${guest}/${picture}/picture`)).status).toBe(404);
+    expect(pages).toHaveLength(3);
+    await remove(seen);
   });
 
   it('only an owner shares, never with a member; what one could share stops with the role', async () => {

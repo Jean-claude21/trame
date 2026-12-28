@@ -381,7 +381,7 @@
   "field_options_of": "Options for field {label}",
   "field_remove_short": "Remove",
   "field_title_stays": "The title always stays.",
-  "filter": "Filter and arrange",
+  "filter": "Display",
   "filter_clear": "Clear",
   "filter_none": "No entry matches this filter.",
   "filter_placeholder": "Words to find in this app",
@@ -1466,7 +1466,7 @@
   "order_desc": "descending",
   "column_up": "Move “{name}” earlier",
   "column_down": "Move “{name}” later",
-  "columns_default": "Default columns",
+  "columns_default": "Default display",
   "tool_pick_one": "Choose one collection to filter it by field.",
   "table_not_saved": "Settings not saved",
   "table_save": "Save in the view",
@@ -2865,5 +2865,14 @@
   "error_share_invalid": "This share link no longer works.",
   "error_share_other_email": "This share is meant for another address.",
   "error_shared_not_allowed": "This share does not let you make this change.",
-  "error_shared_outside": "This change touches something not shared with you."
+  "error_shared_outside": "This change touches something not shared with you.",
+  "shown_fields": "Fields shown",
+  "cover": "Cover picture",
+  "cover_first": "The first one found",
+  "cover_none": "None",
+  "file_enlarge": "Enlarge {name}",
+  "files_more": "and {count} more",
+  "place_open": "See {place} on a map",
+  "shown_format_place": "Place",
+  "preview_again": "Read the page again"
 }
