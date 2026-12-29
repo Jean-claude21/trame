@@ -467,6 +467,13 @@ async function carriedReads(
   }
 }
 
+interface Sending {
+  /** The answer uncut, for a program that reads it. */
+  whole?: boolean;
+  /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
+  fill?: (input: Record<string, unknown>) => Promise<Record<string, unknown>>;
+}
+
 /**
  * The one way out. The right of the action decides: refused, waiting for the person's word, or gone
  * now. The values the person imposed always win over the ones asked for.
@@ -483,7 +490,9 @@ export async function callTool(
     readsOnly?: boolean;
     /** The tools this work may use, by id; all of them when left out. */
     among?: string[] | undefined;
-  },
+    /** The person already agreed to this very call, as it is (spec 092): it waits for nobody. */
+    agreed?: boolean;
+  } & Sending,
 ): Promise<CallAnswer> {
   const parsed = ToolCall.safeParse(ask);
   if (!parsed.success)
@@ -501,7 +510,7 @@ export async function callTool(
   if (action.right === 'no') throw new AppError('tool_action_refused', 403, { action: wanted });
   const sends = { ...input, ...action.fixed };
   const carrier = carrierOf(tools, tool.address, action.name);
-  let waits = action.right === 'ask' && from.via !== 'console';
+  let waits = action.right === 'ask' && from.via !== 'console' && !from.agreed;
   if (carrier && (waits || from.readsOnly)) {
     const reads = await carriedReads(db, tools, account, tool.id, carrier, sends);
     if (from.readsOnly && !reads) throw new AppError('tool_reads_only', 403, { action: wanted });
@@ -528,7 +537,7 @@ export async function callTool(
         )
       ).rows[0]!.id,
   );
-  return waits ? { state: 'waiting', id } : run(db, tools, account, id);
+  return waits ? { state: 'waiting', id } : run(db, tools, account, id, from);
 }
 
 /** Sends one call already written down, and keeps how it went. */
@@ -537,6 +546,7 @@ async function run(
   tools: Tools,
   account: Account,
   id: string,
+  { whole = false, fill }: Sending = {},
 ): Promise<CallAnswer & { text: string }> {
   const call = await withSystem(
     db,
@@ -551,17 +561,14 @@ async function run(
   let state: 'done' | 'failed' = 'done';
   let text: string;
   try {
+    const input = fill ? await fill(call.input) : call.input;
     const answer = await inTurn(call.tool, async () =>
-      tools.door.call(
-        linkOf(db, tools, await rowOf(db, account, call.tool)),
-        call.action,
-        call.input,
-      ),
+      tools.door.call(linkOf(db, tools, await rowOf(db, account, call.tool)), call.action, input),
     );
     if (answer.failed) state = 'failed';
     text = answer.text;
   } catch (error) {
-    const reason = doorReason(error);
+    const reason = error instanceof AppError ? error.code : doorReason(error);
     state = 'failed';
     text = reason;
     // A closed door is said on the tool too, so the person knows before the next try.
@@ -579,7 +586,7 @@ async function run(
       cut(text, MAX_KEPT),
     ]),
   );
-  return { state, id, text: cut(text, MAX_ANSWER) };
+  return { state, id, text: whole ? text : cut(text, MAX_ANSWER) };
 }
 
 /** « Always »: the action goes from now on, or only the one it carried when it carries others. */

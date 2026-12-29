@@ -87,6 +87,19 @@ export type RoutineWhen = z.infer<typeof RoutineWhen>;
 /** A schedule as written, the minute left out meaning on the hour. */
 export type RoutineWhenInput = z.input<typeof RoutineWhen>;
 
+/** A field of a collection, by its key, and what goes in it. */
+const ByField = z.record(z.string().min(1).max(60), z.string().min(1).max(200));
+/** Which service, which action, with what: the same for bringing and for doing. */
+const Asked = {
+  /** The person's words for it: what its line says. */
+  name: z.string().trim().min(1).max(120),
+  /** A tool of the person, by id; `trame` for a service of Trame itself. */
+  tool: z.union([z.uuid(), z.literal('trame')]),
+  action: z.string().min(1).max(200),
+  /** What is sent, as agreed. `{today}`, `{today-7}` and `{last}` are the only words that move. */
+  input: z.record(z.string(), z.unknown()).default({}),
+};
+
 /**
  * What it does: a reminder in the person's words; a skill of the space, which the person's
  * assistant reads and follows (spec 024); or an entry written from a template of its collection
@@ -125,7 +138,39 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     tools: z.array(z.uuid()).max(30).optional(),
     text: z.string().trim().max(600).optional(),
   }),
+  /**
+   * A service brings rows into a collection (spec 092), without any AI: where the rows are in its
+   * answer, what makes each one unique, which part goes in which field.
+   */
+  z.object({
+    kind: z.literal('bring'),
+    ...Asked,
+    /** Where the rows are, as `body.data`; found by itself when left out. */
+    list: z.string().max(200).optional(),
+    /** The part that names a row for good; found by itself when left out. */
+    unique: z.string().max(200).optional(),
+    map: ByField,
+    /** The same value on every new entry. */
+    set: z.record(z.string().max(60), z.unknown()).default({}),
+    /** Fields that follow the service when the row is already there; the others are the person's. */
+    follow: z.array(z.string().max(60)).max(40).default([]),
+    /** Fields that, all equal, make a new row look like an entry already there: the person decides. */
+    same: z.array(z.string().max(60)).max(5).default([]),
+    /** The collection; the quick notes when left out. */
+    type: z.uuid().optional(),
+  }),
+  /** One action of a service, frozen as the person agreed to it (spec 092). */
+  z.object({
+    kind: z.literal('act'),
+    ...Asked,
+    /** Once it is done, and only then: what changes in an entry. */
+    after: z
+      .object({ entry: z.uuid(), values: z.record(z.string().max(60), z.unknown()) })
+      .optional(),
+  }),
 ]);
+/** It uses the person's own services: theirs alone to set, change and run. */
+export const byService = (what: { kind: string }) => what.kind === 'bring' || what.kind === 'act';
 
 /**
  * A skill alone is followed by the person's assistant (their chat), never sent as an e-mail or a
@@ -135,10 +180,11 @@ export const skillNeedsAssistant = (what: RoutineWhat, where: Where) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: Where) =>
-  ['remind', 'ask', 'tidy', 'morning', 'ideas'].includes(what.kind) && where === 'chat';
+  ['remind', 'ask', 'tidy', 'morning', 'ideas', 'bring', 'act'].includes(what.kind) &&
+  where === 'chat';
 /** Work that takes a while (Trame's AI, a copy, the calendar read afar): it runs outside the transaction that woke it. */
 export const byTrame = (what: RoutineWhat) =>
-  ['ask', 'tidy', 'copy', 'morning', 'ideas'].includes(what.kind);
+  ['ask', 'tidy', 'copy', 'morning', 'ideas', 'bring', 'act'].includes(what.kind);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
@@ -188,7 +234,7 @@ export function channelOf(what: RoutineWhat, where: Where | undefined): Where | 
   if (what.kind === 'create' || what.kind === 'copy') return 'space';
   // Several at once are ways to reach the person: the chat and the space stand alone.
   if (Array.isArray(where) && (where.includes('chat') || where.includes('space'))) return null;
-  if (what.kind === 'tidy') return where ?? 'space';
+  if (what.kind === 'tidy' || byService(what)) return where ?? 'space';
   return where && where !== 'space' ? where : null;
 }
 

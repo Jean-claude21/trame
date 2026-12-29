@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type RoutineInput, type Way } from './api.ts';
+import { canApply, type RoutineInput, type RoutineWhat, type Way } from './api.ts';
 import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { Hours } from './Hours.tsx';
+import { ServiceSetup } from './ServiceSetup.tsx';
+import { ServiceWork } from './ServiceWork.tsx';
 import {
   formatMoment,
   fromClocks,
@@ -21,7 +23,7 @@ import { useDevices } from './push.ts';
 import * as m from '@/paraglide/messages.js';
 
 type When = 'once' | 'daily' | 'weekly' | 'monthly' | 'deadline';
-type What = 'remind' | 'ask' | 'skill' | 'create';
+type What = 'remind' | 'ask' | 'skill' | 'create' | 'bring' | 'act';
 
 /** « Nouvelle routine » (mockup `routine` sheet): quand → quoi → où, a sentence and its next time. */
 export function RoutineSheet() {
@@ -71,6 +73,10 @@ export function RoutineSheet() {
       : '');
   const writes = when !== 'deadline' && what === 'create';
   const asks = when !== 'deadline' && what === 'ask';
+  const serves = when !== 'deadline' && (what === 'bring' || what === 'act') ? what : null;
+  const [service, setService] = useState<RoutineWhat | null>(null);
+  // What a service brings comes in silently, unless they ask to be told.
+  const told: Way[] = what === 'bring' ? (chosen ?? []) : ways;
   const [follows, setFollows] = useState('');
   const [modelType = '', modelKey = ''] = model.split(':');
   const routine: RoutineInput = {
@@ -97,20 +103,24 @@ export function RoutineSheet() {
                   minute: at.minute ?? 0,
                 },
     what:
-      when !== 'deadline' && what === 'skill'
-        ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
-        : writes
-          ? { kind: 'create', type: modelType, template: modelKey }
-          : asks
-            ? { kind: 'ask', text: text.trim(), ...(follows ? { skill: follows } : {}) }
-            : { kind: 'remind', text: remindText },
+      serves && service
+        ? service
+        : when !== 'deadline' && what === 'skill'
+          ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
+          : writes
+            ? { kind: 'create', type: modelType, template: modelKey }
+            : asks
+              ? { kind: 'ask', text: text.trim(), ...(follows ? { skill: follows } : {}) }
+              : { kind: 'remind', text: remindText },
     // A skill is followed by the person's assistant: it goes to their chat.
-    ...(writes ? {} : { where: when !== 'deadline' && what === 'skill' ? 'chat' : settled(ways) }),
+    ...(writes || !told.length
+      ? {}
+      : { where: when !== 'deadline' && what === 'skill' ? 'chat' : settled(told) }),
     timeZone: myTimeZone(),
   };
   const ready =
     ((routine.what.kind === 'skill' && skillId !== '') ||
-      (writes ? model !== '' : remindText.length > 0)) &&
+      (serves ? service?.kind === serves : writes ? model !== '' : remindText.length > 0)) &&
     (when !== 'once' || once > nowClock()) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
@@ -261,6 +271,12 @@ export function RoutineSheet() {
                 <option value="create">{m.routine_what_create()}</option>
                 <option value="ask">{m.routine_what_ask()}</option>
                 <option value="skill">{m.routine_what_skill()}</option>
+                {canApply(space.role) ? (
+                  <>
+                    <option value="bring">{m.routine_what_bring()}</option>
+                    <option value="act">{m.routine_what_act()}</option>
+                  </>
+                ) : null}
               </select>
             </label>
           ) : null}
@@ -284,7 +300,9 @@ export function RoutineSheet() {
               <p className="note">{m.routine_skill_none()}</p>
             )
           ) : null}
-          {writes ? (
+          {serves ? (
+            <ServiceSetup key={serves} kind={serves} onChange={setService} />
+          ) : writes ? (
             models.length ? (
               <label className="field">
                 <span>{m.routine_model()}</span>
@@ -354,7 +372,12 @@ export function RoutineSheet() {
             </p>
           ) : null}
           {writes || (what === 'skill' && when !== 'deadline') ? null : (
-            <Ways label={m.routine_where()} ways={ways} onChange={setWhere} />
+            <Ways
+              label={what === 'bring' ? m.setup_told() : m.routine_where()}
+              ways={told}
+              onChange={setWhere}
+              {...(what === 'bring' ? { silent: m.setup_told_none() } : {})}
+            />
           )}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
@@ -363,6 +386,7 @@ export function RoutineSheet() {
               <span className="muted">
                 {m.routine_next({ when: formatMoment(previewNext(routine.when).toISOString()) })}
               </span>
+              {serves && service?.kind === 'act' ? <ServiceWork what={service} open /> : null}
             </div>
           ) : null}
           <div className="acts">

@@ -156,6 +156,14 @@ export function routineWhat(r: RoutineInput, structure: Structure): string {
   if (r.what.kind === 'copy') return m.routine_s_copy();
   if (r.what.kind === 'morning') return m.routine_s_morning();
   if (r.what.kind === 'ideas') return m.routine_s_ideas();
+  if (r.what.kind === 'act') return m.routine_s_act({ name: r.what.name });
+  if (r.what.kind === 'bring') {
+    const { type: id, name } = r.what;
+    const type = id
+      ? (structure.types.find((t) => t.id === id)?.name ?? '?')
+      : m.routine_s_bring_notes();
+    return m.routine_s_bring({ name, type });
+  }
   if (r.what.kind === 'ask')
     return m.routine_s_ask({
       text: r.what.text.length > 90 ? `${r.what.text.slice(0, 87)}…` : r.what.text,

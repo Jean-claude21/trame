@@ -114,7 +114,16 @@ import {
 import { lenientOps, lenientSummary, lenientWhat, lenientWhen, lenientWhere } from './lenient.ts';
 import { missingLinks, silentDates } from './after.ts';
 import { countDevices } from '@trame/devices';
-import { clockAt, listRoutines, takeChatMessages, type Routine } from '@trame/routines';
+import {
+  byService,
+  clockAt,
+  listRoutines,
+  RoutineWhat,
+  takeChatMessages,
+  validTimeZone,
+  type Routine,
+} from '@trame/routines';
+import { proveBring } from '@trame/services';
 import { atLeast, weakest, type Right } from '@trame/access';
 import {
   callTool as callOutside,
@@ -1227,17 +1236,90 @@ function pastMoments({ when, timeZone }: Routine): string[] {
   return past.length ? [`Already past, never sent: ${past.join(', ')}.`] : [];
 }
 
+/** The connected tool a routine uses and the collection it fills, said by their names (spec 092). */
+async function toolNamed(
+  db: Database,
+  account: Account,
+  what: unknown,
+  spaceId?: string,
+): Promise<unknown> {
+  const said = what as { kind?: string; tool?: unknown; type?: unknown } | undefined;
+  if (!said || !['bring', 'act'].includes(String(said.kind))) return what;
+  const is = (one: { id: string; name: string }, called: unknown) =>
+    [one.id, one.name.toLowerCase()].includes(String(called).trim().toLowerCase());
+  const tool = (await listTools(db, account)).find((t) => is(t, said.tool));
+  const type =
+    said.type && spaceId
+      ? (await readStructure(db, account, spaceId)).types.find((t) => is(t, said.type))
+      : undefined;
+  return { ...said, ...(tool ? { tool: tool.id } : {}), ...(type ? { type: type.id } : {}) };
+}
+
+/**
+ * Routines that would use the person's services (spec 092): only for an assistant allowed outside, and
+ * proved on the service first. A refusal to give back, or what the proof showed.
+ */
+async function servicesProved(
+  deps: ConnectorDeps,
+  account: Account,
+  person: Person,
+  spaceId: string,
+  ops: unknown[],
+): Promise<{ refused?: ToolResult; said: string[] }> {
+  type Holder = Record<string, unknown>;
+  const said: string[] = [];
+  for (const op of ops as { op?: string; routine?: Holder; values?: Holder }[]) {
+    const holder =
+      op.op === 'routine.create' ? op.routine : op.op === 'routine.update' ? op.values : null;
+    const parsed = RoutineWhat.safeParse(holder?.what);
+    if (!parsed.success || !byService(parsed.data)) continue;
+    if (!deps.tools || !person.outside || person.key)
+      return {
+        refused: fail(
+          `${person.client} may not use the outside tools. The person can allow it in Settings › Access.`,
+        ),
+        said,
+      };
+    if (parsed.data.kind !== 'bring' || parsed.data.tool === 'trame') continue;
+    const zone = holder?.timeZone;
+    const proof = await proveBring(
+      { db: deps.db, tools: deps.tools },
+      account,
+      spaceId,
+      parsed.data,
+      {
+        via: 'chat',
+        timeZone: typeof zone === 'string' && validTimeZone(zone) ? zone : 'Europe/Paris',
+      },
+    );
+    if (proof.wrong)
+      return {
+        refused: fail(`Nothing was proposed. ${proof.wrong}\nPut it right and send it again now.`),
+        said,
+      };
+    said.push(proof.said);
+  }
+  return { said };
+}
+
 /** A routine as the assistant said it, sent where the person receives things (spec 069). */
-async function reaching(db: Database, account: Account, said: unknown, within = false) {
+async function reaching(
+  db: Database,
+  account: Account,
+  said: unknown,
+  within = false,
+  spaceId?: string,
+) {
   const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
   const kind = (what as { kind?: string } | undefined)?.kind;
   const ways = waysOf(where as string | string[] | undefined);
   const none = !ways.length;
   // What a routine writes stays in the space: it says no channel.
-  const silent = kind === 'create' || kind === 'copy' || (kind === 'tidy' && none);
+  const silent =
+    kind === 'create' || kind === 'copy' || ((kind === 'tidy' || kind === 'bring') && none);
   return {
     when: lenientWhen(when),
-    what: lenientWhat(what),
+    what: await toolNamed(db, account, lenientWhat(what), spaceId),
     ...(silent
       ? {}
       : {
@@ -1671,6 +1753,12 @@ export async function callTool(
               ? '. Nothing was written. Put that one thing right and send the whole list again now; tell the person it could not be done only after a second refusal of the same kind.'
               : ''
         }`,
+      );
+    // An id that is none (« ? ») is the assistant's slip: it is told, the conversation goes on.
+    const slip = error as { code?: string; message?: string };
+    if (slip.code === '22P02' && slip.message?.includes('uuid'))
+      return fail(
+        `Refused: ${slip.message.split(': ').at(-1)} is not an id. Nothing was written. Use an id read in an answer, or read again to find it.`,
       );
     throw error;
   }
@@ -2364,6 +2452,8 @@ async function run(
         for (const op of ops as Record<string, unknown>[])
           if (op.op === 'routine.create')
             op.routine = await reaching(db, account, op.routine, true);
+      const proved = await servicesProved(deps, account, person, space.id, ops);
+      if (proved.refused) return proved.refused;
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
@@ -2432,11 +2522,15 @@ async function run(
 
     case 'schedule': {
       const space = await spaceOf(db, account, args.space, person);
+      const renamed = async (values: unknown) =>
+        values && typeof values === 'object' && 'what' in values
+          ? { ...values, what: await toolNamed(db, account, values.what, space.id) }
+          : (values ?? {});
       const ops =
         typeof args.routine === 'string'
           ? args.remove === true
             ? [{ op: 'routine.delete', routine: args.routine }]
-            : [{ op: 'routine.update', routine: args.routine, values: args.values ?? {} }]
+            : [{ op: 'routine.update', routine: args.routine, values: await renamed(args.values) }]
           : args.when
             ? await readStructure(db, account, space.id).then(async (known) =>
                 settledOps(
@@ -2444,7 +2538,12 @@ async function run(
                   account,
                   space.id,
                   known,
-                  [{ op: 'routine.create', routine: await reaching(db, account, args) }],
+                  [
+                    {
+                      op: 'routine.create',
+                      routine: await reaching(db, account, args, false, space.id),
+                    },
+                  ],
                   (id) => readsType(person, known, id),
                 ),
               )
@@ -2469,12 +2568,14 @@ async function run(
         return fail(
           `Nothing is planned yet: « ${left.title.slice(0, 60)} » (${left.id}) has no place. If it is a fact worth finding again (something owned, done, due or signed), propose with shape the collection it misses, that note moved in it (entry.move) and this reminder in the same list (routine.create): their yes does all. If a collection fits, move it there first. If it is a passing thought, they only asked to be reminded, or they said no to a place, send this again with alone:true.`,
         );
+      const proved = await servicesProved(deps, account, person, space.id, ops);
+      if (proved.refused) return proved.refused;
       const change = await submitChange(db, account, space.id, {
         ...signed(person),
         said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
         ops,
       });
-      const answer = changeText(change, `${base}/s/${space.id}`);
+      const answer = [...changeText(change, `${base}/s/${space.id}`), ...proved.said];
       const planned = (await listRoutines(db, account, space.id)).find((r) =>
         change.effects.some((e) => 'id' in e && e.id === r.id),
       );

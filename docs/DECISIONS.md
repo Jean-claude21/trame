@@ -969,3 +969,14 @@ Pris le 29/12/2026, sur la demande « intégrer RodiumAi et les routeurs, avec u
 - **Un modèle qui ne voit pas** se fait aider par un petit modèle du même routeur, avec la même clé.
 - **L'adresse donnée par une personne** est publique et en `https` ; sa clé ne suit jamais un changement d'adresse.
 - **La clé est essayée avec un outil** : un modèle qui ne sait pas agir est refusé tout de suite.
+
+## D-090 — Une commande à un service est une routine
+
+Pris le 29/12/2026, sur la demande « construis les services et la facturation » (spec 092).
+
+- **Pas de douzième notion** : « un service rapporte des fiches » et « un service fait une action » sont deux sortes de routines.
+- **Chaque ligne a un numéro** : celui du service, sinon son adresse nettoyée, sinon une empreinte. Déjà vu : pas de double ;
+  supprimé : ne revient pas ; ressemblant : attend un accord.
+- **Ce que la personne change est à elle.** Seuls les champs qu'elle choisit suivent le service.
+- **Une IA propose, la personne accepte**, et le réglage est essayé sur le vrai service avant d'être proposé.
+- **Les services d'une personne ne servent qu'à elle**, même dans un espace partagé.

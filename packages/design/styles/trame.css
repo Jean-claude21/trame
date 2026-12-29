@@ -2287,3 +2287,13 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .own-ai-by{position:sticky;top:0;padding:6px 10px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:550}.own-ai-none{padding:12px 10px}
 .own-ai>.blk+section{margin-top:24px}.own-ai-f>*,.own-ai-two .field{margin:0}.own-ai-f>*+*{margin-top:16px}.own-ai-f>.own-ai-two+small{display:block;margin-top:6px}.own-ai-pick legend{padding:0;margin-bottom:4px;font-size:13px;font-weight:550;color:var(--text-2)}.own-ai-pick>small{display:block}
 @media (max-width:700px){.own-ai-list label{min-height:44px;flex-wrap:wrap;row-gap:0}.own-ai-list label span{flex-basis:calc(100% - 32px)}.own-ai-list label small{flex-basis:100%;padding-left:21px}.own-ai-f .finp{height:44px;font-size:16px}}
+/* What a service does by itself (spec 092). */
+.setup-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.setup-row{margin-bottom:16px}.setup-row dl{margin:8px 0 0;display:grid;gap:4px}
+.setup-row dl>div{display:grid;grid-template-columns:minmax(80px,130px) minmax(0,1fr);gap:8px}
+.setup-row dt{color:var(--text-3);overflow-wrap:anywhere}.setup-row dd{margin:0;overflow-wrap:anywhere;color:var(--text)}
+.setup-f{padding:10px 14px;display:grid;gap:6px}.setup-f+.setup-f{border-top:1px solid var(--b1)}
+.setup-f label:first-child{display:grid;grid-template-columns:minmax(80px,130px) minmax(0,1fr);gap:10px;align-items:center;font-size:12.5px}
+.setup-f .check{margin:0 0 0 140px}
+.setup-file{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}
+@media (max-width:760px){.setup-2{grid-template-columns:minmax(0,1fr)}.setup-f label:first-child{grid-template-columns:minmax(0,1fr);gap:4px}.setup-f .check{margin-left:0;min-height:44px;align-items:center}}

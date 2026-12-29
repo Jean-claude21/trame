@@ -608,7 +608,29 @@ export type RoutineWhat =
   /** The person's day in one message (spec 075). */
   | { kind: 'morning' }
   /** What Trame looks for and proposes (spec 083). */
-  | { kind: 'ideas'; tools?: string[]; text?: string };
+  | { kind: 'ideas'; tools?: string[]; text?: string }
+  /** A service brings rows into a collection (spec 092). */
+  | (ServiceAsked & {
+      kind: 'bring';
+      list?: string;
+      unique?: string;
+      map: Record<string, string>;
+      set?: Record<string, unknown>;
+      follow?: string[];
+      same?: string[];
+      type?: string;
+    })
+  /** One action of a service, frozen as agreed (spec 092). */
+  | (ServiceAsked & {
+      kind: 'act';
+      after?: { entry: string; values: Record<string, unknown> };
+    });
+export interface ServiceAsked {
+  name: string;
+  tool: string;
+  action: string;
+  input: Record<string, unknown>;
+}
 
 /** The ways that reach the person (spec 079): one, or several at once. */
 export type Way = 'device' | 'messenger' | 'email';

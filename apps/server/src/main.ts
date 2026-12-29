@@ -52,6 +52,7 @@ import {
   type Answer,
   type RoutineDeps,
 } from '@trame/routines';
+import { serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
@@ -376,6 +377,8 @@ const ideas: IdeasDeps | null = assistant?.brain
     }
   : null;
 
+const services: ServicesDeps | null = db ? { db, tools, originals } : null;
+
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
@@ -407,6 +410,7 @@ const routineDeps: RoutineDeps = {
         ideas: (work) => seekIdeas(ideas!, work),
       }
     : {}),
+  ...(services ? { serve: (work) => atService(services, work) } : {}),
   // Ten minutes at night are enough for a large space; what is left waits for the next one.
   ...(db && originals.kind !== 'none'
     ? {
@@ -516,6 +520,7 @@ const features = db
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
+      servicesRoutes(services!),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
       assistantRoutes(assistant!, { onError: (error) => log.error('assistant failed', { error }) }),
       messengerRoutes({

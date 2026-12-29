@@ -20,6 +20,7 @@ export {
   type Routine,
   type RoutineDeps,
   type RoutineState,
+  type Served,
 } from './application.ts';
 export { routinesRoutes } from './server.ts';
 

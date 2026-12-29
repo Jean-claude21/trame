@@ -14,6 +14,7 @@ import {
   RoutineInput,
   RoutinePatch,
   RoutineWhat,
+  byService,
   byTrame,
   channelOf,
   clockAt,
@@ -92,7 +93,43 @@ async function journal(
 }
 
 /** What it names (a collection and its template, a skill) belongs to the same space. */
-async function checkWhat(c: Scoped, spaceId: string, { when, what, where }: RoutineState) {
+async function checkWhat(
+  c: Scoped,
+  spaceId: string,
+  { when, what, where }: RoutineState,
+  personId: string,
+) {
+  if (what.kind === 'bring' || what.kind === 'act') {
+    const wrong = (path: string) => new AppError('invalid_routine', 400, { path });
+    if (when.kind === 'deadline' || (when.kind === 'moments' && when.type)) throw wrong('when');
+    if (what.tool !== 'trame') {
+      const mine = await c.query('select 1 from tools where id = $1 and account_id = $2', [
+        what.tool,
+        personId,
+      ]);
+      if (!mine.rowCount) throw new AppError('tool_not_found', 404);
+    }
+    const entry = what.kind === 'act' ? what.after?.entry : undefined;
+    if (entry) {
+      const there = await c.query(
+        'select 1 from entries where id = $1 and space_id = $2 and deleted_at is null',
+        [entry, spaceId],
+      );
+      if (!there.rowCount) throw new AppError('entry_not_found', 404);
+    }
+    if (what.kind === 'act' || !what.type) return;
+    const fields = (
+      await c.query<{ fields: { key: string }[] }>(
+        'select fields from types where id = $1 and space_id = $2',
+        [what.type, spaceId],
+      )
+    ).rows[0]?.fields;
+    if (!fields) throw new AppError('type_not_found', 404);
+    const lost = [...Object.keys(what.map), ...Object.keys(what.set), ...what.follow, ...what.same]
+      .find((key) => !fields.some((f) => f.key === key)); // prettier-ignore
+    if (lost) throw wrong(`what.map.${lost}`);
+    return;
+  }
   if (what.kind === 'create') {
     // One entry for each date found would need to know which: not in this version (spec 037).
     if (when.kind === 'deadline') throw new AppError('invalid_routine', 400, { path: 'what' });
@@ -296,7 +333,9 @@ export async function createRoutineIn(
     });
   const state = { ...parsed.data, where: channel(parsed.data.what, parsed.data.where) };
   await checkWhen(c, spaceId, state.when);
-  await checkWhat(c, spaceId, state);
+  if (byService(state.what) && account.id !== personId)
+    throw new AppError('routine_not_yours', 403);
+  await checkWhat(c, spaceId, state, personId);
   const next = await nextOf(c, spaceId, state, now);
   // A reminder already past would never speak: better to say so than to keep it silent.
   if (!next && !state.paused && state.when.kind === 'moments' && !state.when.type) {
@@ -366,7 +405,15 @@ export async function updateRoutineIn(
   const after = routineState({ ...before, ...given } as RoutineState);
   after.where = channel(after.what, after.where);
   await checkWhen(c, spaceId, after.when);
-  if (parsed.data.what || parsed.data.where || parsed.data.when) await checkWhat(c, spaceId, after);
+  // Another member may stop what uses this person's services, never start or change it.
+  if (
+    (byService(before.what) || byService(after.what)) &&
+    account.id !== current.accountId &&
+    Object.keys(given).some((key) => key !== 'paused' || !after.paused)
+  )
+    throw new AppError('routine_not_yours', 403);
+  if (parsed.data.what || parsed.data.where || parsed.data.when)
+    await checkWhat(c, spaceId, after, current.accountId);
   const next = await nextOf(c, spaceId, after, now);
   await c.query(
     `update routines set schedule = $3, action = $4, channel = $5, channels = $6, time_zone = $7,
@@ -638,6 +685,15 @@ export interface RoutineDeps {
   }) => Promise<Written | null>;
   /** The person's own calendar today (spec 075); nothing when it is not linked or does not answer. */
   today?: (ask: { accountId: string; day: string; timeZone: string }) => Promise<TodayEvent[]>;
+  /** Has a service bring rows, or do one action (spec 092); null when there was nothing to say. */
+  serve?: (ask: {
+    accountId: string;
+    spaceId: string;
+    routineId: string;
+    timeZone: string;
+    lastRunAt: string | null;
+    what: Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
+  }) => Promise<Served>;
   /** Brings the person's copy of a space up to date (spec 063). */
   copy?: (ask: { accountId: string; spaceId: string }) => Promise<{ left: number }>;
   /** Writes in the space through the single pipe (spec 037), in the routine's transaction. */
@@ -702,6 +758,14 @@ async function through(
   const lost = missed.find(({ ids }) => ids.some((id) => !told.has(id)));
   if (lost) return lost.result;
   return missed[0] ? { state: 'sent', detail: missed[0].result.detail } : result;
+}
+
+/** How a service's work ended: what to tell the person, and where it shows. */
+export interface Served {
+  state: 'sent' | 'nothing' | 'failed';
+  detail: string | null;
+  /** Null: nothing worth a message. */
+  written: Written | null;
 }
 
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
@@ -872,6 +936,19 @@ async function runAsk(
           : { state: 'nothing', detail: null },
       );
     }
+    if (routine.what.kind === 'bring' || routine.what.kind === 'act') {
+      if (!deps.serve) throw new AppError('assistant_unavailable', 409);
+      const { id: routineId, what, lastRunAt } = routine;
+      const { written, ...end } = await deps.serve({
+        accountId, spaceId, routineId, timeZone, lastRunAt, what }); // prettier-ignore
+      const told = written
+        ? await through(ways, (where) =>
+            withSystem(db, (c) => deliver(c, deps, { ...routine, where }, now, [], written)),
+          )
+        : null;
+      // What the service did is the state; a message that did not leave is only its detail.
+      return await ran(db, routine, now, { ...end, detail: end.detail ?? told?.detail ?? null });
+    }
     const tidies = routine.what.kind === 'tidy';
     if (tidies ? !deps.tidy : !deps.ask) throw new AppError('assistant_unavailable', 409);
     const written = tidies
@@ -1038,12 +1115,21 @@ export async function runRoutineNow(
 ): Promise<RunResult> {
   await requireRole(db, account.id, spaceId, 'apply');
   const known = await withSystem(db, (c) => routineIn(c, spaceId, id));
+  if (known && byService(known.what) && known.accountId !== account.id)
+    throw new AppError('routine_not_yours', 403);
   if (known && byTrame(known.what)) {
     // Asked for now: everything that waits is looked at again.
     const result = await runAsk(db, deps, known, now, undefined, null);
-    await withSystem(db, (c) =>
-      journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state }),
-    );
+    await withSystem(db, async (c) => {
+      // Sent by hand ahead of its hour: that moment is spent, it must not leave a second time.
+      if (known.what.kind === 'act' && known.when.kind === 'moments' && known.nextRunAt)
+        if (result.state === 'sent') {
+          const spent = new Date(known.nextRunAt);
+          const next = await nextMoment(c, spaceId, known.when, known.timeZone, spent);
+          await c.query('update routines set next_run_at = $2 where id = $1', [id, next]);
+        }
+      await journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state });
+    });
     return result;
   }
   return withSystem(db, async (c) => {
