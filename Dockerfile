@@ -9,9 +9,17 @@ ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NODE_OPTIONS=--dns-result-order=ip
 RUN apt-get -o Acquire::ForceIPv4=true update \
  && apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+# The programs that copy the database each night (spec 090): the same major version as the database.
+RUN install -d /usr/share/postgresql-common/pgdg \
+ && curl -4 -fsSL --retry 3 -o /usr/share/postgresql-common/pgdg/key.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+ && . /etc/os-release \
+ && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/key.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get -o Acquire::ForceIPv4=true update \
+ && apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends postgresql-client-17 \
+ && rm -rf /var/lib/apt/lists/*
 # Everything belongs to the account that runs it from the start: changing the owner at the end wrote
 # every file a second time in the image, and filled the server's disk.
-RUN corepack enable && chown node:node /app
+RUN corepack enable && chown node:node /app && install -d -o node -g node -m 700 /copies
 USER node
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm once, with a time limit and three tries (a stalled download cut Nettio builds).

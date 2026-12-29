@@ -947,3 +947,13 @@ Pris le 29/12/2026, sur la même demande (spec 089).
 - **Le coût est compté à part**, contre une limite que la personne fixe. Trame ne paie pas, et ne bascule jamais en silence.
 - **La clé est essayée avant d'être gardée**, chiffrée pour cette personne seule, et jamais renvoyée.
 - **La voix reste celle de Trame** : les trois fournisseurs n'offrent pas la même, et elle a ses propres minutes.
+
+## D-088 — Une copie de la base chaque nuit, chez un autre hébergeur
+
+Pris le 29/12/2026, sur la même demande (spec 090).
+
+- **Le serveur de l'application garde les copies**, pas l'hébergeur de la base : perdre l'un ne perd pas l'autre.
+- **L'application la fait elle-même**, à 2 h UTC, avec les programmes de PostgreSQL : rien à installer à côté, et un échec
+  prévient comme toute panne.
+- **Le retour se fait dans une base vide** et est essayé pour de vrai : `features/copies/README.md` dit comment.
+- **Quatorze jours**, dits dans la confidentialité. Une copie hors du serveur pourra s'ajouter.

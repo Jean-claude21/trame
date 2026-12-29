@@ -10,6 +10,8 @@ const Env = z.object({
   DATABASE_URL: optional,
   // The role that owns the tables, for migrations only; the server runs as DATABASE_URL.
   DATABASE_OWNER_URL: optional,
+  // The folder of the nightly copies of the database (spec 090); without it, none is made.
+  TRAME_COPIES_DIR: optional,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   // The deployed commit (Coolify passes it at build); `/health` shows it.
   APP_VERSION: optional,

@@ -127,7 +127,7 @@ export const legalEn: LegalPages = {
       {
         id: 'duree',
         title: 'How long',
-        html: '<p>Your account and its journal as long as your account exists. A purchase stays noted after the account is deleted, without your name or address, for the accounts. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for.</p>',
+        html: '<p>Your account and its journal as long as your account exists. A purchase stays noted after the account is deleted, without your name or address, for the accounts. A file removed from Trame stays noted there (so the removal can be undone); Trame never deletes its original from your Drive. A session lasts 30 days at most; an expired session is erased at anyone’s next sign-in. A new-password link is erased when another one is asked for. Each night, a copy of the whole database is kept on the application’s server so a breakdown can be repaired: what you delete leaves it after about 14 days.</p>',
       },
       {
         id: 'acces',

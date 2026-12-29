@@ -42,6 +42,7 @@ import {
 } from '@trame/plans';
 import { chariowStore } from '@trame/adapter-chariow';
 import { administrationRoutes, alerting, createAlerts } from '@trame/administration';
+import { copiesState, startCopies } from '@trame/copies';
 import { copySpace, dataRoutes } from '@trame/data';
 import {
   onlyOne,
@@ -482,6 +483,7 @@ const features = db
         db,
         admins: config.TRAME_ADMINS,
         version: config.APP_VERSION ?? null,
+        copies: async () => (copies && owner ? copiesState(copies) : null),
         // What is connected here: a stand-in of development is not.
         services: {
           files: originals.kind === 'drive',
@@ -541,6 +543,16 @@ if (db)
 if (db && store)
   startPlanClock({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }, (error) =>
     log.error('plans clock failed', { error }),
+  );
+
+// The whole database, copied each night to this server (spec 090).
+const copies = config.TRAME_COPIES_DIR;
+const owner = config.DATABASE_OWNER_URL ?? config.DATABASE_URL;
+if (copies && owner)
+  startCopies(
+    { dir: copies, url: owner },
+    (name) => log.info('database copied', { name }),
+    (error) => log.error('the database was not copied', { error }),
   );
 
 const app = createApp({

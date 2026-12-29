@@ -15,6 +15,8 @@ export interface Overview {
     paidAt: string;
   }[];
   version: string | null;
+  /** The nightly copy of the database; null when none is made here. */
+  copies: { last: { at: string; bytes: number } | null; late: boolean } | null;
   services: { id: Service; on: boolean }[];
 }
 export type Service =

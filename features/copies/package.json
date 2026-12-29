@@ -1,0 +1,21 @@
+{
+  "name": "@trame/copies",
+  "private": true,
+  "type": "module",
+  "description": "A copy of the whole database each night, outside its host, and its return.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check": "tsx check.ts",
+    "restore": "tsx restore.ts"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@trame/platform": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}
