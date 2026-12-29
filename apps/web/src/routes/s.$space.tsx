@@ -29,6 +29,8 @@ export interface SheetSearch {
   at?: string;
   /** One collection shown among several (audit 028). */
   t?: string;
+  /** The days a dashboard covers, when not those it opens on (spec 088). */
+  per?: string;
 }
 
 const text = (search: Record<string, unknown>, key: string) =>
@@ -55,6 +57,7 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'f'),
     ...text(search, 'at'),
     ...text(search, 't'),
+    ...text(search, 'per'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),
   loader: async ({ params }) => {

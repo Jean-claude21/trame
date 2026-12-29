@@ -10,7 +10,7 @@ import {
 } from '@trame/contracts';
 import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './api.ts';
 import { useConsole } from './context.tsx';
-import { KIND_NAME } from './AppView.tsx';
+import { KIND_NAME } from './kinds.ts';
 import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@trame/design';
 import { placeDiagram, structureLinks, type Visual } from '@trame/contracts';
-import { KIND_ICON } from './AppView.tsx';
+import { KIND_ICON } from './kinds.ts';
 import { part } from './part.ts';
 import * as m from '@/paraglide/messages.js';
 

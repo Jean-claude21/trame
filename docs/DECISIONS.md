@@ -925,3 +925,15 @@ Pris le 29/12/2026, sur la demande « Implémente tout de bout en bout, sauf les
   jamais le site : l'adresse de la personne ne lui est pas donnée.
 - **Un lieu est un format de texte**, pas une nouvelle sorte de champ : tri, filtre, export et IA marchent déjà.
 - **Les minutes d'appel comptées par un forfait ne touchent plus la limite d'IA du jour.** Sans forfait, elle protège.
+
+## D-086 — Le tableau de bord se propose et porte ses propres cartes
+
+Pris le 29/12/2026, sur la même demande (spec 088).
+
+- **Une carte porte ses réglages** (`chart` ou `list`) dans le tableau : plus de vue à créer d'abord. Une vue enregistrée
+  reste possible, et un tableau d'avant ne change pas.
+- **La proposition est un calcul, pas une IA** : elle lit les sortes de champs et ce que les entrées permettent de
+  montrer. Gratuite, immédiate, la même partout. L'IA sert aux demandes précises, avec les mêmes cartes.
+- **Changer la collection d'une carte garde son sens** (même champ, même nom, même sorte) et ne la casse jamais.
+- **La période compte ce qui est arrivé** : une échéance n'est pas une date d'arrivée, elle ne filtre donc rien, sauf si
+  la carte est rangée par elle.

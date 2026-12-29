@@ -204,6 +204,10 @@ export const dateOf = <F extends TableField>(fields: F[]): F | null =>
   fields.find((f) => f.kind === 'date') ??
   null;
 
+/** The date that says when a thing happened: a deadline says when it must be done, not that (spec 088). */
+export const happenedOn = <F extends TableField>(fields: F[]): F | null =>
+  fields.find((f) => f.kind === 'date' && !f.deadline) ?? null;
+
 /** The conditions a kind of field allows. A computed value is compared as the kind it comes out as. */
 export function conditionOps(field: Pick<TableField, 'kind'>): ConditionOp[] {
   const ends: ConditionOp[] = ['empty', 'filled'];
