@@ -8,6 +8,11 @@ Une copie de toute la base chaque nuit, gardée hors de son hébergeur (spec 090
 - **Quatorze copies** sont gardées. Tant qu'aucune nouvelle n'est faite, aucune n'est jetée.
 - **Un échec** est écrit au journal du serveur et par e-mail aux administrateurs, comme toute panne.
 
+## Prouver une copie
+
+`pnpm --filter @trame/copies check`, sur le serveur : fait la copie du jour si elle manque, la restaure dans une base
+créée pour cela, compare chaque table à la base vivante, puis retire cette base.
+
 ## Revenir en arrière
 
 1. Créer une base **vide** (une branche ou un projet Neon neuf), jamais celle qui sert.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import { createDatabase, type Database } from '@trame/platform';
-import { copiesState, copyDatabase, lastCopy, restoreCopy } from './application.ts';
+import { copiesState, copyDatabase, lastCopy, restoreCopy, tryCopy } from './application.ts';
 import { KEPT_DAYS, nextAt, tooOld } from './domain.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -87,6 +87,17 @@ describe.skipIf(!adminUrl)('a copy of the database, and its return (spec 090)', 
     expect((await target.query('select count(body)::int as n from notes')).rows).toEqual([
       { n: 0 },
     ]);
+  }, 40_000);
+
+  it('S2, S9: a copy proves itself beside the living database, and leaves nothing there', async () => {
+    const file = join(dir, await copyDatabase({ dir, url: from.ownerUrl }, on('29')));
+    expect(await tryCopy(file, from.ownerUrl)).toEqual({ tables: 2, rows: 500, differences: [] });
+    await source.query('insert into empty_one values (1)');
+    expect((await tryCopy(file, from.ownerUrl)).differences).toEqual([
+      { table: 'empty_one', living: 1, copy: 0 },
+    ]);
+    const left = await source.query("select 1 from pg_database where datname like 'copy_check_%'");
+    expect(left.rowCount).toBe(0);
   }, 40_000);
 
   it('S4, S8: a failure leaves nothing, throws nothing away, and never says the password', async () => {

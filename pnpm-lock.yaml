@@ -471,6 +471,10 @@ importers:
         version: link:../../packages/testing
 
   features/copies:
+    dependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.16
     devDependencies:
       '@trame/platform':
         specifier: workspace:*

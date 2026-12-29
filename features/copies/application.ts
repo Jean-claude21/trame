@@ -101,6 +101,44 @@ export async function restoreCopy(file: string, url: string, role?: string): Pro
     );
 }
 
+const COUNTS = `select format('%s=%s', c.relname, (xpath('/row/n/text()',
+  query_to_xml(format('select count(*) as n from public.%I', c.relname), false, true, '')))[1])
+  from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by 1`;
+
+/** Rows of each table. */
+const rowsOf = async (url: string) =>
+  new Map(
+    (await run('psql', ['-XAtc', COUNTS], url))
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => l.split('=') as [string, string])
+      .map(([table, n]) => [table, Number(n)] as const),
+  );
+
+/**
+ * Proves a copy: brings it back into a database made for that beside the living one, counts each
+ * table in both, and removes it. What changed since the copy shows as a difference.
+ */
+export async function tryCopy(file: string, url: string) {
+  const beside = new URL(url);
+  const name = `copy_check_${Date.now()}`;
+  beside.pathname = `/${name}`;
+  await run('psql', ['-Xqc', `create database ${name}`], url);
+  try {
+    await restoreCopy(file, beside.href);
+    const [living, back] = [await rowsOf(url), await rowsOf(beside.href)];
+    return {
+      tables: back.size,
+      rows: [...back.values()].reduce((n, x) => n + x, 0),
+      differences: [...new Set([...living.keys(), ...back.keys()])]
+        .filter((t) => living.get(t) !== back.get(t))
+        .map((t) => ({ table: t, living: living.get(t) ?? null, copy: back.get(t) ?? null })),
+    };
+  } finally {
+    await run('psql', ['-Xqc', `drop database if exists ${name} with (force)`], url);
+  }
+}
+
 /** Makes the copy each night, and as soon as the hour turns when the last one is late. */
 export function startCopies(
   deps: CopiesDeps,

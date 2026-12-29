@@ -8,7 +8,11 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "check": "tsx check.ts",
     "restore": "tsx restore.ts"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@trame/platform": "workspace:*",
