@@ -10,6 +10,7 @@ import {
   Compose,
   FIRST_DAYS,
   FRESH_FOR,
+  PAGES,
   MAX_READ,
   MAX_SENT,
   Sending,
@@ -290,6 +291,8 @@ export interface Sorting {
   closed: { box: string; words: string }[];
   /** Why the AI could not sort, when it could not. */
   unsorted: string | null;
+  /** Messages are left to read: the same request again goes on from there. */
+  more: boolean;
 }
 
 /** Reads what came in every mailbox and sorts it. Two pages open at once make one reading. */
@@ -301,7 +304,13 @@ export async function sortMail(
 ): Promise<Sorting> {
   await requireRole(deps.db, account.id, spaceId, 'read');
   const already = running.get(account.id);
-  if (already) return already;
+  // One reading at a time; whoever connected a mailbox meanwhile has it read right after.
+  if (already) {
+    const same = await already;
+    const { sortedAt: at } = await settingsOf(deps.db, account);
+    if (same.unsorted || !at || !(await unread(deps, account, at))) return same;
+    return sortMail(deps, account, spaceId, { timeZone: from.timeZone });
+  }
   const { rule, sortedAt } = await settingsOf(deps.db, account);
   if (
     !from.now &&
@@ -309,7 +318,7 @@ export async function sortMail(
     Date.now() - sortedAt.getTime() < FRESH_FOR &&
     !(await unread(deps, account, sortedAt))
   )
-    return { found: 0, closed: [], unsorted: null };
+    return { found: 0, closed: [], unsorted: null, more: false };
   const work = sort(deps, account, spaceId, from.timeZone, rule).finally(() =>
     running.delete(account.id),
   );
@@ -317,15 +326,15 @@ export async function sortMail(
   return work;
 }
 
-/** Whether a mailbox was connected since the last reading: it is not made to wait for the next one. */
+/** Whether a mailbox was connected since the last reading began, signed in included: it is not made to wait for the next one. */
 const unread = async (deps: MailDeps, account: Account, sortedAt: Date) =>
   withAccount(deps.db, account.id, async (c) =>
     Boolean(
       (
-        await c.query('select 1 from tools where account_id = $1 and created_at > $2 limit 1', [
-          account.id,
-          sortedAt,
-        ])
+        await c.query(
+          'select 1 from tools where account_id = $1 and greatest(created_at, checked_at) > $2 limit 1',
+          [account.id, sortedAt],
+        )
       ).rowCount,
     ),
   );
@@ -338,9 +347,12 @@ async function sort(
   rule: string,
 ): Promise<Sorting> {
   const { db } = deps;
+  // The hour it began, not the one it ended: a mailbox connected in between was not read.
+  const { rows } = await db.query<{ began: Date }>('select now() as began');
   const boxes = (await boxesOf(deps, account)).filter(open);
+  let more = false;
   const closed: Sorting['closed'] = [];
-  if (!boxes.length) return { found: 0, closed, unsorted: null };
+  if (!boxes.length) return { found: 0, closed, unsorted: null, more: false };
   // Always the same days: a mailbox just added or that was closed for a while catches up, and what is
   // known is left out. A day more: services count days on their own clock.
   const since = new Date(Date.now() - (FIRST_DAYS + 1) * 86_400_000).toISOString().slice(0, 10);
@@ -349,25 +361,37 @@ async function sort(
     await Promise.all(
       boxes.map(async ({ tool, way }) => {
         try {
-          const letters = way.listed(
-            await ask(deps, account, spaceId, tool, way.list({ since, words: '', limit: 50 })),
-          );
-          const known = await withAccount(
-            db,
-            account.id,
-            async (c) =>
-              new Set(
-                (
-                  await c.query<{ id: string }>(
-                    'select message_id as id from mail_items where tool_id = $1 and message_id = any($2)',
-                    [tool.id, letters.map((l) => l.id)],
-                  )
-                ).rows.map((r) => r.id),
-              ),
-          );
-          const fresh = letters.filter((l) => l.id && !known.has(l.id)).slice(0, each);
+          const fresh: Letter[] = [];
+          let page: string | null = '';
+          for (let n = 0; n < PAGES && page !== null && fresh.length <= each; n += 1) {
+            const answer: string = await ask(
+              deps,
+              account,
+              spaceId,
+              tool,
+              way.list({ since, words: '', limit: 50, ...(page ? { page } : {}) }),
+            );
+            const letters = way.listed(answer);
+            page = way.next(answer);
+            const known = await withAccount(
+              db,
+              account.id,
+              async (c) =>
+                new Set(
+                  (
+                    await c.query<{ id: string }>(
+                      'select message_id as id from mail_items where tool_id = $1 and message_id = any($2)',
+                      [tool.id, letters.map((l) => l.id)],
+                    )
+                  ).rows.map((r) => r.id),
+                ),
+            );
+            const seen = new Set(fresh.map((l) => l.id));
+            fresh.push(...letters.filter((l) => l.id && !known.has(l.id) && !seen.has(l.id)));
+          }
+          if (fresh.length > each) more = true;
           const read: { tool: Tool; letter: OpenLetter }[] = [];
-          for (const l of fresh) {
+          for (const l of fresh.slice(0, each)) {
             const letter = way.opened(
               await ask(deps, account, spaceId, tool, way.open(l.id)),
               l.id,
@@ -400,7 +424,12 @@ async function sort(
       sorted = await sortedBy(deps.look, account, spaceId, timeZone, rule, came);
     } catch (error) {
       // Nothing is kept: the next opening tries again.
-      return { found: 0, closed, unsorted: error instanceof AppError ? error.code : 'failed' };
+      return {
+        found: 0,
+        closed,
+        unsorted: error instanceof AppError ? error.code : 'failed',
+        more: false,
+      };
     }
   }
   for (const [i, { tool, letter }] of came.entries())
@@ -408,12 +437,12 @@ async function sort(
   if (closed.length < boxes.length)
     await withSystem(db, (c) =>
       c.query(
-        `insert into mail_settings (account_id, sorted_at) values ($1, now())
-         on conflict (account_id) do update set sorted_at = now()`,
-        [account.id],
+        `insert into mail_settings (account_id, sorted_at) values ($1, $2)
+         on conflict (account_id) do update set sorted_at = $2`,
+        [account.id, rows[0]!.began],
       ),
     );
-  return { found: came.length, closed, unsorted: null };
+  return { found: came.length, closed, unsorted: null, more };
 }
 const dated = (said: string) => {
   const at = Date.parse(said);

@@ -72,6 +72,11 @@ ${FILE.toString('base64')}
     expect(all.map((l) => [l.name, l.subject])).toEqual([['Claire Morel', 'Entretien']]);
     const found = standardWay.listed(await call('search_messages', { words: 'soldes' }));
     expect(found.map((l) => l.subject)).toEqual(['Promo']);
+    const one = await call('search_messages', { limit: 1 });
+    const rest = await call('search_messages', { limit: 1, skip: Number(standardWay.next(one)) });
+    expect(standardWay.listed(one)[0]!.subject).toBe('Promo');
+    expect(standardWay.listed(rest)[0]!.subject).toBe('Entretien');
+    expect(standardWay.next(rest)).toBeNull();
     const id = all[0]!.id;
     const mail = standardWay.opened(await call('read_message', { id }), id);
     expect(mail.text).toContain('Êtes-vous libre jeudi ?');
@@ -144,6 +149,11 @@ describe('the ways to other mailboxes', () => {
     );
     expect(listed).toMatchObject([{ id: 'm2', name: 'Claire', from: 'claire@acme.test' }]);
     expect(gmailWay.listed('not json')).toEqual([]);
+    expect(gmailWay.next(JSON.stringify({ nextPageToken: 'p2' }))).toBe('p2');
+    expect(gmailWay.next('{}')).toBeNull();
+    expect(gmailWay.list({ since: '', words: 'a', limit: 5, page: 'p2' }).input).toMatchObject({
+      pageToken: 'p2',
+    });
     expect(
       gmailWay.send({
         to: [],

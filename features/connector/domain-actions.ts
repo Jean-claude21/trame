@@ -268,7 +268,7 @@ export const ACTIONS: Record<string, TrameAction> = {
   },
   mail_count: { does: 'how many messages wait for an answer', route: 'GET /v1/me/mail/waiting' },
   mail_sort: {
-    does: 'reads what just came in every mailbox and sorts it; then see mails',
+    does: 'reads what just came in every mailbox and sorts it, a part at a time: again while it answers more: true, then see mails',
     route: 'POST /v1/spaces/:space/mail/sort',
     input: '{timeZone, now: true}',
   },
