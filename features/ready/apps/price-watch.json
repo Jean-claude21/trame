@@ -1,0 +1,241 @@
+{
+  "order": 2,
+  "fr": {
+    "name": "Suivre un prix",
+    "line": "La valeur lue chaque jour sur une page, et son historique.",
+    "starts": [
+      "Suis chaque matin le prix de cette page : [adresse]. Je l’achète en dessous de [prix].",
+      "Est-ce que les prix que je suis ont baissé ce mois-ci ?"
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Prix suivis",
+          "hue": 30
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$followed",
+        "type": {
+          "name": "Suivis",
+          "appId": "$app",
+          "description": "Une page dont une valeur compte.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Nom",
+              "kind": "text"
+            },
+            {
+              "key": "link",
+              "label": "Lien",
+              "kind": "text",
+              "format": "url"
+            },
+            {
+              "key": "hoped",
+              "label": "Prix attendu",
+              "kind": "number"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$readings",
+        "type": {
+          "name": "Relevés",
+          "appId": "$app",
+          "description": "La valeur lue sur une page, un jour donné.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Page",
+              "kind": "text"
+            },
+            {
+              "key": "value",
+              "label": "Valeur",
+              "kind": "number"
+            },
+            {
+              "key": "day",
+              "label": "Jour",
+              "kind": "date"
+            },
+            {
+              "key": "link",
+              "label": "Lien",
+              "kind": "text",
+              "format": "url"
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Historique",
+          "kind": "table",
+          "tables": {
+            "$readings": {
+              "group": [
+                {
+                  "field": "title"
+                }
+              ],
+              "sort": [
+                {
+                  "field": "day",
+                  "desc": true
+                }
+              ],
+              "columns": ["title", "value", "day"]
+            }
+          },
+          "filter": {
+            "types": ["$readings"]
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Suivre un prix",
+          "description": "Relever chaque jour une valeur sur une page et dire quand elle change.",
+          "body": "## Quand l’utiliser\n\nDès que la personne veut savoir quand une valeur change sur une page : un prix, un stock, une note.\n\n## Suivre une page\n\n1. Demande l’adresse de la page si elle manque.\n2. Essaie une fois le service qui surveille une page, et montre la valeur lue.\n3. Crée la fiche dans « Suivis », avec la valeur attendue si la personne en donne une.\n4. Règle une routine où ce service rapporte la valeur dans « Relevés », une fois par jour. Dis ce qu’elle coûte par mois.\n5. Si une valeur est attendue (« quand il passe sous 40 »), ajoute « tell » à cette même routine, avec le moyen de prévenir. N’utilise pas de routine « ask » pour cela.\n\n## Répondre\n\n- « Est-ce que ça a baissé ? » : compare le dernier relevé au premier, avec les dates.\n- Si la page refuse d’être lue, dis-le. N’invente jamais une valeur.\n",
+          "category": "Prix suivis"
+        }
+      }
+    ]
+  },
+  "en": {
+    "name": "Follow a price",
+    "line": "The value read on a page each day, and its history.",
+    "starts": [
+      "Follow the price on this page every morning: [address]. I buy it under [price].",
+      "Have the prices I follow gone down this month?"
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Followed prices",
+          "hue": 30
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$followed",
+        "type": {
+          "name": "Followed",
+          "appId": "$app",
+          "description": "A page where one value matters.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Name",
+              "kind": "text"
+            },
+            {
+              "key": "link",
+              "label": "Link",
+              "kind": "text",
+              "format": "url"
+            },
+            {
+              "key": "hoped",
+              "label": "Price hoped for",
+              "kind": "number"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$readings",
+        "type": {
+          "name": "Readings",
+          "appId": "$app",
+          "description": "The value read on a page, on a given day.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Page",
+              "kind": "text"
+            },
+            {
+              "key": "value",
+              "label": "Value",
+              "kind": "number"
+            },
+            {
+              "key": "day",
+              "label": "Day",
+              "kind": "date"
+            },
+            {
+              "key": "link",
+              "label": "Link",
+              "kind": "text",
+              "format": "url"
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "History",
+          "kind": "table",
+          "tables": {
+            "$readings": {
+              "group": [
+                {
+                  "field": "title"
+                }
+              ],
+              "sort": [
+                {
+                  "field": "day",
+                  "desc": true
+                }
+              ],
+              "columns": ["title", "value", "day"]
+            }
+          },
+          "filter": {
+            "types": ["$readings"]
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Follow a price",
+          "description": "Read a value on a page each day and say when it changes.",
+          "body": "## When to use it\n\nWhenever the person wants to know when a value changes on a page: a price, a stock, a rating.\n\n## Following a page\n\n1. Ask for the page’s address if it is missing.\n2. Try the service that watches a page once, and show the value it read.\n3. Make the entry in “Followed”, with the value hoped for if the person gives one.\n4. Set a routine where this service brings the value into “Readings”, once a day. Say what it costs a month.\n5. If a value is hoped for (“when it goes under 40”), add “tell” to that same routine, with the way to reach them. Do not use an “ask” routine for that.\n\n## Answering\n\n- “Has it gone down?”: compare the last reading with the first, with the dates.\n- If the page refuses to be read, say so. Never invent a value.\n",
+          "category": "Followed prices"
+        }
+      }
+    ]
+  }
+}

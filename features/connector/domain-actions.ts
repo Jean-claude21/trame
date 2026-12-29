@@ -117,6 +117,10 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'GET /v1/me/tool-calls',
     input: '{state?:"waiting"}',
   },
+  ready_apps: {
+    does: 'the whole apps ready to add, what each makes and how to begin: look here before making a common app from nothing',
+    route: 'GET /v1/ready',
+  },
   assistants: { does: 'the AIs they connected', route: 'GET /v1/assistants' },
   programs: { does: 'the programs with a key of a space', route: 'GET /v1/spaces/:space/keys' },
   morning: { does: 'their message of the morning', route: 'GET /v1/me/morning' },
@@ -358,6 +362,11 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'POST /v1/me/mascot',
     input: '{mascot:"weaver"|"ball"|"cat"}',
     needs: { mascot: ['weaver', 'ball', 'cat'] },
+  },
+  ready_add: {
+    does: 'adds a ready app to a space, with its collections, views, skill and reminders; undone like any change',
+    route: 'POST /v1/spaces/:space/ready/:app',
+    input: '{app:<id given by ready_apps>, timeZone}',
   },
   space_copy: {
     does: 'copies a space into their Drive now, one stretch at a time: again while something is left',

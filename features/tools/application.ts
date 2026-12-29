@@ -854,6 +854,9 @@ export async function describeTools(
     shown.some((a) => a.right === 'yes')
       ? 'To have its answer filed at set times: call it once now with use_tool, then schedule with what {kind:"bring", …}, never {kind:"ask"}.'
       : null,
+    shown.some((a) => a.right !== 'yes')
+      ? 'To have one of these done later, at a set hour: Trame does it then, even when the service itself only acts now. schedule with when {kind:"moments", moments:[{at}]} and what {kind:"act", …}, all of it written now. Never answer that it cannot be scheduled.'
+      : null,
   ]
     .filter(Boolean)
     .join('\n');

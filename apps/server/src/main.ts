@@ -8,6 +8,7 @@ import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
 import { previewsRoutes } from '@trame/previews';
 import { listShared, sharesRoutes } from '@trame/shares';
+import { readyRoutes } from '@trame/ready';
 import { structureRoutes } from '@trame/structure';
 import {
   onWrite,
@@ -512,6 +513,7 @@ const features = db
         page: pageOpener({ local: config.NODE_ENV !== 'production' }),
       }),
       structureRoutes({ db }),
+      readyRoutes({ db }),
       entriesRoutes({ db }),
       accessRoutes({
         db,

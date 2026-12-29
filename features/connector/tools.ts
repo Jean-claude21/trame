@@ -126,6 +126,7 @@ import {
   validTimeZone,
   type Routine,
 } from '@trame/routines';
+import { offeredApps } from '@trame/ready';
 import { proveBring } from '@trame/services';
 import { atLeast, weakest, type Right } from '@trame/access';
 import {
@@ -1200,7 +1201,7 @@ function changeText(change: Change, base: string): string[] {
   const effects = change.effects.map((e) => `${e.kind}${'id' in e ? ` ${e.id}` : ''}`);
   return change.state === 'proposed'
     ? [
-        `Proposed (change ${change.id}): it waits for a member who can edit, in the console:`,
+        `Proposed (change ${change.id}): nothing is done nor scheduled yet. Say that it waits for a yes, from a member who can edit, in the console:`,
         `${base}/`,
       ]
     : [
@@ -1305,11 +1306,27 @@ async function servicesProved(
         said,
       };
     const what = parsed.data as Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
+    // Told as it is: an assistant that promised more sends it again whole.
+    if (what.kind === 'act')
+      said.push(
+        what.after
+          ? `Once done, its entry changes: ${JSON.stringify(what.after.values)}.`
+          : 'Once done, NO entry changes. If they asked for one to change, this is wrong: refuse it (decide) and send it again with after inside what.',
+      );
     const cost = await costAhead(deps.db, account, what, op.routine);
     if (cost && holder && what.monthly === undefined)
       holder.what = { ...(holder.what as object), monthly: cost.limit };
     if (cost) said.push(cost.said);
     if (parsed.data.kind !== 'bring') continue;
+    const { tell } = parsed.data;
+    const where = holder?.where;
+    said.push(
+      tell
+        ? `They are told only of rows where ${tell.field} ${tell.op} ${JSON.stringify(tell.value ?? null)}.`
+        : !where || where === 'space'
+          ? 'Rows come in silently: they are NEVER told, whatever the value.'
+          : 'They are told at EVERY new row, whatever its value. If they asked to be told on a condition, this is wrong: refuse it (decide) and send it again with tell inside what.',
+    );
     const zone = holder?.timeZone;
     const proof = await proveBring(
       { db: deps.db, tools: deps.tools },
@@ -1339,13 +1356,20 @@ async function reaching(
   within = false,
   spaceId?: string,
 ) {
-  const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
+  const { when, what: asked, after, where, timeZone } = (said ?? {}) as Record<string, unknown>;
+  // Written beside the action rather than in it, what follows it would be lost without a word.
+  const what =
+    after && asked && typeof asked === 'object' && !('after' in asked)
+      ? { ...asked, after }
+      : asked;
   const kind = (what as { kind?: string } | undefined)?.kind;
   const ways = waysOf(where as string | string[] | undefined);
   const none = !ways.length;
   // What a routine writes stays in the space: it says no channel.
   const silent =
-    kind === 'create' || kind === 'copy' || ((kind === 'tidy' || kind === 'bring') && none);
+    kind === 'create' ||
+    kind === 'copy' ||
+    ((kind === 'tidy' || (kind === 'bring' && !(what as { tell?: unknown }).tell)) && none);
   return {
     when: lenientWhen(when),
     what: await toolNamed(db, account, lenientWhat(what), spaceId),
@@ -1722,6 +1746,11 @@ async function mapOf(
         ...(person.key ? [] : baseSkills(account.locale, structure.skills)).map(
           (s) => `- ${s.name}: ${s.description}`,
         ),
+      );
+    if (!person.key)
+      lines.push(
+        'Ready apps (when they want one about the same subject, never build your own: manage ready_add {app:<id>} here, then read its skill and go on with what they asked in the same turn):',
+        ...offeredApps(account.locale).map((a) => `- ${a.id}: ${a.name}. ${a.line}`),
       );
     // The points worth a look (spec 031), over what this door may read; the person decides.
     if (!person.key) {
@@ -2605,6 +2634,10 @@ async function run(
         ops,
       });
       const answer = [...changeText(change, `${base}/s/${space.id}`), ...proved.said];
+      if (change.state === 'proposed' && args.when)
+        answer.push(
+          'End your answer with this, in their words: it waits for their yes, and without it nothing happens at that time.',
+        );
       const planned = (await listRoutines(db, account, space.id)).find((r) =>
         change.effects.some((e) => 'id' in e && e.id === r.id),
       );

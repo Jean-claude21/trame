@@ -2305,3 +2305,11 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .cost-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .cost-l form{display:flex;align-items:center;gap:6px}.cost-l .finp{width:88px}
 .svc-use .plan-l{margin:4px 0}.svc-use .plan-l li>:nth-child(n+2){font-variant-numeric:tabular-nums}
+
+/* Whole apps to add in one gesture (spec 094) */
+.ready ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}.ready li{padding:14px 16px}
+.ready-h{display:flex;align-items:flex-start;gap:16px}.ready-h>div{flex:1;min-width:0}.ready-h p{margin:2px 0 0;color:var(--text-2)}.ready-h>.btn{flex:none}
+.ready dl{margin:12px 0 0;display:grid;gap:4px;font-size:13px}.ready dl div{display:grid;grid-template-columns:92px 1fr;gap:12px}.ready dt{color:var(--text-3)}.ready dd{margin:0;color:var(--text-2)}
+.ready-go{margin-top:14px;display:grid;gap:8px}.ready-go p{margin:-4px 0 2px;font-size:13px}
+.ready-go .btn{height:auto;padding:9px 12px;white-space:normal;text-align:left;justify-content:flex-start;line-height:1.4;font-weight:450}
+@media (max-width:760px){.ready .btn{min-height:44px}}

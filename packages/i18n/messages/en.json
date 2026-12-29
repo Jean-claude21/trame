@@ -3102,5 +3102,20 @@
   "adm_services_runs": "Calls",
   "adm_services_extra": "Extra services",
   "adm_offer_services": "Offer €3 of services",
-  "adm_offered_services": "€3 of services added."
+  "adm_offered_services": "€3 of services added.",
+  "ready_title": "Ready apps",
+  "ready_lead": "With their views, reminders and a skill for your AI. Change whatever you want afterwards.",
+  "ready_add": "Add",
+  "ready_added": "Added: {name}",
+  "ready_types": "Collections",
+  "ready_views": "Views",
+  "ready_skills": "Skill",
+  "ready_routines": "Reminder",
+  "ready_begin": "To begin",
+  "ready_begin_line": "Tap a sentence, fill in what is in brackets, then send.",
+  "ready_begin_copy": "Tap a sentence to copy it and give it to your assistant.",
+  "ready_open": "Open the app",
+  "setup_tell": "Tell me only if",
+  "setup_tell_add": "Add a condition",
+  "setup_tell_hint": "For instance, an amount under 40. Without a condition, you are told of everything new if you choose so below."
 }

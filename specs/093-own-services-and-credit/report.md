@@ -10,7 +10,7 @@
 | C12            | Réussi                                                                                    | [credit.png](proofs/credit.png), [plans.png](proofs/plans.png), [routines.png](proofs/routines.png), [admin.png](proofs/admin.png)             |
 | C14            | Réussi                                                                                    | Un prix relevé, une seule fiche après 12 passages le même jour ; un flux : 10 fiches, puis rien de plus. [credit-en.png](proofs/credit-en.png) |
 | C15            | Réussi                                                                                    | Une phrase dans le chat : essai réel, coût annoncé, limite posée, accord attendu ; `features/connector/serving.test.ts`                        |
-| C16            | À confirmer sur staging après la fusion                                                   | `scripts/start.mjs`                                                                                                                            |
+| C16            | Réussi sur staging le 29/12/2026                                                          | `scripts/start.mjs` ; un prix et un flux lus, une adresse interne refusée et non payée                                                         |
 | **Pas essayé** | Le catalogue avec une vraie clé, et l'achat réel d'une recharge : ni clé, ni produit créé | `packages/adapters/catalogue/catalogue.test.ts` remplace le service                                                                            |
 
 ## Trouvé pendant les essais, et corrigé

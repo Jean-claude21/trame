@@ -12,6 +12,7 @@ import {
 } from './fieldDraft.tsx';
 import { AskForApp } from './AskForApp.tsx';
 import { useConsole } from './context.tsx';
+import { ReadyApps } from './ReadyApps.tsx';
 import { PageHead } from './Shell.tsx';
 import { keyFrom } from './views.ts';
 import * as m from '@/paraglide/messages.js';
@@ -74,6 +75,7 @@ export function NewAppView() {
           <p className="hint">{m.idea_lead()}</p>
           <AskForApp />
         </section>
+        <ReadyApps />
         <div className="sec-h">
           <h3>{m.idea_or()}</h3>
         </div>

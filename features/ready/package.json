@@ -1,0 +1,28 @@
+{
+  "name": "@trame/ready",
+  "private": true,
+  "type": "module",
+  "description": "Apps ready to use: files of data, each the operations of one Change.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/access": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

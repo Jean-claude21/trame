@@ -3102,5 +3102,20 @@
   "adm_services_runs": "Appels",
   "adm_services_extra": "Services en plus",
   "adm_offer_services": "Offrir 3 € de services",
-  "adm_offered_services": "3 € de services ajoutés."
+  "adm_offered_services": "3 € de services ajoutés.",
+  "ready_title": "Apps prêtes",
+  "ready_lead": "Avec leurs vues, leurs rappels et une compétence pour ton IA. Tu changes ensuite ce que tu veux.",
+  "ready_add": "Ajouter",
+  "ready_added": "Ajouté : {name}",
+  "ready_types": "Collections",
+  "ready_views": "Vues",
+  "ready_skills": "Compétence",
+  "ready_routines": "Rappel",
+  "ready_begin": "Pour commencer",
+  "ready_begin_line": "Touche une phrase, complète ce qui est entre crochets, puis envoie.",
+  "ready_begin_copy": "Touche une phrase pour la copier et la donner à ton assistant.",
+  "ready_open": "Ouvrir l’app",
+  "setup_tell": "Prévenir seulement si",
+  "setup_tell_add": "Ajouter une condition",
+  "setup_tell_hint": "Par exemple, un montant sous 40. Sans condition, tu es prévenu à chaque nouveauté si tu le choisis plus bas."
 }

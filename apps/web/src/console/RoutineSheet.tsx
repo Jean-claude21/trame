@@ -84,7 +84,9 @@ export function RoutineSheet() {
     [],
   );
   // What a service brings comes in silently, unless they ask to be told.
-  const told: Way[] = what === 'bring' ? (chosen ?? []) : ways;
+  // On a condition, they do: it needs a way to reach them.
+  const tells = service?.kind === 'bring' && Boolean(service.tell);
+  const told: Way[] = what === 'bring' && !tells ? (chosen ?? []) : ways;
   const [follows, setFollows] = useState('');
   const [modelType = '', modelKey = ''] = model.split(':');
   const routine: RoutineInput = {
@@ -390,7 +392,7 @@ export function RoutineSheet() {
               label={what === 'bring' ? m.setup_told() : m.routine_where()}
               ways={told}
               onChange={setWhere}
-              {...(what === 'bring' ? { silent: m.setup_told_none() } : {})}
+              {...(what === 'bring' && !tells ? { silent: m.setup_told_none() } : {})}
             />
           )}
           {serves && service && isService(service) ? (

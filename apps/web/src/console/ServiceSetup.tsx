@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { isComplete, type Condition } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { call, type RoutineWhat } from './api.ts';
 import { failure, useConsole } from './context.tsx';
@@ -7,6 +8,7 @@ import { myTimeZone } from './routines.ts';
 import { toolName, useTools, type Tool, type ToolAction } from './tools.ts';
 import { After } from './ServiceAfter.tsx';
 import { FILLED, Found, Matched, type Tried } from './ServiceMatch.tsx';
+import { TellWhen } from './ServiceTell.tsx';
 import { filePlace, isDeep, sentAs, typesOf, type Schema } from './service-schema.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -45,6 +47,7 @@ export function ServiceSetup({
   const [follow, setFollow] = useState<string[]>([]);
   const [same, setSame] = useState<string[]>([]);
   const [set, setSet] = useState<Record<string, unknown>>({});
+  const [tell, setTell] = useState<Condition | null>(null);
   const [after, setAfter] = useState<{ entry: string; values: Record<string, unknown> } | null>(
     null,
   );
@@ -104,6 +107,7 @@ export function ServiceSetup({
               ),
               follow: follow.filter((k) => chosen[k]),
               same: same.filter((k) => chosen[k]),
+              ...(type && tell && isComplete(tell) ? { tell } : {}),
               ...(type ? { type: type.id } : {}),
             }
           : null;
@@ -280,6 +284,7 @@ export function ServiceSetup({
                     setFollow([]);
                     setSame([]);
                     setSet({});
+                    setTell(null);
                     if (e.target.value) void attempt({ list: tried.list, type: e.target.value });
                     else setMap(asNote(tried));
                   }}
@@ -307,6 +312,7 @@ export function ServiceSetup({
                   onSet={setSet}
                 />
               ) : null}
+              {type ? <TellWhen fields={fields} value={tell} onChange={setTell} /> : null}
               {titled ? null : (
                 <p className="err-line">
                   {m.setup_need_title({
