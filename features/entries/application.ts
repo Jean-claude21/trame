@@ -47,6 +47,7 @@ import {
   type Field as StructureField,
 } from '@trame/structure';
 import {
+  byService,
   createRoutineIn,
   deleteRoutineIn,
   restoreRoutineIn,
@@ -1005,11 +1006,37 @@ export async function submitChange(
   if (accessOp >= 0 && !options.internal)
     throw new AppError('invalid_change', 400, { path: `ops.${accessOp}.op` });
   if (accessOp >= 0 && !can(role, 'apply')) throw new AppError('forbidden', 403);
-  const applyNow = can(role, 'apply') && !change.propose;
+  // What will use the person's services by itself waits for their own yes, whoever writes it (spec 092).
+  const applyNow =
+    can(role, 'apply') &&
+    !change.propose &&
+    (change.via === 'console' || !(await usesServices(db, spaceId, change.ops)));
   return told(
     await withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow)),
     spaceId,
   );
+}
+
+/** Whether an operation sets, or changes, a routine that uses the person's services. */
+async function usesServices(db: Database, spaceId: string, ops: Operation[]): Promise<boolean> {
+  if (ops.some((op) => op.op === 'routine.create' && byService(op.routine.what))) return true;
+  const changed = ops.flatMap((op) =>
+    // Stopping one is never held back.
+    op.op === 'routine.update' && Object.keys(op.values).some((key) => key !== 'paused')
+      ? [op.routine]
+      : [],
+  );
+  if (!changed.length) return false;
+  if (ops.some((op) => op.op === 'routine.update' && op.values.what && byService(op.values.what)))
+    return true;
+  const rows = await withSystem(db, (c) =>
+    c.query(
+      `select 1 from routines where space_id = $1 and id = any($2::uuid[])
+         and action->>'kind' in ('bring', 'act')`,
+      [spaceId, changed],
+    ),
+  );
+  return Boolean(rows.rowCount);
 }
 
 /** Holds the space's writes until the transaction ends: one Change at a time. */

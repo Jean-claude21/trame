@@ -47,6 +47,7 @@
     "@trame/previews": "workspace:*",
     "@trame/routines": "workspace:*",
     "@trame/shares": "workspace:*",
+    "@trame/services": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",

@@ -12,6 +12,7 @@ export {
   reachOf,
   serviceNamed,
   toolText,
+  type CallAnswer,
   type Tool,
   type ToolCallRow,
   type Tools,

@@ -1227,6 +1227,18 @@ function pastMoments({ when, timeZone }: Routine): string[] {
   return past.length ? [`Already past, never sent: ${past.join(', ')}.`] : [];
 }
 
+/** The connected tool a routine uses, said by its name (spec 092). */
+async function toolNamed(db: Database, account: Account, what: unknown): Promise<unknown> {
+  const said = what as { kind?: string; tool?: unknown } | undefined;
+  if (!said || !['bring', 'act'].includes(String(said.kind)) || typeof said.tool !== 'string')
+    return what;
+  const name = said.tool.trim().toLowerCase();
+  const tool = (await listTools(db, account)).find(
+    (t) => t.id === name || t.name.toLowerCase() === name,
+  );
+  return tool ? { ...said, tool: tool.id } : what;
+}
+
 /** A routine as the assistant said it, sent where the person receives things (spec 069). */
 async function reaching(db: Database, account: Account, said: unknown, within = false) {
   const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
@@ -1234,10 +1246,11 @@ async function reaching(db: Database, account: Account, said: unknown, within = 
   const ways = waysOf(where as string | string[] | undefined);
   const none = !ways.length;
   // What a routine writes stays in the space: it says no channel.
-  const silent = kind === 'create' || kind === 'copy' || (kind === 'tidy' && none);
+  const silent =
+    kind === 'create' || kind === 'copy' || ((kind === 'tidy' || kind === 'bring') && none);
   return {
     when: lenientWhen(when),
-    what: lenientWhat(what),
+    what: await toolNamed(db, account, lenientWhat(what)),
     ...(silent
       ? {}
       : {
@@ -2432,11 +2445,15 @@ async function run(
 
     case 'schedule': {
       const space = await spaceOf(db, account, args.space, person);
+      const renamed = async (values: unknown) =>
+        values && typeof values === 'object' && 'what' in values
+          ? { ...values, what: await toolNamed(db, account, values.what) }
+          : (values ?? {});
       const ops =
         typeof args.routine === 'string'
           ? args.remove === true
             ? [{ op: 'routine.delete', routine: args.routine }]
-            : [{ op: 'routine.update', routine: args.routine, values: args.values ?? {} }]
+            : [{ op: 'routine.update', routine: args.routine, values: await renamed(args.values) }]
           : args.when
             ? await readStructure(db, account, space.id).then(async (known) =>
                 settledOps(
