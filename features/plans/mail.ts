@@ -9,6 +9,8 @@ const TEXTS = {
       subject: 'Trame : ton paiement est bien arrivé',
       plus: (day: string) => `Merci. Plus est ouvert jusqu’au ${day}.`,
       minutes: 'Merci. 60 minutes d’appel ont été ajoutées à ton compte. Elles n’expirent pas.',
+      services:
+        'Merci. 3 € de services ont été ajoutés à ton compte. Ils n’expirent pas, et servent une fois le crédit du mois utilisé.',
     },
     soon: {
       subject: (day: string) => `Trame : ton forfait Plus se termine le ${day}`,
@@ -26,6 +28,8 @@ const TEXTS = {
       subject: 'Trame: your payment arrived',
       plus: (day: string) => `Thank you. Plus is open until ${day}.`,
       minutes: 'Thank you. 60 minutes of calls were added to your account. They don’t expire.',
+      services:
+        'Thank you. €3 of services were added to your account. They don’t expire, and are used once the month’s own credit is.',
     },
     soon: {
       subject: (day: string) => `Trame: your Plus plan ends on ${day}`,
@@ -76,9 +80,11 @@ export function paidMail(input: {
 }): OutgoingMail {
   const t = TEXTS[input.locale].paid;
   const text =
-    input.offer === 'minutes' || !input.until
-      ? t.minutes
-      : t.plus(dayText(input.until, input.locale));
+    input.offer === 'services'
+      ? t.services
+      : input.offer === 'minutes' || !input.until
+        ? t.minutes
+        : t.plus(dayText(input.until, input.locale));
   return mail(input.to, input.locale, t.subject, text, input.publicUrl);
 }
 

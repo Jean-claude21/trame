@@ -14,6 +14,9 @@ export interface ToolAction {
   fixed: Record<string, string | number | boolean>;
   /** What it carries that goes without asking again (spec 083). */
   inner?: string[];
+  /** Of Trame's own services (spec 093): millionths of a euro for one call, or at most. */
+  price?: number;
+  upTo?: number;
 }
 export interface Tool {
   id: string;
@@ -91,8 +94,20 @@ const REASON: Record<string, () => string> = {
   service_off: () => m.door_service_off({ account: m.door_its_provider() }),
   not_a_tool: m.door_not_a_tool,
 };
+const HOUSE_REASON: Record<string, () => string> = {
+  page_not_found: m.service_page_not_found,
+  page_too_large: m.service_page_too_large,
+  site_refuses: m.service_site_refuses,
+  not_a_page: m.service_not_a_page,
+  nothing_found: m.service_nothing_found,
+  no_feed: m.service_no_feed,
+  too_slow: m.service_too_slow,
+  busy: m.service_busy,
+  service_credit: m.service_credit,
+};
 /** A reason in words; what the service itself added stays after it. */
 export function doorText(reason: string | null): string {
+  if (reason && HOUSE_REASON[reason.split(':')[0]!]) return HOUSE_REASON[reason.split(':')[0]!]!();
   const [, code = '', words = ''] = /^([a-z_]+)(?:: (.*))?$/s.exec(reason ?? '') ?? [];
   const said = REASON[code]?.();
   return said ? [said, words].filter(Boolean).join(' · ') : (reason ?? '');

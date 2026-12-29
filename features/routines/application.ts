@@ -102,13 +102,11 @@ async function checkWhat(
   if (what.kind === 'bring' || what.kind === 'act') {
     const wrong = (path: string) => new AppError('invalid_routine', 400, { path });
     if (when.kind === 'deadline' || (when.kind === 'moments' && when.type)) throw wrong('when');
-    if (what.tool !== 'trame') {
-      const mine = await c.query('select 1 from tools where id = $1 and account_id = $2', [
-        what.tool,
-        personId,
-      ]);
-      if (!mine.rowCount) throw new AppError('tool_not_found', 404);
-    }
+    const mine = await c.query('select 1 from tools where id = $1 and account_id = $2', [
+      what.tool,
+      personId,
+    ]);
+    if (!mine.rowCount) throw new AppError('tool_not_found', 404);
     const entry = what.kind === 'act' ? what.after?.entry : undefined;
     if (entry) {
       const there = await c.query(
@@ -766,6 +764,8 @@ export interface Served {
   detail: string | null;
   /** Null: nothing worth a message. */
   written: Written | null;
+  /** It stopped for lack of credit, or at its own limit: said once, not at each hour (spec 093). */
+  stops?: boolean;
 }
 
 type RunResult = { state: 'sent' | 'nothing' | 'failed'; detail: string | null };
@@ -939,13 +939,18 @@ async function runAsk(
     if (routine.what.kind === 'bring' || routine.what.kind === 'act') {
       if (!deps.serve) throw new AppError('assistant_unavailable', 409);
       const { id: routineId, what, lastRunAt } = routine;
-      const { written, ...end } = await deps.serve({
+      const { written, stops, ...end } = await deps.serve({
         accountId, spaceId, routineId, timeZone, lastRunAt, what }); // prettier-ignore
-      const told = written
-        ? await through(ways, (where) =>
-            withSystem(db, (c) => deliver(c, deps, { ...routine, where }, now, [], written)),
-          )
-        : null;
+      // It stopped for lack of credit: told once, even by a routine that works in silence.
+      const again = stops && what.kind === 'bring' && routine.lastDetail === end.detail;
+      const silent = ways.every(([where]) => where === 'space');
+      const by: typeof ways = stops && silent ? [['email', []]] : ways;
+      const told =
+        written && !again
+          ? await through(by, (where) =>
+              withSystem(db, (c) => deliver(c, deps, { ...routine, where }, now, [], written)),
+            )
+          : null;
       // What the service did is the state; a message that did not leave is only its detail.
       return await ran(db, routine, now, { ...end, detail: end.detail ?? told?.detail ?? null });
     }

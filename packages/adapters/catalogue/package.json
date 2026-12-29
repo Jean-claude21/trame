@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-catalogue",
+  "private": true,
+  "type": "module",
+  "description": "Searches and calls Treg's catalogue with Trame's own key, for who has none.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

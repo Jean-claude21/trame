@@ -30,6 +30,7 @@ import {
   type ToolSecrets,
   type ToolVia,
 } from './domain.ts';
+import { HOUSE, settleIn, theHouse } from './house.ts';
 
 /** What this installation can do with tools; without a vault nothing can be kept. */
 export interface Tools {
@@ -84,6 +85,20 @@ const STATE_CONTEXT = 'tool-state';
 const shown = ({ accountId: _a, sealed: _s, ...tool }: ToolRow): Tool => tool;
 
 export async function listTools(db: Database, account: Account): Promise<Tool[]> {
+  const mine = await toolsOf(db, account);
+  const settled =
+    theHouse() !== null &&
+    (await settleIn(
+      db,
+      account,
+      mine.find((t) => t.address === HOUSE),
+    ));
+  // An installation that gives them no more shows them no more.
+  return (settled ? await toolsOf(db, account) : mine).filter(
+    (t) => t.address !== HOUSE || theHouse() !== null,
+  );
+}
+async function toolsOf(db: Database, account: Account): Promise<Tool[]> {
   return withAccount(
     db,
     account.id,
@@ -178,6 +193,7 @@ export async function refreshTool(
 ): Promise<Tool> {
   await inTurn(id, async () => {
     const row = await rowOf(db, account, id);
+    if (row.address === HOUSE) return;
     try {
       const found = await tools.door.actions(linkOf(db, tools, row));
       await withSystem(db, (c) =>
@@ -215,9 +231,10 @@ export async function addTool(
   const t = parsed.data;
   const id = await withSystem(db, async (c) => {
     const count = (
-      await c.query<{ n: number }>('select count(*)::int as n from tools where account_id = $1', [
-        account.id,
-      ])
+      await c.query<{ n: number }>(
+        'select count(*)::int as n from tools where account_id = $1 and address <> $2',
+        [account.id, HOUSE],
+      )
     ).rows[0]!.n;
     if (count >= MAX_TOOLS) throw new AppError('too_many_tools', 400, { max: MAX_TOOLS });
     const made = (
@@ -288,6 +305,8 @@ export async function patchTool(
 }
 
 export async function removeTool(db: Database, account: Account, id: string): Promise<void> {
+  // Trame's own services come with the account: they are paused, not removed.
+  if ((await rowOf(db, account, id)).address === HOUSE) throw new AppError('tool_of_trame', 409);
   await withSystem(db, async (c) => {
     const gone = await c.query<{ name: string }>(
       'delete from tools where id = $1 and account_id = $2 returning name',
@@ -470,6 +489,8 @@ async function carriedReads(
 interface Sending {
   /** The answer uncut, for a program that reads it. */
   whole?: boolean;
+  /** The routine it works for: what it costs is told by routine, and limited (spec 093). */
+  routine?: { id: string; name?: string | undefined; monthly?: number | undefined };
   /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
   fill?: (input: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
@@ -540,13 +561,45 @@ export async function callTool(
   return waits ? { state: 'waiting', id } : run(db, tools, account, id, from);
 }
 
+/** A call to Trame's own services: what it may cost is kept first, and given back if it fails. */
+async function atHouse(
+  account: Account,
+  row: ToolRow,
+  call: { id: string; action: string; input: Record<string, unknown> },
+  routine: Sending['routine'],
+): Promise<{ text: string; failed: boolean }> {
+  const house = theHouse();
+  const action = row.actions.find((a) => a.name === call.action);
+  if (!house || !action) throw new AppError('tool_action_not_found', 404);
+  const price = action.price ?? action.upTo ?? 0;
+  if (!price) return house.call(call.action, call.input, call.id);
+  await house.meter.hold({
+    call: call.id,
+    accountId: account.id,
+    service: call.action,
+    routineId: routine?.id,
+    routineName: routine?.name,
+    monthly: routine?.monthly,
+    price,
+    known: action.price !== undefined,
+  });
+  const answer = await house
+    .call(call.action, call.input, call.id)
+    .catch(() => ({ text: 'unreachable', failed: true, cost: undefined }));
+  // What it brought is not lost because it could not be counted: the credit kept is then given back.
+  await house.meter
+    .settle(call.id, { worked: !answer.failed, cost: answer.cost ?? 0 })
+    .catch(() => undefined);
+  return answer;
+}
+
 /** Sends one call already written down, and keeps how it went. */
 async function run(
   db: Database,
   tools: Tools,
   account: Account,
   id: string,
-  { whole = false, fill }: Sending = {},
+  { whole = false, fill, routine }: Sending = {},
 ): Promise<CallAnswer & { text: string }> {
   const call = await withSystem(
     db,
@@ -562,9 +615,18 @@ async function run(
   let text: string;
   try {
     const input = fill ? await fill(call.input) : call.input;
-    const answer = await inTurn(call.tool, async () =>
-      tools.door.call(linkOf(db, tools, await rowOf(db, account, call.tool)), call.action, input),
-    );
+    const row = await rowOf(db, account, call.tool);
+    const answer =
+      row.address === HOUSE
+        ? await atHouse(account, row, { id, action: call.action, input }, routine)
+        : await inTurn(call.tool, async () =>
+            // Read again once its turn comes: the one before may have renewed the sign-in.
+            tools.door.call(
+              linkOf(db, tools, await rowOf(db, account, call.tool)),
+              call.action,
+              input,
+            ),
+          );
     if (answer.failed) state = 'failed';
     text = answer.text;
   } catch (error) {
@@ -738,6 +800,12 @@ export async function serviceNamed(db: Database, account: Account, named: string
   return found ? { name: found.name, preset: found.preset } : null;
 }
 
+/** What a call takes of the person's credit, for who proposes it. */
+const priceWords = ({ price, upTo }: ToolAction) => {
+  const euros = (micro: number) => `${micro / 1e6} € of their services credit`;
+  return price ? `, costs ${euros(price)}` : upTo ? `, costs up to ${euros(upTo)}` : '';
+};
+
 /** The person's tools in words: all of them, or the closest actions of one. */
 export async function describeTools(
   db: Database,
@@ -775,13 +843,16 @@ export async function describeTools(
             : carries(a.name)
               ? 'what only reads and is free goes at once, the rest waits for the person'
               : 'waits for the person'
-        }] ${a.description}\n  input: ${JSON.stringify(a.schema)}${Object.keys(a.fixed).length ? `\n  always sent: ${JSON.stringify(a.fixed)}` : ''}`,
+        }${priceWords(a)}] ${a.description}\n  input: ${JSON.stringify(a.schema)}${Object.keys(a.fixed).length ? `\n  always sent: ${JSON.stringify(a.fixed)}` : ''}`,
     ),
     usable.length > shown.length
       ? `Others: ${usable
           .filter((a) => !shown.includes(a))
           .map((a) => a.name)
           .join(', ')}`
+      : null,
+    shown.some((a) => a.right === 'yes')
+      ? 'To have its answer filed at set times: call it once now with use_tool, then schedule with what {kind:"bring", …}, never {kind:"ask"}.'
       : null,
   ]
     .filter(Boolean)

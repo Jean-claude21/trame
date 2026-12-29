@@ -18,6 +18,7 @@
     "check:shapes": "node scripts/check-shapes.mjs",
     "test": "vitest run",
     "dev:server": "pnpm --filter @trame/server dev",
+    "dev:workshop": "pnpm --filter @trame/workshop dev",
     "dev:web": "pnpm --filter @trame/web dev",
     "migrate": "pnpm --filter @trame/server migrate"
   },

@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import { call } from '@/console/api.ts';
 import { failure } from '@/console/context.tsx';
+import { euros } from '@/console/credit.ts';
 import { OFFER_NAME, price } from '@/console/PlanSection.tsx';
 import { OnDevice } from '@/console/OnDevice.tsx';
 import { PageHead } from '@/console/Shell.tsx';
@@ -118,7 +119,7 @@ export function AdminView({
 }
 
 function OverviewTab({ overview }: Readonly<{ overview: Overview }>) {
-  const { people, spent, sold, sales } = overview;
+  const { people, spent, serviced, sold, sales } = overview;
   const rows: [string, [string, string][]][] = [
     [
       m.adm_people(),
@@ -135,6 +136,15 @@ function OverviewTab({ overview }: Readonly<{ overview: Overview }>) {
         [m.adm_today(), cost(spent.today)],
         [m.adm_month(), cost(spent.month)],
         [m.adm_calls(), m.plan_minutes({ n: minutes(spent.callSeconds) })],
+      ],
+    ],
+    [
+      m.adm_services_use(),
+      [
+        [m.adm_services_runs(), count(serviced.runs)],
+        [m.adm_services_cost(), euros(serviced.cost)],
+        [m.adm_services_counted(), euros(serviced.counted)],
+        [m.adm_services_gap(), euros(serviced.counted - serviced.cost)],
       ],
     ],
     [
@@ -271,6 +281,7 @@ function PersonRow({
     [m.adm_changes(), count(p.changes)],
     [m.adm_calls(), m.plan_minutes({ n: minutes(p.callSeconds) })],
     [m.adm_extra(), m.plan_minutes({ n: minutes(p.extraSeconds) })],
+    [m.adm_services_extra(), euros(p.extraMicro)],
     [m.adm_cost(), cost(p.cost)],
     [m.adm_step_kept(), late(p.steps.kept)],
     [m.adm_step_reminder(), late(p.steps.reminder)],
@@ -322,6 +333,14 @@ function PersonRow({
               onClick={() => void act({ act: 'minutes', minutes: 60 }, m.adm_offered_minutes())}
             >
               {m.adm_offer_minutes()}
+            </button>
+            <button
+              className="btn"
+              type="button"
+              disabled={busy}
+              onClick={() => void act({ act: 'services', euros: 3 }, m.adm_offered_services())}
+            >
+              {m.adm_offer_services()}
             </button>
             {p.role !== 'admin' && hasPlus(p) ? (
               sure ? (

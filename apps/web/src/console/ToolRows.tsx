@@ -12,6 +12,7 @@ import {
   type OfferedTool,
   type Tool,
 } from './tools.ts';
+import { isHouse } from './credit.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const TOOL_STATE: Record<Tool['state'], () => string> = {
@@ -30,6 +31,7 @@ const ABOUT: Record<string, () => string> = {
   notion: m.service_notion,
   todoist: m.service_todoist,
   treg: m.service_treg,
+  trame: m.service_trame,
 };
 export const aboutTool = (preset: string | null) => (preset && ABOUT[preset]?.()) || '';
 
@@ -111,7 +113,7 @@ export function ToolRow({
         <p>
           {tool.state === 'broken'
             ? troubleOf(tool, account)
-            : tool.actions.length
+            : tool.actions.length && !isHouse(tool)
               ? m.tool_counts({ yes: count('yes'), ask: count('ask'), no: count('no') })
               : aboutTool(tool.preset) || tool.address}
         </p>

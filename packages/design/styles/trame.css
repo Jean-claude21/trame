@@ -1966,7 +1966,7 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 
 /* The platform's own space (spec 066) */
 .adm .frame{padding-top:10px}
-.adm-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.adm-now h2{font-size:13px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--b1)}
+.adm-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:32px}.adm-now h2{font-size:13px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--b1)}
 .adm-now dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0}.adm-now dt,.adm-d dt{color:var(--text-2)}.adm-now dd,.adm-d dd{font-variant-numeric:tabular-nums;font-weight:550}
 .adm-now dl>div:first-child dd{font-size:20px;letter-spacing:-.02em}
 .adm-find{display:flex;gap:8px;max-width:520px}.adm-n{margin:12px 0;max-width:68ch}
@@ -2297,3 +2297,11 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .setup-f .check{margin:0 0 0 140px}
 .setup-file{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}
 @media (max-width:760px){.setup-2{grid-template-columns:minmax(0,1fr)}.setup-f label:first-child{grid-template-columns:minmax(0,1fr);gap:4px}.setup-f .check{margin-left:0;min-height:44px;align-items:center}}
+
+/* What Trame's own services cost (spec 093) */
+.cost{margin:14px 0;padding:12px 14px;background:var(--section);border-radius:var(--r2)}
+.cost>p b{display:block;font-variant-numeric:tabular-nums}
+.cost .field{margin-top:12px;margin-bottom:0}.cost .field .finp{max-width:120px}.cost .err-line{margin-top:8px}
+.cost-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.cost-l form{display:flex;align-items:center;gap:6px}.cost-l .finp{width:88px}
+.svc-use .plan-l{margin:4px 0}.svc-use .plan-l li>:nth-child(n+2){font-variant-numeric:tabular-nums}

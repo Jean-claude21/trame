@@ -20,7 +20,9 @@ import {
   type ToolCall,
   type ToolRight,
 } from './tools.ts';
-import { TOOL_STATE, useAddTool } from './ToolRows.tsx';
+import { euros, isHouse } from './credit.ts';
+import { actionTitle } from './house.ts';
+import { aboutTool, TOOL_STATE, useAddTool } from './ToolRows.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const RIGHTS: { right: ToolRight; name: () => string }[] = [
@@ -236,7 +238,13 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
                 {tool.paused ? m.tool_state_paused() : TOOL_STATE[tool.state]()}
               </span>
             </div>
-            <p>{tool.state === 'broken' ? troubleOf(tool, offer?.account) : tool.address}</p>
+            <p>
+              {tool.state === 'broken'
+                ? troubleOf(tool, offer?.account)
+                : isHouse(tool)
+                  ? aboutTool(tool.preset)
+                  : tool.address}
+            </p>
             {tool.state === 'broken' && tool.words ? (
               <small className="muted ts-said">
                 {m.door_words()} {tool.preset ? <Linked text={tool.words} /> : tool.words}
@@ -307,7 +315,7 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
               {shown.map((a) => (
                 <ActionRow
                   key={a.name}
-                  action={a}
+                  action={{ ...a, title: actionTitle(tool, a) }}
                   carries={list.offered.some(
                     (o) => o.address === tool.address && o.carries === a.name,
                   )}
@@ -350,7 +358,8 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
           <div className="hist">
             {calls.map((c) => (
               <div key={c.id}>
-                <b>{c.action}</b> · {CALL_STATE[c.state]()}
+                <b>{actionTitle(tool, { name: c.action, title: c.action })}</b> ·{' '}
+                {CALL_STATE[c.state]()}
                 <small>
                   {formatTime(c.createdAt)} · {CALL_VIA[c.via]()}
                   {c.why ? ` · ${c.why}` : ''}
@@ -363,15 +372,17 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
           <p className="muted">{m.tool_history_none()}</p>
         )}
         <div className="acts" style={{ marginTop: 22 }}>
-          {tool.state === 'connected' ? (
+          {tool.state === 'connected' && !isHouse(tool) ? (
             <button className="btn sm" type="button" disabled={busy} onClick={() => void again()}>
               {m.tool_refresh()}
             </button>
           ) : null}
-          <button className="btn sm ghost danger" type="button" onClick={() => void remove()}>
-            <Icon name="i-x" />
-            {m.tool_remove()}
-          </button>
+          {isHouse(tool) ? null : (
+            <button className="btn sm ghost danger" type="button" onClick={() => void remove()}>
+              <Icon name="i-x" />
+              {m.tool_remove()}
+            </button>
+          )}
         </div>
       </div>
     </aside>
@@ -409,7 +420,13 @@ function ActionRow({
           onClick={() => setOpen((o) => !o)}
         >
           <b>{action.title}</b>
-          {action.reads ? <small>{m.tool_reads()}</small> : null}
+          {action.price ? (
+            <small>{m.house_price({ price: euros(action.price) })}</small>
+          ) : action.upTo ? (
+            <small>{m.house_up_to({ price: euros(action.upTo) })}</small>
+          ) : action.reads ? (
+            <small>{m.tool_reads()}</small>
+          ) : null}
           {count ? <span className="chip">{count}</span> : null}
         </button>
         <div

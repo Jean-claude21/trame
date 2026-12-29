@@ -9,6 +9,8 @@ export interface Overview {
   people: { total: number; fresh: number; active: number; plus: number };
   /** Millionths of a dollar, and seconds of calls. */
   spent: { today: number; month: number; callSeconds: number };
+  /** Trame's own services this month (spec 093), in millionths of a euro: paid, then counted to people. */
+  serviced: { runs: number; cost: number; counted: number };
   /** By currency, this month. */
   sold: { currency: string; total: number; sales: number }[];
   sales: {
@@ -37,6 +39,12 @@ export async function overview(db: Database): Promise<Overview> {
          coalesce(sum(call_seconds), 0)::int as "callSeconds"
        from assistant_days where day >= ${MONTH}`,
     );
+    const serviced = await c.query<Overview['serviced']>(
+      `select count(*) filter (where state = 'done')::int as runs,
+         coalesce(sum(cost), 0)::float8 as cost, coalesce(sum(price), 0)::float8 as counted
+       from service_uses
+       where created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'`,
+    );
     // An amount is kept as the store wrote it: one that is not a number is listed, not added.
     const sold = await c.query<Overview['sold'][number]>(
       `select currency, count(*)::int as sales,
@@ -51,6 +59,7 @@ export async function overview(db: Database): Promise<Overview> {
     return {
       people: people.rows[0]!,
       spent: spent.rows[0]!,
+      serviced: serviced.rows[0]!,
       sold: sold.rows,
       sales: sales.rows,
     };
@@ -69,6 +78,8 @@ export interface Person {
   changes: number;
   paidUntil: Date | null;
   extraSeconds: number;
+  /** Services bought and not used yet, in millionths of a euro. */
+  extraMicro: number;
   callSeconds: number;
   cost: number;
   /** Minutes after signing up of a first change, reminder and assistant; null: not yet (spec 078). */
@@ -97,6 +108,7 @@ export async function people(db: Database, q = ''): Promise<{ total: number; peo
            (select count(*)::int from members m where m.account_id = a.id) as spaces,
            coalesce(ch.n, 0) as changes,
            p.paid_until as "paidUntil", coalesce(p.extra_seconds, 0) as "extraSeconds",
+           coalesce(p.extra_micro, 0)::float8 as "extraMicro",
            coalesce(d.seconds, 0) as "callSeconds", coalesce(d.cost, 0) as cost,
            json_build_object('kept', f.kept, 'reminder', f.reminder, 'assistant', f.assistant) as steps
          from page a
@@ -121,7 +133,7 @@ export async function people(db: Database, q = ''): Promise<{ total: number; peo
   });
 }
 
-/** Offers a period or minutes, or stops a period; the journal says who did it. */
+/** Offers a period, minutes or services, or stops a period; the journal says who did it. */
 export async function changePlan(
   db: Database,
   admin: Account,
@@ -140,8 +152,10 @@ export async function changePlan(
         c,
         id,
         act.act === 'offer'
-          ? { months: act.months, seconds: 0 }
-          : { months: 0, seconds: act.minutes * 60 },
+          ? { months: act.months }
+          : act.act === 'services'
+            ? { micro: act.euros * 1_000_000 }
+            : { seconds: act.minutes * 60 },
       );
     const { act: kind, ...data } = act;
     await recordJournal(c, {

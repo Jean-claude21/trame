@@ -93,11 +93,13 @@ const ByField = z.record(z.string().min(1).max(60), z.string().min(1).max(200));
 const Asked = {
   /** The person's words for it: what its line says. */
   name: z.string().trim().min(1).max(120),
-  /** A tool of the person, by id; `trame` for a service of Trame itself. */
-  tool: z.union([z.uuid(), z.literal('trame')]),
+  /** A tool of the person, by id: Trame's own services are one of them. */
+  tool: z.uuid(),
   action: z.string().min(1).max(200),
   /** What is sent, as agreed. `{today}`, `{today-7}` and `{last}` are the only words that move. */
   input: z.record(z.string(), z.unknown()).default({}),
+  /** The most it may cost in a month of the person's services credit, in euros (spec 093). */
+  monthly: z.number().positive().max(100).optional(),
 };
 
 /**

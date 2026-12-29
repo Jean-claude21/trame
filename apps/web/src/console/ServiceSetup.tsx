@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@trame/design';
 import { call, type RoutineWhat } from './api.ts';
 import { failure, useConsole } from './context.tsx';
+import { actionTitle, fieldWords } from './house.ts';
 import { myTimeZone } from './routines.ts';
 import { toolName, useTools, type Tool, type ToolAction } from './tools.ts';
 import { After } from './ServiceAfter.tsx';
@@ -23,7 +24,10 @@ export function ServiceSetup({
   const carries = (t: Tool, a: ToolAction) =>
     list?.offered.some((o) => o.address === t.address && o.carries === a.name) ?? false;
   const doable = (t: Tool) =>
-    t.actions.filter((a) => a.right !== 'no' && (kind === 'act' || a.reads || carries(t, a)));
+    t.actions.filter(
+      (a) =>
+        a.right !== 'no' && (kind === 'act' || a.reads || a.upTo !== undefined || carries(t, a)),
+    );
   const [toolId, setTool] = useState('');
   const tool = usable.find((t) => t.id === toolId) ?? usable[0];
   const actions = tool ? doable(tool) : [];
@@ -172,7 +176,7 @@ export function ServiceSetup({
           >
             {actions.map((a) => (
               <option key={a.name} value={a.name}>
-                {a.title}
+                {actionTitle(tool, a)}
               </option>
             ))}
           </select>
@@ -184,7 +188,8 @@ export function ServiceSetup({
         .map(([key, schema]) => (
           <Asked
             key={key}
-            name={key}
+            name={fieldWords(tool, action.name, key)?.name() ?? key}
+            hint={fieldWords(tool, action.name, key)?.hint() ?? schema.description?.slice(0, 240)}
             schema={schema}
             needed={required.includes(key)}
             value={typed[key] ?? ''}
@@ -350,12 +355,14 @@ const asNote = (tried: Tried) =>
 /** One thing an action takes, by its own description. */
 function Asked({
   name,
+  hint,
   schema,
   needed,
   value,
   onChange,
 }: Readonly<{
   name: string;
+  hint: string | undefined;
   schema: Schema;
   needed: boolean;
   value: string;
@@ -388,9 +395,7 @@ function Asked({
       ) : (
         <input className="finp" value={value} onChange={(e) => onChange(e.target.value)} />
       )}
-      {schema.description ? (
-        <small className="muted">{schema.description.slice(0, 240)}</small>
-      ) : null}
+      {hint ? <small className="muted">{hint}</small> : null}
     </label>
   );
 }

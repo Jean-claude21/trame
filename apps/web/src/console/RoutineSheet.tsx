@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { canApply, type RoutineInput, type RoutineWhat, type Way } from './api.ts';
@@ -6,7 +6,9 @@ import { useConsole } from './context.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
 import { Hours } from './Hours.tsx';
 import { ServiceSetup } from './ServiceSetup.tsx';
-import { ServiceWork } from './ServiceWork.tsx';
+import { limitHolds } from './credit.ts';
+import { CostAhead } from './ServiceCost.tsx';
+import { isService, ServiceWork } from './ServiceWork.tsx';
 import {
   formatMoment,
   fromClocks,
@@ -75,6 +77,12 @@ export function RoutineSheet() {
   const asks = when !== 'deadline' && what === 'ask';
   const serves = when !== 'deadline' && (what === 'bring' || what === 'act') ? what : null;
   const [service, setService] = useState<RoutineWhat | null>(null);
+  const [limit, setLimit] = useState<{ typed: string | null; euros: number } | null>(null);
+  const onLimit = useCallback(
+    (typed: string | null, euros: number) =>
+      setLimit((had) => (had?.typed === typed && had.euros === euros ? had : { typed, euros })),
+    [],
+  );
   // What a service brings comes in silently, unless they ask to be told.
   const told: Way[] = what === 'bring' ? (chosen ?? []) : ways;
   const [follows, setFollows] = useState('');
@@ -104,7 +112,9 @@ export function RoutineSheet() {
                 },
     what:
       serves && service
-        ? service
+        ? limit && isService(service)
+          ? { ...service, monthly: limit.euros }
+          : service
         : when !== 'deadline' && what === 'skill'
           ? { kind: 'skill', skill: skillId, ...(text.trim() ? { text: text.trim() } : {}) }
           : writes
@@ -120,7 +130,11 @@ export function RoutineSheet() {
   };
   const ready =
     ((routine.what.kind === 'skill' && skillId !== '') ||
-      (serves ? service?.kind === serves : writes ? model !== '' : remindText.length > 0)) &&
+      (serves
+        ? service?.kind === serves && (!limit || limitHolds(limit.euros))
+        : writes
+          ? model !== ''
+          : remindText.length > 0)) &&
     (when !== 'once' || once > nowClock()) &&
     (when !== 'deadline' || (target && [1, 2, 3, 4].includes(dayList.length)));
 
@@ -379,6 +393,14 @@ export function RoutineSheet() {
               {...(what === 'bring' ? { silent: m.setup_told_none() } : {})}
             />
           )}
+          {serves && service && isService(service) ? (
+            <CostAhead
+              what={service}
+              when={routine.when}
+              limit={limit?.typed ?? null}
+              onLimit={onLimit}
+            />
+          ) : null}
           {ready ? (
             <div className="note" style={{ marginBottom: 12 }}>
               <b>{routineSentence(routine, structure)}</b>

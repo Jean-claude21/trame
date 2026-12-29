@@ -14,6 +14,7 @@ import {
   type Speaks,
 } from './routines.ts';
 import { Ways } from './Ways.tsx';
+import { CostSoFar } from './ServiceCost.tsx';
 import { isService, ServiceWork } from './ServiceWork.tsx';
 import { Morning } from './Morning.tsx';
 import { IdeasRoutine } from './IdeasRoutine.tsx';
@@ -160,6 +161,18 @@ export function RoutinesSection({
                 ) : null}
                 {partly ? (
                   <small className="err-line">{m.routine_partly({ reason: partly() })}</small>
+                ) : null}
+                {isService(r.what) ? (
+                  <CostSoFar
+                    routine={{ ...r, what: r.what }}
+                    mine={mine}
+                    onSave={(what) =>
+                      change(
+                        { ops: [{ op: 'routine.update', routine: r.id, values: { what } }] },
+                        m.toast_saved(),
+                      )
+                    }
+                  />
                 ) : null}
                 {isService(r.what) ? <ServiceWork what={r.what} /> : null}
                 {movable && placing === r.id ? (

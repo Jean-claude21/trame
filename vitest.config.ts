@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: [
       'apps/server/**/*.test.ts',
+      'apps/workshop/**/*.test.ts',
       'apps/web/src/**/*.test.{ts,tsx}',
       'features/**/*.test.ts',
       'packages/**/*.test.ts',

@@ -15,6 +15,7 @@ import {
   removeTool,
   type Tools,
 } from './application.ts';
+import { HOUSE } from './house.ts';
 
 export interface ToolsRoutesOptions {
   db: Database;
@@ -32,10 +33,12 @@ export function toolsRoutes({ db, tools, publicUrl }: ToolsRoutesOptions): Hono<
   app.get('/v1/me/tools', member, async (c) =>
     c.json({
       tools: await listTools(db, c.get('account')),
-      offered: tools.offered.map(({ carrier, ...o }) => ({
-        ...o,
-        ...(carrier ? { carries: carrier.action } : {}),
-      })),
+      offered: tools.offered
+        .filter((o) => o.address !== HOUSE)
+        .map(({ carrier, ...o }) => ({
+          ...o,
+          ...(carrier ? { carries: carrier.action } : {}),
+        })),
       available: Boolean(tools.vault),
     }),
   );

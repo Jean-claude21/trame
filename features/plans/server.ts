@@ -9,6 +9,7 @@ import {
   settle,
   type PlansDeps,
 } from './application.ts';
+import { servicesUsed } from './credit.ts';
 import { CURRENCY, OFFERS } from './domain.ts';
 import { LOCAL_PAY } from './local-store.ts';
 
@@ -24,13 +25,18 @@ export function plansRoutes(options: PlansRoutesOptions): Hono<AccountEnv> {
 
   app.get('/v1/me/plan', member, async (c) => {
     const { id } = c.get('account');
-    const [mine, purchases] = await Promise.all([planOf(db, id), purchasesOf(db, id)]);
+    const [mine, purchases, services] = await Promise.all([
+      planOf(db, id),
+      purchasesOf(db, id),
+      servicesUsed(db, id),
+    ]);
     return c.json({
       on: plansOn(),
       ...mine,
       currency: CURRENCY,
       offers: (store?.offers ?? []).map((offer) => ({ id: offer, price: OFFERS[offer].price })),
       purchases,
+      services,
     });
   });
 

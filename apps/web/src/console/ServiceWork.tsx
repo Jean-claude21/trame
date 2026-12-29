@@ -1,5 +1,7 @@
 import type { Change, FileItem, RoutineWhat, Structure } from './api.ts';
 import { useConsole } from './context.tsx';
+import { euros } from './credit.ts';
+import { actionTitle, fieldWords } from './house.ts';
 import { inputLines, toolName, useTools, type Tool } from './tools.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -47,21 +49,28 @@ export function ServiceWork({
         {inputLines(readable(what.input, files) as Record<string, unknown>).map(
           ({ key, value }) => (
             <div key={key}>
-              <dt>{key}</dt>
+              <dt>{fieldWords(tool, what.action, key)?.name() ?? key}</dt>
               <dd>{value}</dd>
             </div>
           ),
         )}
         <Then what={what} structure={structure} />
+        {what.monthly ? (
+          <div>
+            <dt>{m.cost_limit()}</dt>
+            <dd>{euros(what.monthly * 1e6)}</dd>
+          </div>
+        ) : null}
       </dl>
     </details>
   );
 }
 
 const serviceSaid = (what: ServiceWhat, tool: Tool | undefined) =>
-  `${tool ? toolName(tool) : m.work_a_service()} · ${
-    tool?.actions.find((a) => a.name === what.action)?.title ?? what.action
-  }`;
+  `${tool ? toolName(tool) : m.work_a_service()} · ${actionTitle(
+    tool,
+    tool?.actions.find((a) => a.name === what.action) ?? { name: what.action, title: what.action },
+  )}`;
 
 /** Where it goes, or what changes after. */
 function Then({ what, structure }: Readonly<{ what: ServiceWhat; structure: Structure }>) {

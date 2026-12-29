@@ -11,17 +11,20 @@ export interface Limits {
   people: number;
   /** Calls to Trame's own AI in a month. */
   callSeconds: number;
+  /** What Trame's own services may cost in a month, in millionths of a euro (spec 093). */
+  servicesMicro: number;
 }
 export const LIMITS: Record<Plan, Limits> = {
-  free: { spaces: 1, apps: 3, people: 1, callSeconds: 10 * 60 },
-  plus: { spaces: 3, apps: null, people: 5, callSeconds: 60 * 60 },
+  free: { spaces: 1, apps: 3, people: 1, callSeconds: 10 * 60, servicesMicro: 200_000 },
+  plus: { spaces: 3, apps: null, people: 5, callSeconds: 60 * 60, servicesMicro: 1_000_000 },
 };
 
 export const CURRENCY = 'EUR';
 export const OFFERS = {
-  plus_month: { price: 7, months: 1, seconds: 0 },
-  plus_year: { price: 70, months: 12, seconds: 0 },
-  minutes: { price: 3, months: 0, seconds: 60 * 60 },
+  plus_month: { price: 7, months: 1, seconds: 0, micro: 0 },
+  plus_year: { price: 70, months: 12, seconds: 0, micro: 0 },
+  minutes: { price: 3, months: 0, seconds: 60 * 60, micro: 0 },
+  services: { price: 3, months: 0, seconds: 0, micro: 3_000_000 },
 } as const;
 export type OfferId = keyof typeof OFFERS;
 export const OFFER_IDS = Object.keys(OFFERS) as OfferId[];
@@ -46,6 +49,17 @@ export const extended = (until: Date | null, months: number, now: Date) =>
 /** Seconds of a call that go over what the month gives: they come out of those bought. */
 export const overMonth = (month: number, before: number, seconds: number) =>
   Math.max(0, before + seconds - month) - Math.max(0, before - month);
+
+/** How much of a price comes from what was bought, the month's own given first; null: not enough. */
+export function paidFrom(price: number, left: number, extra: number): { bought: number } | null {
+  const bought = price - Math.min(price, Math.max(0, left));
+  return bought > extra ? null : { bought };
+}
+/** What stays of a price kept before: never more than it, and what was bought is given back first. */
+export function settled(held: { price: number; bought: number }, price: number) {
+  const end = Math.min(held.price, price);
+  return { price: end, bought: Math.max(0, end - (held.price - held.bought)) };
+}
 
 /** What the store asks for: names as on a receipt, a phone to pay with. */
 export const CheckoutInput = z.object({

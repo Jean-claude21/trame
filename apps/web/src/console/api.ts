@@ -626,6 +626,8 @@ export type RoutineWhat =
       after?: { entry: string; values: Record<string, unknown> };
     });
 export interface ServiceAsked {
+  /** The most it may cost in a month, in euros (spec 093). */
+  monthly?: number;
   name: string;
   tool: string;
   action: string;
