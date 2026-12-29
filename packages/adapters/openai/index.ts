@@ -13,6 +13,8 @@ interface Ask {
   instructions: string;
   items: Item[];
   tools: Tool[];
+  /** Only words this time: the tools stay told, so the beginning is still the one read before. */
+  quiet?: boolean | undefined;
   /** Groups the calls that share a beginning, so it is read once. */
   cacheKey: string;
   onText?: ((delta: string) => void) | undefined;
@@ -41,6 +43,22 @@ export interface BrainOptions {
   price: { input: number; output: number };
   endpoint?: string;
 }
+
+/** What a person may choose with their own key; prices in dollars per million tokens. */
+export const OPENAI = {
+  id: 'openai',
+  name: 'OpenAI',
+  keys: 'https://platform.openai.com/api-keys',
+  models: [
+    { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', input: 2, output: 10 },
+    { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', input: 1, output: 5 },
+    { id: 'gpt-6-luna', name: 'GPT-6 Luna', input: 0.1, output: 0.5 },
+  ],
+  brain(apiKey: string, model: string) {
+    const { input, output } = OPENAI.models.find((m) => m.id === model)!;
+    return openaiBrain({ apiKey, model, price: { input, output } });
+  },
+};
 
 /** A refusal of the model's service; its words stay in the logs, never on a screen. */
 export class BrainError extends Error {
@@ -94,7 +112,11 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
       body: JSON.stringify({ model, store: false, ...body }),
       signal: signal ? AbortSignal.any([signal, limit]) : limit,
     });
-    if (!response.ok) throw new BrainError(response.status, (await response.text()).slice(0, 500));
+    if (!response.ok) {
+      const said = (await response.text()).slice(0, 500);
+      // No credit left is said as too many requests.
+      throw new BrainError(said.includes('insufficient_quota') ? 402 : response.status, said);
+    }
     return response;
   }
 
@@ -121,6 +143,7 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
           parameters: t.schema,
           strict: false,
         })),
+        ...(ask.quiet && ask.tools.length ? { tool_choice: 'none' } : {}),
       },
       ask.signal,
     );

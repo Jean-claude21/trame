@@ -79,6 +79,8 @@ interface Tape {
 interface About {
   available: boolean;
   used: number;
+  /** The person's own AI answers, with their key (spec 089). */
+  own?: boolean;
   voice: boolean;
   notes?: boolean;
   calls: Calls;
@@ -409,7 +411,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
               if (done.shown.some((s) => s.kind !== 'visual' && s.kind !== 'used')) void refresh();
               return done.text;
             } catch (error) {
-              if (error instanceof ApiError && error.code === 'assistant_day_spent')
+              if (error instanceof ApiError && /^(assistant_day_spent|own_ai_)/.test(error.code))
                 mine.end(error.code);
               return 'It failed: say so.';
             } finally {
@@ -584,6 +586,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       },
       available: about?.available,
       used: about?.used ?? 0,
+      own: about?.own ?? false,
       stop,
       draft,
       write: (text) => setDraft({ text }),

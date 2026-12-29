@@ -19,6 +19,7 @@ import { Route as HealthRouteImport } from './routes/health'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ResetRouteImport } from './routes/reset'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShareRouteImport } from './routes/share'
 import { Route as SharedRouteImport } from './routes/shared'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -95,6 +96,11 @@ const PlanRoute = PlanRouteImport.update({
 const ResetRoute = ResetRouteImport.update({
   id: '/reset',
   path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShareRoute = ShareRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
   '/share': typeof ShareRoute
   '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
   '/share': typeof ShareRoute
   '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
   '/share': typeof ShareRoute
   '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/plan'
     | '/reset'
+    | '/settings'
     | '/share'
     | '/shared'
     | '/sign-in'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/plan'
     | '/reset'
+    | '/settings'
     | '/share'
     | '/shared'
     | '/sign-in'
@@ -440,6 +451,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/plan'
     | '/reset'
+    | '/settings'
     | '/share'
     | '/shared'
     | '/sign-in'
@@ -480,6 +492,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   PlanRoute: typeof PlanRoute
   ResetRoute: typeof ResetRoute
+  SettingsRoute: typeof SettingsRoute
   ShareRoute: typeof ShareRoute
   SharedRoute: typeof SharedRoute
   SignInRoute: typeof SignInRoute
@@ -563,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/reset'
       fullPath: '/reset'
       preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/share': {
@@ -809,6 +829,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   PlanRoute: PlanRoute,
   ResetRoute: ResetRoute,
+  SettingsRoute: SettingsRoute,
   ShareRoute: ShareRoute,
   SharedRoute: SharedRoute,
   SignInRoute: SignInRoute,

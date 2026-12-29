@@ -4,6 +4,9 @@ import type { IconName } from './sprite.ts';
 export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   claude: { name: 'Claude', icon: 'l-claude' },
   chatgpt: { name: 'ChatGPT', icon: 'l-openai' },
+  openai: { name: 'OpenAI', icon: 'l-openai' },
+  anthropic: { name: 'Claude', icon: 'l-claude' },
+  gemini: { name: 'Gemini', icon: 'l-gemini' },
   telegram: { name: 'Telegram', icon: 'l-telegram' },
   messenger: { name: 'Telegram', icon: 'l-telegram' },
   drive: { name: 'Google Drive', icon: 'l-drive' },

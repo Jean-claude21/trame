@@ -37,6 +37,7 @@ export const PAGES = {
   data: 'the whole copy of what they hold',
   access: 'the rights of their AIs, a program’s key',
   services: 'signing in to a service, its keys, what each outside action may do',
+  'my-ai': 'which AI answers in Trame: Trame’s own, or theirs with their key and its daily limit',
   routines: 'the routines',
   space: 'the space and its members',
   history: 'the history',
@@ -484,6 +485,9 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/spaces/:/keys': { why: 'a key is a secret, shown once to the person', page: 'access' },
   'POST /v1/spaces/:/keys/:': { why: 'an AI never sets rights', page: 'access' },
   'POST /v1/spaces/:/keys/:/key': { why: 'a key is a secret', page: 'access' },
+  'GET /v1/me/ai': { why: 'which AI answers, and what theirs costs', page: 'my-ai' },
+  'PUT /v1/me/ai': { why: 'a key is a secret, and it spends their money', page: 'my-ai' },
+  'DELETE /v1/me/ai': { why: 'which AI answers is their choice', page: 'my-ai' },
   'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },
   'GET /v1/admin/people': { why: 'the platform, not their life', page: 'administration' },
   'POST /v1/admin/people/:/plan': {

@@ -4,7 +4,8 @@ import { asDocument, fileFormats, Visual, type FileFormat } from '@trame/contrac
 import type { Account } from '@trame/accounts';
 import { cleanName, isImage, isPdf, MAX_FILE_BYTES, readFile, wordsOf } from '@trame/files';
 import { sheetRows } from '@trame/connector';
-import { checkLimit, spaceFor, spend, type AssistantDeps, type Turn } from './application.ts';
+import { spaceFor, type AssistantDeps, type Turn } from './application.ts';
+import { aiOf, type AiDeps } from './own.ts';
 import { MAX_LOOK_BYTES, partOf, RenderInput, type GivenFile } from './domain.ts';
 import { Answers, Held } from './held.ts';
 
@@ -34,14 +35,15 @@ const ALL =
 
 /** Reads by sight a file of the space, for any assistant of the person, within their day (spec 071). */
 export async function seeFile(
-  deps: Pick<AssistantDeps, 'db' | 'brain' | 'dailyLimit'>,
+  deps: AiDeps,
   account: Account,
   file: { name: string; mime: string; bytes: Uint8Array },
 ): Promise<string | null> {
-  if (!deps.brain || file.bytes.length > MAX_LOOK_BYTES) return null;
-  await checkLimit(deps, account.id);
-  const seen = await deps.brain.look({ ...file, question: ALL });
-  await spend(deps.db, account.id, seen.cost);
+  const ai = await aiOf(deps, account.id);
+  if (!ai.brain || file.bytes.length > MAX_LOOK_BYTES) return null;
+  await ai.check();
+  const seen = await ai.brain.look({ ...file, question: ALL });
+  await ai.pay(seen.cost);
   return seen.text;
 }
 
@@ -56,7 +58,8 @@ export async function giveFile(
   if (!file.bytes.length) throw new AppError('file_empty', 400);
   if (file.bytes.length > MAX_FILE_BYTES)
     throw new AppError('file_too_large', 413, { max: MAX_FILE_BYTES });
-  await checkLimit(deps, account.id);
+  const ai = await aiOf(deps, account.id);
+  await ai.check();
   const name = cleanName(file.name);
   const mime =
     file.mime || MIMES[name.split('.').pop()!.toLowerCase()] || 'application/octet-stream';
@@ -65,12 +68,12 @@ export async function giveFile(
   if (
     words.trim().length < 20 &&
     (isImage(mime) || isPdf(mime, name)) &&
-    deps.brain &&
+    ai.brain &&
     file.bytes.length <= MAX_LOOK_BYTES
   )
     try {
-      const seen = await deps.brain.look({ bytes: file.bytes, mime, name, question: ALL });
-      await spend(deps.db, account.id, seen.cost);
+      const seen = await ai.brain.look({ bytes: file.bytes, mime, name, question: ALL });
+      await ai.pay(seen.cost);
       words = seen.text;
     } catch (error) {
       deps.onError?.(error);
@@ -101,9 +104,11 @@ export async function lookAtGiven(
   const file = given.get(account.id, id);
   if (!file) return null;
   const visible = isImage(file.mime) || isPdf(file.mime, file.name);
-  if (ask.question && visible && deps.brain && file.bytes.length <= MAX_LOOK_BYTES) {
-    const seen = await deps.brain.look({ ...file, question: ask.question });
-    await spend(deps.db, account.id, seen.cost);
+  const ai = await aiOf(deps, account.id);
+  if (ask.question && visible && ai.brain && file.bytes.length <= MAX_LOOK_BYTES) {
+    await ai.check();
+    const seen = await ai.brain.look({ ...file, question: ask.question });
+    await ai.pay(seen.cost);
     return seen.text;
   }
   return partOf(file.words, ask.part) || 'Nothing in it can be read.';

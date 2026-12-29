@@ -1,0 +1,15 @@
+{
+  "name": "@trame/adapter-anthropic",
+  "private": true,
+  "type": "module",
+  "description": "Claude behind Trame's AI, with a person's own key.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}
