@@ -1,0 +1,455 @@
+{
+  "order": 1,
+  "fr": {
+    "name": "Suivre mes candidatures",
+    "line": "Chaque offre, de la découverte à la réponse, avec le CV et la lettre envoyés.",
+    "starts": [
+      "Cherche chaque matin à 8 h les offres de [métier] à [ville], et range les nouvelles dans Offres.",
+      "Voici mon CV et ma lettre pour [entreprise] : joins-les à l’offre et passe-la à Prête.",
+      "Programme l’envoi de ma candidature chez [entreprise] lundi à 9 h, puis passe-la à Envoyée.",
+      "Chaque soir à 18 h, lis mes e-mails et mets à jour l’état de mes candidatures."
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Candidatures",
+          "hue": 150
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$offers",
+        "type": {
+          "name": "Offres",
+          "appId": "$app",
+          "description": "Une offre d’emploi, de la découverte à la réponse.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Poste",
+              "kind": "text"
+            },
+            {
+              "key": "company",
+              "label": "Entreprise",
+              "kind": "text"
+            },
+            {
+              "key": "state",
+              "label": "État",
+              "kind": "choice",
+              "options": [
+                "Nouvelle",
+                "À préparer",
+                "Prête",
+                "Envoyée",
+                "Entretien",
+                "Acceptée",
+                "Refusée"
+              ],
+              "colors": {
+                "Nouvelle": "blue",
+                "À préparer": "orange",
+                "Prête": "violet",
+                "Envoyée": "gray",
+                "Entretien": "green",
+                "Acceptée": "green",
+                "Refusée": "red"
+              },
+              "default": "Nouvelle",
+              "done": null
+            },
+            {
+              "key": "place",
+              "label": "Lieu",
+              "kind": "text"
+            },
+            {
+              "key": "link",
+              "label": "Lien",
+              "kind": "text",
+              "format": "url"
+            },
+            {
+              "key": "posted",
+              "label": "Publiée le",
+              "kind": "date"
+            },
+            {
+              "key": "cv",
+              "label": "CV",
+              "kind": "file"
+            },
+            {
+              "key": "letter",
+              "label": "Lettre",
+              "kind": "file"
+            },
+            {
+              "key": "contact",
+              "label": "Contact",
+              "kind": "text",
+              "format": "email"
+            },
+            {
+              "key": "sent",
+              "label": "Envoyée le",
+              "kind": "date"
+            },
+            {
+              "key": "follow",
+              "label": "Relancer le",
+              "kind": "date"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Avancement",
+          "kind": "kanban",
+          "tables": {
+            "$offers": {
+              "stage": "state",
+              "columns": ["title", "company", "place", "sent"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Déjà envoyées",
+          "kind": "table",
+          "tables": {
+            "$offers": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "sent",
+                    "op": "filled"
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "sent",
+                  "desc": true
+                }
+              ],
+              "columns": ["title", "company", "state", "sent", "cv", "letter"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "À relancer",
+          "kind": "table",
+          "tables": {
+            "$offers": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "state",
+                    "op": "any",
+                    "value": ["Envoyée"]
+                  },
+                  {
+                    "match": "any",
+                    "rules": [
+                      {
+                        "field": "follow",
+                        "op": "during",
+                        "value": "past"
+                      },
+                      {
+                        "field": "follow",
+                        "op": "during",
+                        "value": "today"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "follow"
+                }
+              ],
+              "columns": ["title", "company", "sent", "follow", "contact"]
+            }
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Suivre mes candidatures",
+          "description": "Trouver des offres, préparer, envoyer, lire les réponses et relancer.",
+          "body": "## Quand l’utiliser\n\nDès que la personne parle d’une offre, d’une candidature, d’un CV, d’une réponse ou d’un entretien.\n\n## Trouver des offres\n\n1. Demande le métier, le lieu et le type de contrat s’ils manquent.\n2. Appelle une fois le service de recherche relié pour lire sa vraie réponse.\n3. Règle une routine où ce service rapporte les offres dans la collection « Offres », à l’état « Nouvelle ».\n4. Ne mets jamais à jour l’état, les notes ni les fichiers depuis le service : ils sont à la personne.\n\n## Préparer\n\n1. Lis l’offre et ce que la personne a déjà écrit.\n2. Propose une lettre et ce qu’il faut adapter dans le CV. N’invente ni expérience ni diplôme.\n3. Joins les fichiers à la fiche de l’offre, puis passe-la à « Prête ».\n\n## Envoyer\n\n1. Montre l’adresse, l’objet, le texte et les fichiers, en entier.\n2. Programme l’envoi à l’heure choisie. Il attend toujours l’accord de la personne.\n3. Demande que la fiche passe à « Envoyée » avec la date du jour, seulement une fois l’envoi parti.\n4. Propose une date de relance, une semaine plus tard.\n\nSi le site de l’entreprise demande un formulaire, donne le lien : la personne l’envoie elle-même.\n\n## Lire les réponses\n\n1. Cherche l’entreprise et le poste dans l’e-mail.\n2. Une seule fiche correspond : passe-la à « Entretien », « Acceptée » ou « Refusée ».\n3. Aucune ou plusieurs : ne change rien et demande à la personne.\n4. Un accusé de réception ne change pas l’état.\n",
+          "category": "Candidatures"
+        }
+      },
+      {
+        "op": "routine.create",
+        "routine": {
+          "when": {
+            "kind": "deadline",
+            "type": "$offers",
+            "field": "follow",
+            "days": [0],
+            "hour": 9,
+            "minute": 0
+          },
+          "what": {
+            "kind": "remind",
+            "text": "Relancer"
+          },
+          "where": "email"
+        }
+      }
+    ]
+  },
+  "en": {
+    "name": "Follow my applications",
+    "line": "Each offer, from its discovery to the answer, with the CV and letter you sent.",
+    "starts": [
+      "Every morning at 8, look for [job] offers in [city], and file the new ones in Offers.",
+      "Here are my CV and letter for [company]: attach them to the offer and move it to Ready.",
+      "Schedule my application to [company] for Monday at 9, then move it to Sent.",
+      "Every evening at 6, read my e-mails and update the state of my applications."
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Applications",
+          "hue": 150
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$offers",
+        "type": {
+          "name": "Offers",
+          "appId": "$app",
+          "description": "A job offer, from its discovery to the answer.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Job",
+              "kind": "text"
+            },
+            {
+              "key": "company",
+              "label": "Company",
+              "kind": "text"
+            },
+            {
+              "key": "state",
+              "label": "State",
+              "kind": "choice",
+              "options": [
+                "New",
+                "To prepare",
+                "Ready",
+                "Sent",
+                "Interview",
+                "Accepted",
+                "Rejected"
+              ],
+              "colors": {
+                "New": "blue",
+                "To prepare": "orange",
+                "Ready": "violet",
+                "Sent": "gray",
+                "Interview": "green",
+                "Accepted": "green",
+                "Rejected": "red"
+              },
+              "default": "New",
+              "done": null
+            },
+            {
+              "key": "place",
+              "label": "Place",
+              "kind": "text"
+            },
+            {
+              "key": "link",
+              "label": "Link",
+              "kind": "text",
+              "format": "url"
+            },
+            {
+              "key": "posted",
+              "label": "Posted on",
+              "kind": "date"
+            },
+            {
+              "key": "cv",
+              "label": "CV",
+              "kind": "file"
+            },
+            {
+              "key": "letter",
+              "label": "Letter",
+              "kind": "file"
+            },
+            {
+              "key": "contact",
+              "label": "Contact",
+              "kind": "text",
+              "format": "email"
+            },
+            {
+              "key": "sent",
+              "label": "Sent on",
+              "kind": "date"
+            },
+            {
+              "key": "follow",
+              "label": "Follow up on",
+              "kind": "date"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Progress",
+          "kind": "kanban",
+          "tables": {
+            "$offers": {
+              "stage": "state",
+              "columns": ["title", "company", "place", "sent"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Already sent",
+          "kind": "table",
+          "tables": {
+            "$offers": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "sent",
+                    "op": "filled"
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "sent",
+                  "desc": true
+                }
+              ],
+              "columns": ["title", "company", "state", "sent", "cv", "letter"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "To follow up",
+          "kind": "table",
+          "tables": {
+            "$offers": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "state",
+                    "op": "any",
+                    "value": ["Sent"]
+                  },
+                  {
+                    "match": "any",
+                    "rules": [
+                      {
+                        "field": "follow",
+                        "op": "during",
+                        "value": "past"
+                      },
+                      {
+                        "field": "follow",
+                        "op": "during",
+                        "value": "today"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "follow"
+                }
+              ],
+              "columns": ["title", "company", "sent", "follow", "contact"]
+            }
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Follow my applications",
+          "description": "Find offers, prepare, send, read the answers and follow up.",
+          "body": "## When to use it\n\nWhenever the person speaks of an offer, an application, a CV, an answer or an interview.\n\n## Finding offers\n\n1. Ask for the job, the place and the kind of contract if they are missing.\n2. Call the connected search service once, to read its real answer.\n3. Set a routine where this service brings the offers into the “Offers” collection, in the “New” state.\n4. Never let the service update the state, the notes or the files: they are the person’s.\n\n## Preparing\n\n1. Read the offer and what the person already wrote.\n2. Suggest a letter and what to adapt in the CV. Never invent experience or a degree.\n3. Attach the files to the offer’s entry, then move it to “Ready”.\n\n## Sending\n\n1. Show the address, the subject, the text and the files, in full.\n2. Schedule the sending at the time chosen. It always waits for the person’s yes.\n3. Ask for the entry to move to “Sent” with the day’s date, only once it has left.\n4. Suggest a follow-up date, a week later.\n\nIf the company’s site asks for a form, give the link: the person sends it themselves.\n\n## Reading the answers\n\n1. Look for the company and the job in the e-mail.\n2. A single entry matches: move it to “Interview”, “Accepted” or “Rejected”.\n3. None or several: change nothing and ask the person.\n4. An acknowledgement of receipt does not change the state.\n",
+          "category": "Applications"
+        }
+      },
+      {
+        "op": "routine.create",
+        "routine": {
+          "when": {
+            "kind": "deadline",
+            "type": "$offers",
+            "field": "follow",
+            "days": [0],
+            "hour": 9,
+            "minute": 0
+          },
+          "what": {
+            "kind": "remind",
+            "text": "Follow up"
+          },
+          "where": "email"
+        }
+      }
+    ]
+  }
+}

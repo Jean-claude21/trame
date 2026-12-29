@@ -299,6 +299,11 @@ describe.skipIf(!adminUrl)('services at work (spec 092)', () => {
       where: 'email',
       timeZone: 'Europe/Paris',
     };
+    // What follows is checked before it leaves, never discovered after (spec 094).
+    for (const values of [{ État: 'Fait' }, { state: 'Parti' }])
+      await expect(
+        plan({ ...act, what: { ...act.what, after: { entry, values } } }),
+      ).rejects.toThrow('invalid_routine');
     await plan(act);
     const state = async () => (await rows()).find((e) => e.id === entry)!.values.state;
     await runDue(db, routineDeps, new Date('2030-01-10T07:00:00Z'));

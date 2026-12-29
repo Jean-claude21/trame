@@ -1200,7 +1200,7 @@ function changeText(change: Change, base: string): string[] {
   const effects = change.effects.map((e) => `${e.kind}${'id' in e ? ` ${e.id}` : ''}`);
   return change.state === 'proposed'
     ? [
-        `Proposed (change ${change.id}): it waits for a member who can edit, in the console:`,
+        `Proposed (change ${change.id}): nothing is done nor scheduled yet. Say that it waits for a yes, from a member who can edit, in the console:`,
         `${base}/`,
       ]
     : [
@@ -1305,6 +1305,13 @@ async function servicesProved(
         said,
       };
     const what = parsed.data as Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
+    // Told as it is: an assistant that promised more sends it again whole.
+    if (what.kind === 'act')
+      said.push(
+        what.after
+          ? `Once done, its entry changes: ${JSON.stringify(what.after.values)}.`
+          : 'Once done, NO entry changes. If they asked for one to change, this is wrong: refuse it (decide) and send it again with after inside what.',
+      );
     const cost = await costAhead(deps.db, account, what, op.routine);
     if (cost && holder && what.monthly === undefined)
       holder.what = { ...(holder.what as object), monthly: cost.limit };
@@ -1339,7 +1346,12 @@ async function reaching(
   within = false,
   spaceId?: string,
 ) {
-  const { when, what, where, timeZone } = (said ?? {}) as Record<string, unknown>;
+  const { when, what: asked, after, where, timeZone } = (said ?? {}) as Record<string, unknown>;
+  // Written beside the action rather than in it, what follows it would be lost without a word.
+  const what =
+    after && asked && typeof asked === 'object' && !('after' in asked)
+      ? { ...asked, after }
+      : asked;
   const kind = (what as { kind?: string } | undefined)?.kind;
   const ways = waysOf(where as string | string[] | undefined);
   const none = !ways.length;
@@ -2605,6 +2617,10 @@ async function run(
         ops,
       });
       const answer = [...changeText(change, `${base}/s/${space.id}`), ...proved.said];
+      if (change.state === 'proposed' && args.when)
+        answer.push(
+          'End your answer with this, in their words: it waits for their yes, and without it nothing happens at that time.',
+        );
       const planned = (await listRoutines(db, account, space.id)).find((r) =>
         change.effects.some((e) => 'id' in e && e.id === r.id),
       );

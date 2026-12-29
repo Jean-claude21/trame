@@ -107,13 +107,26 @@ async function checkWhat(
       personId,
     ]);
     if (!mine.rowCount) throw new AppError('tool_not_found', 404);
-    const entry = what.kind === 'act' ? what.after?.entry : undefined;
-    if (entry) {
-      const there = await c.query(
-        'select 1 from entries where id = $1 and space_id = $2 and deleted_at is null',
+    if (what.kind === 'act' && what.after) {
+      const { entry, values } = what.after;
+      const there = await c.query<{ fields: { key: string; options?: string[] }[] }>(
+        `select t.fields from entries e join types t on t.id = e.type_id
+         where e.id = $1 and e.space_id = $2 and e.deleted_at is null`,
         [entry, spaceId],
       );
-      if (!there.rowCount) throw new AppError('entry_not_found', 404);
+      const fields = there.rows[0]?.fields;
+      if (!fields) throw new AppError('entry_not_found', 404);
+      // Said now: once the action is done, it would be too late to put the entry right.
+      for (const [key, value] of Object.entries(values)) {
+        const field = fields.find((f) => f.key === key);
+        const options = field?.options;
+        const known = !options || value === null || [value].flat().every((v) => options.includes(v as string)); // prettier-ignore
+        if (!field || !known)
+          throw new AppError('invalid_routine', 400, {
+            path: `what.after.values.${key}`,
+            expected: field ? options : fields.map((f) => f.key),
+          });
+      }
     }
     if (what.kind === 'act' || !what.type) return;
     const fields = (

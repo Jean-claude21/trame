@@ -992,3 +992,13 @@ Pris le 29/12/2026, sur la demande « construis les services et la facturation �
 - **Chaque routine a une limite par mois**, proposée à une fois et demie son coût estimé.
 - **Un service connecté par la personne n'est jamais compté.**
 - **Envoyer reste à Trame** : l'atelier n'a jamais les accès d'une personne.
+
+## D-092 — Une app prête est un fichier de données
+
+Pris le 29/12/2026, sur la demande « gérer les flux de manière à pouvoir postuler » (spec 094).
+
+- **Aucun usage dans le code** : une app prête est la liste d'opérations d'un seul Changement, en français et en anglais.
+- **Une fois ajoutée, elle est à la personne** : rien ne la relie à son modèle, et tout s'annule d'un geste.
+- **Un nom déjà pris reçoit un numéro.** Rien de ce qui existe n'est touché.
+- **L'IA la propose avant d'en inventer une**, puis suit la compétence qu'elle contient.
+- **Une nouvelle ne change que la fiche qu'elle nomme.** Sinon, l'IA demande : elle ne choisit pas la plus proche.
