@@ -410,7 +410,9 @@ export function guessed(
         const exact = theirs.some((w) => mine.includes(w)) ? 4 : 0;
         const meant = groups(mine).filter((g) => groups(theirs).includes(g)).length * 3;
         const link = groups(mine).includes('link') && ADDRESS.test(p.sample) ? 2 : 0;
-        return { path: p.path, score: exact + meant + link - p.path.split('.').length * 0.5 };
+        // A field for a day takes the one part that is a day, whatever its name.
+        const day = f.kind === 'date' && /^\d{4}-\d{2}-\d{2}/.test(p.sample) ? 3 : 0;
+        return { path: p.path, score: exact + meant + link + day - p.path.split('.').length * 0.5 };
       })
       .filter((s) => s.score >= 2)
       .sort((a, b) => b.score - a.score);

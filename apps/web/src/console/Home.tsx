@@ -26,6 +26,7 @@ import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
 import { toCheck } from './views.ts';
 import { useViewEntries, ViewBlock } from './ViewBlock.tsx';
+import { ServicesAsked } from './ServiceWork.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -108,6 +109,7 @@ export function Home({
               {VIA_TEXT[change.via]()}
               {change.said ? ` · « ${change.said} »` : ''}
             </small>
+            <ServicesAsked change={change} />
           </div>
           <div className="acts">
             {decides ? (

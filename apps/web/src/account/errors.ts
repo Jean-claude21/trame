@@ -56,6 +56,8 @@ const MESSAGES: Record<string, () => string> = {
   tool_sign_in_failed: m.error_tool_sign_in_failed,
   tool_call_not_waiting: m.error_tool_call_not_waiting,
   tool_not_found: m.error_tool_not_found,
+  routine_not_yours: m.error_routine_not_yours,
+  invalid_try: m.error_invalid_try,
   idea_answered: m.error_idea_answered,
   tools_unavailable: m.tools_unavailable,
   reminder_in_chat: m.error_reminder_in_chat,
@@ -185,6 +187,8 @@ function fieldError(code: string, details: Record<string, unknown>): string | nu
 export function errorText(code: string, details: Record<string, unknown> = {}): string {
   if (code === 'plan_apps') return m.error_plan_apps({ max: String(details.max ?? '') });
   if (code === 'too_many_tools') return m.error_too_many_tools({ max: String(details.max ?? '') });
+  if (code === 'service_refused')
+    return m.error_service_refused({ words: String(details.words ?? '').slice(0, 300) });
   const about = fieldError(code, details);
   if (about) return about;
   return (MESSAGES[code] ?? m.error_internal)();

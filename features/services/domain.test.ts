@@ -25,6 +25,7 @@ const JOBS = {
       {
         id: 'j1',
         title: 'Engineer',
+        posted_at: '2026-12-01T10:00:00Z',
         company: { name: 'Acme' },
         url: 'https://www.a.test/j1?utm_source=x',
       },
@@ -45,7 +46,13 @@ describe('rows of an answer (C1)', () => {
   it('finds the list, its parts and what names a row', () => {
     expect(listsIn(JOBS)).toEqual([{ path: 'body.data', count: 2 }]);
     const rows = rowsOf(JOBS);
-    expect(partsOf(rows).map((p) => p.path)).toEqual(['id', 'title', 'company.name', 'url']);
+    expect(partsOf(rows).map((p) => p.path)).toEqual([
+      'id',
+      'title',
+      'posted_at',
+      'company.name',
+      'url',
+    ]);
     expect(uniqueIn(rows)).toBe('id');
     expect(uniqueIn([{ url: 'https://a.test/1' }, { url: 'https://a.test/2' }])).toBe('url');
     expect(uniqueIn([{ price: 3 }, { price: 3 }])).toBeUndefined();
@@ -58,11 +65,13 @@ describe('rows of an answer (C1)', () => {
       { key: 'entreprise', label: 'Entreprise', kind: 'text' },
       { key: 'lien', label: 'Lien', kind: 'text' },
       { key: 'etat', label: 'État', kind: 'choice' },
+      { key: 'jour', label: 'Publiée le', kind: 'date' },
     ];
     expect(guessed(fields, partsOf(rowsOf(JOBS)))).toEqual({
       title: 'title',
       entreprise: 'company.name',
       lien: 'url',
+      jour: 'posted_at',
     });
   });
 });

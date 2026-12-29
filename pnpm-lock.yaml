@@ -453,6 +453,9 @@ importers:
       '@trame/routines':
         specifier: workspace:*
         version: link:../routines
+      '@trame/services':
+        specifier: workspace:*
+        version: link:../services
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces

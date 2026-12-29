@@ -3,6 +3,7 @@ import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
 export {
   keepRows,
+  proveBring,
   serve,
   tryService,
   type Brought,

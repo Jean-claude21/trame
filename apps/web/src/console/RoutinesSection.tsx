@@ -14,6 +14,7 @@ import {
   type Speaks,
 } from './routines.ts';
 import { Ways } from './Ways.tsx';
+import { isService, ServiceWork } from './ServiceWork.tsx';
 import { Morning } from './Morning.tsx';
 import { IdeasRoutine } from './IdeasRoutine.tsx';
 import { REASON } from './reasons.ts';
@@ -50,6 +51,8 @@ export function RoutinesSection({
     if (await submit(body, done)) await router.invalidate();
   }
   async function attempt(r: Routine) {
+    // It leaves for real: said before, once.
+    if (r.what.kind === 'act' && !confirm(m.routine_act_now({ name: r.what.name }))) return;
     setTrying(r.id);
     try {
       const result = await call<{ state: string; detail: string | null }>(
@@ -61,19 +64,25 @@ export function RoutinesSection({
         missed
           ? m.routine_partly_sent({ reason: missed() })
           : result.state === 'sent'
-            ? r.what.kind === 'create'
-              ? m.routine_tried_created()
-              : r.what.kind === 'tidy'
-                ? m.routine_tried_tidy()
-                : r.what.kind === 'copy'
-                  ? m.routine_tried_copy()
-                  : r.what.kind === 'ask'
-                    ? m.routine_tried_ask()
-                    : m.routine_tried_sent()
+            ? r.what.kind === 'bring'
+              ? m.routine_tried_bring()
+              : r.what.kind === 'act'
+                ? m.routine_tried_act()
+                : r.what.kind === 'create'
+                  ? m.routine_tried_created()
+                  : r.what.kind === 'tidy'
+                    ? m.routine_tried_tidy()
+                    : r.what.kind === 'copy'
+                      ? m.routine_tried_copy()
+                      : r.what.kind === 'ask'
+                        ? m.routine_tried_ask()
+                        : m.routine_tried_sent()
             : result.state === 'nothing'
-              ? r.what.kind === 'tidy'
-                ? m.routine_tidy_nothing()
-                : m.routine_tried_nothing()
+              ? r.what.kind === 'bring'
+                ? (REASON[result.detail ?? '']?.() ?? m.routine_bring_nothing())
+                : r.what.kind === 'tidy'
+                  ? m.routine_tidy_nothing()
+                  : m.routine_tried_nothing()
               : m.routine_failed({
                   reason: (REASON[result.detail ?? ''] ?? m.routine_failed_delivery)(),
                 }),
@@ -104,8 +113,12 @@ export function RoutinesSection({
             .join(', ');
           const failed = r.lastState === 'failed';
           // Said by one way at least: which one was missed is told, without calling it a failure.
-          const partly = r.lastState === 'sent' ? REASON[r.lastDetail ?? ''] : undefined;
-          const movable = space.role !== 'read' && (r.what.kind === 'tidy' || ways.some(isWay));
+          const partly =
+            r.lastState === 'sent' || (isService(r.what) && r.lastState === 'nothing')
+              ? REASON[r.lastDetail ?? '']
+              : undefined;
+          const movable =
+            space.role !== 'read' && (['tidy', 'bring'].includes(r.what.kind) || ways.some(isWay));
           return (
             <div className={`tg rt${r.paused ? ' dim-row' : ''}`} key={r.id}>
               <div className="body">
@@ -145,12 +158,17 @@ export function RoutinesSection({
                 {partly ? (
                   <small className="err-line">{m.routine_partly({ reason: partly() })}</small>
                 ) : null}
+                {isService(r.what) ? <ServiceWork what={r.what} /> : null}
                 {movable && placing === r.id ? (
                   <Ways
                     label={m.routine_where()}
                     ways={ways.filter(isWay)}
                     disabled={saving}
-                    {...(r.what.kind === 'tidy' ? { silent: m.tidy_silent() } : {})}
+                    {...(r.what.kind === 'tidy'
+                      ? { silent: m.tidy_silent() }
+                      : r.what.kind === 'bring'
+                        ? { silent: m.setup_told_none() }
+                        : {})}
                     onChange={(next) => {
                       setSaving(true);
                       void change(
@@ -165,7 +183,7 @@ export function RoutinesSection({
                   />
                 ) : null}
               </div>
-              {editor ? (
+              {editor && (mine || !isService(r.what)) ? (
                 <button
                   className="btn sm"
                   type="button"

@@ -41,6 +41,7 @@ import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
 import { Used, Working } from './AtWork.tsx';
 import { shapeOf, visualName } from './VisualBlock.tsx';
 import { AiNearEnd } from './AiToday.tsx';
+import { ServicesAsked } from './ServiceWork.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WORK: Record<string, () => string> = {
@@ -672,7 +673,12 @@ function Did({ id }: Readonly<{ id: string }>) {
       />
       <span>
         {change ? summaryOf(change, structure, files) : m.talk_change()}
-        {change?.state === 'proposed' ? <small>{m.talk_proposed()}</small> : null}
+        {change?.state === 'proposed' ? (
+          <>
+            <small>{m.talk_proposed()}</small>
+            <ServicesAsked change={change} />
+          </>
+        ) : null}
         {change?.state === 'applied'
           ? change.effects
               .filter((e) => e.kind === 'file.added')
