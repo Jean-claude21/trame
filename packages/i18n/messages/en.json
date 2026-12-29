@@ -3027,6 +3027,7 @@
   "routine_bring_nothing": "Nothing new this time.",
   "routine_tried_act": "Done.",
   "routine_act_now": "This action will leave now, for real: “{name}”. Go on?",
+  "routine_act_once": "This action will leave now, for real: “{name}”. It will not leave again at its planned time. Go on?",
   "error_routine_not_yours": "This routine uses someone else’s services: only that person can create, change or run it.",
   "error_service_refused": "The service refused: {words}",
   "error_invalid_try": "Something is missing to try this service.",

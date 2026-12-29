@@ -3027,6 +3027,7 @@
   "routine_bring_nothing": "Rien de nouveau cette fois.",
   "routine_tried_act": "C’est fait.",
   "routine_act_now": "Cette action va partir maintenant, pour de vrai : « {name} ». Continuer ?",
+  "routine_act_once": "Cette action va partir maintenant, pour de vrai : « {name} ». Elle ne repartira pas à l’heure prévue. Continuer ?",
   "error_routine_not_yours": "Cette routine utilise les services de quelqu’un d’autre : seule cette personne peut la créer, la changer ou la lancer.",
   "error_service_refused": "Le service a refusé : {words}",
   "error_invalid_try": "Il manque quelque chose pour essayer ce service.",

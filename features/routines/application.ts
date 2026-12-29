@@ -1120,9 +1120,16 @@ export async function runRoutineNow(
   if (known && byTrame(known.what)) {
     // Asked for now: everything that waits is looked at again.
     const result = await runAsk(db, deps, known, now, undefined, null);
-    await withSystem(db, (c) =>
-      journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state }),
-    );
+    await withSystem(db, async (c) => {
+      // Sent by hand ahead of its hour: that moment is spent, it must not leave a second time.
+      if (known.what.kind === 'act' && known.when.kind === 'moments' && known.nextRunAt)
+        if (result.state === 'sent') {
+          const spent = new Date(known.nextRunAt);
+          const next = await nextMoment(c, spaceId, known.when, known.timeZone, spent);
+          await c.query('update routines set next_run_at = $2 where id = $1', [id, next]);
+        }
+      await journal(c, account, 'routines.ran', id, { space: spaceId, state: result.state });
+    });
     return result;
   }
   return withSystem(db, async (c) => {

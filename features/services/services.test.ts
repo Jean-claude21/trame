@@ -333,6 +333,27 @@ describe.skipIf(!adminUrl)('services at work (spec 092)', () => {
     });
   });
 
+  it('C9: sent by hand ahead of its hour, it does not leave again at that hour', async () => {
+    broken = false;
+    const id = await plan({
+      when: {
+        kind: 'moments',
+        moments: [{ at: '2031-03-10T09:00' }, { at: '2031-03-12T09:00' }],
+      },
+      what: { kind: 'act', name: 'Prévenir', tool, action: 'send', input: { to: 'x' } },
+      where: 'space',
+      timeZone: 'Europe/Paris',
+    });
+    const before = sent.filter((s) => s.action === 'send').length;
+    const count = () => sent.filter((s) => s.action === 'send').length - before;
+    expect(await run(id)).toMatchObject({ state: 'sent' });
+    await runDue(db, routineDeps, new Date('2031-03-10T08:00:30Z'));
+    expect(count()).toBe(1);
+    // The other moment is another sending: it still leaves.
+    await runDue(db, routineDeps, new Date('2031-03-12T08:00:30Z'));
+    expect(count()).toBe(2);
+  });
+
   it('C11: nobody else may use the services of a person', async () => {
     const id = await plan(bring());
     await expect(run(id, ben)).rejects.toMatchObject({ code: 'routine_not_yours' });

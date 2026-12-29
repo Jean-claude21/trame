@@ -52,7 +52,10 @@ export function RoutinesSection({
   }
   async function attempt(r: Routine) {
     // It leaves for real: said before, once.
-    if (r.what.kind === 'act' && !confirm(m.routine_act_now({ name: r.what.name }))) return;
+    if (r.what.kind === 'act') {
+      const asked = r.when.kind === 'moments' ? m.routine_act_once : m.routine_act_now;
+      if (!confirm(asked({ name: r.what.name }))) return;
+    }
     setTrying(r.id);
     try {
       const result = await call<{ state: string; detail: string | null }>(

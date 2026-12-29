@@ -142,4 +142,15 @@ describe.skipIf(!adminUrl)('an assistant sets a service at work (spec 092)', () 
     expect(out).toMatchObject({ error: true });
     expect(out.text).toContain('Settings › Access');
   });
+
+  it('an id that is none is refused in words; the conversation goes on', async () => {
+    const r = await callTool(
+      { db, originals: { kind: 'none' }, publicUrl: 'https://t.test', tools } as never,
+      { id: ada.id, email: ada.email, client: 'Claude', access: 'edit', outside: true } as never,
+      'decide',
+      { change: '?', answer: 'refuse' },
+    );
+    expect(r.isError).toBe(true);
+    expect(r.content.map((c) => c.text).join()).toContain('is not an id');
+  });
 });

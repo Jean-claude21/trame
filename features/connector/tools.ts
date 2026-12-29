@@ -1754,6 +1754,12 @@ export async function callTool(
               : ''
         }`,
       );
+    // An id that is none (« ? ») is the assistant's slip: it is told, the conversation goes on.
+    const slip = error as { code?: string; message?: string };
+    if (slip.code === '22P02' && slip.message?.includes('uuid'))
+      return fail(
+        `Refused: ${slip.message.split(': ').at(-1)} is not an id. Nothing was written. Use an id read in an answer, or read again to find it.`,
+      );
     throw error;
   }
 }
