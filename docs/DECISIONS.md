@@ -1002,3 +1002,14 @@ Pris le 29/12/2026, sur la demande « gérer les flux de manière à pouvoir pos
 - **Un nom déjà pris reçoit un numéro.** Rien de ce qui existe n'est touché.
 - **L'IA la propose avant d'en inventer une**, puis suit la compétence qu'elle contient.
 - **Une nouvelle ne change que la fiche qu'elle nomme.** Sinon, l'IA demande : elle ne choisit pas la plus proche.
+
+## D-093 — Une boîte aux lettres est un Outil, et Trame garde peu
+
+Pris le 29/12/2026, sur la demande « ajouter autant de mails que possible » (spec 095).
+
+- **Aucune nouvelle notion** : une boîte est un Outil, avec ses droits, son accord et ses routines.
+- **Deux voies, un contrat** : le service de la boîte quand il en a un, IMAP et SMTP pour toutes les autres.
+- **Le texte d'un mail reste dans sa boîte.** Trame garde qui, quand, l'objet, un résumé et la fiche liée.
+- **Rien n'interroge une boîte en boucle** : elle est lue quand la personne ouvre le courrier ou l'accueil, ou par une routine.
+- **Une réponse part de la boîte qui a reçu.** Rien ne part sans la personne, même écrit par l'IA.
+- **Le menu montre Accueil, Courrier, Agenda et les apps.** Les autres pages sont sous « Plus » et s'épinglent.

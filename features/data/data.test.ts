@@ -22,6 +22,8 @@ import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 import { FILES_MIGRATIONS, filesRoutes, type DriveClient } from '@trame/files';
 import { localFiles } from '@trame/adapter-local-files';
+import { TOOLS_MIGRATIONS } from '@trame/tools';
+import { MAIL_MIGRATIONS } from '@trame/mail';
 import { copySpace, DATA_MIGRATIONS, dataRoutes } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -51,6 +53,8 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
       DATA_MIGRATIONS,
+      TOOLS_MIGRATIONS,
+      MAIL_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-data-'));
     const originals = { kind: 'local' as const, local: localFiles(dir) };

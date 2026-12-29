@@ -30,6 +30,15 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   identity: { name: 'Google', icon: 'l-google' },
 };
 
+/** The logo of a mailbox, from what it was connected as or from its address; an envelope otherwise. */
+export function mailLogo(preset: string | null, email: string | null): IconName {
+  const known = preset ? BRANDS[preset] : undefined;
+  if (known) return known.icon;
+  const domain = email?.split('@')[1]?.toLowerCase() ?? '';
+  if (/^(gmail|googlemail)\.com$/.test(domain)) return 'l-gmail';
+  return /^(proton\.me|protonmail\.(com|ch)|pm\.me)$/.test(domain) ? 'l-proton' : 'i-mail';
+}
+
 /** The logo for an assistant from the name it registered with (Claude, ChatGPT…), or a robot. */
 export function assistantLogo(name: string): IconName {
   const n = name.toLowerCase();

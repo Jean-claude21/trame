@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BRANDS, type IconName } from '@trame/design';
+import { BRANDS, mailLogo, type IconName } from '@trame/design';
 import { call } from './api.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -21,7 +21,7 @@ export interface ToolAction {
 export interface Tool {
   id: string;
   name: string;
-  kind: 'mcp' | 'api';
+  kind: 'mcp' | 'api' | 'mail';
   address: string;
   auth: 'none' | 'key' | 'oauth';
   preset: string | null;
@@ -82,8 +82,13 @@ export function useTools(version = 0): ToolList | null {
 }
 
 /** A tool's real logo when Trame knows it, a plug otherwise. */
-export const toolLogo = (preset: string | null): IconName =>
-  (preset && BRANDS[preset]?.icon) || 'i-plug';
+export const toolLogo = (preset: string | null, address = ''): IconName =>
+  (preset && BRANDS[preset]?.icon) ||
+  (address.startsWith('imaps:') ? mailLogo(null, emailIn(address)) : 'i-plug');
+const emailIn = (address: string) => new URL(address).searchParams.get('email') ?? '';
+/** Where a tool is, as a person reads it: a mailbox by its e-mail address. */
+export const addressShown = ({ kind, address }: Pick<Tool, 'kind' | 'address'>) =>
+  kind === 'mail' ? emailIn(address) : address;
 
 const REASON: Record<string, () => string> = {
   address_refused: m.door_address_refused,

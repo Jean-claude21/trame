@@ -17,8 +17,16 @@ const FIELD: Record<string, { name: () => string; hint: () => string }> = {
   'feed.words': { name: m.house_words, hint: m.house_words_hint },
   'feed.limit': { name: m.house_limit, hint: m.house_limit_hint },
 };
+/** What services commonly call their gestures, whichever they are. */
+const COMMON: Record<string, () => string> = {
+  search_messages: m.act_search_messages,
+  read_message: m.act_read_message,
+  get_file: m.act_get_file,
+  send_message: m.act_send_message,
+  reply: m.act_reply,
+};
 type Of = { preset: string | null } | undefined;
 export const actionTitle = (tool: Of, action: Pick<ToolAction, 'name' | 'title'>) =>
-  (tool && isHouse(tool) && TITLE[action.name]?.()) || action.title;
+  (tool && isHouse(tool) && TITLE[action.name]?.()) || COMMON[action.name]?.() || action.title;
 export const fieldWords = (tool: Of, action: string, key: string) =>
   tool && isHouse(tool) ? FIELD[`${action}.${key}`] : undefined;

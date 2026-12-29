@@ -229,9 +229,18 @@ export const guidesEn: Record<GuideId, Guide> = {
         say: ['Make me an app to track my expenses, with a weekly total.'],
       },
       {
+        title: 'Connect your mailboxes',
+        steps: [
+          'Open Mail, then Mailboxes.',
+          'Add as many mailboxes as you like: Gmail with your account, another one with an app password.',
+          'Trame shows what needs an answer and prepares it. You read, correct, then send.',
+        ],
+        say: ['Answer that I am free on Monday morning and attach my CV.'],
+      },
+      {
         title: 'Undo a mistake',
         text: [
-          'Every change is noted with its author: you, a member or an assistant. Open the history and choose “Undo”.',
+          'Every change is noted with its author: you, a member or an assistant. Open the history, in your profile menu, and choose “Undo”.',
         ],
       },
       {

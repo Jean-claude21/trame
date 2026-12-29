@@ -18,7 +18,8 @@ export const TEXTS = {
       '- `Historique.md` : qui a changé quoi, et par quel canal ;\n' +
       '- `Compétences/` : chaque compétence en SKILL.md ;\n' +
       '- `trame.json` : tout, sans perte (apps, collections et leurs champs, vues, compétences, ' +
-      'routines, chaque valeur telle qu’elle est gardée et d’où elle vient).\n\n' +
+      'routines, chaque valeur telle qu’elle est gardée et d’où elle vient) ;\n' +
+      '- `mail.json`, si tu as relié une boîte : ce que Trame garde de tes mails (expéditeur, objet, résumé), jamais leur texte.\n\n' +
       'Chaque fiche commence par ses repères (`trame_id`, type, dates). Pour reprendre ces données, ' +
       'dépose ce dossier dans Trame et demande à ton IA de le lire.\n',
     files: 'Fichiers',
@@ -45,7 +46,8 @@ export const TEXTS = {
       '- `History.md`: who changed what, and through what;\n' +
       '- `Skills/`: each skill as a SKILL.md;\n' +
       '- `trame.json`: everything, lossless (apps, collections and their fields, views, skills, ' +
-      'routines, each value as kept and where it comes from).\n\n' +
+      'routines, each value as kept and where it comes from);\n' +
+      '- `mail.json`, if you connected a mailbox: what Trame keeps of your e-mails (sender, subject, summary), never their text.\n\n' +
       'Each sheet starts with its markers (`trame_id`, type, dates). To take this data over, drop ' +
       'this folder into Trame and ask your AI to read it.\n',
     files: 'Files',

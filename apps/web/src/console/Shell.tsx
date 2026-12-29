@@ -8,6 +8,7 @@ import { useTalk } from './talk.ts';
 import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
 import { CallButton, Plus } from './Plus.tsx';
+import { BarPages } from './Bar.tsx';
 import { Waiting } from './Outbox.tsx';
 import { appColor } from './format.ts';
 import { InviteModal } from './Invite.tsx';
@@ -310,52 +311,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 </button>
               ) : null}
             </div>
-            <nav className="nav">
-              <Link className={`ni${on(base)}`} to="/s/$space" params={{ space: space.id }}>
-                <Icon name="i-sun" />
-                <span>{m.nav_home()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/agenda`)}`}
-                to="/s/$space/agenda"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-cal" />
-                <span>{m.nav_agenda()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/all`)}`}
-                to="/s/$space/all"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-layers" />
-                <span>{m.nav_views()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/map`)}`}
-                to="/s/$space/map"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-merge" />
-                <span>{m.nav_map()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/files`)}`}
-                to="/s/$space/files"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-file" />
-                <span>{m.nav_files()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/skills`)}`}
-                to="/s/$space/skills"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-book" />
-                <span>{m.nav_skills()}</span>
-              </Link>
-            </nav>
+            <BarPages path={path} />
             <div className="side-sec">
               <span>{m.nav_apps()}</span>
               {space.role === 'edit' || space.role === 'owner' ? (
@@ -410,14 +366,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           </div>
           <nav className="nav">
             <Link
-              className={`ni${on(`${base}/history`)}`}
-              to="/s/$space/history"
-              params={{ space: space.id }}
-            >
-              <Icon name="i-hist" />
-              <span>{m.nav_history()}</span>
-            </Link>
-            <Link
               className={`ni${on(`${base}/settings`)}`}
               to="/s/$space/settings"
               params={{ space: space.id }}
@@ -425,10 +373,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <Icon name="i-gear" />
               <span>{m.nav_settings()}</span>
             </Link>
-            <a className="ni" href={help}>
-              <Icon name="i-quote" />
-              <span>{m.nav_help()}</span>
-            </a>
             {viewer.role === 'admin' ? (
               <Link className="ni" to="/admin">
                 <Icon name="i-users" />
@@ -571,9 +515,19 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           onNew={openNew}
         />
         <hr />
-        {/* The phone has no side bar: these are here for it. */}
+        {/* The phone has no side bar: the mail is here for it. */}
         <Link
           className="mrow m-only"
+          role="menuitem"
+          to="/s/$space/mail"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-mail" />
+          {m.nav_mail()}
+        </Link>
+        <Link
+          className="mrow"
           role="menuitem"
           to="/s/$space/history"
           params={{ space: space.id }}
@@ -582,7 +536,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-hist" />
           {m.nav_history()}
         </Link>
-        <a className="mrow m-only" role="menuitem" href={help}>
+        <a className="mrow" role="menuitem" href={help}>
           <Icon name="i-quote" />
           {m.nav_help()}
         </a>
