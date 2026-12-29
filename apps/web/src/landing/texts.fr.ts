@@ -9,9 +9,9 @@ export const fr = {
   start: 'Commencer gratuitement',
   home: 'Trame, accueil',
   lang: 'Langue',
-  h1a: 'Tu parles à ton IA.',
-  h1b: 'Ta vie se range.',
-  lede: 'Une dépense, un rendez-vous, une idée\u00a0: dis-le comme ça vient. Trame le met à sa place, te le rappelle à l’heure et te le ressort quand tu en as besoin.',
+  h1a: 'Dis-le une fois.',
+  h1b: 'Trame s’en occupe.',
+  lede: 'Une dépense, un rendez-vous, un mail à traiter\u00a0: dis-le comme ça vient. Trame le met à sa place, prépare la suite et te prévient à l’heure. Ce qui part d’ici attend ton oui.',
   fine: 'Gratuit pour commencer, avec l’assistant que tu utilises déjà.',
   try: 'Essaie une phrase',
   said_to: 'Dit à',
@@ -89,6 +89,34 @@ export const fr = {
       ],
     },
   ],
+  hand_t: 'Un mail arrive. La réponse t’attend déjà.',
+  hand_p:
+    'Relie tes boîtes mail, autant que tu en as. Trame montre ce qui demande une réponse, le rattache à la bonne fiche et prépare le texte. Tu lis, tu corriges, tu envoies.',
+  hand_note:
+    'Gmail, iCloud, Yahoo, OVH, ton propre domaine\u00a0: toute boîte qui accepte un mot de passe d’application. Proton ne s’ouvre pas encore.',
+  hand_accept: 'Accepter',
+  hand_send: 'Envoyer',
+  hand_again: 'Revenir',
+  hand_sent: 'Envoyé depuis la boîte qui a reçu le mail. C’est un exemple\u00a0: rien n’est parti.',
+  hand: {
+    mail: {
+      from: 'Studio Lune',
+      at: '9:12',
+      subject: 'Votre candidature de graphiste',
+      text: 'Bonjour, pouvez-vous venir en entretien mardi à 14\u00a0h\u00a0? Merci de nous renvoyer votre CV.',
+    },
+    entry: {
+      app: 'Candidatures',
+      title: 'Graphiste, Studio Lune',
+      was: 'Envoyée',
+      now: 'Entretien',
+    },
+    answer: {
+      asked: '«\u00a0Confirme et joins mon CV.\u00a0»',
+      text: 'Bonjour, je vous confirme ma venue mardi à 14\u00a0h. Vous trouverez mon CV ci-joint.',
+      file: 'CV.pdf',
+    },
+  },
   sh_t: 'Ta vie change. Trame change avec elle.',
   sh_p: 'Ajoute une information, regroupe autrement, crée une app\u00a0: une phrase suffit, à tout moment. Ce que tu as déjà noté reste là.',
   safe: ['3 dépenses, 75,60\u00a0€', 'toujours là'],
@@ -184,13 +212,15 @@ export const fr = {
     '10 minutes d’appel par mois',
     'Rappels, historique et export',
     'Rejoindre un espace où on t’invite',
-    'Tous les outils à relier',
+    'Tous les outils à relier, et tes boîtes mail',
+    'De quoi suivre un prix ou une page\u00a0: 0,20\u00a0€ de services par mois',
   ],
   plus_l: [
     'Tout ce qui est dans Gratuit',
     'Apps sans limite',
     '60 minutes d’appel par mois',
     'Tes notes rangées chaque jour par l’IA de Trame',
+    '1\u00a0€ de services par mois',
     'Une copie rangée dans ton Google Drive',
     '3 espaces, dont ton espace personnel',
     'Jusqu’à 5 personnes par espace partagé',
@@ -211,7 +241,7 @@ export const fr = {
     ],
     [
       'Et les agents comme Dots, Duet ou Muse\u00a0?',
-      'Ils agissent pour toi\u00a0: écrire un message, réserver, acheter. Trame garde ce qui compte dans de vraies apps que tu peux ouvrir, corriger et emporter, quel que soit l’assistant.',
+      'Trame aussi écrit tes réponses, joint tes fichiers et suit une page pour toi, et rien ne part sans ton oui. La différence\u00a0: ce qui compte reste dans de vraies apps que tu peux ouvrir, corriger et emporter, quel que soit l’assistant.',
     ],
     [
       'Faut-il payer un assistant en plus\u00a0?',
@@ -219,7 +249,11 @@ export const fr = {
     ],
     [
       'Où sont mes données\u00a0?',
-      'Tes textes, tes dates et tes montants sont gardés par Trame. Tes photos et tes documents vont dans ton propre Google Drive. Quand tu appelles, ta voix est traitée par Google Gemini. Il n’y a ni publicité ni revente.',
+      'Tes textes, tes dates et tes montants sont gardés par Trame. Tes photos et tes documents vont dans ton propre Google Drive. Tes mails restent dans tes boîtes\u00a0: Trame en garde l’expéditeur, l’objet, la date et un résumé. Quand tu appelles, ta voix est traitée par Google Gemini. Il n’y a ni publicité ni revente.',
+    ],
+    [
+      'Trame peut-il envoyer un mail sans moi\u00a0?',
+      'Non. Il prépare le texte et les fichiers, tu relis et tu envoies. Tu peux aussi choisir l’heure du départ, et l’annuler avant.',
     ],
     [
       'Puis-je tout récupérer\u00a0?',
@@ -383,5 +417,5 @@ export const fr = {
   checked: 'Vérifié le',
   next: 'À lire ensuite',
   description:
-    'Trame est un Life OS que tu façonnes en parlant à ton IA\u00a0: il range tes dépenses, tes rendez-vous et tes idées, et change de structure quand ta vie change, sans perdre tes données.',
+    'Trame est un Life OS que tu façonnes en parlant à ton IA\u00a0: il range tes dépenses, tes rendez-vous et tes idées, prépare tes réponses aux mails, et change de structure quand ta vie change, sans perdre tes données.',
 };

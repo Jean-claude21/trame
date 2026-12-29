@@ -115,7 +115,7 @@ export function LinkPicture({
   if (preview?.picture && !failed)
     return <PreviewImage preview={preview} onFail={() => setFailed(true)} />;
   return (
-    <span ref={at} className="lp-site">
+    <span ref={at} className="lkp-site">
       {quiet ? null : (
         <>
           <Icon name="i-globe" />
@@ -135,12 +135,12 @@ export function LinkCard({ address }: Readonly<{ address: string }>) {
   const site = siteOf(address);
   if (!site || !preview || !(preview.title || preview.picture)) return null;
   return (
-    <span className="lp">
+    <span className="lkp">
       <a href={site.href} target="_blank" rel="noopener noreferrer">
         {preview.picture && !failed ? (
           <PreviewImage preview={preview} onFail={() => setFailed(true)} />
         ) : null}
-        <span className="lp-w">
+        <span className="lkp-w">
           <b>{preview.title || site.name}</b>
           {preview.description ? <span>{preview.description}</span> : null}
         </span>

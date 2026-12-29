@@ -11,9 +11,9 @@ export const en: LandingTexts = {
   start: 'Start for free',
   home: 'Trame, home',
   lang: 'Language',
-  h1a: 'You talk to your AI.',
-  h1b: 'Your life falls into place.',
-  lede: 'An expense, an appointment, an idea: say it as it comes. Trame puts it where it belongs, reminds you on time and brings it back when you need it.',
+  h1a: 'Say it once.',
+  h1b: 'Trame takes it from there.',
+  lede: 'An expense, an appointment, an email to deal with: say it as it comes. Trame puts it where it belongs, prepares what’s next and reminds you on time. What leaves here waits for your yes.',
   fine: 'Free to start, with the assistant you already use.',
   try: 'Try a sentence',
   said_to: 'Said to',
@@ -91,6 +91,34 @@ export const en: LandingTexts = {
       ],
     },
   ],
+  hand_t: 'An email arrives. The answer is already waiting.',
+  hand_p:
+    'Connect your mailboxes, as many as you have. Trame shows what needs an answer, ties it to the right entry and prepares the text. You read, correct and send.',
+  hand_note:
+    'Gmail, iCloud, Yahoo, OVH, your own domain: any mailbox that accepts an app password. Proton can’t be opened yet.',
+  hand_accept: 'Accept',
+  hand_send: 'Send',
+  hand_again: 'Go back',
+  hand_sent: 'Sent from the mailbox that received the email. This is an example: nothing left.',
+  hand: {
+    mail: {
+      from: 'Studio Lune',
+      at: '9:12',
+      subject: 'Your application as a designer',
+      text: 'Hello, could you come for an interview on Tuesday at 2 pm? Please send us your CV again.',
+    },
+    entry: {
+      app: 'Applications',
+      title: 'Designer, Studio Lune',
+      was: 'Sent',
+      now: 'Interview',
+    },
+    answer: {
+      asked: '“Confirm and attach my CV.”',
+      text: 'Hello, I confirm that I will come on Tuesday at 2 pm. Please find my CV attached.',
+      file: 'CV.pdf',
+    },
+  },
   sh_t: 'Your life changes. Trame changes with it.',
   sh_p: 'Add a detail, group things differently, create an app: one sentence is enough, at any time. What you already noted stays.',
   safe: ['3 expenses,\u00a0€75.60', 'still there'],
@@ -178,13 +206,15 @@ export const en: LandingTexts = {
     '10 minutes of calls a month',
     'Reminders, history and export',
     'Join a space you’re invited to',
-    'Every tool you want to connect',
+    'Every tool you want to connect, and your mailboxes',
+    'Enough to follow a price or a page: €0.20 of services a month',
   ],
   plus_l: [
     'Everything in Free',
     'Unlimited apps',
     '60 minutes of calls a month',
     'Your notes filed daily by Trame’s AI',
+    '€1 of services a month',
     'A tidy copy in your Google Drive',
     '3 spaces, including your personal one',
     'Up to 5 people per shared space',
@@ -205,7 +235,7 @@ export const en: LandingTexts = {
     ],
     [
       'What about agents like Dots, Duet or Muse?',
-      'They act for you: write a message, book, buy. Trame keeps what matters in real apps you can open, correct and take with you, whichever assistant you use.',
+      'Trame too writes your answers, attaches your files and follows a page for you, and nothing leaves without your yes. The difference: what matters stays in real apps you can open, correct and take with you, whichever assistant you use.',
     ],
     [
       'Do I need to pay for an assistant too?',
@@ -213,7 +243,11 @@ export const en: LandingTexts = {
     ],
     [
       'Where is my data?',
-      'Your texts, dates and amounts are kept by Trame. Your photos and documents go to your own Google Drive. When you call, your voice is processed by Google Gemini. There are no ads and nothing is sold.',
+      'Your texts, dates and amounts are kept by Trame. Your photos and documents go to your own Google Drive. Your emails stay in your mailboxes: Trame keeps the sender, the subject, the date and a summary. When you call, your voice is processed by Google Gemini. There are no ads and nothing is sold.',
+    ],
+    [
+      'Can Trame send an email without me?',
+      'No. It prepares the text and the files, you read and you send. You can also choose when it leaves, and cancel it before.',
     ],
     [
       'Can I take everything out?',
@@ -371,5 +405,5 @@ export const en: LandingTexts = {
   checked: 'Checked on',
   next: 'Read next',
   description:
-    'Trame is a Life OS you shape by talking to your AI: it files your expenses, appointments and ideas, and changes structure when your life changes, without losing your data.',
+    'Trame is a Life OS you shape by talking to your AI: it files your expenses, appointments and ideas, prepares your answers to emails, and changes structure when your life changes, without losing your data.',
 };

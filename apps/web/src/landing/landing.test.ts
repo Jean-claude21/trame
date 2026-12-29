@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEGAL, LEGAL_ORDER } from '../legal/index.ts';
 import { GUIDES, GUIDE_IDS, guideIds } from './guides.ts';
@@ -31,6 +32,11 @@ describe('the public pages (spec 065)', () => {
       expect(all.length).toBeGreaterThanOrEqual(20);
       expect(new Set(all).size).toBe(all.length);
     }
+  });
+
+  it('share no class with the console, whose stylesheet is on the same page', () => {
+    const console = readFileSync('packages/design/styles/trame.css', 'utf8');
+    expect(console.match(/\.lp(?![a-z0-9])[^{]*/g)).toBeNull();
   });
 
   it('never lead to themselves', () => {
