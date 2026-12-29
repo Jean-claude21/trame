@@ -2,19 +2,88 @@
 // It is the only file outside packages/adapters/ allowed to name a provider.
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { accountsRoutes } from '@trame/accounts';
+import { accountsRoutes, localIdentity, type Account } from '@trame/accounts';
 import { devMailer } from '@trame/adapter-dev-mailer';
 import { resendMailer } from '@trame/adapter-resend';
 import { spacesRoutes } from '@trame/spaces';
+import { previewsRoutes } from '@trame/previews';
+import { listShared, sharesRoutes } from '@trame/shares';
+import { readyRoutes } from '@trame/ready';
 import { structureRoutes } from '@trame/structure';
-import { entriesRoutes, submitChange } from '@trame/entries';
-import { agentsRoutes } from '@trame/agents';
-import { filesRoutes, type Originals } from '@trame/files';
-import { calendarRoutes, localCalendar, type Calendar } from '@trame/calendar';
+import {
+  onWrite,
+  createByRoutineIn,
+  entriesRoutes,
+  lockChanges,
+  submitChange,
+} from '@trame/entries';
+import { accessRoutes } from '@trame/access';
+import { driveEmail, filesRoutes, type Originals } from '@trame/files';
+import {
+  calendarDisconnect,
+  calendarEmail,
+  calendarEvents,
+  calendarRoutes,
+  localCalendar,
+  mirroredEvents,
+  startCalendarSync,
+  type Calendar,
+} from '@trame/calendar';
 import { googleCalendar } from '@trame/adapter-google-calendar';
-import { connectorRoutes } from '@trame/connector';
-import { dataRoutes } from '@trame/data';
-import { routinesRoutes, startRoutineClock, type RoutineDeps } from '@trame/routines';
+import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
+import {
+  callSeconds,
+  callSpent,
+  localStore,
+  plansRoutes,
+  sellPlans,
+  serviceMeter,
+  startPlanClock,
+  type OfferId,
+  type Store,
+} from '@trame/plans';
+import { catalogueClient } from '@trame/adapter-catalogue';
+import { chariowStore } from '@trame/adapter-chariow';
+import { administrationRoutes, alerting, createAlerts } from '@trame/administration';
+import { copiesState, startCopies } from '@trame/copies';
+import { copySpace, dataRoutes } from '@trame/data';
+import {
+  onlyOne,
+  routinesRoutes,
+  startRoutineClock,
+  tidiedAt,
+  type Answer,
+  type RoutineDeps,
+} from '@trame/routines';
+import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
+import { mailRoutes } from '@trame/mail';
+import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
+import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
+import {
+  assistantRoutes,
+  hearNote,
+  lookAlone,
+  seeFile,
+  tidyAlone,
+  workAlone,
+  type AssistantDeps,
+} from '@trame/assistant';
+import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
+import { OPENAI, openaiBrain } from '@trame/adapter-openai';
+import { CLAUDE } from '@trame/adapter-anthropic';
+import { GEMINI } from '@trame/adapter-gemini';
+import { anyService, ROUTERS, routed } from '@trame/adapter-routers';
+import { HOUSE, HOUSE_NAME, openHouse, toolsRoutes, type Tools } from '@trame/tools';
+import {
+  DoorError,
+  guardedFetch,
+  isInside,
+  pageOpener,
+  pictureOpener,
+  toolDoor,
+} from '@trame/adapter-mcp-client';
+import { readOffice, writeOffice } from '@trame/adapter-office';
+import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
 import {
   readUpdate,
@@ -23,7 +92,11 @@ import {
   WEBHOOK_PATH,
   webhookSecret,
 } from '@trame/adapter-telegram';
+import { webPush } from '@trame/adapter-web-push';
+import { workshopClient } from '@trame/adapter-workshop';
+import { devicesRoutes, notify } from '@trame/devices';
 import { googleDrive } from '@trame/adapter-google-drive';
+import { googleSignIn } from '@trame/adapter-google-sign-in';
 import { localFiles } from '@trame/adapter-local-files';
 import { extractText, getDocumentProxy } from 'unpdf';
 import {
@@ -37,7 +110,10 @@ import {
 import { createApp } from './app.ts';
 
 const config = loadConfig(process.env);
-const log = createLogger(config.LOG_LEVEL);
+const written = createLogger(config.LOG_LEVEL);
+// What breaks in production is also written to who runs it (spec 078), once e-mails can leave.
+let alert: ReturnType<typeof createAlerts> | undefined;
+const log = alerting(written, async (what, fields) => alert?.(what, fields));
 const db = config.DATABASE_URL
   ? createDatabase(config.DATABASE_URL, (error) => log.warn('database idle error', { error }))
   : undefined;
@@ -62,10 +138,20 @@ const mailer = config.TRAME_MAIL_KEY
       log.info('e-mail kept in the local outbox', { to: mail.to, text: mail.text }),
     );
 
+if (config.NODE_ENV === 'production')
+  alert = createAlerts({
+    mailer,
+    to: config.TRAME_ADMINS,
+    publicUrl: config.TRAME_PUBLIC_URL,
+    onUnsent: (error) => written.error('an alert did not leave', { error }),
+  });
+
 // Originals: each person's Google Drive when Trame's OAuth client is set; a local folder in
 // development; in production without it, dropping a file is refused.
 const readPdf = async (bytes: Uint8Array) =>
   (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
+const readers = { pdf: readPdf, office: readOffice };
+const picture = pictureOpener({ local: config.NODE_ENV !== 'production' });
 const originals: Originals =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
     ? {
@@ -76,14 +162,16 @@ const originals: Originals =
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
         }),
         vault: createVault(config.TRAME_SECRETS_KEY),
-        pdf: readPdf,
+        // The same OAuth client for both: withdrawing one consent would withdraw the other.
+        shared: async (id, email) => Boolean(db) && (await calendarEmail(db!, id)) === email,
+        ...readers,
       }
     : config.NODE_ENV === 'production'
       ? { kind: 'none' }
-      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), pdf: readPdf };
+      : { kind: 'local', local: localFiles(config.TRAME_FILES_DIR), ...readers };
 if (originals.kind === 'none') log.warn('Drive is not configured: dropping files is refused');
 
-// Calendar: each person's Google Calendar, read only, with the same OAuth client as the Drive; a
+// Calendar: each person's Google Calendar, with the same OAuth client as the Drive; a
 // local sample calendar in development; in production without the client, it says unavailable.
 const calendar: Calendar =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
@@ -95,6 +183,7 @@ const calendar: Calendar =
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
         }),
         vault: createVault(config.TRAME_SECRETS_KEY),
+        shared: async (id, email) => Boolean(db) && (await driveEmail(db!, id)) === email,
       }
     : config.NODE_ENV !== 'production' && config.TRAME_SECRETS_KEY
       ? {
@@ -105,6 +194,17 @@ const calendar: Calendar =
           vault: createVault(config.TRAME_SECRETS_KEY),
         }
       : { kind: 'none' };
+// A collection and the person's calendar follow each other: after each write, and when Google says so.
+const following =
+  db && calendar.kind !== 'none'
+    ? startCalendarSync({
+        db,
+        calendar,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onError: (error) => log.error('calendar sync failed', { error }),
+      })
+    : null;
+if (following) onWrite(following.wrote);
 
 // Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
 // database sleeps); it is (re)registered at start when the public address is https.
@@ -113,7 +213,13 @@ if (config.TRAME_TELEGRAM_TOKEN) {
   const bot = telegramBot({ token: config.TRAME_TELEGRAM_TOKEN });
   try {
     const name = await bot.name();
-    messenger = { name, say: bot.say, download: bot.download };
+    messenger = {
+      name,
+      say: bot.say,
+      settle: bot.settle,
+      working: bot.working,
+      download: bot.download,
+    };
     if (config.TRAME_PUBLIC_URL.startsWith('https://'))
       await bot.listen(`${config.TRAME_PUBLIC_URL}${WEBHOOK_PATH}`);
     else log.warn('the public address is not https: Telegram cannot call the webhook');
@@ -127,18 +233,265 @@ const localBot = !config.TRAME_TELEGRAM_TOKEN && config.NODE_ENV !== 'production
 if (localBot)
   messenger = {
     name: 'trame_local_bot',
-    say: async (chat, text) => log.info('the bot would say', { chat, text }),
+    say: async (chat, text, answers) => log.info('the bot would say', { chat, text, answers }),
     download: async () => new TextEncoder().encode('local file'),
   };
+// Notifications on the person's devices: the browsers' own push services, no account to open. The
+// sending key comes from the master secret; without one, the console says it is not available.
+const push = config.TRAME_SECRETS_KEY
+  ? webPush({
+      masterKey: config.TRAME_SECRETS_KEY,
+      subject: config.TRAME_PUBLIC_URL.startsWith('https://')
+        ? config.TRAME_PUBLIC_URL
+        : 'mailto:contact@kete.digital',
+    })
+  : null;
+// Tools: the services each person connects. Those offered by name come from the presets; the one that
+// needs Trame's own OAuth client is offered as not ready without it.
+const googleClient =
+  config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET
+    ? { id: config.TRAME_DRIVE_CLIENT_ID, secret: config.TRAME_DRIVE_CLIENT_SECRET }
+    : null;
+const door = toolDoor({
+  redirectUri: `${config.TRAME_PUBLIC_URL}/auth/tools/callback`,
+  siteUrl: config.TRAME_PUBLIC_URL,
+  clients: googleClient
+    ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
+        address: p.address,
+        ...googleClient,
+        ...(p.scope ? { scope: p.scope } : {}),
+      }))
+    : [],
+  local: config.NODE_ENV !== 'production',
+});
+// A mailbox is a tool reached by the two open standards of mail (spec 095).
+const mailbox = mailboxDoor({
+  isInside,
+  refuse: (reason, said) => new DoorError(reason, said, said),
+  local: config.NODE_ENV !== 'production',
+});
+const tools: Tools = {
+  door: {
+    ...door,
+    actions: ({ kind, ...link }) =>
+      kind === 'mail' ? mailbox.actions(link) : door.actions({ ...link, kind }),
+    call: ({ kind, ...link }, action, input) =>
+      kind === 'mail'
+        ? mailbox.call(link, action, input)
+        : door.call({ ...link, kind }, action, input),
+  },
+  ...(db
+    ? { fill: (account, spaceId, input) => joinFiles({ db, originals }, account, spaceId, input) }
+    : {}),
+  vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
+  offered: [
+    ...TOOL_PRESETS.map(({ id, name, covers, address, auth, keyAt, client, carrier }) => ({
+      id,
+      name,
+      covers,
+      address,
+      auth,
+      ...(keyAt ? { keyAt } : {}),
+      ...(carrier ? { carrier } : {}),
+      ...(client ? { account: client } : {}),
+      ready: !client || Boolean(googleClient),
+    })),
+    {
+      id: 'trame',
+      name: HOUSE_NAME,
+      covers:
+        'following a value on a public web page (a price, a stock) and bringing what a site publishes, without any account',
+      address: HOUSE,
+      auth: 'none',
+      ready: true,
+    },
+  ],
+};
+
+// Trame's own services (spec 093): the workshop, and the catalogue with Trame's own key when there is
+// one. Every account has them as a tool; what they cost is taken from its credit.
+const workshop = config.WORKSHOP_URL
+  ? workshopClient({ url: config.WORKSHOP_URL, token: config.WORKSHOP_TOKEN })
+  : null;
+const catalogue = config.TRAME_CATALOGUE_KEY
+  ? catalogueClient({ key: config.TRAME_CATALOGUE_KEY })
+  : null;
+openHouse(
+  workshop || catalogue
+    ? {
+        actions: async () => [
+          ...((await workshop?.actions()) ?? []),
+          ...(catalogue?.actions() ?? []),
+        ],
+        call: async (action, input, key) =>
+          action.startsWith('catalog_')
+            ? (catalogue?.call(action, input) ?? { text: 'unreachable', failed: true })
+            : (workshop?.call(action, input, key) ?? { text: 'unreachable', failed: true }),
+        meter: serviceMeter(db!, { margin: config.TRAME_SERVICES_MARGIN }),
+      }
+    : null,
+);
+
+// Plus (spec 064): sold by Chariow when its key, its secret and a product are set; paid for nothing in
+// development. Production without a store has no limits, since nobody could lift them.
+const products: Partial<Record<OfferId, string>> = {
+  ...(config.TRAME_STORE_PLUS_MONTH ? { plus_month: config.TRAME_STORE_PLUS_MONTH } : {}),
+  ...(config.TRAME_STORE_PLUS_YEAR ? { plus_year: config.TRAME_STORE_PLUS_YEAR } : {}),
+  ...(config.TRAME_STORE_MINUTES ? { minutes: config.TRAME_STORE_MINUTES } : {}),
+  ...(config.TRAME_STORE_SERVICES ? { services: config.TRAME_STORE_SERVICES } : {}),
+};
+const store: Store | null =
+  config.TRAME_STORE_KEY && config.TRAME_STORE_SECRETS && products.plus_month
+    ? chariowStore<OfferId>({
+        apiKey: config.TRAME_STORE_KEY,
+        secrets: config.TRAME_STORE_SECRETS.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        products,
+      })
+    : config.NODE_ENV === 'production'
+      ? null
+      : localStore(config.TRAME_PUBLIC_URL);
+sellPlans(Boolean(store));
+
+// What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
+const connector: ConnectorDeps = {
+  db: db!,
+  sharedWith: (account: Account) => listShared(db!, account),
+  tools,
+  // The routes of the console, asked from inside: `app` is made below, before anyone calls.
+  ask: (...asked) => askInside(app, config.TRAME_PUBLIC_URL)(...asked),
+  originals,
+  publicUrl: config.TRAME_PUBLIC_URL,
+  see: async (account: Account, file: SeenFile) =>
+    assistant ? seeFile(assistant, account, file) : null,
+};
+
+// Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
+// million tokens; what is read twice may cost less, so the day's count is never under the truth.
+const assistant: AssistantDeps | null = db
+  ? {
+      db,
+      brain: config.TRAME_AI_KEY
+        ? openaiBrain({
+            apiKey: config.TRAME_AI_KEY,
+            model: config.TRAME_AI_MODEL,
+            price: { input: 0.1, output: 0.5 },
+          })
+        : null,
+      own: config.TRAME_SECRETS_KEY
+        ? {
+            vault: createVault(config.TRAME_SECRETS_KEY),
+            makers: [
+              OPENAI,
+              CLAUDE,
+              GEMINI,
+              ...ROUTERS.map((r) => routed(r)),
+              anyService({ fetch: guardedFetch() }),
+            ],
+          }
+        : null,
+      voice: config.TRAME_VOICE_KEY
+        ? voiceTickets({
+            apiKey: config.TRAME_VOICE_KEY,
+            models: [config.TRAME_VOICE_MODEL, config.TRAME_VOICE_SPARE],
+            voice: config.TRAME_VOICE_NAME,
+            price: { heard: 0.005, spoken: 0.018 },
+          })
+        : null,
+      mouth: config.TRAME_VOICE_KEY
+        ? voiceWords({
+            apiKey: config.TRAME_VOICE_KEY,
+            model: config.TRAME_MOUTH_MODEL,
+            voice: config.TRAME_VOICE_NAME,
+            // The price of 2027: today's is half of it.
+            price: 18,
+          })
+        : null,
+      ear: config.TRAME_VOICE_KEY
+        ? voiceNotes({
+            apiKey: config.TRAME_VOICE_KEY,
+            model: config.TRAME_EAR_MODEL,
+            price: { input: 1.25, output: 7.5 },
+          })
+        : null,
+      readers,
+      office: writeOffice,
+      picture,
+      onError: (error) => log.error('assistant: a part failed', { error }),
+      // What people say is never logged: only on a developer’s own machine, to follow the AI.
+      ...(config.NODE_ENV === 'development' && config.LOG_LEVEL === 'debug'
+        ? {
+            onTool: (name: string, args: Record<string, unknown>, answer: string) =>
+              log.debug('assistant gesture', { name, args, answer }),
+          }
+        : {}),
+      connector,
+      tools,
+      callSeconds: (accountId, used) => callSeconds(db, accountId, used),
+      callSpent: (accountId, before, seconds) => callSpent(db, accountId, before, seconds),
+      dailyLimit: Math.round(config.TRAME_AI_DAILY * 1_000_000),
+    }
+  : null;
+
+// What Trame proposes: its AI looks without touching anything, then does what the person agreed to.
+const ideas: IdeasDeps | null = assistant?.brain
+  ? {
+      db: assistant.db,
+      look: (work) => lookAlone(assistant, work),
+      work: (work) => workAlone(assistant, { ...work, also: ['shape', 'schedule'] }),
+      zoneOf: async (account) => (await onlyOne(assistant.db, account, 'ideas'))?.timeZone ?? null,
+    }
+  : null;
+
+const services: ServicesDeps | null = db ? { db, tools, originals } : null;
+
 const routineDeps: RoutineDeps = {
   mailer,
   publicUrl: config.TRAME_PUBLIC_URL,
+  onError: (error) => log.error('a routine failed', { error }),
+  entries: { lock: lockChanges, create: createByRoutineIn },
+  // What Trame itself wrote in that calendar is already said from its entries.
+  ...(db
+    ? {
+        today: async ({ accountId, day, timeZone }) => {
+          const { events } = await calendarEvents(
+            db,
+            calendar,
+            { id: accountId },
+            {
+              from: day,
+              to: day,
+              tz: timeZone,
+            },
+          );
+          const ours = await mirroredEvents(db, accountId);
+          return events.filter((e) => !ours.has(e.id));
+        },
+      }
+    : {}),
+  ...(assistant?.brain
+    ? {
+        ask: (work) => workAlone(assistant, work),
+        tidy: (work) => tidyAlone(assistant, work),
+        ideas: (work) => seekIdeas(ideas!, work),
+      }
+    : {}),
+  ...(services ? { serve: (work) => atService(services, work) } : {}),
+  // Ten minutes at night are enough for a large space; what is left waits for the next one.
+  ...(db && originals.kind !== 'none'
+    ? {
+        copy: (ask) =>
+          copySpace({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }, ask, 10 * 60_000),
+      }
+    : {}),
+  ...(db && push ? { notify: (accountId, notice) => notify(db, push, accountId, notice) } : {}),
   ...(db && messenger
     ? {
-        say: async (accountId: string, text: string) => {
+        say: async (accountId: string, text: string, answers?: Answer[]) => {
           const chat = await chatOf(db, accountId);
           if (!chat) return false;
-          await messenger!.say(chat, text);
+          await messenger!.say(chat, text, answers);
           return true;
         },
       }
@@ -152,8 +505,21 @@ const capabilities = new Hono().get('/v1/capabilities', (ctx) =>
     messenger: Boolean(messenger),
     files: originals.kind !== 'none',
     calendar: calendar.kind !== 'none',
+    offers: store?.offers ?? [],
+    address: config.TRAME_PUBLIC_URL,
   }),
 );
+
+// « Continue with Google », with the same OAuth client; a local stand-in in development.
+const identity = googleClient
+  ? googleSignIn({
+      clientId: googleClient.id,
+      clientSecret: googleClient.secret,
+      redirectUri: `${config.TRAME_PUBLIC_URL}/auth/google/callback`,
+    })
+  : config.NODE_ENV === 'production'
+    ? null
+    : localIdentity({ callbackUrl: `${config.TRAME_PUBLIC_URL}/auth/local/callback` });
 
 const features = db
   ? [
@@ -161,22 +527,78 @@ const features = db
       accountsRoutes({
         db,
         mailer,
+        identity,
         admins: config.TRAME_ADMINS,
         publicUrl: config.TRAME_PUBLIC_URL,
         log,
       }),
       spacesRoutes({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }),
+      sharesRoutes({ db, mailer, originals, picture, publicUrl: config.TRAME_PUBLIC_URL }),
+      previewsRoutes({
+        db,
+        picture,
+        page: pageOpener({ local: config.NODE_ENV !== 'production' }),
+      }),
       structureRoutes({ db }),
+      readyRoutes({ db }),
       entriesRoutes({ db }),
-      agentsRoutes({
+      accessRoutes({
         db,
         submit: (account, space, input) =>
           submitChange(db, account, space, input, { internal: true }),
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
-      calendarRoutes({ db, calendar, publicUrl: config.TRAME_PUBLIC_URL }),
-      dataRoutes({ db, originals }),
+      calendarRoutes({
+        db,
+        calendar,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onError: (error) => log.error('calendar sync failed', { error }),
+      }),
+      plansRoutes({
+        db,
+        store,
+        mailer,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        onOdd: (message, details) => log.error(message, details),
+      }),
+      administrationRoutes({
+        db,
+        admins: config.TRAME_ADMINS,
+        version: config.APP_VERSION ?? null,
+        copies: async () => (copies && owner ? copiesState(copies) : null),
+        // What is connected here: a stand-in of development is not.
+        services: {
+          files: originals.kind === 'drive',
+          calendar: Boolean(googleClient) && calendar.kind !== 'none',
+          identity: Boolean(googleClient),
+          messenger: Boolean(config.TRAME_TELEGRAM_TOKEN),
+          assistant: Boolean(config.TRAME_AI_KEY),
+          voice: Boolean(config.TRAME_VOICE_KEY),
+          mail: Boolean(config.TRAME_MAIL_KEY),
+          push: Boolean(push),
+          store: Boolean(store && !store.local),
+        },
+      }),
+      dataRoutes({
+        db,
+        originals,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        leave: (account) => calendarDisconnect(db, calendar, account),
+      }),
       routinesRoutes({ db, deps: routineDeps }),
+      devicesRoutes({ db, push }),
+      ideasRoutes({ db }),
+      servicesRoutes(services!),
+      mailRoutes({
+        db,
+        tools,
+        originals,
+        ways: [gmailWay, standardWay],
+        look: assistant?.brain ? (work) => lookAlone(assistant, work) : null,
+        findServers,
+      }),
+      toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
+      assistantRoutes(assistant!, { onError: (error) => log.error('assistant failed', { error }) }),
       messengerRoutes({
         db,
         originals,
@@ -188,10 +610,15 @@ const features = db
             : null,
         read: readUpdate,
         hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        ...(assistant?.ear
+          ? { hear: (accountId, sound) => hearNote(assistant, accountId, sound) }
+          : {}),
+        tidiedAt: (spaceId) => tidiedAt(db, spaceId),
+        ...(ideas ? { touched: (accountId, data) => answerTouched(ideas, accountId, data) } : {}),
         onError: (error) => log.error('messenger failed', { error }),
       }),
       connectorRoutes({
-        deps: { db, originals, publicUrl: config.TRAME_PUBLIC_URL },
+        deps: connector,
         publicUrl: config.TRAME_PUBLIC_URL,
       }),
     ]
@@ -204,10 +631,28 @@ if (db)
     onError: (error) => log.error('routines failed', { error }),
   });
 
+if (db && store)
+  startPlanClock({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }, (error) =>
+    log.error('plans clock failed', { error }),
+  );
+
+// The whole database, copied each night to this server (spec 090).
+const copies = config.TRAME_COPIES_DIR;
+const owner = config.DATABASE_OWNER_URL ?? config.DATABASE_URL;
+if (copies && owner)
+  startCopies(
+    { dir: copies, url: owner },
+    (name) => log.info('database copied', { name }),
+    (error) => log.error('the database was not copied', { error }),
+  );
+
 const app = createApp({
   ...(config.APP_VERSION ? { version: config.APP_VERSION } : {}),
   ...(db ? { pingDatabase: () => pingDatabase(db) } : {}),
   features,
+  windowsApp:
+    config.TRAME_WINDOWS_APP ??
+    'https://github.com/Jean-claude21/trame/releases/download/desktop-main/trame-windows.exe',
   onUnexpected: (error, route) => log.error('unexpected error', { route, error }),
 });
 

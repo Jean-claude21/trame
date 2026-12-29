@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Icon } from '@trame/design';
+import { BRANDS, Icon } from '@trame/design';
 import { LEGAL_MAIL, LEGAL_ORDER, LEGAL_PATHS, type LegalKey } from '@/legal/index.ts';
 import { postJson } from '@/account/viewer.ts';
 import * as m from '@/paraglide/messages.js';
@@ -116,6 +116,54 @@ export function PasswordField({
         </button>
       </div>
     </div>
+  );
+}
+
+/** The dated acceptance of the terms, with links to the real pages. */
+export function TermsCheck({
+  checked,
+  onChange,
+}: Readonly<{ checked: boolean; onChange: (checked: boolean) => void }>) {
+  return (
+    <label className="check">
+      <input
+        className="vh"
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className={checked ? 'cbx on' : 'cbx'} aria-hidden="true" />
+      <span>
+        {m.signup_terms_before()} <a href={LEGAL_PATHS.terms}>{m.signup_terms_link()}</a>{' '}
+        {m.signup_terms_and()} <a href={LEGAL_PATHS.privacy}>{m.signup_privacy_link()}</a>
+        {m.signup_terms_after()}
+      </span>
+    </label>
+  );
+}
+
+/** « Continue with Google », above the e-mail form; nothing when this installation has no client. */
+export function IdentityEntry({
+  ready,
+  said,
+  invite,
+  next,
+}: Readonly<{ ready: boolean; said?: string; invite?: string; next?: string }>) {
+  if (!ready) return null;
+  const query = new URLSearchParams({ ...(invite ? { invite } : {}), ...(next ? { next } : {}) });
+  return (
+    <>
+      <a className="btn lg full" href={`/auth/identity/start?${query}`}>
+        <Icon name={BRANDS.identity!.icon} />
+        {m.identity_continue()}
+      </a>
+      {said ? (
+        <ErrorLine text={said === 'refused' ? m.identity_refused() : m.identity_failed()} />
+      ) : null}
+      <p className="or">
+        <span>{m.identity_or()}</span>
+      </p>
+    </>
   );
 }
 

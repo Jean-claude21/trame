@@ -1,0 +1,28 @@
+{
+  "name": "@trame/shares",
+  "private": true,
+  "type": "module",
+  "description": "Shares: a part of a space (an app, a collection, a view, an entry) shown to someone who is not a member.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/previews": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/adapter-local-files": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

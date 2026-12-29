@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import type { Field, Kind } from './api.ts';
+import type { Field } from './api.ts';
 import {
   buildField,
   draftReady,
   EMPTY_DRAFT,
   FieldSettings,
-  KIND_NAME,
-  NEW_KINDS,
   type FieldDraft,
+  KindSelect,
 } from './fieldDraft.tsx';
+import { AskForApp } from './AskForApp.tsx';
 import { useConsole } from './context.tsx';
+import { ReadyApps } from './ReadyApps.tsx';
 import { PageHead } from './Shell.tsx';
 import { keyFrom } from './views.ts';
 import * as m from '@/paraglide/messages.js';
@@ -70,6 +71,14 @@ export function NewAppView() {
     <>
       <PageHead title={m.app_new()} sub={m.app_new_sub()} />
       <div className="pb" style={{ maxWidth: 720 }}>
+        <section className="blk askapp-top">
+          <p className="hint">{m.idea_lead()}</p>
+          <AskForApp />
+        </section>
+        <ReadyApps />
+        <div className="sec-h">
+          <h3>{m.idea_or()}</h3>
+        </div>
         <form className="form" onSubmit={create}>
           <div className="seg" role="radiogroup" aria-label={m.new_what()}>
             <button
@@ -138,18 +147,7 @@ export function NewAppView() {
                   onChange={(e) => set(i, { label: e.target.value })}
                   maxLength={60}
                 />
-                <select
-                  className="finp"
-                  aria-label={m.field_kind()}
-                  value={f.kind}
-                  onChange={(e) => set(i, { kind: e.target.value as Kind })}
-                >
-                  {NEW_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {KIND_NAME[k]()}
-                    </option>
-                  ))}
-                </select>
+                <KindSelect draft={f} onChange={(patch) => set(i, patch)} />
                 <span className="hm">
                   <FieldSettings
                     draft={f}

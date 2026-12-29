@@ -105,6 +105,43 @@ describe('the Google Drive adapter', () => {
     expect(up.body).toContain('%PDF');
   });
 
+  it('writes a file of its own again, moved and renamed; one gone or in the bin is said so (063)', async () => {
+    const seen: { url: string; method: string; body: string }[] = [];
+    let state: Response;
+    const drive = googleDrive({
+      clientId: 'id',
+      clientSecret: 'secret',
+      redirectUri: 'https://trame.test/back',
+      fetch: (async (url: string, init: RequestInit = {}) => {
+        seen.push({
+          url: String(url),
+          method: init.method ?? 'GET',
+          body: String(init.body ?? ''),
+        });
+        return init.method ? Response.json({ id: 'f1' }) : state;
+      }) as typeof fetch,
+    });
+    const file = {
+      parent: 'new',
+      name: 'Lac.md',
+      mime: 'text/markdown',
+      bytes: new TextEncoder().encode('# Lac'),
+    };
+    state = Response.json({ parents: ['old'], trashed: false });
+    expect(await drive.rewrite('a', 'f1', file)).toBe(true);
+    expect(seen[1]!.method).toBe('PATCH');
+    expect(seen[1]!.url).toContain('addParents=new&removeParents=old');
+    expect(seen[1]!.body).toContain('"name":"Lac.md"');
+    expect(seen[1]!.body).toContain('# Lac');
+    state = Response.json({ parents: ['new'], trashed: true });
+    expect(await drive.rewrite('a', 'f1', file)).toBe(false);
+    state = new Response('', { status: 404 });
+    expect(await drive.rewrite('a', 'f1', file)).toBe(false);
+    expect(seen).toHaveLength(4);
+    await drive.bin('a', 'f1');
+    expect(seen[4]!.body).toBe('{"trashed":true}');
+  });
+
   it('gives null for a file gone from the Drive, and refuses loudly otherwise', async () => {
     const { fn } = fakeFetch([
       (s) => (s.url.includes('/files/trashed?') ? json({ trashed: true }) : undefined),

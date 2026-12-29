@@ -117,8 +117,11 @@ export function checkArchitecture(root) {
       path === 'apps/server/src/main.ts' || path.startsWith('apps/server/scripts/');
     // Tools are shown by their real logo; drawing a logo calls no provider.
     const isLogo = path.startsWith('packages/design/icons/');
-    // The law requires the legal pages to name the real hosts and providers.
-    const isLegal = path.startsWith('apps/web/src/legal/');
+    // The law requires the legal pages to name the real hosts and providers; the public pages'
+    // words (never their components) say as plainly who handles what (spec 065).
+    const isLegal =
+      path.startsWith('apps/web/src/legal/') ||
+      /^apps\/web\/src\/landing\/(texts|guides)\.(fr|en)\.ts$/.test(path);
 
     for (const specifier of imports(code)) {
       // 1a. Deep import into another Trame package.

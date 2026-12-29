@@ -2,9 +2,14 @@ import { Hono, type Context } from 'hono';
 import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import {
+  countEntries,
+  gapsOf,
   acceptChange,
   changeSources,
   listChanges,
+  listDeleted,
+  linkedEntries,
+  nameOf,
   listEntries,
   readEntry,
   refuseChange,
@@ -17,13 +22,20 @@ import { CHANGE_SOURCES, type ChangeSource, type ChangeState } from './domain.ts
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The history filters of a query (spec 011); anything malformed is ignored. */
-function history(c: Context): { who?: ChangeSource; app?: string; before?: string } {
+function history(c: Context): {
+  who?: ChangeSource;
+  app?: string;
+  by?: string;
+  before?: string;
+} {
+  const by = c.req.query('by');
   const who = c.req.query('who') as ChangeSource | undefined;
   const app = c.req.query('app');
   const before = c.req.query('before');
   return {
     ...(who && CHANGE_SOURCES.includes(who) ? { who } : {}),
     ...(app && UUID.test(app) ? { app } : {}),
+    ...(by ? { by: by.slice(0, 60) } : {}),
     ...(before && !Number.isNaN(Date.parse(before)) ? { before } : {}),
   };
 }
@@ -57,6 +69,12 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
     c.json({ sources: await changeSources(db, c.get('account'), space(c)) }),
   );
 
+  app.get('/v1/spaces/:id/deleted', member, async (c) =>
+    c.json({
+      entries: await listDeleted(db, c.get('account'), space(c), history(c).before),
+    }),
+  );
+
   app.post('/v1/spaces/:id/changes/:change/accept', member, async (c) =>
     c.json(await acceptChange(db, c.get('account'), space(c), c.req.param('change'))),
   );
@@ -70,13 +88,28 @@ export function entriesRoutes(options: { db: Database }): Hono<AccountEnv> {
   app.get('/v1/spaces/:id/entries', member, async (c) => {
     const type = c.req.query('type');
     const limit = Number(c.req.query('limit') ?? 100) || 100;
+    const entries = await listEntries(db, c.get('account'), space(c), {
+      ...(type ? { type } : {}),
+      limit,
+    });
+    const linked = await linkedEntries(db, c.get('account'), space(c), entries);
+    const listed = new Set(entries.map((e) => e.id));
     return c.json({
-      entries: await listEntries(db, c.get('account'), space(c), {
-        ...(type ? { type } : {}),
-        limit,
-      }),
+      entries,
+      names: Object.fromEntries(linked.map((e) => [e.id, nameOf(e)])),
+      // What a filter reads of linked entries that are not in the list already (spec 034).
+      linked: Object.fromEntries(
+        linked.filter((e) => !listed.has(e.id)).map((e) => [e.id, e.values]),
+      ),
     });
   });
+
+  app.get('/v1/spaces/:id/counts', member, async (c) =>
+    c.json({
+      counts: await countEntries(db, c.get('account'), space(c)),
+      gaps: await gapsOf(db, c.get('account'), space(c)),
+    }),
+  );
 
   app.get('/v1/spaces/:id/search', member, async (c) =>
     c.json(await search(db, c.get('account'), space(c), (c.req.query('q') ?? '').slice(0, 500))),

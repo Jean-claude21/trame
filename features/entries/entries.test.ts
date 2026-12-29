@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -42,6 +43,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
     ]);
     app = new Hono();
     app.route(
@@ -124,7 +126,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const r = await change({
       said: 'crée-moi un suivi des dépenses',
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
       ops: [
         { op: 'app.create', app: { name: 'Finances' } },
         {
@@ -148,7 +150,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     expect(made).toMatchObject({
       state: 'applied',
       via: 'chat',
-      agent: 'Claude',
+      access: 'Claude',
       said: 'crée-moi un suivi des dépenses',
       actor: 'ada@example.com',
     });
@@ -213,7 +215,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     );
     expect(bad.error).toEqual({
       code: 'value_bad_value',
-      details: { code: 'bad_value', key: 'amount', kind: 'money', op: 1 },
+      details: { code: 'bad_value', key: 'amount', label: 'Montant', kind: 'money', op: 1 },
     });
     expect(await entries(expenseType)).toHaveLength(0);
     expect(
@@ -535,7 +537,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     const first = all.at(-1)!;
     expect(first).toMatchObject({
       actor: 'ada@example.com',
-      agent: 'Claude',
+      access: 'Claude',
       via: 'chat',
       said: 'crée-moi un suivi des dépenses',
     });
@@ -570,13 +572,12 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     ).rejects.toThrow(/row-level security/);
   });
 
-  it('saves views and type rules through the pipe, each undoable (spec 007)', async () => {
+  it('saves views through the pipe, each undoable (spec 007)', async () => {
     const structure = async () =>
       json(await call('GET', `/v1/spaces/${space}/structure`, undefined, 'ada'));
     const before = await structure();
     const finances = (before.apps as Json[]).find((a) => a.name === 'Finances')!.id as string;
     const expense = (before.types as Json[]).find((t) => t.id === expenseType)!;
-    expect(expense.rules).toEqual({ sum: false, stages: false });
 
     const ruled = await json(
       await change({
@@ -584,12 +585,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
           {
             op: 'type.update',
             type: expenseType,
-            values: {
-              name: expense.name,
-              appId: finances,
-              fields: expense.fields,
-              rules: { sum: true, stages: true },
-            },
+            values: { name: expense.name, appId: finances, fields: expense.fields },
           },
           { op: 'view.create', view: { appId: finances, name: 'Étapes', kind: 'kanban' } },
         ],
@@ -598,44 +594,25 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     expect(ruled.state).toBe('applied');
     const view = ruled.effects[1].id as string;
     let now = await structure();
-    expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
-      sum: true,
-      stages: true,
-    });
     expect(now.views).toContainEqual({
       id: view,
       appId: finances,
       typeId: null,
       filter: {},
+      tables: {},
+      mode: null,
+      layout: {},
       pinned: false,
       name: 'Étapes',
       kind: 'kanban',
     });
 
-    // A layout the app's fields cannot show, and a rule without its field, are refused.
+    // A layout the app's fields cannot show is refused.
     const gallery = await change({
       ops: [{ op: 'view.create', view: { appId: finances, name: 'Galerie', kind: 'gallery' } }],
     });
     expect(await json(gallery)).toEqual({
       error: { code: 'view_kind_unavailable', details: { kind: 'gallery', op: 0 } },
-    });
-    const contact = (now.types as Json[]).find((t) => t.id === contactType)!;
-    const noStage = await change({
-      ops: [
-        {
-          op: 'type.update',
-          type: contactType,
-          values: {
-            name: contact.name,
-            fields: contact.fields,
-            rules: { sum: false, stages: true },
-          },
-        },
-      ],
-    });
-    expect((await json(noStage)).error).toMatchObject({
-      code: 'rule_needs_field',
-      details: { rule: 'stages' },
     });
 
     // Rename, then undo; delete, then undo: the view comes back with its id.
@@ -660,22 +637,21 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       appId: finances,
       typeId: null,
       filter: {},
+      tables: {},
+      mode: null,
+      layout: {},
       pinned: false,
       name: 'Étapes',
       kind: 'kanban',
     });
 
-    // Undoing the first Change removes the view and turns the rules off again.
+    // Undoing the first Change removes the view.
     expect(
       (await call('POST', `/v1/spaces/${space}/changes/${ruled.id}/undo`, undefined, 'ada')).status,
     ).toBe(200);
     now = await structure();
     expect(now.views.some((v: Json) => v.id === view)).toBe(false);
-    expect((now.types as Json[]).find((t) => t.id === expenseType)!.rules).toEqual({
-      sum: false,
-      stages: false,
-    });
-    // An update that leaves out the app and rules keeps them (the screen and the AI send only what changes).
+    // An update that leaves out the app keeps it (the screen and the AI send only what changes).
     const fields = expense.fields;
     const first = await json(
       await change({
@@ -687,7 +663,6 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
               name: expense.name,
               appId: finances,
               fields,
-              rules: { sum: true, stages: false },
             },
           },
         ],
@@ -698,7 +673,7 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
       ops: [{ op: 'type.update', type: expenseType, values: { name: expense.name, fields } }],
     });
     const kept = ((await structure()).types as Json[]).find((t) => t.id === expenseType)!;
-    expect([kept.appId, kept.rules]).toEqual([finances, { sum: true, stages: false }]);
+    expect(kept.appId).toBe(finances);
     await change({
       ops: [
         { op: 'app.update', app: finances, values: { hue: 120 } },

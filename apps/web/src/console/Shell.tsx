@@ -4,14 +4,26 @@ import { Icon } from '@trame/design';
 import { call, type Space } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { LangSwitch } from '@/shell/Entry.tsx';
+import { useTalk } from './talk.ts';
+import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
+import { CallButton, Plus } from './Plus.tsx';
+import { BarPages } from './Bar.tsx';
+import { Waiting } from './Outbox.tsx';
+import { appColor } from './format.ts';
+import { InviteModal } from './Invite.tsx';
+import { ROLE_NAME } from './roles.ts';
+import { outbox } from './outbox.ts';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
+import { silenceHere } from './push.ts';
+import { getLocale } from '@/paraglide/runtime.js';
+import { SharedLink } from '@/shares/SharedLink.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The colour dot of an app (mockup `dot`). */
 export function Dot({ hue }: Readonly<{ hue: number }>) {
-  return <span className="dotc" style={{ background: `oklch(65% .13 ${hue})` }} />;
+  return <span className="dotc" style={{ background: appColor(hue) }} />;
 }
 
 /** A page head (mockup `ph`). */
@@ -79,7 +91,8 @@ function NewSpace({ onClose }: Readonly<{ onClose: () => void }>) {
     try {
       const space = await call<Space>('POST', '/v1/spaces', { name });
       onClose();
-      await navigate({ to: '/s/$space', params: { space: space.id } });
+      // The space is its own once people are in it: it opens on inviting them.
+      await navigate({ href: `/s/${space.id}?invite=1` });
     } catch (e) {
       setError(failure(e));
     }
@@ -133,7 +146,7 @@ export function setTheme() {
 
 /** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
 export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {
-  const { viewer, spaces, space, structure } = useConsole();
+  const { viewer, spaces, space, structure, shared } = useConsole();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [switcher, setSwitcher] = useState(false);
@@ -142,6 +155,72 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const [palette, setPalette] = useState(false);
   const [mac, setMac] = useState(false);
   const base = `/s/${space.id}`;
+
+  const talk = useTalk();
+  const { open: talking, setOpen: setTalking } = talk;
+  const onTalk = path === `${base}/talk`;
+  // « Appeler » from the phone's home screen: Trame opens on the call (spec 061).
+  const { voice, startCall } = talk;
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('call') !== '1' || !voice) return;
+    url.searchParams.delete('call');
+    window.history.replaceState(window.history.state, '', url);
+    setTalking(true);
+    void startCall();
+  }, [voice, startCall, setTalking]);
+  // « Inviter », in the bar of a shared space, and right after the space is made (spec 077).
+  const invites = space.kind === 'shared' && space.role === 'owner';
+  const [inviting, setInviting] = useState<'fresh' | 'more' | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('invite') !== '1') return;
+    url.searchParams.delete('invite');
+    window.history.replaceState(window.history.state, '', url);
+    if (invites) setInviting('fresh');
+  }, [space.id, invites]);
+  // What another app shared, to be filed by Trame (spec 075): put in the conversation, sent by the person.
+  const { give, write } = talk;
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('shared') !== '1' || talk.available === undefined) return;
+    url.searchParams.delete('shared');
+    window.history.replaceState(window.history.state, '', url);
+    void (async () => {
+      const box = await outbox();
+      const shared = await box.share();
+      if (!shared) return;
+      setTalking(true);
+      if (shared.files.length) give(shared.files);
+      write([m.share_ask_words(), shared.text].filter(Boolean).join('\n\n'));
+      await box.dropShare();
+    })().catch(() => undefined);
+  }, [talk.available, give, write, setTalking]);
+  // The page to write on without a network, and what other apps share, need this worker.
+  useEffect(() => {
+    void navigator.serviceWorker?.register('/sw.js').catch(() => undefined);
+  }, []);
+  // Opened and seen: the mark left on the icon by a notification goes.
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === 'visible')
+        void navigator.clearAppBadge?.().catch(() => undefined);
+    };
+    seen();
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
+  // Ctrl J opens and closes the conversation from anywhere (spec 049).
+  useEffect(() => {
+    const toggle = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && !onTalk) {
+        e.preventDefault();
+        setTalking(!talking);
+      }
+    };
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, [talking, setTalking, onTalk]);
 
   // Ctrl K, or ⌘ K on a Mac, opens and closes the palette from anywhere in the console.
   useEffect(() => {
@@ -182,11 +261,13 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     setNewSpace(true);
   };
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out').catch(() => null);
     window.location.href = '/';
   }
   const on = (to: string) => (path === to || path === `${to}/` ? ' on' : '');
   const holders = allHolders(structure);
+  const help = `/${getLocale()}/help`;
 
   return (
     <>
@@ -223,45 +304,14 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                   />
                 </div>
               ) : null}
+              {invites ? (
+                <button className="ni inv-open" type="button" onClick={() => setInviting('more')}>
+                  <Icon name="i-users" />
+                  <span>{m.invite_open()}</span>
+                </button>
+              ) : null}
             </div>
-            <nav className="nav">
-              <Link className={`ni${on(base)}`} to="/s/$space" params={{ space: space.id }}>
-                <Icon name="i-sun" />
-                <span>{m.nav_home()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/agenda`)}`}
-                to="/s/$space/agenda"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-cal" />
-                <span>{m.nav_agenda()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/all`)}`}
-                to="/s/$space/all"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-layers" />
-                <span>{m.nav_views()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/files`)}`}
-                to="/s/$space/files"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-file" />
-                <span>{m.nav_files()}</span>
-              </Link>
-              <Link
-                className={`ni${on(`${base}/skills`)}`}
-                to="/s/$space/skills"
-                params={{ space: space.id }}
-              >
-                <Icon name="i-book" />
-                <span>{m.nav_skills()}</span>
-              </Link>
-            </nav>
+            <BarPages path={path} />
             <div className="side-sec">
               <span>{m.nav_apps()}</span>
               {space.role === 'edit' || space.role === 'owner' ? (
@@ -297,16 +347,24 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <p className="side-hint">{m.nav_no_apps()}</p>
               )}
             </nav>
+            {shared.length ? (
+              <>
+                <div className="side-sec">
+                  <span>{m.shared_with_you()}</span>
+                </div>
+                <nav className="nav" aria-label={m.shared_with_you()}>
+                  {shared.map((s) => (
+                    <SharedLink
+                      key={s.id}
+                      shared={s}
+                      className={`ni${on(`${base}/shared/${s.id}`)}`}
+                    />
+                  ))}
+                </nav>
+              </>
+            ) : null}
           </div>
           <nav className="nav">
-            <Link
-              className={`ni${on(`${base}/history`)}`}
-              to="/s/$space/history"
-              params={{ space: space.id }}
-            >
-              <Icon name="i-hist" />
-              <span>{m.nav_history()}</span>
-            </Link>
             <Link
               className={`ni${on(`${base}/settings`)}`}
               to="/s/$space/settings"
@@ -315,6 +373,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <Icon name="i-gear" />
               <span>{m.nav_settings()}</span>
             </Link>
+            {viewer.role === 'admin' ? (
+              <Link className="ni" to="/admin">
+                <Icon name="i-users" />
+                <span>{m.nav_admin()}</span>
+              </Link>
+            ) : null}
           </nav>
           <div className="side-foot">
             <span className="live" />
@@ -348,6 +412,23 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
             </button>
             <div className="sp" />
+            <Waiting />
+            <CallButton />
+            {onTalk ? null : (
+              <button
+                className={`askb${talking ? ' on' : ''}`}
+                type="button"
+                aria-expanded={talking}
+                aria-label={m.talk_title()}
+                title={`${m.talk_title()} (${m.talk_key()})`}
+                onClick={() => setTalking(!talking)}
+              >
+                <svg aria-hidden="true">
+                  <use href="#m-trame" />
+                </svg>
+                <span>{m.talk_open()}</span>
+              </button>
+            )}
             <button
               className="avatar"
               type="button"
@@ -365,6 +446,11 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               {children}
             </main>
             {sheet}
+            {talking && !onTalk ? (
+              <aside className="talkbox" aria-label={m.talk_title()}>
+                <TalkView />
+              </aside>
+            ) : null}
           </div>
         </div>
       </div>
@@ -389,6 +475,32 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <span style={{ flex: 1 }}>{m.lang_label()}</span>
           <LangSwitch signedIn />
         </div>
+        {invites ? (
+          <button
+            className="mrow inv-phone"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(false);
+              setInviting('more');
+            }}
+          >
+            <Icon name="i-users" />
+            {m.invite_into({ space: space.name })}
+          </button>
+        ) : null}
+        <Link
+          className="mrow"
+          role="menuitem"
+          to="/s/$space/settings"
+          params={{ space: space.id }}
+          search={{ tab: 'account' }}
+          hash="apps"
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-phone" />
+          {m.apps_title()}
+        </Link>
         <button className="mrow" type="button" role="menuitem" onClick={setTheme}>
           <Icon name="i-moon" />
           {m.theme_toggle()}
@@ -403,6 +515,37 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           onNew={openNew}
         />
         <hr />
+        {/* The phone has no side bar: the mail is here for it. */}
+        <Link
+          className="mrow m-only"
+          role="menuitem"
+          to="/s/$space/mail"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-mail" />
+          {m.nav_mail()}
+        </Link>
+        <Link
+          className="mrow"
+          role="menuitem"
+          to="/s/$space/history"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-hist" />
+          {m.nav_history()}
+        </Link>
+        <a className="mrow" role="menuitem" href={help}>
+          <Icon name="i-quote" />
+          {m.nav_help()}
+        </a>
+        {viewer.role === 'admin' ? (
+          <Link className="mrow m-only" role="menuitem" to="/admin">
+            <Icon name="i-users" />
+            {m.nav_admin()}
+          </Link>
+        ) : null}
         <button className="mrow" type="button" role="menuitem" onClick={signOut}>
           <Icon name="i-back" />
           {m.sign_out()}
@@ -422,6 +565,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-cal" />
           <span>{m.nav_agenda()}</span>
         </Link>
+        <Plus key={space.id} />
         <Link
           className={on(`${base}/apps`).trim()}
           to="/s/$space/apps"
@@ -431,14 +575,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <span>{m.nav_collections_short()}</span>
         </Link>
         <Link
-          className={on(`${base}/history`).trim()}
-          to="/s/$space/history"
-          params={{ space: space.id }}
-        >
-          <Icon name="i-hist" />
-          <span>{m.nav_history()}</span>
-        </Link>
-        <Link
           className={on(`${base}/settings`).trim()}
           to="/s/$space/settings"
           params={{ space: space.id }}
@@ -446,20 +582,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           <Icon name="i-gear" />
           <span>{m.nav_settings()}</span>
         </Link>
-        <button type="button" onClick={() => setPalette(true)}>
-          <Icon name="i-search" />
-          <span>{m.nav_search()}</span>
-        </button>
       </nav>
       {palette ? <Palette onClose={() => setPalette(false)} /> : null}
+      {inviting ? (
+        <InviteModal fresh={inviting === 'fresh'} onClose={() => setInviting(null)} />
+      ) : null}
       {newSpace ? <NewSpace onClose={() => setNewSpace(false)} /> : null}
     </>
   );
 }
-
-export const ROLE_NAME: Record<Space['role'], () => string> = {
-  read: m.role_read,
-  propose: m.role_propose,
-  edit: m.role_edit,
-  owner: m.role_owner,
-};

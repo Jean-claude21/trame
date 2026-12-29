@@ -13,6 +13,9 @@ export {
   invitationInfo,
   invite,
   listMembers,
+  listPeople,
+  memberRoleIn,
+  peopleIn,
   listSpaces,
   removeMember,
   renameSpace,
@@ -22,6 +25,7 @@ export {
   roleIn,
   setRole,
   type InvitationInfo,
+  type Person,
   type PendingInvitation,
 } from './application.ts';
 export { spacesRoutes, type SpacesRoutesOptions } from './server.ts';

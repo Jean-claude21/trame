@@ -45,6 +45,30 @@ describe('the routine clock (spec 014)', () => {
     );
   });
 
+  it('wakes on a day of the month, the last one of a shorter month (spec 037)', () => {
+    const next = (when: object, from: string) =>
+      nextRun(
+        { kind: 'monthly', hour: 8, ...when } as Parameters<typeof nextRun>[0],
+        'Europe/Paris',
+        new Date(from),
+      ).toISOString();
+    expect(next({ day: 31 }, '2027-01-31T08:00:00Z')).toBe('2027-02-28T07:00:00.000Z');
+    expect(next({ day: 31 }, '2027-02-28T08:00:00Z')).toBe('2027-03-31T06:00:00.000Z');
+    expect(next({ day: 31 }, '2028-02-01T08:00:00Z')).toBe('2028-02-29T07:00:00.000Z');
+    expect(next({ day: 5, months: [3, 9] }, '2027-03-05T09:00:00Z')).toBe(
+      '2027-09-05T06:00:00.000Z',
+    );
+    // Once a year: just after it ran, the next one is a year away.
+    expect(next({ day: 1, months: [1] }, '2027-01-01T07:00:00Z')).toBe('2028-01-01T07:00:00.000Z');
+    expect(
+      RoutineInput.safeParse({
+        when: { kind: 'monthly', day: 32, hour: 8 },
+        what: { kind: 'remind', text: 'x' },
+        where: 'email',
+      }).success,
+    ).toBe(false);
+  });
+
   it('finds the right weekday', () => {
     // Sunday 20:00; 20 Dec 2026 is a Sunday.
     const weekly = { kind: 'weekly', day: 6, hour: 20 } as const;
@@ -88,5 +112,31 @@ describe('the routine clock (spec 014)', () => {
     expect(RoutinePatch.parse({ what: { kind: 'remind', text: 'x' } })).toEqual({
       what: { kind: 'remind', text: 'x' },
     });
+  });
+
+  it('E4: wakes at each of its hours, in order, and never twice at the same (spec 083)', () => {
+    const when = {
+      kind: 'daily',
+      hour: 13,
+      more: [{ hour: 18, minute: 30 }, { hour: 8 }, { hour: 13 }],
+    } as const;
+    const seen = [new Date('2026-12-20T00:00:00Z')];
+    for (let i = 0; i < 4; i++) seen.push(nextRun(when as never, 'UTC', seen.at(-1)!));
+    expect(seen.slice(1).map((d) => d.toISOString().slice(0, 16))).toEqual([
+      '2026-12-20T08:00',
+      '2026-12-20T13:00',
+      '2026-12-20T18:30',
+      '2026-12-21T08:00',
+    ]);
+    const routine = (more: object[]) =>
+      RoutineInput.safeParse({
+        when: { kind: 'daily', hour: 8, more },
+        what: { kind: 'ideas' },
+        where: 'device',
+        timeZone: 'UTC',
+      }).success;
+    expect(routine([{ hour: 12 }])).toBe(true);
+    expect(routine(Array.from({ length: 6 }, (_, hour) => ({ hour })))).toBe(false);
+    expect(routine([{ hour: 24 }])).toBe(false);
   });
 });

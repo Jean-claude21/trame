@@ -10,14 +10,21 @@ export type Locale = (typeof LOCALES)[number];
  * The version of the terms and privacy pages a person accepts: the date of the pages. Change it
  * with their content; every account is then asked to accept the new version.
  */
-export const TERMS_VERSION = '2026-12-20';
+export const TERMS_VERSION = '2026-12-24';
 
 /** A session lasts 30 days; the person signs in again after. */
 export const SESSION_DAYS = 30;
 /** A reset link works for one hour, once. */
 export const RESET_MINUTES = 60;
+/** Someone back from Google has a quarter of an hour to take the last step. */
+export const ARRIVAL_MINUTES = 15;
+export const SESSION_COOKIE = 'trame_session';
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 200;
+
+/** The face a person speaks to: a weaver bird, a ball of thread or a cat. */
+export const MASCOTS = ['weaver', 'ball', 'cat'] as const;
+export type Mascot = (typeof MASCOTS)[number];
 
 export interface Account {
   id: string;
@@ -25,6 +32,7 @@ export interface Account {
   name: string | null;
   role: Role;
   locale: Locale;
+  mascot: Mascot;
   termsVersion: string;
   termsAcceptedAt: Date;
 }

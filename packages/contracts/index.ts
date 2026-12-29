@@ -24,6 +24,7 @@ export const MeResponse = z.object({
   name: z.string().nullable(),
   role: z.enum(['member', 'admin']),
   locale: z.enum(['fr', 'en']),
+  mascot: z.enum(['weaver', 'ball', 'cat']),
   /** False until the current terms are accepted: the console then asks for them first. */
   termsAccepted: z.boolean(),
   /** When the terms were accepted (shown in the account settings, spec 011). */
@@ -74,3 +75,63 @@ export const InvitationResponse = z.object({
   state: z.enum(['pending', 'accepted', 'declined', 'expired']),
 });
 export type InvitationResponse = z.infer<typeof InvitationResponse>;
+
+/**
+ * The formula language and rollups of computed fields (spec 029): the one behaviour shared, so the
+ * console checks a formula as the server does, and both compute the same.
+ */
+export * from './formula.ts';
+
+/** The map of a space (spec 031): links between collections and the points worth a look. */
+export * from './map.ts';
+
+/** Tables: conditions, order, groups, summaries (spec 033). */
+export * from './table.ts';
+
+export { entryName, firstWords } from './naming.ts';
+export { fillTemplate } from './template.ts';
+export {
+  clockOf,
+  clocksOf,
+  limitFor,
+  runsAMonth,
+  DAY_STARTS,
+  momentsBetween,
+  settleWays,
+  shiftClock,
+  wakesOn,
+  waysOf,
+  type DayRule,
+  type Moment,
+  type MomentDue,
+  type MomentRule,
+  type MomentUnit,
+} from './schedule.ts';
+
+/** Charts (spec 042), trackers (spec 043), and what each layout of a view keeps. */
+export * from './chart.ts';
+export * from './track.ts';
+export * from './flow.ts';
+export * from './tree.ts';
+export * from './layout.ts';
+export * from './dashboard.ts';
+export {
+  placeDiagram,
+  structureLinks,
+  wholeStructure,
+  chartRows,
+  figuresOf,
+  chartGap,
+  asDocument,
+  fileFormats,
+  sheetName,
+  columnDecimals,
+  FILE_FORMATS,
+  type FileFormat,
+  type FileDocument,
+  type FileSheet,
+  loneFence,
+  Visual,
+  type PlacedNode,
+} from './visual.ts';
+export { baseSkills, type BaseSkill } from './base-skills.ts';

@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-gemini",
+  "private": true,
+  "type": "module",
+  "description": "Gemini behind Trame's AI, with a person's own key, over the Interactions API.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

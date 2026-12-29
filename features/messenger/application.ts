@@ -3,7 +3,6 @@ import { AppError, withAccount, withSystem, type Database } from '@trame/platfor
 import { accountById, type Account } from '@trame/accounts';
 import { ensurePersonalSpace, listSpaces, roleIn } from '@trame/spaces';
 import { submitChange } from '@trame/entries';
-import { readStructure } from '@trame/structure';
 import { dropFile, type Originals } from '@trame/files';
 import {
   CODE_ALPHABET,
@@ -11,10 +10,12 @@ import {
   CODE_MINUTES,
   MAX_DOWNLOAD,
   MessengerSettings,
+  movedBy,
   repliesFor,
   type Incoming,
   type Messenger,
 } from './domain.ts';
+import { moveKept, noteIn, placesFor } from './moving.ts';
 
 const hash = (code: string) => createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
 
@@ -107,10 +108,64 @@ export async function chatOf(db: Database, accountId: string): Promise<string | 
   );
 }
 
+/** `202612242105`: tells apart the photos and recordings of a day. */
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+
+/** « à 21:00 », « demain à 21:00 » or the day, on the clock of the person who set it. */
+async function nextTidy(
+  deps: ReceiveDeps,
+  spaceId: string,
+  account: Account,
+): Promise<string | undefined> {
+  const next = await deps.tidiedAt?.(spaceId);
+  if (!next) return undefined;
+  const french = account.locale === 'fr';
+  const show = (options: Intl.DateTimeFormatOptions, date = next.at) =>
+    new Intl.DateTimeFormat(french ? 'fr-FR' : 'en-GB', {
+      ...options,
+      timeZone: next.timeZone,
+    }).format(date);
+  const day = (date: Date) => show({ dateStyle: 'short' }, date);
+  const when =
+    day(next.at) === day(new Date())
+      ? french
+        ? 'aujourd’hui'
+        : 'today'
+      : show({ weekday: 'long', day: 'numeric', month: 'long' });
+  return `${when} ${french ? 'à' : 'at'} ${show({ hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** Says where it was kept, with the other spaces a touch away. */
+async function sayKept(
+  deps: ReceiveDeps,
+  chatId: string,
+  account: Account,
+  lines: string[],
+  kept: { change: string; space: string; text: boolean } | null,
+) {
+  if (!lines.length) return;
+  const places = kept ? await placesFor(deps.db, account, kept) : [];
+  await deps.messenger.say(
+    chatId,
+    [...lines, ...(places.length ? [repliesFor(account.locale).elsewhere] : [])].join('\n'),
+    ...(places.length ? [places] : []),
+  );
+}
+
 export interface ReceiveDeps {
   db: Database;
   messenger: Messenger;
   originals: Originals;
+  /** Writes out a message said aloud; null when this installation cannot. */
+  hear?: (accountId: string, sound: { bytes: Uint8Array; mime: string }) => Promise<string | null>;
+  /** When the notes of a space are next filed by themselves (spec 062). */
+  tidiedAt?: (spaceId: string) => Promise<{ at: Date; timeZone: string } | null>;
+  /** What a touched answer does (spec 083): what to say now, and the work that follows. */
+  touched?: (
+    accountId: string,
+    data: string,
+  ) => Promise<{ say: string; follow?: () => Promise<string> } | null>;
+  onError?: ((error: unknown) => void) | undefined;
 }
 
 /**
@@ -120,7 +175,9 @@ export interface ReceiveDeps {
 export async function receive(
   deps: ReceiveDeps,
   incoming: Incoming,
-): Promise<'duplicate' | 'linked' | 'bad_code' | 'unknown' | 'no_space' | 'kept' | 'failed'> {
+): Promise<
+  'duplicate' | 'linked' | 'bad_code' | 'unknown' | 'no_space' | 'kept' | 'failed' | 'answered'
+> {
   const { db, messenger } = deps;
   const first = await withSystem(db, async (c) => {
     const seen = await c.query(
@@ -190,6 +247,42 @@ export async function receive(
   const account = await accountById(db, linked.account_id);
   if (!account) return 'unknown';
   const say = repliesFor(account.locale);
+  if (incoming.touched) {
+    const { chatId, touched } = incoming;
+    await messenger.settle?.(chatId, touched).catch((error: unknown) => deps.onError?.(error));
+    const goes = movedBy(touched.data);
+    if (goes) {
+      const moved = await moveKept(db, account, goes.change, goes.space).catch((error: unknown) => {
+        if (!(error instanceof AppError)) deps.onError?.(error);
+        return null;
+      });
+      if (!moved) {
+        await messenger.say(chatId, say.notMoved);
+        return 'failed';
+      }
+      await sayKept(
+        deps,
+        chatId,
+        account,
+        [say.kept(moved.space.name, await nextTidy(deps, moved.space.id, account))],
+        { ...moved, space: moved.space.id },
+      );
+      return 'answered';
+    }
+    const answer = await deps.touched?.(account.id, touched.data);
+    if (!answer) return 'failed';
+    await messenger.say(chatId, answer.say);
+    // The messenger waits for no answer: what takes a while says itself once done.
+    void answer
+      .follow?.()
+      .catch((error: unknown) => {
+        deps.onError?.(error);
+        return say.notDone;
+      })
+      .then((text) => messenger.say(chatId, text))
+      .catch((error: unknown) => deps.onError?.(error));
+    return 'answered';
+  }
   const spaceId = linked.space_id;
   const role = spaceId ? await roleIn(db, account.id, spaceId) : null;
   if (!spaceId || !role || role === 'read') {
@@ -198,21 +291,56 @@ export async function receive(
   }
   const here = (await listSpaces(db, account)).find((s) => s.id === spaceId);
   const spaceName = here?.name ?? '';
-  const captureOf = here?.captureTypeId ?? null;
 
   try {
     const ops: Record<string, unknown>[] = [];
     let keptName: string | null = null;
     let warning: string | null = null;
+    let text = incoming.text;
+    if (incoming.voice) {
+      if (incoming.voice.size > MAX_DOWNLOAD) {
+        await messenger.say(incoming.chatId, say.tooBig);
+        return 'failed';
+      }
+      await messenger.working?.(incoming.chatId).catch(() => undefined);
+      const bytes = await messenger.download(incoming.voice.id);
+      const { mime } = incoming.voice;
+      const heard = await (deps.hear?.(account.id, { bytes, mime }) ?? Promise.resolve(null)).catch(
+        (error: unknown) => {
+          deps.onError?.(error);
+          return null;
+        },
+      );
+      let recorded = false;
+      // The recording goes with the other files when there is a place for them.
+      if (deps.originals.kind !== 'none') {
+        const dropped = await dropFile(db, deps.originals, account, spaceId, {
+          name: `vocal-${stamp()}.ogg`,
+          mime,
+          bytes,
+        }).catch((error: unknown) => {
+          deps.onError?.(error);
+          return null;
+        });
+        recorded = dropped !== null;
+        if (dropped && 'upload' in dropped) ops.push({ op: 'file.add', upload: dropped.upload });
+      }
+      if (!heard && !recorded) {
+        await messenger.say(incoming.chatId, say.notHeard);
+        return 'failed';
+      }
+      text = heard ?? '';
+      warning = heard
+        ? say.heard(heard.length > 600 ? `${heard.slice(0, 600)}…` : heard)
+        : say.notHeardKept;
+    }
     if (incoming.file) {
       if (deps.originals.kind === 'none') warning = say.noFiles;
       else if (incoming.file.size > MAX_DOWNLOAD) warning = say.tooBig;
       else {
         const bytes = await messenger.download(incoming.file.id);
         const name =
-          incoming.file.name === 'photo.jpg'
-            ? `photo-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.jpg`
-            : incoming.file.name;
+          incoming.file.name === 'photo.jpg' ? `photo-${stamp()}.jpg` : incoming.file.name;
         const dropped = await dropFile(db, deps.originals, account, spaceId, {
           name,
           mime: incoming.file.mime,
@@ -222,32 +350,38 @@ export async function receive(
         if ('upload' in dropped) ops.push({ op: 'file.add', upload: dropped.upload });
       }
     }
-    if (incoming.text) {
-      // Text lands in the space's collection for quick notes, in its long text (or its title).
-      const structure = await readStructure(db, account, spaceId);
-      const capture = structure.types.find((t) => t.id === captureOf);
-      if (!capture) {
+    if (text) {
+      const note = here && (await noteIn(db, account, here, text));
+      if (!note) {
         await messenger.say(incoming.chatId, say.noCapture);
         return 'failed';
       }
-      const field =
-        capture.fields.find((f) => f.kind === 'text' && f.long) ??
-        capture.fields.find((f) => f.key === 'title')!;
-      ops.push({ op: 'entry.create', type: capture.id, values: { [field.key]: incoming.text } });
+      ops.push(note);
     }
-    if (ops.length)
-      await submitChange(db, account, spaceId, {
+    const kept =
+      ops.length > 0 &&
+      (await submitChange(db, account, spaceId, {
         ops: ops as never,
         via: 'messenger',
-        said: incoming.text.slice(0, 2000),
+        said: text.slice(0, 2000),
         // Someone who may only propose sends proposals, as in the console.
         propose: role === 'propose',
-      });
+      }));
     const lines = [
       warning,
-      keptName ? say.keptFile(keptName, spaceName) : incoming.text ? say.kept(spaceName) : null,
-    ].filter(Boolean);
-    if (lines.length) await messenger.say(incoming.chatId, lines.join('\n'));
+      keptName
+        ? say.keptFile(keptName, spaceName)
+        : text
+          ? say.kept(spaceName, await nextTidy(deps, spaceId, account))
+          : null,
+    ].filter((line) => line !== null);
+    await sayKept(
+      deps,
+      incoming.chatId,
+      account,
+      lines,
+      kept ? { change: kept.id, space: spaceId, text: Boolean(text) } : null,
+    );
     return ops.length ? 'kept' : 'failed';
   } catch {
     await messenger.say(incoming.chatId, say.failed).catch(() => undefined);

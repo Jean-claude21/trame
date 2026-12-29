@@ -1,8 +1,17 @@
 import { z } from 'zod';
+import {
+  DATE_STEPS,
+  rollupWhereProblem,
+  TableSettings,
+  VIEW_KINDS,
+  ViewLayout,
+  Where,
+} from '@trame/contracts';
+import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
 
 /**
- * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry, and
- * `checkbox`: yes or no, spec 022).
+ * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry,
+ * `checkbox`: yes or no, spec 022, and `person`: a member of the space, spec 037).
  */
 export const KINDS = [
   'text',
@@ -13,6 +22,9 @@ export const KINDS = [
   'checkbox',
   'file',
   'link',
+  'person',
+  'rollup',
+  'formula',
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -21,12 +33,45 @@ const Label = z.string().trim().min(1).max(60);
 /** `required` left out: only the title is required. */
 const base = { key: Key, label: Label, required: z.boolean().optional() };
 
+/** Colours a choice option can show (spec 029); the console maps them to its palette. */
+export const OPTION_COLORS = ['gray', 'blue', 'green', 'orange', 'red', 'violet'] as const;
+
+/**
+ * How a number, an amount or a date shows (spec 029): display only, the stored value never
+ * changes. Rollups and formulas take the settings of the kind of their result.
+ */
+const shown = {
+  /** Number or amount: digits after the decimal point. */
+  decimals: z.number().int().min(0).max(4).optional(),
+  /** Number: plain, as a percentage (25 → 25 %), or as a bar up to `max`. */
+  style: z.enum(['plain', 'percent', 'bar']).optional(),
+  max: z.number().positive().max(1e12).optional(),
+  /** Amount: a sign and a colour for negative and positive amounts. */
+  signed: z.boolean().optional(),
+  /** Date: short, long or relative (« in 3 days »). */
+  display: z.enum(['short', 'long', 'relative']).optional(),
+  unit: z.string().trim().max(12).optional(),
+};
+
+/** What a number or an amount may be (spec 035), limits included. */
+const bounds = {
+  atLeast: z.number().optional(),
+  atMost: z.number().optional(),
+};
+
+/**
+ * Each kind with its settings. `default` (spec 035) is the value a new entry starts with when none
+ * is given.
+ */
 export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('text'),
     long: z.boolean().default(false),
     unique: z.boolean().default(false),
+    /** Short text: shown as plain text, or as an e-mail, phone, web address or place to open. */
+    format: z.enum(['plain', 'email', 'phone', 'url', 'place']).optional(),
+    default: z.string().trim().min(1).max(500).optional(),
   }),
   z.object({
     ...base,
@@ -36,6 +81,9 @@ export const Field = z.discriminatedUnion('kind', [
     time: z.boolean().default(false),
     /** The value has an end: `start/end`, as an ISO 8601 interval (spec 022). */
     end: z.boolean().default(false),
+    display: shown.display,
+    /** The day the entry is made. */
+    default: z.literal('today').optional(),
   }),
   z.object({
     ...base,
@@ -44,21 +92,84 @@ export const Field = z.discriminatedUnion('kind', [
       .string()
       .regex(/^[A-Z]{3}$/)
       .default('EUR'),
+    decimals: shown.decimals,
+    signed: shown.signed,
+    default: z
+      .string()
+      .regex(/^-?\d{1,12}(\.\d{1,2})?$/)
+      .optional(),
+    ...bounds,
   }),
-  z.object({ ...base, kind: z.literal('number'), unit: z.string().trim().max(12).optional() }),
+  z.object({
+    ...base,
+    kind: z.literal('number'),
+    unit: shown.unit,
+    decimals: shown.decimals,
+    style: shown.style,
+    max: shown.max,
+    default: z.number().optional(),
+    ...bounds,
+  }),
   z.object({
     ...base,
     kind: z.literal('choice'),
     options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
     multiple: z.boolean().default(false),
+    /** A colour per option, by its text. */
+    colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
+    /** One of the options. */
+    default: z.string().trim().min(1).max(60).optional(),
+    /** The option that means done, or null when none does (spec 043). Left out, Trame guesses. */
+    done: z.string().trim().min(1).max(60).nullable().optional(),
   }),
-  z.object({ ...base, kind: z.literal('checkbox') }),
+  z.object({ ...base, kind: z.literal('checkbox'), default: z.boolean().optional() }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
   z.object({
     ...base,
     kind: z.literal('link'),
     target: z.uuid(),
     multiple: z.boolean().default(false),
+  }),
+  /** Members of the space (spec 037); `me` is whoever makes the entry. */
+  z.object({
+    ...base,
+    kind: z.literal('person'),
+    multiple: z.boolean().default(false),
+    default: z.literal('me').optional(),
+  }),
+  /**
+   * A value computed over linked entries (spec 029): those this entry's link `from.link` points
+   * to, or, with `from.type`, those of that collection whose link `from.link` points here.
+   */
+  z.object({
+    ...base,
+    kind: z.literal('rollup'),
+    from: z.object({
+      link: Key,
+      type: z.uuid().optional(),
+      /**
+       * Entries that point to the same thing as this one instead of to this one (spec 070): the key
+       * of this entry's own link.
+       */
+      via: Key.optional(),
+      /** And only those of the same period: their date, this entry's date, and the span. */
+      during: z.object({ field: Key, by: Key, span: z.enum(DATE_STEPS) }).optional(),
+    }),
+    op: z.enum(ROLLUP_OPS),
+    /** The field of the linked entries it reads; none to count them. */
+    of: Key.optional(),
+    /** Reads only the linked entries that meet these conditions (spec 041). */
+    where: Where.optional(),
+    /** What one unit of another currency is worth in the total's own (spec 070): { USD: 0.92 }. */
+    rates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive()).optional(),
+    ...shown,
+  }),
+  /** A value computed from the entry's own fields (spec 029), in Trame's small formula language. */
+  z.object({
+    ...base,
+    kind: z.literal('formula'),
+    expr: z.string().trim().min(1).max(400),
+    ...shown,
   }),
 ]);
 export type Field = z.infer<typeof Field>;
@@ -72,16 +183,20 @@ export const isRequired = (field: { key: string; required?: boolean | undefined 
   field.required ?? field.key === TITLE_KEY;
 
 /**
- * What Trame does with a type's entries (the mockup's « Ce que Trame fait avec ce type »). Only the
- * rules that act today exist: the others come with their specs (reminders, file reading, calendar).
+ * A template (spec 037): the values an entry may start from. A date may be `today` or `today+5`; a
+ * text may hold `{date}`, `{month}` or `{year}`; a person may be `me`. They are worked out the day
+ * it is used.
  */
-export const TypeRules = z.object({
-  /** Add up the money fields in tables and the overview. */
-  sum: z.boolean().default(false),
-  /** Show entries in columns, one per option of the type's stage field. */
-  stages: z.boolean().default(false),
+export const Template = z.object({
+  key: Key,
+  name: Label,
+  values: z.record(Key, z.unknown()),
 });
-export type TypeRules = z.infer<typeof TypeRules>;
+export type Template = z.infer<typeof Template>;
+const Templates = z
+  .array(Template)
+  .max(30)
+  .refine((list) => new Set(list.map((t) => t.key)).size === list.length, 'duplicate key');
 
 export const TypeInput = z.object({
   name: Label,
@@ -89,42 +204,29 @@ export const TypeInput = z.object({
   description: z.string().trim().max(400).default(''),
   appId: z.uuid().nullable().default(null),
   fields: z.array(Field).max(80),
-  rules: TypeRules.default({ sum: false, stages: false }),
+  templates: Templates.default([]),
 });
 export type TypeInput = z.input<typeof TypeInput>;
 
-/** A type's change: what it leaves out stays as it is (no defaults here, unlike `TypeInput`). */
+/**
+ * A type's change: what it leaves out stays as it is (no defaults here, unlike `TypeInput`). A
+ * `fields` list, when sent, replaces the whole list (spec 030).
+ */
 export const TypePatch = z.object({
-  name: Label,
+  name: Label.optional(),
   aliases: z.array(Label).max(20).optional(),
   description: z.string().trim().max(400).optional(),
   appId: z.uuid().nullable().optional(),
-  fields: z.array(Field).max(80),
-  rules: TypeRules.optional(),
+  fields: z.array(Field).max(80).optional(),
+  /** The whole list, when sent (spec 037). */
+  templates: Templates.optional(),
 });
 
-/** The field whose options are a type's stages: its first single choice. */
-export const stageField = (fields: Field[]) =>
-  fields.find((f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple) ??
-  null;
+export { VIEW_KINDS, viewKindsFor, type ViewKind, type ViewLayout } from '@trame/contracts';
 
-/** A rule that cannot act on these fields, or null: sum needs an amount, stages a choice. */
-export function ruleProblem(fields: Field[], rules: TypeRules): 'sum' | 'stages' | null {
-  if (rules.sum && !fields.some((f) => f.kind === 'money')) return 'sum';
-  if (rules.stages && !stageField(fields)) return 'stages';
-  return null;
-}
-
-/** The layouts of a saved view (the mockup's `KINDS`). */
-export const VIEW_KINDS = [
-  'table',
-  'kanban',
-  'deadline',
-  'calendar',
-  'gallery',
-  'overview',
-] as const;
-export type ViewKind = (typeof VIEW_KINDS)[number];
+/** How a calendar view opens (spec 034); without one, each person's last choice. */
+export const CALENDAR_MODES = ['day', 'week', 'month', 'list'] as const;
+export type CalendarMode = (typeof CALENDAR_MODES)[number];
 
 /** When a view's dated entries fall, against today. */
 export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
@@ -143,6 +245,14 @@ export const ViewFilter = z.object({
 export type ViewFilter = z.infer<typeof ViewFilter>;
 
 /**
+ * How a view reads each of its collections (spec 033), by collection: conditions, order, groups,
+ * summaries, columns, stages. The conditions hold in every layout; the rest is for tables, the stage
+ * for columns and the overview.
+ */
+export const ViewTables = z.record(z.uuid(), TableSettings);
+export type ViewTables = z.infer<typeof ViewTables>;
+
+/**
  * A view shows an app's collections, one collection on its own (`typeId`), or the whole space
  * (neither). It may keep a filter and be pinned to the home page.
  */
@@ -152,6 +262,10 @@ export const ViewInput = z.object({
   name: Label,
   kind: z.enum(VIEW_KINDS),
   filter: ViewFilter.default({}),
+  tables: ViewTables.default({}),
+  mode: z.enum(CALENDAR_MODES).nullable().default(null),
+  /** What its layout needs besides: a chart, the blocks of a dashboard (spec 042). */
+  layout: ViewLayout.default({}),
   pinned: z.boolean().default(false),
 });
 export type ViewInput = z.input<typeof ViewInput>;
@@ -161,6 +275,8 @@ export const SkillInput = z.object({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(400).default(''),
   body: z.string().max(100_000).default(''),
+  /** A word of the person's own to find it under (spec 080); empty: none. */
+  category: z.string().trim().max(40).default(''),
 });
 export type SkillInput = z.input<typeof SkillInput>;
 /** A skill's change: what it leaves out stays as it is. */
@@ -168,6 +284,7 @@ export const SkillPatch = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   description: z.string().trim().max(400).optional(),
   body: z.string().max(100_000).optional(),
+  category: z.string().trim().max(40).optional(),
 });
 
 /** A view's change: what it leaves out stays as it is (no default fills it in). */
@@ -175,24 +292,12 @@ export const ViewPatch = z.object({
   name: Label.optional(),
   kind: z.enum(VIEW_KINDS).optional(),
   filter: ViewFilter.optional(),
+  /** Collections named here take these settings; the others keep theirs. */
+  tables: ViewTables.optional(),
+  mode: z.enum(CALENDAR_MODES).nullable().optional(),
+  layout: ViewLayout.optional(),
   pinned: z.boolean().optional(),
 });
-
-/**
- * The layouts an app's types make possible: a table and an overview always; columns when a type
- * tracks stages; by deadline and calendar with a date; a gallery with files.
- */
-export function viewKindsFor(types: { fields: Field[]; rules: TypeRules }[]): ViewKind[] {
-  const has = (kind: Kind) => types.some((t) => t.fields.some((f) => f.kind === kind));
-  return VIEW_KINDS.filter(
-    (k) =>
-      k === 'table' ||
-      k === 'overview' ||
-      (k === 'kanban' && types.some((t) => t.rules.stages && stageField(t.fields))) ||
-      ((k === 'deadline' || k === 'calendar') && has('date')) ||
-      (k === 'gallery' && has('file')),
-  );
-}
 
 export const AppInput = z.object({
   name: Label,
@@ -212,7 +317,12 @@ export type FieldProblem =
   | { code: 'title_missing' }
   | { code: 'duplicate_key'; key: string }
   | { code: 'duplicate_option'; key: string; option: string }
-  | { code: 'link_outside_space'; key: string };
+  | { code: 'link_outside_space'; key: string }
+  | {
+      code: 'rollup_link' | 'rollup_of' | 'rollup_where' | 'default' | 'done' | 'bounds';
+      key: string;
+    }
+  | (FormulaProblem & { key: string });
 
 /**
  * Checks fields beyond their shape: one title, unique keys, options without duplicates, links to a
@@ -221,6 +331,9 @@ export type FieldProblem =
 export function fieldsProblem(
   fields: Field[],
   typesInSpace: ReadonlySet<string>,
+  /** The fields of each type of the space, to check rollups; `self` is this type's id, if any. */
+  others: ReadonlyMap<string, Field[]> = new Map(),
+  self?: string,
 ): FieldProblem | null {
   const title = fields.find((f) => f.key === TITLE_KEY);
   if (!title || title.kind !== 'text') return { code: 'title_missing' };
@@ -236,11 +349,94 @@ export function fieldsProblem(
         options.add(n);
       }
     }
+    if (field.kind === 'number' || field.kind === 'money') {
+      const { atLeast = -Infinity, atMost = Infinity } = field;
+      if (atLeast > atMost) return { code: 'bounds', key: field.key };
+      const start = field.default === undefined ? undefined : Number(field.default);
+      if (start !== undefined && (start < atLeast || start > atMost))
+        return { code: 'default', key: field.key };
+    }
+    if (field.kind === 'choice' && field.default && !field.options.includes(field.default))
+      return { code: 'default', key: field.key };
+    if (field.kind === 'choice' && field.done && !field.options.includes(field.done))
+      return { code: 'done', key: field.key };
     if (field.kind === 'link' && !typesInSpace.has(field.target)) {
       return { code: 'link_outside_space', key: field.key };
     }
+    if (field.kind === 'rollup') {
+      const problem = rollupProblem(field, fields, others, self);
+      if (problem) return { code: problem, key: field.key };
+    }
   }
+  const formula = formulasProblem(fields);
+  if (formula) return formula;
   return null;
+}
+
+/**
+ * The fields of a collection as a copy of it holds them (spec 037): links to itself point to the
+ * copy. What reads other collections back through a link of theirs has nothing to read there, and
+ * is left out, with whatever was computed from it.
+ */
+export function copiedFields(
+  fields: Field[],
+  from: string,
+  to: string,
+  typesInSpace: ReadonlySet<string>,
+  others: ReadonlyMap<string, Field[]>,
+): Field[] {
+  let out = fields.map((f): Field => {
+    if (f.kind === 'link' && f.target === from) return { ...f, target: to };
+    if (f.kind === 'rollup' && f.from.type === from) return { ...f, from: { ...f.from, type: to } };
+    return f;
+  });
+  const ids = new Set([...typesInSpace, to]);
+  for (;;) {
+    const problem = fieldsProblem(out, ids, others, to);
+    if (!problem || !('key' in problem)) return out;
+    const left = out.filter((f) => f.key !== problem.key);
+    if (left.length === out.length || problem.key === TITLE_KEY) return out;
+    out = left;
+  }
+}
+
+/** Kinds a rollup can read: amounts and numbers; dates for the minimum and the maximum. */
+function rollupProblem(
+  field: Extract<Field, { kind: 'rollup' }>,
+  fields: Field[],
+  others: ReadonlyMap<string, Field[]>,
+  self: string | undefined,
+): 'rollup_link' | 'rollup_of' | 'rollup_where' | null {
+  let source: Field[] | undefined;
+  if (field.from.type) {
+    // Entries of another collection pointing here through their link.
+    source = field.from.type === self ? fields : others.get(field.from.type);
+    const link = source?.find((f) => f.key === field.from.link);
+    if (!link || link.kind !== 'link') return 'rollup_link';
+    const { via, during } = field.from;
+    if (via) {
+      const own = fields.find((f) => f.key === via);
+      if (own?.kind !== 'link' || own.target !== link.target) return 'rollup_link';
+    } else if (!self || link.target !== self) return 'rollup_link';
+    if (during) {
+      const theirs = source?.find((f) => f.key === during.field);
+      const ours = fields.find((f) => f.key === during.by);
+      if (theirs?.kind !== 'date' || ours?.kind !== 'date') return 'rollup_link';
+    }
+  } else {
+    if (field.from.via || field.from.during) return 'rollup_link';
+    const link = fields.find((f) => f.key === field.from.link);
+    if (!link || link.kind !== 'link') return 'rollup_link';
+    source = link.target === self ? fields : others.get(link.target);
+  }
+  if (field.op === 'share' && !field.where?.rules.length) return 'rollup_where';
+  if (field.where && rollupWhereProblem(source ?? [], field.where)) return 'rollup_where';
+  if (field.op === 'count' || field.op === 'share') return null;
+  const of = source?.find((f) => f.key === field.of);
+  if (!of) return 'rollup_of';
+  if (of.kind === 'money' || of.kind === 'number') return null;
+  if (of.kind === 'date' && (field.op === 'min' || field.op === 'max')) return null;
+  return 'rollup_of';
 }
 
 /** Kinds whose values carry over: text and choice, number and money. Others need a new field. */
@@ -253,6 +449,9 @@ const COMPATIBLE: Record<Kind, readonly Kind[]> = {
   checkbox: [],
   file: [],
   link: [],
+  person: [],
+  rollup: [],
+  formula: [],
 };
 
 export function kindChangeAllowed(from: Kind, to: Kind): boolean {

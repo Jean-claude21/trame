@@ -1,12 +1,24 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type ViewFilter, type ViewKind } from './api.ts';
+import {
+  FIRST_BLOCKS,
+  viewKindsFor,
+  type Block,
+  type ChartSettings,
+  type ViewLayout,
+} from '@trame/contracts';
+import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './api.ts';
 import { useConsole } from './context.tsx';
-import { KIND_NAME } from './AppView.tsx';
+import { KIND_NAME } from './kinds.ts';
+import { MODE_NAME, MODES } from './Calendar.tsx';
 import { SheetHead, useClose } from './EntrySheet.tsx';
-import { viewKindsFor } from './views.ts';
+import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';
+import { startTree, TreeFields, treePlan } from './TreeFields.tsx';
+import { SpanFields } from './SpanFields.tsx';
+import { ChartFields, chartReady, firstChart } from './ChartFields.tsx';
 import { holderById, holderOfView, spaceHolder, viewScope } from './holders.tsx';
+import { TypeOptions } from './TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const WHEN: NonNullable<ViewFilter['when']>[] = ['today', 'week', 'future', 'past'];
@@ -28,7 +40,16 @@ const SCOPE_NAME = {
   some: m.view_scope_some,
 } as const;
 
-export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
+const HINT = { feed: m.feed_hint, timeline: m.timeline_hint, tree: m.tree_hint };
+
+export function ViewSheet({
+  viewId,
+  start,
+}: Readonly<{
+  viewId: string | null;
+  /** `chart:<dashboard id>`: a new chart, put on that dashboard once made (spec 042). */
+  start?: string | undefined;
+}>) {
   const { space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
@@ -41,9 +62,22 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
       ? holderById(structure, params.app ?? params.type)
       : spaceHolder(structure, m.space_all());
   const kinds = viewKindsFor(holder?.types ?? []);
+  const [asked, dashboardId] = (start ?? '').split(':');
+  const dashboard = structure.views.find((v) => v.id === dashboardId && v.kind === 'overview');
   const [name, setName] = useState(view?.name ?? '');
-  const [kind, setKind] = useState<ViewKind>(view?.kind ?? kinds[0] ?? 'table');
+  const [kind, setKind] = useState<ViewKind>(
+    view?.kind ?? kinds.find((k) => k === asked) ?? kinds[0] ?? 'table',
+  );
+  const [chart, setChart] = useState<ChartSettings | null>(
+    view?.layout.chart ?? firstChart(holder?.types ?? []),
+  );
+  const [track, setTrack] = useState<TrackDraft | null>(
+    holder ? startTrack(holder, structure, view?.layout.track) : null,
+  );
+  const [tree, setTree] = useState(startTree(holder?.types ?? [], view?.layout.tree));
+  const [spans, setSpans] = useState(view?.layout.spans ?? {});
   const [filter, setFilter] = useState<ViewFilter>(view?.filter ?? {});
+  const [mode, setMode] = useState<CalendarMode | null>(view?.mode ?? null);
   const [pinned, setPinned] = useState(view?.pinned ?? false);
   // How many collections the view keeps (audit 028): one is a choice, not 12 boxes to untick.
   const kept = view?.filter.types?.length ?? 0;
@@ -58,9 +92,38 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
+    const layout: ViewLayout = kind === 'chart' && chart ? { chart } : {};
+    if (kind === 'tracker' && track) {
+      const plan = trackPlan(track, structure);
+      let made: string | undefined;
+      if (plan.ops.length) {
+        const first = await submit({ ops: plan.ops }, m.toast_saved());
+        // Waiting for a yes, the log does not exist yet: the view comes once it does.
+        if (first?.state !== 'applied') return setBusy(false);
+        made = first.effects.find((e) => e.kind === 'type.created')?.id;
+      }
+      layout.track = plan.settings(made);
+    }
+    if (kind === 'tree') {
+      const plan = treePlan(tree, structure);
+      if (plan.ops.length) {
+        const first = await submit({ ops: plan.ops }, m.toast_saved());
+        if (first?.state !== 'applied') return setBusy(false);
+      }
+      layout.tree = plan.settings;
+    }
+    if (kind === 'timeline' && Object.keys(spans).length) layout.spans = spans;
     const change = view
       ? await submit(
-          { ops: [{ op: 'view.update', view: view.id, values: { name, kind, filter, pinned } }] },
+          {
+            ops: [
+              {
+                op: 'view.update',
+                view: view.id,
+                values: { name, kind, filter, mode, layout, pinned },
+              },
+            ],
+          },
           m.toast_view_saved(),
         )
       : await submit(
@@ -68,7 +131,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
             ops: [
               {
                 op: 'view.create',
-                view: { ...viewScope(holder!), name, kind, filter, pinned },
+                view: { ...viewScope(holder!), name, kind, filter, mode, layout, pinned },
               },
             ],
           },
@@ -77,9 +140,26 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
     setBusy(false);
     if (!change) return;
     const id = view?.id ?? change.effects.find((e) => e.kind === 'view.created')?.id;
+    if (dashboard && id && change.state === 'applied') {
+      const blocks: Block[] = [
+        ...(dashboard.layout.blocks ?? FIRST_BLOCKS),
+        { view: id, size: 'm' },
+      ];
+      await submit(
+        { ops: [{ op: 'view.update', view: dashboard.id, values: { layout: { blocks } } }] },
+        m.dash_saved(),
+      );
+      close();
+      return;
+    }
     void navigate({
       to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, add: undefined, v: id }),
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        add: undefined,
+        at: undefined,
+        v: id,
+      }),
     });
   }
 
@@ -130,6 +210,50 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
           <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
             {m.view_layout_hint()}
           </p>
+          {kind === 'chart' && chart ? (
+            <ChartFields
+              chart={chart}
+              types={holder.types}
+              structure={structure}
+              onChange={setChart}
+            />
+          ) : null}
+          {kind === 'tracker' && track ? (
+            <TrackFields draft={track} holder={holder} structure={structure} onChange={setTrack} />
+          ) : null}
+          {kind === 'timeline' || kind === 'feed' || kind === 'tree' ? (
+            <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
+              {HINT[kind]()}
+            </p>
+          ) : null}
+          {kind === 'tree' ? (
+            <TreeFields draft={tree} types={holder.types} onChange={setTree} />
+          ) : null}
+          {kind === 'timeline' ? (
+            <SpanFields types={holder.types} spans={spans} onChange={setSpans} />
+          ) : null}
+          {kind === 'overview' ? (
+            <p className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
+              {m.view_dashboard_hint()}
+            </p>
+          ) : null}
+          {kind === 'calendar' ? (
+            <label className="field">
+              <span>{m.view_opens()}</span>
+              <select
+                className="finp"
+                value={mode ?? ''}
+                onChange={(e) => setMode((e.target.value || null) as CalendarMode | null)}
+              >
+                <option value="">{m.view_opens_last()}</option>
+                {MODES.map((k) => (
+                  <option key={k} value={k}>
+                    {MODE_NAME[k]()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {holder.types.length > 1 ? (
             <fieldset className="choice">
               <legend>{m.view_keep_types()}</legend>
@@ -160,11 +284,7 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
                   value={filter.types?.[0] ?? ''}
                   onChange={(e) => setFilter({ ...filter, types: [e.target.value] })}
                 >
-                  {holder.types.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
+                  <TypeOptions structure={structure} types={holder.types} />
                 </select>
               ) : null}
               {scope === 'some' ? (
@@ -234,7 +354,16 @@ export function ViewSheet({ viewId }: Readonly<{ viewId: string | null }>) {
             {m.view_pinned()}
           </label>
           <div className="acts">
-            <button className="btn pri" type="submit" disabled={busy || !name.trim()}>
+            <button
+              className="btn pri"
+              type="submit"
+              disabled={
+                busy ||
+                !name.trim() ||
+                (kind === 'chart' && !chartReady(chart, holder.types)) ||
+                (kind === 'tracker' && !(track && trackReady(track, structure)))
+              }
+            >
               <Icon name={view ? 'i-check' : 'i-plus'} />
               {view ? m.save() : canApply(space.role) ? m.view_create() : m.propose_submit()}
             </button>

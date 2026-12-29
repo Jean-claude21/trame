@@ -1,3 +1,4 @@
+import { checkPeopleIn, checkSpacesIn } from '@trame/plans';
 import { z } from 'zod';
 import { createHash, randomBytes } from 'node:crypto';
 import {
@@ -28,6 +29,10 @@ import { inviteMail } from './mail.ts';
 import type { Mailer } from './ports.ts';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+/** The invitation a link opens: the one sent by e-mail, or one copied since. */
+const OPENS = '(token_hash = $1 or $1 = any(link_hashes))';
+/** The copied links kept for one invitation; an older one stops. */
+const MAX_LINKS = 20;
 
 const PERSONAL_NAME = { fr: 'Personnel', en: 'Personal' } as const;
 
@@ -42,16 +47,18 @@ async function journal(c: Scoped, account: Account, kind: string, spaceId: strin
 }
 
 /** The account's role in a space, or null when it is not a member. */
-export async function roleIn(
-  db: Database,
+export const roleIn = (db: Database, accountId: string, spaceId: string): Promise<Role | null> =>
+  withSystem(db, (c) => memberRoleIn(c, accountId, spaceId));
+
+/** `roleIn` inside a caller's transaction. */
+export async function memberRoleIn(
+  c: Scoped,
   accountId: string,
   spaceId: string,
 ): Promise<Role | null> {
-  const result = await withSystem(db, (c) =>
-    c.query<{ role: Role }>('select role from members where space_id = $1 and account_id = $2', [
-      spaceId,
-      accountId,
-    ]),
+  const result = await c.query<{ role: Role }>(
+    'select role from members where space_id = $1 and account_id = $2',
+    [spaceId, accountId],
   );
   return result.rows[0]?.role ?? null;
 }
@@ -131,6 +138,7 @@ export async function createSpace(db: Database, account: Account, name: unknown)
   const parsed = SpaceName.safeParse(name);
   if (!parsed.success) throw new AppError('invalid_name', 400);
   return withSystem(db, async (c) => {
+    await checkSpacesIn(c, account.id);
     const id = (
       await c.query<{ id: string }>(
         "insert into spaces (name, kind, created_by) values ($1, 'shared', $2) returning id",
@@ -237,6 +245,25 @@ export interface PendingInvitation {
   expiresAt: Date;
 }
 
+/** A member as entries name them: their name, else their e-mail (spec 037). */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** The members inside a caller's transaction; the caller has checked the right to read. */
+export async function peopleIn(c: Scoped, spaceId: string): Promise<Person[]> {
+  const rows = await c.query<Person>(
+    `select a.id, coalesce(nullif(trim(a.name), ''), a.email) as name, a.email from members m
+     join accounts a on a.id = m.account_id where m.space_id = $1 order by m.joined_at`,
+    [spaceId],
+  );
+  return rows.rows;
+}
+export const listPeople = (db: Database, spaceId: string): Promise<Person[]> =>
+  withSystem(db, (c) => peopleIn(c, spaceId));
+
 /** The members of a space for any member; its pending invitations for its owners only. */
 export async function listMembers(
   db: Database,
@@ -296,7 +323,7 @@ export async function invite(
   spaceId: string,
   input: unknown,
   options: { publicUrl: string; now?: Date },
-): Promise<PendingInvitation> {
+): Promise<PendingInvitation & { mailed: boolean }> {
   await requireRole(db, account.id, spaceId, 'manage');
   const parsed = InviteInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_email', 400);
@@ -320,6 +347,7 @@ export async function invite(
       'delete from invitations where space_id = $1 and lower(email) = $2 and accepted_at is null',
       [spaceId, email],
     );
+    await checkPeopleIn(c, spaceId);
     const row = (
       await c.query<{ id: string; created_at: Date; expires_at: Date }>(
         `insert into invitations (space_id, email, role, token_hash, invited_by, expires_at)
@@ -333,17 +361,45 @@ export async function invite(
       spaceName: space.name,
     };
   });
-  await mailer.send(
-    inviteMail({
-      to: email,
-      from: account.name ?? account.email,
-      space: spaceName,
-      role,
-      link: `${options.publicUrl}/invite?token=${token}`,
-      locale: account.locale,
-    }),
+  // Refused by the mail service, the invitation holds: its link can be given another way.
+  const mailed = await mailer
+    .send(
+      inviteMail({
+        to: email,
+        from: account.name ?? account.email,
+        space: spaceName,
+        role,
+        link: `${options.publicUrl}/invite?token=${token}`,
+        locale: account.locale,
+      }),
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+  return { ...invitation, mailed };
+}
+
+/** One more link to a pending invitation, to send by hand; the others still open it. */
+export async function linkInvitation(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  invitationId: string,
+  options: { publicUrl: string; now?: Date },
+): Promise<{ link: string }> {
+  await requireRole(db, account.id, spaceId, 'manage');
+  const token = randomBytes(32).toString('base64url');
+  const kept = await withSystem(db, (c) =>
+    c.query(
+      `update invitations
+       set link_hashes = (array_prepend($3::text, link_hashes))[1:${MAX_LINKS}]
+       where id = $1 and space_id = $2 and accepted_at is null and declined_at is null and expires_at > $4`,
+      [invitationId, spaceId, hash(token), options.now ?? new Date()],
+    ),
   );
-  return invitation;
+  if (!kept.rowCount) throw new AppError('invitation_not_found', 404);
+  return { link: `${options.publicUrl}/invite?token=${token}` };
 }
 
 export async function cancelInvitation(
@@ -464,7 +520,7 @@ export async function invitationInfo(
       `select s.name as space, a.name as from_name, a.email as from_email, i.email, i.role,
               i.accepted_at, i.declined_at, i.expires_at
        from invitations i join spaces s on s.id = i.space_id join accounts a on a.id = i.invited_by
-       where i.token_hash = $1`,
+       where ${OPENS}`,
       [hash(token)],
     ),
   );
@@ -496,7 +552,7 @@ export async function acceptInvitation(
   return withSystem(db, async (c) => {
     const found = await c.query<{ id: string; space_id: string; email: string; role: InviteRole }>(
       `select id, space_id, email, role from invitations
-       where token_hash = $1 and accepted_at is null and declined_at is null and expires_at > $2 for update`,
+       where ${OPENS} and accepted_at is null and declined_at is null and expires_at > $2 for update`,
       [hash(token), now],
     );
     const row = found.rows[0];
@@ -518,7 +574,7 @@ export async function declineInvitation(db: Database, token: string, now = new D
   await withSystem(db, async (c) => {
     const found = await c.query<{ id: string; space_id: string; email: string }>(
       `update invitations set declined_at = $2
-       where token_hash = $1 and accepted_at is null and declined_at is null and expires_at > $2
+       where ${OPENS} and accepted_at is null and declined_at is null and expires_at > $2
        returning id, space_id, email`,
       [hash(token), now],
     );

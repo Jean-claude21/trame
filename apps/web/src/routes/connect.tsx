@@ -5,16 +5,14 @@ import { errorText } from '@/account/errors.ts';
 import { Entry, ErrorLine } from '@/shell/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
-type Access = 'edit' | 'propose' | 'read';
-const ACCESSES: Access[] = ['edit', 'propose', 'read'];
+type Access = 'edit' | 'read';
+const ACCESSES: Access[] = ['edit', 'read'];
 const ACCESS_NAME: Record<Access, () => string> = {
   edit: m.assistant_access_edit,
-  propose: m.assistant_access_propose,
   read: m.assistant_access_read,
 };
 const ACCESS_TEXT: Record<Access, () => string> = {
   edit: m.connect_access_edit,
-  propose: m.connect_access_propose,
   read: m.connect_access_read,
 };
 
@@ -114,7 +112,9 @@ function Connect() {
           </label>
         ))}
       </fieldset>
-      <div className="note invite-note">{m.connect_rules()}</div>
+      <div className="note invite-note">
+        {m.connect_rules()} {m.connect_outside()}
+      </div>
       <p className="muted invite-to">{m.connect_back({ host: request.redirectHost })}</p>
       <ErrorLine text={error} />
       <button

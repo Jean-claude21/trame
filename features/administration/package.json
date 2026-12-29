@@ -1,0 +1,27 @@
+{
+  "name": "@trame/administration",
+  "private": true,
+  "type": "module",
+  "description": "The platform's own space: who uses it, what it costs, what is sold, what is connected.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/plans": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/assistant": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

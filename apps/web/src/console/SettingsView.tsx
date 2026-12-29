@@ -1,51 +1,68 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { BRANDS, Icon } from '@trame/design';
-import { call, type Agent, type Invitation, type Member, type Role, type Routine } from './api.ts';
+import { Icon } from '@trame/design';
+import { call, type Invitation, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
-import { connectCalendar, type CalendarState } from './AgendaView.tsx';
-import { PageHead, ROLE_NAME } from './Shell.tsx';
-import { connectDrive, useDrive } from './FilesView.tsx';
+import { PageHead } from './Shell.tsx';
+import { ROLE_HINT, ROLE_NAME } from './roles.ts';
 import { AccountSettings } from './AccountSettings.tsx';
-import { AssistantsSection } from './AssistantsSection.tsx';
+import type { Access } from './access.ts';
+import { AccessSection } from './AccessSection.tsx';
 import { RoutinesSection } from './RoutinesSection.tsx';
-import { MessengerSection } from './MessengerSection.tsx';
+import { OnDevice } from './OnDevice.tsx';
+import { PlanSection } from './PlanSection.tsx';
+import { InviteForm, PendingInvitation } from './Invite.tsx';
+import { DriveCopy } from './DriveCopy.tsx';
+import { Habits } from './Habits.tsx';
+import { Tidy } from './Tidy.tsx';
+import { OwnAiSection } from './OwnAiSection.tsx';
+import { ServicesSection } from './ServicesSection.tsx';
+import { TypeOptions } from './TypeOptions.tsx';
+import { SharesSection } from '@/shares/SharesSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
-const INVITE_ROLES = ['read', 'propose', 'edit'] as const;
-const ROLE_HINT: Record<Role, () => string> = {
-  read: m.role_read_explained,
-  propose: m.role_propose_explained,
-  edit: m.role_edit_explained,
-  owner: m.role_owner_explained,
-};
-
 /** The settings, one tab at a time (audit 028): each tab one question. */
-export const SETTINGS_TABS = ['space', 'ai', 'routines', 'services', 'data', 'account'] as const;
+export const SETTINGS_TABS = [
+  'space',
+  'access',
+  'routines',
+  'services',
+  'my-ai',
+  'data',
+  'plan',
+  'account',
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 const TAB_NAME: Record<SettingsTab, () => string> = {
   space: m.settings_tab_space,
-  ai: m.settings_tab_ai,
+  access: m.settings_tab_access,
   routines: m.settings_tab_routines,
   services: m.settings_tab_services,
+  'my-ai': m.settings_tab_ai,
   data: m.settings_tab_data,
+  plan: m.settings_tab_plan,
   account: m.settings_tab_account,
 };
 
 /** Settings of the space and of the account; members, roles and invitations (spec 003). */
 export function SettingsView({
   tab,
+  paid,
   members,
   invitations,
   routines,
-  agents,
+  accesses,
+  url,
 }: Readonly<{
   tab: SettingsTab;
+  /** Back from the store: the offer paid there. */
+  paid?: string | undefined;
   members: Member[];
   invitations: Invitation[];
   routines: Routine[];
-  agents: Agent[];
+  accesses: Access[];
+  url: string;
 }>) {
   const { viewer, space, structure, refresh, toast } = useConsole();
   const capture = structure.types.find((t) => t.id === space.captureTypeId);
@@ -53,10 +70,16 @@ export function SettingsView({
   const owner = space.role === 'owner';
   const shared = space.kind === 'shared';
   const [name, setName] = useState(space.name);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<(typeof INVITE_ROLES)[number]>('propose');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  // On a phone the row of tabs scrolls: the one open is brought into view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = tabs.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.clientWidth) / 2;
+  }, [tab]);
 
   async function act(run: () => Promise<unknown>, done: string) {
     try {
@@ -75,16 +98,6 @@ export function SettingsView({
     e.preventDefault();
     void act(() => call('PATCH', base, { name }), m.toast_saved());
   };
-  const invite = async (e: FormEvent) => {
-    e.preventDefault();
-    if (
-      await act(
-        () => call('POST', `${base}/invitations`, { email, role }),
-        m.toast_invited({ email }),
-      )
-    )
-      setEmail('');
-  };
   async function leave() {
     if (await act(() => call('DELETE', `${base}/members/${viewer.id}`), m.toast_left()))
       await navigate({ to: '/' });
@@ -98,7 +111,7 @@ export function SettingsView({
   return (
     <>
       <PageHead title={m.nav_settings()} sub={space.name} />
-      <nav className="vtabs settings-tabs" aria-label={m.nav_settings()}>
+      <nav ref={tabs} className="vtabs settings-tabs" aria-label={m.nav_settings()}>
         {SETTINGS_TABS.map((t) => (
           <Link
             key={t}
@@ -166,11 +179,7 @@ export function SettingsView({
                     }
                   >
                     <option value="">{m.capture_none()}</option>
-                    {structure.types.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
+                    <TypeOptions structure={structure} types={structure.types} />
                   </select>
                   <small className="muted">{m.capture_hint()}</small>
                 </label>
@@ -179,6 +188,8 @@ export function SettingsView({
                   {capture ? m.capture_is({ name: capture.name }) : m.capture_none()}
                 </p>
               )}
+              {capture ? <Tidy routines={routines} name={capture.name} /> : null}
+              <Habits />
             </section>
 
             {shared ? (
@@ -245,72 +256,30 @@ export function SettingsView({
               </>
             ) : null}
 
+            {owner ? <SharesSection /> : null}
+
             {owner && shared ? (
               <>
                 <div className="sec-h">
                   <h3>{m.settings_invite()}</h3>
                 </div>
                 <section className="blk pad">
-                  <form className="form" onSubmit={invite}>
-                    <label className="field">
-                      <span>{m.email_label()}</span>
-                      <input
-                        className="finp"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        autoComplete="off"
-                      />
-                    </label>
-                    <label className="field">
-                      <span>{m.invite_role()}</span>
-                      <select
-                        className="finp"
-                        value={role}
-                        onChange={(e) => setRole(e.target.value as typeof role)}
-                      >
-                        {INVITE_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_NAME[r]()}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <p className="hint">
-                      {ROLE_HINT[role]()} {m.invite_mail_hint()}
-                    </p>
-                    <div className="acts">
-                      <button className="btn sm pri" type="submit">
-                        {m.invite_send()}
-                      </button>
-                    </div>
-                  </form>
+                  <InviteForm space={space} onInvited={() => void refresh()} />
                   {invitations.length ? (
                     <>
                       <div className="sh-sec">{m.invite_pending()}</div>
                       {invitations.map((inv) => (
-                        <div className="it" key={inv.id}>
-                          <span className="body">
-                            <b>{inv.email}</b>
-                            <small>
-                              {ROLE_NAME[inv.role]()} ·{' '}
-                              {m.invite_until({ date: formatDate(inv.expiresAt.slice(0, 10)) })}
-                            </small>
-                          </span>
-                          <button
-                            className="btn sm ghost end"
-                            type="button"
-                            onClick={() =>
-                              act(
-                                () => call('DELETE', `${base}/invitations/${inv.id}`),
-                                m.toast_invite_cancelled(),
-                              )
-                            }
-                          >
-                            {m.invite_cancel()}
-                          </button>
-                        </div>
+                        <PendingInvitation
+                          key={inv.id}
+                          space={space.id}
+                          invitation={inv}
+                          onCancel={() =>
+                            void act(
+                              () => call('DELETE', `${base}/invitations/${inv.id}`),
+                              m.toast_invite_cancelled(),
+                            )
+                          }
+                        />
                       ))}
                     </>
                   ) : null}
@@ -321,23 +290,21 @@ export function SettingsView({
         ) : null}
 
         {tab === 'account' ? <AccountSettings part="account" /> : null}
-        {tab === 'data' ? <AccountSettings part="data" /> : null}
-        {tab === 'ai' ? <AssistantsSection agents={agents} /> : null}
-        {tab === 'routines' ? (
-          <RoutinesSection routines={routines} members={members} agents={agents} />
+        {tab === 'plan' ? (
+          <OnDevice>
+            <PlanSection {...(paid ? { paid } : {})} />
+          </OnDevice>
         ) : null}
-        {tab === 'services' ? (
+        {tab === 'data' ? (
           <>
-            <div className="sec-h">
-              <h3>{m.services_title()}</h3>
-            </div>
-            <section className="blk">
-              <MessengerSection />
-              <DriveSection />
-              <CalendarSection />
-            </section>
+            <AccountSettings part="data" />
+            <DriveCopy routines={routines} />
           </>
         ) : null}
+        {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
+        {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
+        {tab === 'services' ? <ServicesSection /> : null}
+        {tab === 'my-ai' ? <OwnAiSection /> : null}
 
         {tab === 'space' && shared ? (
           <>
@@ -374,161 +341,5 @@ export function SettingsView({
         ) : null}
       </div>
     </>
-  );
-}
-
-/** Where the person's originals go: their own Drive, connected once (spec 008). */
-function DriveSection() {
-  const { toast } = useConsole();
-  const drive = useDrive();
-  const [gone, setGone] = useState(false);
-  const connected = drive?.connected && !gone;
-  async function disconnect() {
-    try {
-      await call('DELETE', '/v1/me/drive');
-      setGone(true);
-      toast(m.drive_disconnected());
-    } catch (error) {
-      toast(failure(error));
-    }
-  }
-  if (!drive) return null;
-  return (
-    <div className="crow">
-      <span className="lg">
-        <Icon name={BRANDS.drive!.icon} />
-      </span>
-      <div className="body">
-        <div className="ttl">
-          <b>{BRANDS.drive!.name}</b>
-          {drive.store === 'drive' ? (
-            <span className={connected ? 'state ok' : 'state'}>
-              <i />
-              {connected ? m.drive_state_ok() : m.messenger_not_linked()}
-            </span>
-          ) : null}
-        </div>
-        {drive.store === 'local' ? (
-          <p>{m.drive_local()}</p>
-        ) : drive.store === 'none' ? (
-          <p>{m.files_drive_unavailable()}</p>
-        ) : connected ? (
-          <>
-            <p>
-              {m.drive_connected_as()} <b>{drive.email}</b>
-            </p>
-            <p>{m.drive_scope()}</p>
-          </>
-        ) : (
-          <>
-            <p>{m.drive_lead()}</p>
-            <p>{m.drive_scope()}</p>
-          </>
-        )}
-      </div>
-      {drive.store === 'drive' ? (
-        <div className="crow-acts">
-          {connected ? (
-            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
-              {m.drive_disconnect()}
-            </button>
-          ) : (
-            <button
-              className="btn sm pri"
-              type="button"
-              onClick={() => void connectDrive().catch((e: unknown) => toast(failure(e)))}
-            >
-              {m.drive_connect()}
-            </button>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** The person's own calendar beside the agenda, read only (spec 017). */
-function CalendarSection() {
-  const { toast } = useConsole();
-  const [state, setState] = useState<CalendarState | null>(null);
-  const [email, setEmail] = useState('');
-  useEffect(() => {
-    call<{ state: CalendarState; email: string }>('GET', '/v1/me/calendar')
-      .then((r) => {
-        setState(r.state);
-        setEmail(r.email);
-      })
-      .catch(() => setState('unavailable'));
-  }, []);
-  async function disconnect() {
-    try {
-      await call('DELETE', '/v1/me/calendar');
-      setState('off');
-      toast(m.calendar_disconnected());
-    } catch (error) {
-      toast(failure(error));
-    }
-  }
-  if (!state) return null;
-  return (
-    <div className="crow">
-      <span className="lg">
-        <Icon name={BRANDS.calendar!.icon} />
-      </span>
-      <div className="body">
-        <div className="ttl">
-          <b>{m.calendar_brand()}</b>
-          {state === 'unavailable' ? null : (
-            <span
-              className={
-                state === 'connected' ? 'state ok' : state === 'broken' ? 'state warn' : 'state'
-              }
-            >
-              <i />
-              {state === 'connected'
-                ? m.calendar_state_ok()
-                : state === 'broken'
-                  ? m.calendar_state_broken()
-                  : m.messenger_not_linked()}
-            </span>
-          )}
-        </div>
-        {state === 'unavailable' ? (
-          <p>{m.calendar_unavailable()}</p>
-        ) : state === 'connected' ? (
-          <>
-            <p>
-              {m.drive_connected_as()} <b>{email}</b>
-            </p>
-            <p>{m.calendar_scope()}</p>
-          </>
-        ) : state === 'broken' ? (
-          <p>{m.calendar_broken_lead()}</p>
-        ) : (
-          <>
-            <p>{m.calendar_lead()}</p>
-            <p>{m.calendar_scope()}</p>
-          </>
-        )}
-      </div>
-      {state === 'unavailable' ? null : (
-        <div className="crow-acts">
-          {state === 'connected' || state === 'broken' ? (
-            <button className="btn sm ghost" type="button" onClick={() => void disconnect()}>
-              {m.calendar_disconnect()}
-            </button>
-          ) : null}
-          {state === 'connected' ? null : (
-            <button
-              className="btn sm pri"
-              type="button"
-              onClick={() => void connectCalendar().catch((e: unknown) => toast(failure(e)))}
-            >
-              {state === 'broken' ? m.calendar_reconnect() : m.calendar_connect()}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
   );
 }

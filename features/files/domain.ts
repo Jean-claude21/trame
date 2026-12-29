@@ -47,9 +47,38 @@ const INLINE = new Set([
   'image/avif',
   'application/pdf',
   'text/plain',
+  // Sound and video play in the page (spec 035).
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/aac',
+  'audio/ogg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/webm',
+  'audio/flac',
+  'video/mp4',
+  'video/webm',
+  'video/ogg',
+  'video/quicktime',
 ]);
 export function showsInline(mime: string): boolean {
   return INLINE.has(mime);
+}
+
+/**
+ * The part of an original a player asks for (`Range: bytes=…`), to move inside a sound or a video.
+ * Null when the whole is asked; undefined when the part does not exist.
+ */
+export function rangeOf(
+  header: string | undefined,
+  size: number,
+): { from: number; to: number } | null | undefined {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const from = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const to = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return from < size && from <= to ? { from, to } : undefined;
 }
 
 export function isImage(mime: string): boolean {

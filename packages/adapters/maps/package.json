@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-maps",
+  "private": true,
+  "type": "module",
+  "description": "Where a place opens on a map.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

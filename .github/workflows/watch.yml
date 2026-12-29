@@ -1,0 +1,28 @@
+name: Watch
+
+# A server that stopped cannot write to anyone (spec 078): asked from outside, on the hour. `/health`
+# never calls the database, so it may sleep. GitHub tells the owner of a failed run. Runs from `main`.
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        url: ['https://trame.kete.digital', 'https://trame-staging.kete.digital']
+    steps:
+      - name: ${{ matrix.url }}
+        run: |
+          # The console and the API behind it. A deployment takes a moment: asked again for three minutes.
+          for path in /health /sign-in; do
+            curl --fail --silent --show-error --output /dev/null --max-time 15 \
+              --retry 9 --retry-delay 20 --retry-all-errors "${{ matrix.url }}$path"
+            echo "$path answers"
+          done

@@ -12,6 +12,7 @@ import {
 } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes, type OutgoingMail } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { PLANS_MIGRATIONS, sellPlans } from '@trame/plans';
 import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import {
   ROUTINES_MIGRATIONS,
@@ -19,6 +20,7 @@ import {
   runDue,
   startRoutineClock,
   takeChatMessages,
+  tidiedAt,
 } from '@trame/routines';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from './index.ts';
 
@@ -53,6 +55,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
+      PLANS_MIGRATIONS,
     ]);
     app = new Hono();
     app.route(
@@ -407,7 +410,7 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
           routine: {
             when: { kind: 'daily', hour: 0 },
             what: { kind: 'remind', text: 'minuit' },
-            where: 'chat',
+            where: 'email',
             timeZone: 'Pacific/Kiritimati',
           },
         },
@@ -431,5 +434,83 @@ describe.skipIf(!adminUrl)('routines through the single pipe (spec 014)', () => 
     expect(
       (await call('POST', `/v1/spaces/${space}/routines/${brief.id}/run`, {}, 'leo')).status,
     ).toBe(403);
+  });
+
+  it('062: the notes are filed at their hour, once a space, silent unless a way is given', async () => {
+    const tidy = (values = {}) => ({
+      ops: [
+        {
+          op: 'routine.create',
+          routine: { when: { kind: 'daily', hour: 21 }, what: { kind: 'tidy' }, ...values },
+        },
+      ],
+    });
+    const made = await json(await change(tidy()));
+    const id = made.effects[0].id as string;
+    const mine = async () => (await routines()).find((r) => r.id === id)!;
+    expect(await mine()).toMatchObject({ where: 'space', lastRunAt: null });
+    expect((await json(await change(tidy()))).error.code).toBe('routine_exists');
+    const next = await tidiedAt(db, space);
+    expect(next!.at.toISOString()).toBe(new Date((await mine()).nextRunAt).toISOString());
+
+    const asked: Json[] = [];
+    let said: { text: string; talk: string } | null = { text: 'Trois notes rangées.', talk: 't' };
+    const working = { ...deps, tidy: async (ask: Json) => (asked.push(ask), said) };
+    const day = async (n: number) => {
+      const at = new Date(Date.UTC(2031, 0, n, 21));
+      await withSystem(db, (c) =>
+        c.query('update routines set next_run_at = $2 where id = $1', [id, at]),
+      );
+      const before = outbox.length;
+      await runDue(db, working, at);
+      return outbox.length - before;
+    };
+    const quiet = outbox.length;
+    await day(1);
+    expect((await mine()).lastState).toBe('sent');
+    expect(outbox.slice(quiet).some((mail) => mail.text.includes('notes rangées'))).toBe(false);
+    expect(asked[0]).toMatchObject({ spaceId: space, since: null });
+    // The next time, it knows what was already looked at; asked for a word, it gives it.
+    await change({ ops: [{ op: 'routine.update', routine: id, values: { where: 'email' } }] });
+    await day(2);
+    expect(asked[1]!.since).not.toBeNull();
+    expect(outbox.some((mail) => mail.text.includes('Trois notes rangées.'))).toBe(true);
+    said = null;
+    await day(3);
+    expect((await mine()).lastState).toBe('nothing');
+  });
+
+  it('064: the free plan holds three apps and no filing by Trame; Plus opens both', async () => {
+    const app = (name: string) => change({ ops: [{ op: 'app.create', app: { name } }] });
+    const { rows } = await withSystem(db, (c) =>
+      c.query<{ n: string }>('select count(*) as n from apps where space_id = $1', [space]),
+    );
+    sellPlans(true);
+    try {
+      for (let n = Number(rows[0]!.n); n < 3; n++) expect((await app(`App ${n}`)).status).toBe(201);
+      const refused = await json(await app('De trop'));
+      expect(refused.error).toMatchObject({ code: 'plan_apps', details: { max: 3 } });
+      // What was filed until now stops, and says why.
+      const tidy = (await routines()).find((r) => r.what.kind === 'tidy')!;
+      const at = new Date(Date.UTC(2031, 0, 9, 21));
+      await withSystem(db, (c) =>
+        c.query('update routines set next_run_at = $2 where id = $1', [tidy.id, at]),
+      );
+      await runDue(db, { ...deps, tidy: async () => ({ text: 'non', talk: 't' }) }, at);
+      expect((await routines()).find((r) => r.id === tidy.id)).toMatchObject({
+        lastState: 'failed',
+        lastDetail: 'plan_plus',
+      });
+      await withSystem(db, (c) =>
+        c.query(
+          `insert into plans (account_id, paid_until)
+           select created_by, now() + interval '1 day' from spaces where id = $1`,
+          [space],
+        ),
+      );
+      expect((await app('Quatrième')).status).toBe(201);
+    } finally {
+      sellPlans(false);
+    }
   });
 });

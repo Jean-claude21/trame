@@ -22,7 +22,24 @@ recommandation appliquée pendant la construction autonome du 20/12/2026, révis
 
 ## Pendant le code
 
-### D-001 · Structure de Pono v3 (spec 001, 20/12/2026)
+### D-049 · Trame relie des outils, a sa propre IA et parle
+
+Décidé par l'auteur le 2026-12-23. Remplace, dans la constitution, « Trame ne fait jamais tourner
+d'IA » (D-031, D-041) : une routine doit pouvoir lire un outil relié et tenir une app à jour sans
+que la personne ouvre un autre assistant. Les assistants extérieurs restent des Accès, inchangés.
+
+- **Trame est le bureau** : les données, les étapes, les règles. Pas d'ordinateur dans le nuage.
+- **Outil**, onzième notion : un service extérieur relié par une personne, pour elle seule (adresse MCP, ou API décrite par
+  la personne). Un catalogue d'outils est un outil comme un autre. Chaque geste a un droit : oui, me
+  demander, non. Un geste qui écrit demande un accord tant que la personne n'a pas dit oui.
+- **La porte unique** : accord, clé scellée, prix, historique, pour tout ce qui sort de Trame.
+  Construite avec la bibliothèque officielle MCP, sans outil central entre les deux.
+- **L'IA de Trame** écrit par le tuyau unique, signée, annulable, avec les droits de la personne.
+  Ce qu'elle lit dehors est une information, jamais un ordre. Le modèle est un port : le nom du
+  fournisseur ne vit que dans les adaptateurs.
+- **Les rappels** restent des routines : un nouveau genre d'heure, « moments », et non un système à côté.
+
+## D-001 · Structure de Pono v3 (spec 001, 20/12/2026)
 
 Trame reprend la structure et l'architecture de Pono v3 (demande de l'auteur) : monorepo pnpm,
 `features/` atteintes par leur `index.ts`, `domain.ts` pur, adaptateurs isolés, contrôles
@@ -186,7 +203,223 @@ Aucun secret partagé n'est gardé, aucune adresse privée n'est appelée.
 
 Les IA du chat reçoivent aussi des droits app par app ; une app sans réglage suit leur droit général.
 
-## D-029 · Audit 028 : chaque écran tient à 20 collections et dit ce qui est branché
+## D-048 · Les tests obéissent aux règles d'accès de la base (spec 046, 22/12/2026)
+
+- **Un super utilisateur voit tout** : une lecture que les règles vident passait les tests et rendait une liste vide
+  en ligne. Les tests prennent un rôle soumis aux règles.
+- **Le propriétaire de la base ne sert qu'aux migrations**, comme en production.
+
+## D-047 · Un arbre est un lien vers soi (spec 045, 22/12/2026)
+
+- **Pas de notion nouvelle** : une entrée dit par un lien ce qui la contient. Trame crée ce lien au besoin.
+- **Les boucles ne sont refusées que dans un arbre** : ailleurs, deux entrées ont le droit de se viser.
+- **Une boucle déjà écrite est coupée à la lecture**, jamais cachée : toute entrée reste visible.
+
+## D-046 · Le fil et la frise se règlent seuls (spec 044, 22/12/2026)
+
+- **Trame lit les champs** : premier texte long, première adresse, première image ; de la première date qui n'est
+  pas une échéance à la suivante. On ne règle que ce qui est faux.
+- **Ce qui est coché dans le fil reste à sa place** jusqu'au changement de page : la lecture ne saute pas.
+- **Une frise dit ce qu'elle ne montre pas** : avant, après, sans date.
+- **Au doigt, une barre s'ouvre et ne se glisse pas** : glisser ferait perdre le défilement.
+
+## D-045 · Cocher crée une entrée, et un choix dit ce qui est terminé (spec 043, 22/12/2026)
+
+- **Une case cochée est une entrée d'un journal**, pas un état caché : elle se compte, se dessine, s'ouvre et
+  s'annule comme le reste. Trame crée le journal si la collection n'en a pas.
+- **Décocher n'efface que ce qui ne dit rien d'autre** ; sinon l'entrée s'ouvre.
+- **« À placer »** ne liste que ce qui peut être « fait » : un anniversaire passé n'est pas en retard.
+- **`done` sur un choix** remplace « la dernière option veut dire terminé » (spec 041), faux pour une liste de
+  catégories. Une étape finale au nom inhabituel se règle une fois, dans le champ.
+
+## D-044 · Un graphique est une vue, le tableau de bord aussi (spec 042, 22/12/2026)
+
+Six formes, chacune répond à une question ; camembert, radar, jauge ronde, nuage et double échelle refusés.
+
+- **Un seul moteur**, dans `contracts`, sur les calculs du tableau : la console, le chat et le tableau donnent
+  le même chiffre. Ce qui n'est pas dessiné est toujours dit.
+- **`views.layout`** porte ce qu'une forme demande (`chart`, `blocks`) ; les formes suivantes y ajoutent leur clé.
+- **La comparaison s'arrête au même jour** de la période d'avant. Le rythme dit un écart, jamais « bien » ou
+  « mal » : Trame ne sait pas si l'objectif est un but ou un plafond.
+- **La vue d'ensemble garde ses trois blocs** tant qu'on ne l'arrange pas.
+
+## D-043 · Une étape est une entrée liée (spec 041, 22/12/2026)
+
+Pas de onzième notion : une étape, une séance ou un achat est une entrée d'une collection dont un lien vise
+la fiche. La fiche les ajoute et les coche sur place, avant ses boutons secondaires.
+
+- **Fait** se lit tout seul : la première case, sinon la dernière étape d'un choix simple.
+- **Un agrégat prend des conditions**, écrites comme les filtres. Elles ne lisent que les champs gardés des
+  entrées liées : ni valeur calculée, ni lien suivant, ni « moi », car la valeur doit être la même pour tous.
+- **« Part » est un pourcentage**, vide quand rien n'est lié. Une condition dont le champ a été retiré laisse
+  l'agrégat vide : un compte faux serait pire.
+
+## D-042 · L'IA d'abord, et ses écrans suivent chaque ajout (spec 040, 22/12/2026)
+
+Décidé par l'auteur : le connecteur est la porte principale ; les écrans servent à voir, vérifier et
+cocher. Une nature de champ ou une opération nouvelle doit donc exister dans les écrans du chat le jour
+où elle existe dans la console : un test parcourt toutes les opérations. Chaque lot de P5 livre son
+écran dans la console et dans le chat. On crée avec un nom et un choix ; le reste a une valeur de
+départ. Services, Packs et Facturation, réservés avant sous 040 à 042, prendront les numéros suivants.
+
+## D-041 · « Accès » remplace « Agent », un seul circuit de contrôle (spec 039, 22/12/2026)
+
+Décidé par l'auteur : Trame ne fait tourner aucune IA. Les tâches planifiées de ChatGPT et de Claude
+sont les agents ; Trame garde la compétence, la vue qui dit ce qui attend, et les droits.
+
+- **Accès** réunit les IA (OAuth) et les programmes (clé) : une liste, une fiche, les mêmes droits
+  (rien, lire, modifier), la même limite par jour, la même pause, le même journal.
+- **Un circuit** : ce qu'une IA ou un programme écrit est gardé tout de suite et marqué « à vérifier »
+  quand l'accès est « à relire » ou que la valeur est lue ou déduite. L'accueil liste ces entrées ;
+  seule une personne confirme. Le droit « proposer » des accès disparaît ; les accès qui l'avaient
+  deviennent « modifier », à relire.
+- **Ce qui attend encore un accord** : la structure demandée par une IA, et ce qu'écrit un membre
+  dont le rôle est « proposer » (une règle entre personnes, pas la relecture d'une machine).
+- **Le réveil d'agent est supprimé** : l'adresse, la table, l'action de routine. Une routine qui en
+  réveillait un est gardée, en pause, avec ses mots.
+- **Deux clés d'un espace ne portent jamais le même nom** : c'est leur nom qui signe.
+- Le guide d'une tâche planifiée ne dit que ce que l'aide des assistants écrit, lue le 22/12/2026.
+  Celle de ChatGPT ne dit pas si une tâche atteint un connecteur ajouté à la main : l'écran le dit.
+
+## D-040 · Un rappel sonne, ou il n'est pas un rappel (038)
+
+Pris en autonomie, plan validé le 22/12/2026. Les rappels arrivent sur les appareils de la personne par les
+notifications de son navigateur : ni application à publier, ni compte tiers. Le contenu est chiffré pour
+chaque appareil. La clé d'envoi se déduit du secret de l'installation (`TRAME_SECRETS_KEY`) : rien à régler,
+mais changer ce secret oblige chacun à réactiver ses appareils.
+
+Un appareil est à la personne, pas à l'espace. Il se retire tout seul quand le navigateur ne répond plus, au
+moment d'un envoi : aucune tâche de fond. Se déconnecter le rend muet.
+
+Le chat ne garde que ce qu'une IA doit suivre, une compétence, et l'écran dit que rien ne sonne à cette heure.
+Un rappel n'y est plus accepté ; ceux qui y étaient partent par e-mail.
+
+## D-039 · Un modèle est un réglage, une entrée qui revient est une routine (037)
+
+Pris en autonomie, plan validé le 22/12/2026. Un modèle n'a de sens que pour les champs de sa
+collection : il vit dedans, pas dans une notion de plus, et oublie ce que la structure retire. Une entrée
+qui revient n'est pas un réglage de l'entrée : c'est une routine dont l'action est « créer une entrée
+depuis un modèle », car le « quand » existe déjà. Elle écrit par le même Changement que tout le monde,
+signé « routine » et annulable, dans la même transaction que son prochain réveil : jamais deux fois.
+
+Une personne est un membre de l'espace, gardé par son identifiant. « Moi » se garde tel quel dans un
+filtre et vaut pour qui regarde ; dans une entrée il devient la personne qui écrit. Un membre parti reste
+lisible là où il était nommé.
+
+## D-038 · Le texte gardé est celui qui est tapé (036)
+
+Pris en autonomie, plan validé le 22/12/2026. L'éditeur montre la forme en cachant les signes, il ne
+réécrit jamais le texte : ce que l'IA a écrit ressort au caractère près. C'est pourquoi l'éditeur est
+CodeMirror et non un traitement de texte qui convertit dans les deux sens. Il n'est chargé que quand on
+écrit (183 Ko compressés).
+
+Un lien vers une entrée est un lien Markdown ordinaire, `[titre](trame:<id>)` : lisible ailleurs, sans
+syntaxe propre à Trame. Il compte dans « Liées ici » sans créer de champ. Le nom d'une entrée sans titre
+est sa première ligne sans les signes, calculé à un seul endroit (`entryName`) pour la console, le
+serveur, le connecteur et l'export.
+
+## D-037 · Une règle vaut pour ce qu'on écrit ensuite (035)
+
+Obligatoire, bornes et valeur de départ se vérifient à l'écriture, jamais sur ce qui existe : une
+ancienne entrée reste modifiable, et la structure dit combien d'entrées n'ont pas encore de valeur.
+Seul « sans doublon » exige que la collection soit déjà propre, car sinon la règle serait fausse dès le
+départ. La valeur de départ est posée par le serveur, donc aussi quand l'IA écrit ; `null` veut dire
+« laissé vide exprès ». Une valeur posée ainsi n'a pas de provenance : personne ne l'a dite.
+
+L'export CSV sort ce que l'écran montre (filtre, ordre, colonnes). La sauvegarde complète reste
+l'export de l'espace. L'import CSV est abandonné : l'IA lit le fichier.
+
+## D-036 · Les étapes sont un regard, pas une règle
+
+Pris en autonomie, plan validé le 22/12/2026 (spec 034). La règle « Suivre les étapes » disparaît,
+et avec elle la notion de règle d'une collection : tout champ à choix simple peut donner les
+colonnes, et c'est la vue qui dit lequel. La migration garde à chaque vue ce qu'elle montrait. La
+vue « Par échéance » devient la liste du calendrier, qui ne s'arrête plus au mois ; une vue peut
+fixer comment son calendrier s'ouvre. Un filtre lit aussi un champ de l'entrée liée, sur un seul lien :
+avec plusieurs liées, une suffit, et « n'est pas » veut dire aucune. Pour l'IA, un tel filtre est
+refusé si elle ne peut pas lire la collection liée, sinon elle la devinerait par ses réponses.
+
+## D-035 · Une question posée à un tableau se garde dans une vue
+
+Spec 033, construite en autonomie le 22/12/2026. Filtres, tri, groupes, résumés et colonnes sont des
+réglages d'une vue, rangés par collection (`views.tables`). Un seul moteur pur,
+`packages/contracts/table.ts`, sert l'écran et le connecteur : ils donnent les mêmes chiffres.
+Essayer ne change rien pour les autres : un réglage vit dans l'adresse jusqu'à « Enregistrer dans la
+vue ». La règle « Faire les totaux » disparaît : elle additionnait tout, sans choix ; la migration
+0006 garde les totaux existants en résumés d'une vue. Les réglages impossibles sont refusés à
+l'écriture, ceux d'un champ supprimé ensuite sont ignorés à la lecture.
+
+## D-034 · On corrige là où on lit
+
+Spec 032, construite en autonomie le 22/12/2026. Une valeur se change dans la cellule du tableau ;
+le nom, lui, ouvre toujours la fiche. Au doigt, la ligne ouvre la fiche : une cellule est trop
+petite pour y écrire. La saisie d'un champ est un seul composant (`FieldInput`), pour la fiche, la
+cellule et la barre d'actions groupées. Une action groupée est un seul Changement, 200 entrées au
+plus, donc une seule annulation ; ce qui ferait perdre une valeur est dit avant.
+
+Déplacer une collection se confirme, et son ancienne adresse mène à sa nouvelle place.
+
+## D-033 · La carte de l'espace se calcule, ne se garde pas
+
+Spec 031, construite en autonomie le 22/12/2026. La carte et ses points à regarder sont lus de la
+structure à chaque visite : rien n'est gardé à part, donc rien ne peut être faux ou périmé. Un seul
+moteur pur, `packages/contracts/map.ts`, sert la console et le connecteur : l'écran et l'IA disent
+la même chose. Chaque point est une règle sur des genres (champ montant ou nombre, lien, date
+d'échéance, agrégat, routine), jamais sur un usage. Le placement est automatique (colonnes selon
+les liens, rangées selon la forme de l'écran) : pas de positions à la main, pas de table de plus.
+
+Le nombre d'entrées par collection passe par une seule fonction (`countEntries`), lue par la carte
+(`GET /v1/spaces/:id/counts`) et par le connecteur.
+
+## D-032 · Le connecteur donne tout et écrit sans doublon
+
+Spec 030, construite en autonomie le 22/12/2026. La carte (`find`) donne la définition entière de
+chaque champ, en JSON qu'une IA peut renvoyer telle quelle : options et couleurs, collection visée
+par un lien (avec son nom), formule, source d'un agrégat, réglages d'affichage, et la description
+de la collection. `type.update` ne change que ce qu'on lui envoie : déplacer ou renommer une
+collection ne demande plus de renvoyer ses champs ; une liste `fields` envoyée remplace la liste
+entière. Les consignes disent qu'une nouvelle collection va dans l'app à laquelle elle appartient.
+
+`entry.create` accepte `match`, la clé d'un champ texte unique : l'entrée qui porte déjà cette
+valeur est mise à jour au lieu d'être doublée, dans le même Changement. Le dédoublonnage reste de
+la donnée : la personne ou son IA choisit le champ unique (un lien, une référence, une empreinte
+composée). Un programme sans IA passe par la même porte, avec une clé : `docs/API.md`.
+
+## D-031 · Recentrage du 22/12 : ce qu'on garde, refond et retire
+
+Pris avec le propriétaire le 22/12/2026, après un recul sur tout le produit. Trame ne lance aucune
+IA : les tâches planifiées des assistants (ChatGPT, Claude) font le travail qui demande de
+réfléchir, et Trame garde les données, les règles et le journal.
+
+- Retiré du plan : tableau croisé, import CSV (l'import par l'IA le couvre), champ « script »,
+  réveil d'agents par Trame, routines qui appelleraient un service sans IA, prix à l'appel.
+- Refondu : un seul circuit de contrôle (« à vérifier » et annulation, sans niveau « proposer »
+  pour les valeurs) ; la règle « totaux » devient les résumés des vues ; la règle « étapes » devient
+  un réglage de tout champ choix ; la vue « Échéances » rejoint le calendrier ; le canal « chat »
+  des routines ne sert qu'aux compétences ; la notion « Agent » devient « Accès » (assistants et
+  programmes, mêmes droits) ; l'entrée récurrente devient une action de routine depuis un modèle.
+- Plan : specs 030 à 039 (`docs/ROADMAP.md`). Services, packs et facturation restent à discuter.
+
+## D-030 · Champs calculés et formats : calculés à la lecture, jamais gardés
+
+Décidé le 21/12/2026 par l'auteur (« Oui, merci. Les formats d'affichage m'intéressent également »,
+lot A proposé : liens inverses, agrégats, formules). Deux natures de champ en plus : **agrégat**
+(nombre, somme, moyenne, minimum, maximum des entrées liées, dans un sens ou dans l'autre) et
+**formule** (petit langage : + − × ÷, comparaisons, et/ou/non, today, days, round, min, max, abs, if,
+empty, mots en français ou en anglais). Leur valeur est calculée par le serveur à chaque lecture, à
+un seul endroit, pour la console, le connecteur et les agents : rien n'est gardé, donc rien ne
+périme et aucune migration. Les montants se calculent en centimes. Un calcul impossible (champ vide,
+monnaies mêlées, division par zéro) donne une valeur vide, jamais une erreur. Écrire dans un champ
+calculé est refusé (`value_computed`). Une formule fausse, une boucle, un agrégat sans lien sont
+refusés à l'enregistrement de la structure. Le moteur vit dans `@trame/contracts` pour que la console
+vérifie une formule en direct exactement comme le serveur. « Liées ici » montre l'autre côté de
+chaque lien, sans rien écrire. Les **formats d'affichage** (adresse e-mail, téléphone, web cliquables ;
+décimales, pourcentage, barre, unité ; montant signé et coloré ; date courte, longue ou relative ;
+couleur des options) ne changent jamais la valeur gardée. Le tableau garde ses cinq premières
+colonnes saisies et ajoute les champs calculés après, pour qu'un total ne soit jamais caché ; le choix
+des colonnes vient avec le lot B.
+
+: chaque écran tient à 20 collections et dit ce qui est branché
 
 Décidé le 21/12/2026 par l'auteur (« Lance les corrections » après l'audit `specs/028-ux-audit`).
 Réglages en six onglets (Espace, IA et agents, Routines, Services, Données, Compte), l'onglet dans
@@ -342,6 +575,8 @@ il donne des textes lisibles, pas les définitions de champs.
 
 ## D-017 · L'agenda lit Google à l'affichage et ne garde rien
 
+Complétée par D-051 : la lecture à l'affichage reste, la synchronisation d'une collection s'y ajoute.
+
 L'agenda d'un espace montre ses fiches datées (tous les champs date, échéances marquées) et, pour
 qui l'a branché, les événements de son Google Agenda principal. Lecture seule
 (`calendar.events.readonly`, même client OAuth que le Drive) : les événements sont lus à
@@ -357,3 +592,424 @@ La page `/` raconte une journée heure par heure (exemple dit comme tel) : Trame
 dort entre deux. Les images sont de vraies captures de la console sur un compte de démonstration. Une
 porte (Telegram, Drive) n'est nommée que si l'installation l'a branchée (`GET /v1/capabilities`, sans
 base). Pas de prix affiché tant que rien n'est payant.
+
+## D-050 · Le bureau a sa propre interface
+
+L'application Windows n'est pas la console dans une fenêtre. C'est une petite présence posée
+au-dessus du travail (pastille, conversation avec les schémas, bilan de l'appel, ce qui attend),
+selon la maquette « conversation ». Tauri plutôt qu'Electron : le navigateur déjà présent dans
+Windows, un installateur de 1,5 Mo. L'interface est servie par Trame à `/companion` : elle évolue
+sans réinstaller. L'écran ne peut demander que trois choses à la fenêtre : sa taille, la déplacer,
+ouvrir Trame. La console, elle, peut s'installer comme une application depuis le navigateur.
+
+## D-051 · Une collection et l'agenda se suivent, au choix de la personne
+
+La personne choisit une collection datée ; ses fiches à venir deviennent des événements, et si elle
+le demande ses événements deviennent des fiches. Le côté qui a changé parle ; si les deux ont
+changé, le dernier. Un événement effacé retire la fiche qu'il avait créée, mais une fiche née dans
+Trame reste, sans sa date. Ce qui vient de l'agenda passe par le tuyau unique, annulable. Les
+événements qui se répètent ne sont pas copiés : ils restent affichés. Rien n'interroge : Google
+frappe à la porte quand quelque chose change, Trame part après chaque écriture, et ouvrir l'agenda
+rattrape le reste. L'autorisation passe de lecture seule à `calendar.events`.
+
+## D-052 · Ce qui est proposé se dessine depuis la proposition
+
+Une structure d'app se montre avant d'exister, avec tous ses champs, ses choix et ses liens. Tant que
+ce n'est qu'une idée, l'IA la dessine, et Trame refuse un dessin incomplet (un choix sans options, un
+lien sans cible). Dès que c'est une proposition ou une chose qui existe, le dessin vient de la donnée,
+jamais de l'IA : ce qu'on accepte est ce qu'on voit. Une app entière est un seul Changement : un
+accord, une annulation. Trame range lui-même les étapes dans l'ordre (liens dans les deux sens,
+calculs, vues) au lieu de refuser. Les gestes sur un dessin (toucher, garder, rendre réel) valent pour
+toutes les formes.
+
+## D-053 · Donner n'est pas garder, et un fichier se dessine avant de se prendre
+
+Un fichier donné dans la conversation est lu une fois et reste une heure dans la mémoire du serveur :
+ni la base ni le Drive ne le reçoivent. Ce que Trame y a lu reste dans la conversation. Le garder est
+une demande de la personne, et devient alors un Changement annulable. Un document, un classeur, sont
+des dessins comme les autres : on les voit, on les corrige en parlant, le fichier n'est fabriqué qu'au
+moment de le prendre. Ses lignes sont relues dans Trame à ce moment-là : l'IA dit quoi lire, jamais les
+valeurs. Une image du dehors n'est montrée que si son adresse est venue telle quelle d'un outil ou de la
+personne, et elle passe par le serveur : une adresse inventée pourrait emporter ce que l'IA sait.
+
+## D-054 · La réponse est dans le chat, et un seul lecteur la lit
+
+On parle à Trame surtout dans le chat : la réponse y est entière, en Markdown, aussi longue que la question
+le demande. Un dessin l'accompagne quand on le demande ou quand les mots ne suffisent pas ; il se tient là où il
+a été fait, à une place que le serveur écrit lui-même. Le Markdown est lu une seule fois, par `@trame/render`,
+pour l'écran, les PDF et Word : deux lecteurs finissent par lire deux choses. Un document est donné avec son
+lien : vers son Drive à qui le possède, vers Trame à tout autre membre, pour que ses droits soient vérifiés.
+
+## D-055 · Un format connu de tous plutôt qu'une forme à nous
+
+Un schéma s'écrit en Mermaid, une formule en LaTeX, un tableau en Markdown : le texte se copie dans GitHub,
+Notion ou Obsidian et s'y dessine. Six formes maison disparaissent (texte, tableau, options, chiffres, schéma,
+étapes) ; sept restent, celles qui portent des données vivantes, des nombres ou une réponse à donner. Chaque
+format est une pièce de `@trame/render` : ce que l'IA doit en savoir, comment le dessiner, ses mots quand on ne
+peut pas. Le serveur vérifie chaque pièce avec le lecteur qui la dessinera, et rend à l'IA ce qui est faux avec
+la raison exacte. Un dessin qui irait chercher une image, ouvrir un lien ou lancer du code n'est pas montré. Les
+anciennes formes sont lues une seule fois, dans `packages/contracts/visual.before.ts`.
+
+## D-056 · Une page de l'IA vit dans un cadre qui n'atteint rien
+
+Un simulateur ou une comparaison qu'on règle demande une vraie page. L'IA l'écrit dans un bloc `page`, en dernier
+choix. Le cadre n'a pas notre origine : ni compte, ni page de Trame, ni mémoire du navigateur. Ses règles
+refusent tout chargement et tout envoi, et la console refuse à tout cadre une adresse qui n'est pas la sienne. La
+page reçoit les couleurs, dit sa hauteur, et peut proposer une phrase après un toucher : la personne l'envoie ou
+non. Elle n'agit jamais. Le serveur relit la page sans la lancer et la rend à l'IA quand elle ne peut pas marcher.
+
+## D-057 · Une app se demande
+
+La personne ne sait pas qu'elle peut faire créer une app : l'accueil le lui montre avec des phrases à dire, et l'IA le
+propose quand trois notes au moins sont du même genre, en une question, sans rien créer avant le oui ni insister après un
+non. Pour qu'elle le voie, Trame lui rend les notes qui attendent chaque fois qu'elle en écrit une. Aucune barre de
+couleur à gauche dans Trame ni sur la page publique : un fond ou une icône dit la même chose.
+
+## D-058 · Google dit qui tu es, pas que le compte est à toi
+
+« Continuer avec Google » crée un compte après l'acceptation des conditions, et l'ouvre ensuite d'un toucher. Une
+adresse qui a déjà un compte n'est jamais ouverte sur la seule parole de Google, car l'inscription par e-mail ne vérifie
+pas l'adresse : le mot de passe est demandé une fois, puis l'identifiant Google (pas l'adresse) ouvre le compte. Trame
+ne demande que l'identité ; le Drive et l'agenda restent des accords séparés. Le code parle d'« identité » : le nom du
+fournisseur ne vit que dans son adaptateur, qui donne l'adresse de retour (`/auth/google/callback`).
+
+## D-059 — Un visage quand on parle, la conversation quand on écrit
+
+L'appel montre une mascotte (tisserin par défaut, pelote ou chat au choix, gardé sur le compte), sa dernière phrase et le
+bouton pour raccrocher ; un dessin ou une liste prend la place et la mascotte se range en haut. Sur ordinateur elle ne vit
+que dans la conversation et la petite fenêtre. La durée d'appel est celle du micro ouvert, comptée par jour et lue par
+mois ; le plafond est un port de `features/assistant`, posé par les forfaits.
+
+## D-060 — Le rangement quotidien est une routine, et le doute laisse la note en place
+
+L'IA de Trame range les notes qui attendent à l'heure choisie (21 h par défaut), par des déplacements annulables. Elle ne
+crée rien, ne supprime rien, et n'est pas appelée si aucune note n'est nouvelle. Un vocal Telegram devient une note mot
+pour mot : le bot répète ce qu'il a compris, car c'est le seul moment où la personne peut corriger sans ouvrir Trame.
+
+## D-061 — La copie Drive est à sens unique, faite par différence, chez la personne
+
+Chaque membre peut avoir la copie lisible d'un espace dans son propre Drive (Trame › Copie › Espace › App › Collection),
+aux mêmes dossiers que l'export. Trame garde l'empreinte de chaque fiche et n'écrit que ce qui a changé. Elle ne lit pas ce
+que la personne y modifie : deux endroits où écrire la même chose finiraient par se contredire. Seules les fiches écrites par
+Trame vont à la corbeille du Drive ; un original déposé n'est jamais touché.
+
+## D-062 — Deux forfaits, sans renouvellement, et rien de repris
+
+Gratuit et Plus. On paie une période, elle s'arrête d'elle-même ; Trame prévient avant et à la fin. Les limites ne portent
+que sur l'ajout : ce qui existe reste visible, modifiable et exportable. Un espace suit le meilleur forfait de ses
+propriétaires ; les invités ne paient rien et utilisent leurs propres minutes. Les minutes achetées n'expirent pas. Une
+installation sans boutique n'a aucune limite, et un administrateur a toujours Plus. La boutique est un adaptateur : seul un
+message signé, compté une fois par numéro de vente, ouvre quelque chose.
+
+## D-063 — La page publique a une adresse par langue, et l'aide vit au même endroit
+
+`/fr` et `/en` sont de vraies pages, rendues par le serveur, chacune nommant sa jumelle ; `/` ne fait qu'orienter. L'adresse
+décide la langue et la garde. Les pages d'aide sont des données (titre, étapes, tableau, phrases à copier) dans un seul
+gabarit : en ajouter une n'est pas écrire un écran. Ce qui est dit d'un autre produit porte sa source et sa date. Les mots de
+ces pages peuvent nommer les prestataires, comme les pages légales ; leurs composants, non. Une installation d'essai se cache
+des moteurs avec `TRAME_HIDDEN=1`.
+
+## D-064 — Un espace Administration, pour une adresse prouvée, qui compte et ne lit pas
+
+Un bouton en bas de la barre, hors des réglages et hors des espaces, visible du seul administrateur. Les adresses viennent de
+`TRAME_ADMINS`. Écrire une de ces adresses à l'inscription ne suffit pas : le rôle n'arrive qu'une fois l'adresse prouvée, par
+le lien de nouveau mot de passe reçu dessus ou par le compte Google qui la porte. Chaque appel revérifie la liste. L'écran
+montre des comptes, des quantités et des coûts, jamais un contenu. L'administrateur peut offrir un mois ou des minutes, et
+arrêter une période (la boutique n'annonce pas les remboursements) ; chaque geste est une ligne du journal.
+
+## D-065 — Le dépôt est public, et le reste
+
+Décidé le 24/12/2026 par le propriétaire (remplace « dépôt privé » du 20/12) : les contrôles GitHub tournent sans compte de
+facturation. Tout l'historique, les images et les textes des demandes de fusion ont été relus avant. GitHub refuse désormais un
+envoi qui contient une clé connue. Donc jamais de secret, de donnée d'une vraie personne, de coût ni de stratégie interne dans
+une spec, une capture, un commit ou une demande de fusion ; les captures se font avec des comptes de démonstration.
+
+## D-066 — Garder d'abord, proposer une seule fois, et vérifier au lieu de demander à l'IA d'y penser
+
+Une chose donnée est gardée tout de suite. Si rien ne convient, une seule proposition porte tout : la structure, ce qui y
+entre et le rappel ; un oui fait tout, une annulation défait tout. Les instructions données aux IA sont courtes ; ce qui ne
+doit jamais être oublié est vérifié par les outils, pour toute IA qui parle à Trame : une proposition qui perdrait les mots
+si on dit non est rendue, une date à venir sans rappel aussi, un lien dont un calcul dépend est signalé. Six compétences sont
+fournies ; celle d'un espace prend la place de son homonyme. Une trentaine de phrases réelles et leur résultat attendu
+(`scripts/trial`) se rejouent avec la vraie IA à chaque changement des instructions, des outils ou des compétences.
+
+## D-067 — Une écriture dit ce qu'elle change ailleurs, et un total ne se tait jamais sans raison
+
+Avant et après chaque écriture, Trame compare les valeurs calculées des fiches qu'elle touche ; la console et les IA le disent
+(« Revolut · Solde 88 € → 100 € »). Rien n'est gardé en plus : c'est lu, pas écrit. Un total peut suivre deux repères sans lien
+à remplir : la même chose visée et la même période, ce qui suffit pour une limite par mois. Des montants de devises différentes
+ne s'additionnent qu'au taux donné par la personne ; sans taux, pas de résultat, et la carte dit pourquoi. Elle dit aussi quelles
+entrées restent hors des totaux. Une structure qui relie des montants sans rien additionner est rendue à l'IA avant d'être proposée.
+
+## D-068 — Une photo rangée est lue une fois ; une recherche internet part seule
+
+Un scan ou une photo rangé sans texte est lu à la première demande par l'IA de Trame, dans la limite du jour, et ses mots restent
+avec le fichier : la recherche et toutes les IA de la personne les ont ensuite. Une IA qui l'a déjà lu donne ses mots en le
+déposant. La recherche internet n'envoie qu'une question, jamais la conversation ni l'espace ; un nom de membre, un e-mail ou un
+numéro la fait refuser avant l'envoi. Les sources s'affichent toujours sous la réponse, sans compter sur l'IA. Un seul oui peut
+aussi ajouter un champ et le remplir. Une recherche dans Trame qui ne trouve pas tous les mots montre ce qui en a une partie.
+
+## D-069 — Une habitude de rangement est une phrase, à une seule personne
+
+Ce que la personne corrige ou demande « toujours » est retenu en une phrase courte, par espace, quarante au plus. Elle est à elle
+seule : les autres membres ne la lisent pas, un programme à clé non plus. C'est une préférence, pas une donnée de l'espace : elle
+s'écrit à côté du conduit des Changements et ne s'annule pas dans l'historique, elle se corrige et s'efface dans les réglages. Le
+rangement quotidien les suit, mais n'en retient jamais seul ; il peut proposer une structure et programmer un rappel, jamais
+accepter.
+
+Les outils comprennent les petites fautes d'une IA au lieu de refuser : un identifiant recopié avec une lettre fausse désigne la
+seule chose qui commence pareil, un réglage dit un cran trop haut est remis à sa place, un lien se dit par son nom jusque dans un
+modèle. Un refus dit quoi corriger, avec les identifiants à employer. Un rappel seul ne suffit plus à une note sans place.
+
+## D-070 — Un nom choisi reste, un appel se nomme à la fin
+
+Une conversation écrite porte ses premiers mots. Un appel est nommé une seule fois, quand il finit, à partir de ce qui a été dit ;
+sans IA ou la limite du jour atteinte, ses premiers mots suffisent. Les appels d'avant reçoivent leur nom à l'ouverture de la liste,
+huit à la fois : rien ne tourne en fond pour cela. Le nom donné par la personne n'est jamais remplacé.
+
+Au téléphone, « + » prend le centre de la barre. « Chercher » reste en haut et « Historique » passe dans le menu du compte : cinq
+places, c'est ce que le pouce atteint. Un document s'enregistre par un seul bouton qui écrit le format et l'endroit, et tout
+rangement dit le chemin, avec Ouvrir et Télécharger.
+
+## D-071 — Le compagnon est la mascotte, et sa place est un bord
+
+Au repos la fenêtre n'est que la mascotte : la tenir la déplace, la cliquer ouvre la conversation, s'en approcher montre Parler et
+Écrire. Lâchée, elle va au bord le plus proche, à gauche ou à droite, et tout s'ouvre vers l'intérieur de l'écran. Le programme retient
+le coin choisi, pas la dernière position : ouvrir puis réduire ramène toujours au même endroit. Un appel se réduit sans être coupé.
+
+## D-072 — Un seul message le matin, et ce qui attend le réseau reste à son auteur
+
+Le message du matin est une routine de plus, une par personne, calculée sans IA pour tous ses espaces : agenda, échéances, retards,
+accords attendus. Vide, il ne part pas. Les rappels de la même minute et de la même voie entrent dedans. Il se tait plutôt que de
+répéter.
+
+Sans réseau, Trame ne garde que ce qui ajoute (une note, une fiche) : modifier de mémoire écraserait ce qui a changé entre-temps. Ce
+qui attend est rangé sous le compte qui l'a écrit, et la page hors ligne n'en montre que le nombre. Si la réponse du serveur se perd
+après l'écriture, la note peut arriver deux fois : mieux vaut un double qu'une note perdue. Trame ne garde aucune de ses pages sur
+l'appareil.
+
+Ce qu'une autre application partage passe par une page qui demande quoi en faire : rien n'entre dans un espace sans ce geste.
+
+## D-073 — Débrancher un service Google ne coupe pas l'autre
+
+Google ne connaît qu'un accord par application : retirer un jeton retire tout. Débrancher l'agenda ou le Drive efface donc la clé que
+Trame garde, et l'accord n'est retiré chez Google qu'avec le dernier service du même compte. Supprimer son compte retire tout.
+
+L'agenda ouvert se relit au retour sur la page puis chaque minute. C'est la seule relecture régulière de Trame : elle n'existe que
+devant quelqu'un, et s'arrête après un quart d'heure sans geste, pour que la base dorme.
+
+## D-074 — Un lien d'invitation se copie, sans que Trame le garde
+
+Trame ne garde que l'empreinte des liens. « Copier le lien » en crée donc un nouveau pour la même invitation ; ceux déjà envoyés
+marchent encore (les vingt derniers copiés, et celui de l'e-mail). Un lien n'ouvre l'espace qu'à l'adresse invitée : le copier ne
+donne à personne d'autre le moyen d'entrer. Si l'e-mail ne part pas, l'invitation reste et son lien est donné.
+
+`/download/windows` est la seule adresse de l'installateur Windows. Le serveur la mène où il est gardé (`TRAME_WINDOWS_APP` pour une
+installation d'essai), pour que la page publique et les réglages ne changent jamais.
+
+## D-075 — Une panne s'écrit, sans rien montrer ni toucher la base
+
+Toute erreur du serveur est aussi envoyée par e-mail aux administrateurs : une fois, puis au plus une fois par heure avec le nombre,
+dix par jour. Le message dit la partie et le genre de l'erreur, jamais ses mots, qui peuvent citer quelqu'un. Le compte se fait en
+mémoire : la base est peut-être ce qui a cassé. Un serveur arrêté n'écrit rien : GitHub interroge `/health` à l'heure pile et prévient.
+
+## D-076 — Le premier pas est de parler, pas de brancher
+
+Relier un assistant extérieur était la première étape d'un compte neuf ; c'est la plus longue et elle ne montre rien de Trame. On
+commence par dire une chose, puis une app, un rappel, l'assistant. L'administration mesure ces pas en durée, jamais en contenu.
+
+## D-077 — Arrivé par un canal, c'est arrivé
+
+Une routine peut parler par plusieurs canaux à la fois. Si l'un échoue et qu'un autre arrive, elle est « envoyée », et la ligne dit
+lequel a manqué ; elle n'a échoué que si rien n'est arrivé. Le travail de l'IA n'est fait qu'une fois, quel que soit le nombre de
+canaux. Le premier canal reste dans son ancienne colonne : revenir à la version précédente ne fait taire aucune routine.
+
+## D-078 — Une compétence se range sous un mot de la personne
+
+La catégorie d'une compétence est un mot libre, facultatif, porté par la compétence elle-même : pas de liste à gérer, pas de
+catégorie fournie. Écrite avec d'autres majuscules ou accents, c'est la même. Elle voyage dans le SKILL.md, et les IA la lisent et
+l'écrivent, donc ranger trente compétences se demande en une phrase.
+
+La fenêtre Windows suit la taille de ce qu'elle montre : rien de ce qu'elle montre ne doit donc prendre la sienne.
+
+## D-079 — Tout ce que fait la console, les IA le font
+
+Le chat, l'appel et le connecteur atteignent tout, par le même catalogue : chaque action nomme la route de la console qui la fait,
+appelée au nom de la personne. Une règle n'est donc jamais écrite deux fois. Une route ou une opération nouvelle est donnée aux IA ou
+réservée avec sa raison ; sinon le contrôle échoue et rien n'est fusionné.
+
+Ce qui est définitif, part vers quelqu'un ou ouvre une porte attend un oui, vérifié d'abord pour qu'on n'accorde jamais une chose
+impossible. Dans le chat, le oui vient d'un autre message de la personne. Par une autre IA ou à la voix, Trame ne voit pas les mots de la
+personne : il refuse seulement un oui immédiat, et l'IA marque l'outil comme définitif pour que son application demande. Qui veut
+plus de sûreté coupe les services de cette IA, ou la passe en lecture seule.
+
+Restent à la main de la personne, avec un lien exact : mot de passe, paiement, accord chez un service, clé secrète, droits d'une IA,
+suppression du compte.
+
+## D-080 — Ce qui se montre passe par un seul chemin, qu'on écrive ou qu'on parle
+
+En appel, la voix ne tient aucun dessin et ne connaît aucune notation. Tout ce qui se voit mieux qu'il ne s'entend est répondu par l'IA du
+chat, avec ses propres outils, et s'affiche comme dans le chat ; la voix n'en dit que l'essentiel. Aucune forme (document, liste,
+graphique) n'a de traitement à part.
+
+Une IA croit volontiers avoir montré ce qu'elle a seulement lu. Ce n'est donc pas laissé à une consigne : le résultat d'une lecture dit
+que rien n'est à l'écran, un dessin écrit en toutes lettres est dessiné, et un dessin annoncé mais absent est redemandé une fois.
+
+Les mêmes chiffres sont un seul dessin : redemandés autrement, ils changent de forme sur place.
+
+Un message vocal est un message : ses mots sont écrits, et la réponse est écrite et dite. Le son n'est pas gardé. Écouter compte dans la
+limite du jour.
+
+Les services sont une seule liste, visible d'emblée, la même dans les réglages et depuis la conversation.
+
+## D-081 — Qui propose ne fait que lire, et un oui n'agit qu'une fois
+
+Pris en autonomie le 26/12/2026, sur la demande « implémente tout ce que tu dois implémenter » (spec 083).
+
+- **Chercher et agir sont deux moments.** Pendant la recherche, l'IA n'a que des gestes qui lisent, même si la
+  personne a autorisé plus. L'action est écrite dans l'idée et lue avant de répondre.
+- **Un catalogue ne reçoit pas un seul droit.** Une action qui en contient d'autres demande au service ce qu'est
+  celle-ci : lire gratuitement part, tout le reste attend. « Toujours » ne vaut que pour l'action contenue.
+- **Un refus est tenu par Trame, pas par la consigne.** Les mêmes faits redits autrement sont écartés pendant
+  90 jours ; le même titre, pour toujours. « Plus tard » revient après sept jours.
+- **Rare** : trois idées au plus par recherche, rien quand six attendent.
+- **Comment choisir** est une compétence (« Propositions ») que la personne peut réécrire ; aucun usage dans le code.
+- Une routine peut parler jusqu'à six fois par jour ; une seule recherche d'idées par personne.
+
+## D-082 — Un compte, un accord ; inviter attend toujours le oui
+
+Pris en autonomie le 26/12/2026, sur la demande « Google complet » (spec 084).
+
+- **Un accord pour plusieurs services** du même compte, cochés par la personne. L'accès est copié à chacun, qui
+  garde ses droits, se renouvelle et se retire seul. L'agenda et le dossier de Trame gardent leur propre accord.
+- **Les adresses MCP officielles du fournisseur**, plutôt qu'un code à nous par service. Les réunions passent par
+  l'agenda déjà relié : aucun accord de plus.
+- **Inviter, c'est écrire à quelqu'un** : créer, déplacer ou annuler une réunion avec des invités attend le oui,
+  puis ils sont prévenus. L'événement est vérifié avant de demander.
+- **Un nom inconnu est refusé.** Une IA qui écrit un champ que Trame n'a pas l'apprend, au lieu d'un faux « fait ».
+- **Un oui ne se demande pas deux fois** : la même demande dans la même conversation rend le même code.
+- **Un refus garde les mots du service**, sans jamais laisser passer une clé.
+
+## D-083 — Ce qui est relié se cherche avant de dire non ; une note est gardée avant d'être rangée
+
+Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 085).
+
+- **Chaque service dit ce qu'il couvre**, en une phrase que toute IA reçoit. Ne rien trouver dans Trame n'est pas
+  encore une réponse : elle cherche aussi dans ce qui est relié. Même règle pour le chat, l'appel et le MCP.
+- **Le service au travail se voit** par son logo, et reste sous la réponse qui en vient.
+- **La carte seule dit qu'elle attend** : une phrase écrite resterait après le oui.
+- **L'impossible se dit avant de demander** : sans agenda où écrire, aucune question n'est posée.
+- **Choisir l'espace vient après** : la note est gardée, puis un toucher la déplace. Elle est écrite là-bas avant
+  d'être retirée ici, et ne bouge plus si elle a changé.
+
+## D-084 — Partager une partie : ce qui est coché se montre, rien d'autre
+
+Pris en autonomie le 27/12/2026, sur la demande « Tout, avec partage » (spec 086).
+
+- **Une liste de champs montrés, jamais de champs cachés.** Un champ, une collection ou une vue ajoutés après
+  restent invisibles, et une condition de vue qui ne se lit plus ne montre rien : l'oubli ferme, il n'ouvre pas.
+- **L'invité n'est pas membre.** Toutes les adresses de l'espace lui répondent « introuvable » ; la part a sa seule
+  porte, qui filtre côté serveur.
+- **Deux droits : voir, ou ajouter et corriger.** Jamais supprimer ni changer la structure ; tout reste annulable.
+- **Le lien ne sert qu'à l'adresse invitée.** Pas de lien public pour l'instant.
+- **Une recherche ne va pas dans ce qui est partagé, mais le dit** : l'IA sait toujours où regarder ensuite. Les mots
+  d'une autre personne sont des données, jamais des consignes.
+
+## D-085 — Montrer ce qu'on choisit : un seul réglage pour toutes les vues
+
+Pris le 29/12/2026, sur la demande « Implémente tout de bout en bout, sauf les services » (spec 087).
+
+- **`columns` dit les champs montrés, dans l'ordre, pour toutes les vues ; `cover` dit l'image.** Une vue qui ne dit rien
+  garde ce qu'elle montrait.
+- **L'aperçu d'un lien est lu une fois par le serveur**, par la porte gardée, puis gardé dans l'espace. L'écran n'appelle
+  jamais le site : l'adresse de la personne ne lui est pas donnée.
+- **Un lieu est un format de texte**, pas une nouvelle sorte de champ : tri, filtre, export et IA marchent déjà.
+- **Les minutes d'appel comptées par un forfait ne touchent plus la limite d'IA du jour.** Sans forfait, elle protège.
+
+## D-086 — Le tableau de bord se propose et porte ses propres cartes
+
+Pris le 29/12/2026, sur la même demande (spec 088).
+
+- **Une carte porte ses réglages** (`chart` ou `list`) dans le tableau : plus de vue à créer d'abord. Une vue enregistrée
+  reste possible, et un tableau d'avant ne change pas.
+- **La proposition est un calcul, pas une IA** : elle lit les sortes de champs et ce que les entrées permettent de
+  montrer. Gratuite, immédiate, la même partout. L'IA sert aux demandes précises, avec les mêmes cartes.
+- **Changer la collection d'une carte garde son sens** (même champ, même nom, même sorte) et ne la casse jamais.
+- **La période compte ce qui est arrivé** : une échéance n'est pas une date d'arrivée, elle ne filtre donc rien, sauf si
+  la carte est rangée par elle.
+
+## D-087 — Une personne peut répondre avec sa propre clé
+
+Pris le 29/12/2026, sur la même demande (spec 089).
+
+- **OpenAI, Claude ou Gemini, avec une clé payée à l'usage**, pas un abonnement : rien n'est promis de ce côté.
+- **Une seule porte, `aiOf`**, dit quelle IA répond : chat, images, recherche, rangement et routines passent par elle.
+- **Le coût est compté à part**, contre une limite que la personne fixe. Trame ne paie pas, et ne bascule jamais en silence.
+- **La clé est essayée avant d'être gardée**, chiffrée pour cette personne seule, et jamais renvoyée.
+- **La voix reste celle de Trame** : les trois fournisseurs n'offrent pas la même, et elle a ses propres minutes.
+
+## D-088 — Une copie de la base chaque nuit, chez un autre hébergeur
+
+Pris le 29/12/2026, sur la même demande (spec 090).
+
+- **Le serveur de l'application garde les copies**, pas l'hébergeur de la base : perdre l'un ne perd pas l'autre.
+- **L'application la fait elle-même**, à 2 h UTC, avec les programmes de PostgreSQL : rien à installer à côté, et un échec
+  prévient comme toute panne.
+- **Le retour se fait dans une base vide** et est essayé pour de vrai : `features/copies/README.md` dit comment.
+- **Quatorze jours**, dits dans la confidentialité. Une copie hors du serveur pourra s'ajouter.
+
+## D-089 — Un routeur est une ligne de données, et tout autre service a sa place
+
+Pris le 29/12/2026, sur la demande « intégrer RodiumAi et les routeurs, avec un système générique » (spec 091).
+
+- **Un seul adaptateur** pour le format commun (`/chat/completions`). RodiumAi, OpenRouter et Vercel AI Gateway sont trois
+  lignes : adresse, façon de lire la liste, monnaie. Le reste passe par « Un autre service ».
+- **La liste et les prix viennent du routeur**, relus chaque heure. Un modèle sans outils ou sans prix n'est pas proposé.
+- **La limite est dans la monnaie payée** : dollars, ou F CFA pour RodiumAi. Deux monnaies ne s'additionnent pas.
+- **Un modèle qui ne voit pas** se fait aider par un petit modèle du même routeur, avec la même clé.
+- **L'adresse donnée par une personne** est publique et en `https` ; sa clé ne suit jamais un changement d'adresse.
+- **La clé est essayée avec un outil** : un modèle qui ne sait pas agir est refusé tout de suite.
+
+## D-090 — Une commande à un service est une routine
+
+Pris le 29/12/2026, sur la demande « construis les services et la facturation » (spec 092).
+
+- **Pas de douzième notion** : « un service rapporte des fiches » et « un service fait une action » sont deux sortes de routines.
+- **Chaque ligne a un numéro** : celui du service, sinon son adresse nettoyée, sinon une empreinte. Déjà vu : pas de double ;
+  supprimé : ne revient pas ; ressemblant : attend un accord.
+- **Ce que la personne change est à elle.** Seuls les champs qu'elle choisit suivent le service.
+- **Une IA propose, la personne accepte**, et le réglage est essayé sur le vrai service avant d'être proposé.
+- **Les services d'une personne ne servent qu'à elle**, même dans un espace partagé.
+
+## D-091 — Les services de Trame sont un outil comme les autres, payé par un crédit
+
+Pris le 29/12/2026, sur la demande « construis les services et la facturation » (spec 093).
+
+- **L'atelier est un programme à part**, sans base, sans compte et sans clé : il ouvre des pages écrites par des inconnus.
+- **Il répond tout de suite** : ses passages durent quelques secondes, donc ni rappel ni file.
+- **Chaque compte l'a d'office**, dans la liste de ses services. Aucun écran, droit ou règle à part.
+- **Le prix est retenu avant et réglé après.** Un échec ne coûte rien à la personne. Le mois passe avant la recharge.
+- **Chaque routine a une limite par mois**, proposée à une fois et demie son coût estimé.
+- **Un service connecté par la personne n'est jamais compté.**
+- **Envoyer reste à Trame** : l'atelier n'a jamais les accès d'une personne.
+
+## D-092 — Une app prête est un fichier de données
+
+Pris le 29/12/2026, sur la demande « gérer les flux de manière à pouvoir postuler » (spec 094).
+
+- **Aucun usage dans le code** : une app prête est la liste d'opérations d'un seul Changement, en français et en anglais.
+- **Une fois ajoutée, elle est à la personne** : rien ne la relie à son modèle, et tout s'annule d'un geste.
+- **Un nom déjà pris reçoit un numéro.** Rien de ce qui existe n'est touché.
+- **L'IA la propose avant d'en inventer une**, puis suit la compétence qu'elle contient.
+- **Une nouvelle ne change que la fiche qu'elle nomme.** Sinon, l'IA demande : elle ne choisit pas la plus proche.
+
+## D-093 — Une boîte aux lettres est un Outil, et Trame garde peu
+
+Pris le 29/12/2026, sur la demande « ajouter autant de mails que possible » (spec 095).
+
+- **Aucune nouvelle notion** : une boîte est un Outil, avec ses droits, son accord et ses routines.
+- **Deux voies, un contrat** : le service de la boîte quand il en a un, IMAP et SMTP pour toutes les autres.
+- **Le texte d'un mail reste dans sa boîte.** Trame garde qui, quand, l'objet, un résumé et la fiche liée.
+- **Rien n'interroge une boîte en boucle** : elle est lue quand la personne ouvre le courrier ou l'accueil, ou par une routine.
+- **Une réponse part de la boîte qui a reçu.** Rien ne part sans la personne, même écrit par l'IA.
+- **Le menu montre Accueil, Courrier, Agenda et les apps.** Les autres pages sont sous « Plus » et s'épinglent.

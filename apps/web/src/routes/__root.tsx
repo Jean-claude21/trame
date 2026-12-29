@@ -12,6 +12,8 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
+      // No frame of the console opens an outside address, whatever is written in it.
+      { httpEquiv: 'Content-Security-Policy', content: "frame-src 'self'" },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: m.meta_title() },
       { name: 'description', content: m.meta_description() },
@@ -26,6 +28,8 @@ export const Route = createRootRoute({
       },
       { rel: 'stylesheet', href: trameCss },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'apple-touch-icon', href: '/icons/apple-180.png' },
     ],
   }),
   component: () => (

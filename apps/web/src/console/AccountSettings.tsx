@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRouter } from '@tanstack/react-router';
+import { BRANDS, Icon, Mascot, MASCOT_KINDS, type MascotKind } from '@trame/design';
 import { ApiError, call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
@@ -7,6 +9,9 @@ import { postJson } from '@/account/viewer.ts';
 import { setTheme } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
 import { TakeOver } from './TakeOver.tsx';
+import { Devices } from './Devices.tsx';
+import { Applications } from './Applications.tsx';
+import { silenceHere, useDevices } from './push.ts';
 
 const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
 
@@ -29,10 +34,11 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
       setEditing(false);
       toast(m.toast_saved());
     } catch (error) {
-      toast(failure(error));
+      toast(failure(error), { refused: true });
     }
   }
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out').catch(() => null);
     window.location.href = '/';
   }
@@ -117,6 +123,12 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
             {m.account_theme_switch()}
           </button>
         </div>
+        <MascotRow />
+        <IdentityRow />
+      </div>
+      <Applications />
+      <MyDevices />
+      <div className="srows srows-end">
         <div className="srow">
           <div className="body">
             <b>{m.sign_out()}</b>
@@ -139,6 +151,8 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
     </>
   );
 }
+
+const MyDevices = () => <Devices state={useDevices()} />;
 
 /** The mockup's `confirmBox` with a typed word: nothing goes before the word is written. */
 function DeleteAccount({ onClose }: Readonly<{ onClose: () => void }>) {
@@ -215,5 +229,110 @@ function DeleteAccount({ onClose }: Readonly<{ onClose: () => void }>) {
         </form>
       </div>
     </>
+  );
+}
+
+/** Which Google account opens this account, to join or to leave (spec 060). */
+function IdentityRow() {
+  const { space, toast } = useConsole();
+  const [identity, setIdentity] = useState<{ ready: boolean; email: string | null } | null>(null);
+  useEffect(() => {
+    void call<{ ready: boolean; email: string | null }>('GET', '/v1/me/identity')
+      .then(setIdentity)
+      .catch(() => null);
+    const url = new URL(window.location.href);
+    const said = url.searchParams.get('identity');
+    if (!said) return;
+    url.searchParams.delete('identity');
+    window.history.replaceState(window.history.state, '', url);
+    toast(
+      said === 'joined'
+        ? m.identity_joined()
+        : said === 'taken'
+          ? m.identity_taken()
+          : m.identity_failed(),
+      said === 'joined' ? {} : { refused: true },
+    );
+    // Said once, when the page opens.
+  }, []);
+  if (!identity || (!identity.ready && !identity.email)) return null;
+  async function leave() {
+    try {
+      await call('DELETE', '/v1/me/identity');
+      setIdentity((g) => g && { ...g, email: null });
+      toast(m.identity_left());
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
+  return (
+    <div className="srow">
+      <Icon name={BRANDS.identity!.icon} />
+      <div className="body">
+        <b>{m.identity_row()}</b>
+        <small>
+          {identity.email ? m.identity_row_on({ email: identity.email }) : m.identity_row_off()}
+        </small>
+      </div>
+      {identity.email ? (
+        <button className="btn sm" type="button" onClick={() => void leave()}>
+          {m.identity_row_leave()}
+        </button>
+      ) : (
+        <a
+          className="btn sm"
+          href={`/auth/identity/start?join=${encodeURIComponent(`/s/${space.id}/settings?tab=account`)}`}
+        >
+          {m.identity_row_join()}
+        </a>
+      )}
+    </div>
+  );
+}
+
+const MASCOT_NAME: Record<MascotKind, () => string> = {
+  weaver: m.mascot_weaver,
+  ball: m.mascot_ball,
+  cat: m.mascot_cat,
+};
+
+/** The face one speaks to, the same on every device (spec 061). */
+function MascotRow() {
+  const { viewer, toast } = useConsole();
+  const router = useRouter();
+  const [chosen, setChosen] = useState<MascotKind>(viewer.mascot);
+  async function choose(mascot: MascotKind) {
+    const before = chosen;
+    setChosen(mascot);
+    try {
+      await call('POST', '/v1/me/mascot', { mascot });
+      await router.invalidate();
+    } catch (error) {
+      setChosen(before);
+      toast(failure(error), { refused: true });
+    }
+  }
+  return (
+    <div className="srow mascots">
+      <div className="body">
+        <b>{m.mascot_title()}</b>
+        <small>{m.mascot_hint()}</small>
+      </div>
+      <div role="radiogroup" aria-label={m.mascot_title()}>
+        {MASCOT_KINDS.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={kind === chosen}
+            className={kind === chosen ? 'on' : ''}
+            onClick={() => void choose(kind)}
+          >
+            <Mascot kind={kind} mood={kind === chosen ? 'joy' : 'listen'} />
+            {MASCOT_NAME[kind]()}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

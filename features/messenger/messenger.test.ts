@@ -49,11 +49,12 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
   const cookies: Record<string, string> = {};
   const ids: Record<string, string> = {};
   const spaces: Record<string, string> = {};
-  const said: { chat: string; text: string }[] = [];
+  const said: { chat: string; text: string; places?: { label: string; data: string }[] }[] = [];
   const bot: Messenger = {
     name: 'trame_test_bot',
-    say: async (chat, text) => void said.push({ chat, text }),
-    download: async () => new TextEncoder().encode('une photo de test'),
+    say: async (chat, text, places) =>
+      void said.push({ chat, text, ...(places ? { places } : {}) }),
+    download: async (id) => new TextEncoder().encode(`le fichier ${id}`),
   };
   let update = 1000;
 
@@ -79,6 +80,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     from: 'Ada',
     text: (fields.text ?? fields.caption ?? '') as string,
     file: fields.file ?? null,
+    ...(fields.voice ? { voice: fields.voice } : {}),
   });
   const hook = (body: unknown, secret = SECRET) =>
     req('POST', WEBHOOK_PATH, undefined, body, {
@@ -205,7 +207,9 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
 
   it('C2: a text becomes a note of the chosen space, signed messenger, and the bot says kept', async () => {
     await hook(message(501, { text: 'Rappeler le plombier jeudi' }));
-    expect(lastSaid()).toBe('Gardé dans « Foyer ». Ton IA le rangera.');
+    expect(lastSaid()).toBe(
+      'Gardé dans « Foyer ». Ton IA le rangera.\nPour le mettre ailleurs, touche un espace :',
+    );
     const found = (await notes(spaces.foyer!)).find(
       (n) => n.values.text === 'Rappeler le plombier jeudi',
     );
@@ -233,7 +237,7 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
         file: { id: 'big', name: 'photo.jpg', mime: 'image/jpeg', size: 2000 },
       }),
     );
-    expect(lastSaid()).toMatch(/^« photo-\d{12}\.jpg » gardé dans « Foyer »\.$/);
+    expect(lastSaid()).toMatch(/^« photo-\d{12}\.jpg » gardé dans « Foyer »\.\n/);
     const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
       .files as Json[];
     expect(files.some((f) => /^photo-/.test(f.name))).toBe(true);
@@ -267,6 +271,113 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
     });
     expect(lastSaid()).toMatch(/^Pas de fichier gardé/);
     expect((await notes(spaces.foyer!)).some((n) => n.values.text === 'Contrat')).toBe(true);
+  });
+
+  it('062: a spoken message becomes a note in its own words, its recording kept', async () => {
+    const voice = { id: 'v', mime: 'audio/ogg', size: 900, seconds: 4 };
+    // Nothing listens here: the recording is kept, and the person is told.
+    await hook(message(501, { voice }));
+    expect(lastSaid()).toMatch(
+      /^Je n’ai pas pu écouter ce message : son enregistrement est gardé\./,
+    );
+    const at = new Date('2030-01-07T20:00:00Z');
+    const listening = new Hono();
+    listening.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: bot,
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        hear: async () => 'Racheter du café demain',
+        tidiedAt: async () => ({ at, timeZone: 'Europe/Paris' }),
+      }),
+    );
+    await listening.request(WEBHOOK_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+      body: JSON.stringify(message(501, { voice })),
+    });
+    expect(lastSaid()).toBe(
+      '« Racheter du café demain »\nGardé dans « Foyer ». Trame le range lundi 7 janvier à 21:00.\nPour le mettre ailleurs, touche un espace :',
+    );
+    expect(
+      (await notes(spaces.foyer!)).some((n) => n.values.text === 'Racheter du café demain'),
+    ).toBe(true);
+    const files = (await ok(await req('GET', `/v1/spaces/${spaces.foyer}/files`, 'ada')))
+      .files as Json[];
+    expect(files.some((x) => /^vocal-\d{12}\.ogg$/.test(x.name))).toBe(true);
+  });
+
+  describe('085: the space chosen under each message', () => {
+    const touch = (data: string, chat = 501): Incoming => ({
+      ...message(chat, {}),
+      touched: { id: 't', message: 1, data },
+    });
+    const last = () => said[said.length - 1]!;
+    const filesOf = async (space: string) =>
+      (await ok(await req('GET', `/v1/spaces/${space}/files`, 'ada'))).files as Json[];
+    const texts = async (space: string) => (await notes(space)).map((n) => n.values.text);
+    let home = '';
+    beforeAll(async () => {
+      home = await withSystem(db, async (c) => {
+        const mine = "select id from spaces where kind = 'personal' and created_by = $1";
+        return (await c.query<{ id: string }>(mine, [ids.ada])).rows[0]!.id;
+      });
+    });
+
+    it('S7 S8: words and a file go where one touches, and can go again', async () => {
+      await hook(
+        message(501, {
+          caption: 'Devis du toit',
+          file: { id: 'roof', name: 'toit.pdf', mime: 'application/pdf', size: 900 },
+        }),
+      );
+      expect(last().places).toHaveLength(1);
+      expect(Buffer.byteLength(last().places![0]!.data)).toBeLessThanOrEqual(64);
+      const first = last().places![0]!;
+      await hook(touch(first.data));
+      expect(last().text).toMatch(/^Gardé dans « (?!Foyer)/);
+      expect(last().places!.map((p) => p.label)).toEqual(['Foyer']);
+      expect(await texts(home)).toContain('Devis du toit');
+      expect(await texts(spaces.foyer!)).not.toContain('Devis du toit');
+      expect((await filesOf(home)).map((f) => f.name)).toContain('toit.pdf');
+      expect((await filesOf(spaces.foyer!)).map((f) => f.name)).not.toContain('toit.pdf');
+      const back = last().places![0]!;
+      // The same button twice moves it once.
+      await hook(touch(first.data));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      await hook(touch(back.data));
+      expect(await texts(spaces.foyer!)).toContain('Devis du toit');
+      expect(await texts(home)).not.toContain('Devis du toit');
+    });
+
+    it('S9: corrected since, or touched by someone else, it stays where it is, once', async () => {
+      await hook(message(501, { text: 'Appeler Zoé' }));
+      const { data } = last().places![0]!;
+      const { code } = await ok(await req('POST', '/v1/messenger/code', 'bob'));
+      await hook(message(888, { text: code }));
+      await hook(touch(data, 888));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      const note = (await notes(spaces.foyer!)).find((n) => n.values.text === 'Appeler Zoé')!;
+      await ok(
+        await req('POST', `/v1/spaces/${spaces.foyer}/changes`, 'ada', {
+          ops: [{ op: 'entry.update', entry: note.id, values: { text: 'Appeler Zoé lundi' } }],
+        }),
+      );
+      await hook(touch(data));
+      expect(last().text).toMatch(/^Je ne l’ai pas déplacé/);
+      expect(await texts(spaces.foyer!)).toContain('Appeler Zoé lundi');
+      expect(await texts(home)).not.toContain('Appeler Zoé');
+    });
+
+    it('S10: with one space to write in, no button', async () => {
+      await hook(message(888, { text: 'Seul chez moi' }));
+      expect(last().text).toMatch(/^Gardé dans/);
+      expect(last().places).toBeUndefined();
+    });
   });
 
   it('C4: an unlinked chat creates nothing and is told how to link', async () => {
@@ -317,6 +428,94 @@ describe.skipIf(!adminUrl)('messenger: phone notes, files and routines (spec 015
       lastState: 'failed',
       lastDetail: 'messenger_not_linked',
     });
+  });
+
+  it('E5 E8: one search for ideas a person, each told with its answers; a touch is answered (spec 083)', async () => {
+    const { code } = await ok(await req('POST', '/v1/messenger/code', 'ada'));
+    await hook(message(777, { text: `/start ${code}` }));
+    const create = () =>
+      req('POST', `/v1/spaces/${spaces.foyer}/changes`, 'ada', {
+        ops: [
+          {
+            op: 'routine.create',
+            routine: {
+              when: { kind: 'daily', hour: 8, more: [{ hour: 18 }] },
+              what: { kind: 'ideas', text: 'mes clients' },
+              where: 'messenger',
+              timeZone: 'Europe/Paris',
+            },
+          },
+        ],
+      });
+    await ok(await create());
+    expect((await create()).status).toBe(409);
+    const { routine } = await ok(await req('GET', '/v1/me/ideas/routine', 'ada'));
+    expect(routine.when.more).toEqual([{ hour: 18, minute: 0 }]);
+    const told: { text: string; answers: unknown }[] = [];
+    let found = false;
+    const wake = async () => {
+      const at = new Date('2027-01-05T07:00:00Z');
+      await withSystem(db, (c) =>
+        c.query('update routines set next_run_at = $2 where id = $1', [routine.id, at]),
+      );
+      await runDue(
+        db,
+        {
+          mailer: { send: async () => {} },
+          publicUrl: PUBLIC,
+          say: async (_account, text, answers) => (told.push({ text, answers }), true),
+          ideas: async (ask) => {
+            expect(ask.text).toBe('mes clients');
+            const answers = [{ label: 'Oui', data: 'idea:1:yes' }];
+            return found
+              ? {
+                  lines: ['Une', 'Deux'],
+                  path: '',
+                  pieces: ['Une', 'Deux'].map((text) => ({ text, answers })),
+                }
+              : null;
+          },
+        },
+        at,
+      );
+      return (await ok(await req('GET', '/v1/me/ideas/routine', 'ada'))).routine;
+    };
+    expect((await wake()).lastState).toBe('nothing');
+    expect(told).toHaveLength(0);
+    found = true;
+    const after = await wake();
+    expect(after.lastState).toBe('sent');
+    expect(after.nextRunAt).toBe('2027-01-05T17:00:00.000Z');
+    expect(told.map((t) => t.text)).toEqual(['Une', 'Deux']);
+
+    const settled: unknown[] = [];
+    const app = new Hono();
+    app.route(
+      '/',
+      messengerRoutes({
+        db,
+        originals,
+        messenger: { ...bot, settle: async (_chat, touch) => void settled.push(touch) },
+        secret: SECRET,
+        read: readUpdate,
+        hook: { path: WEBHOOK_PATH, header: SECRET_HEADER },
+        touched: async (_account, data) => ({ say: `reçu ${data}`, follow: async () => 'fait' }),
+      }),
+    );
+    const touch = { id: 'q', message: 7, data: 'idea:1:yes' };
+    const body = JSON.stringify({ ...message(777, {}), touched: touch });
+    const press = () =>
+      app.request(WEBHOOK_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [SECRET_HEADER]: SECRET },
+        body,
+      });
+    said.length = 0;
+    await press();
+    await press();
+    await expect.poll(() => said.map((s) => s.text)).toEqual(['reçu idea:1:yes', 'fait']);
+    expect(settled).toEqual([touch]);
+    await ok(await req('DELETE', '/v1/messenger', 'ada'));
   });
 
   it('C7: after unlinking, a message creates nothing', async () => {

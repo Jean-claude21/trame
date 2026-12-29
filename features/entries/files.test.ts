@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -63,6 +64,10 @@ function fakeDrive() {
       return { id, link: `https://drive.test/file/${id}` };
     },
     download: async (_access, id) => stored.get(id)?.bytes ?? null,
+    folderLink: async (_access, name) =>
+      folders.has(name) ? `https://drive.test/folders/${folders.get(name)}` : null,
+    rewrite: async () => false,
+    bin: async () => undefined,
   };
   return { client, stored, folders, calls };
 }
@@ -110,6 +115,7 @@ describe.skipIf(!adminUrl)(
         STRUCTURE_MIGRATIONS,
         FILES_MIGRATIONS,
         ENTRIES_MIGRATIONS,
+        ROUTINES_MIGRATIONS,
       ]);
       dir = await mkdtemp(join(tmpdir(), 'trame-files-'));
       app = server({ kind: 'local', local: localFiles(dir) });
@@ -248,6 +254,34 @@ describe.skipIf(!adminUrl)(
       expect(await files()).toEqual([]);
     });
 
+    it('serves a sound or a video in parts, and never runs what it serves (spec 035, C8)', async () => {
+      const up = await json(await drop('clip.mp4', 'video/mp4', '0123456789'));
+      const filed = await json(await change({ ops: [{ op: 'file.add', upload: up.upload }] }));
+      const id = filed.effects[0].id as string;
+      const get = (range?: string) =>
+        app.request(`/v1/spaces/${space}/files/${id}/content`, {
+          headers: { cookie: cookies.ada!, ...(range ? { range } : {}) },
+        });
+      const whole = await get();
+      expect(whole.status).toBe(200);
+      expect(whole.headers.get('content-type')).toBe('video/mp4');
+      expect(whole.headers.get('accept-ranges')).toBe('bytes');
+      expect(whole.headers.get('content-security-policy')).toContain('sandbox');
+      for (const [asked, text, said] of [
+        ['bytes=2-4', '234', 'bytes 2-4/10'],
+        ['bytes=7-', '789', 'bytes 7-9/10'],
+        ['bytes=-3', '789', 'bytes 7-9/10'],
+        ['bytes=5-99', '56789', 'bytes 5-9/10'],
+      ] as const) {
+        const part = await get(asked);
+        expect(part.status).toBe(206);
+        expect(part.headers.get('content-range')).toBe(said);
+        expect(await part.text()).toBe(text);
+      }
+      expect((await get('bytes=10-')).status).toBe(416);
+      await change({ ops: [{ op: 'file.forget', file: id }] });
+    });
+
     it('never duplicates a content, refuses unknown references and forgetting a used file (C4, C6, C9)', async () => {
       const up = await json(await drop('photo.png', 'image/png', 'PNG-bytes-1'));
       const filed = await json(await change({ ops: [{ op: 'file.add', upload: up.upload }] }));
@@ -379,7 +413,13 @@ describe.skipIf(!adminUrl)(
     it('connects a Drive with a sealed token, stores there, and disconnects (C1, C2, C8)', async () => {
       const fake = fakeDrive();
       const vault = createVault(Buffer.alloc(32, 7).toString('base64'));
-      const drive = server({ kind: 'drive', drive: fake.client, vault });
+      const both = { on: true };
+      const drive = server({
+        kind: 'drive',
+        drive: fake.client,
+        vault,
+        shared: async (_id, email) => both.on && email === 'pia@gmail.test',
+      });
 
       expect(await json(await call('GET', '/v1/me/drive', undefined, 'pia', drive))).toEqual({
         store: 'drive',
@@ -399,10 +439,12 @@ describe.skipIf(!adminUrl)(
       const tampered = `${state.slice(0, 12)}${state[12] === 'A' ? 'B' : 'A'}${state.slice(13)}`;
       const forged = await drive.request(
         `/auth/drive/callback?code=good&state=${encodeURIComponent(tampered)}`,
+        { headers: { cookie: cookies.pia! } },
       );
       expect(forged.headers.get('location')).toBe(`${PUBLIC}/?drive=failed`);
       const back = await drive.request(
         `/auth/drive/callback?code=good&state=${encodeURIComponent(state)}`,
+        { headers: { cookie: cookies.pia! } },
       );
       expect(back.status).toBe(302);
       expect(back.headers.get('location')).toBe(`${PUBLIC}/s/x/settings?drive=connected`);
@@ -448,6 +490,21 @@ describe.skipIf(!adminUrl)(
       expect(gone.error.code).toBe('file_missing');
       expect((await files()).find((f) => f.id === fileId)!.missingSince).toBeTruthy();
 
+      const folder = async () =>
+        (await json(await call('GET', '/v1/me/drive/folder', undefined, 'pia', drive))).url;
+      fake.folders.clear();
+      expect(await folder()).toBeNull();
+      fake.folders.set('Trame', 'folder-1');
+      expect(await folder()).toBe('https://drive.test/folders/folder-1');
+
+      // Another link rests on the same consent (spec 076, D1): it is not withdrawn there.
+      expect((await call('DELETE', '/v1/me/drive', undefined, 'pia', drive)).status).toBe(204);
+      expect(fake.calls).not.toContain('revoke:refresh-1');
+      expect(await folder()).toBeNull();
+      both.on = false;
+      const again = await json(await call('POST', '/v1/me/drive/connect', {}, 'pia', drive));
+      const proof = /state=([^&]+)/.exec(again.url)![1]!;
+      await call('GET', `/auth/drive/callback?code=good&state=${proof}`, undefined, 'pia', drive);
       expect((await call('DELETE', '/v1/me/drive', undefined, 'pia', drive)).status).toBe(204);
       expect(fake.calls).toContain('revoke:refresh-1');
       expect(

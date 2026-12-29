@@ -19,16 +19,27 @@ import {
   MAX_FILE_BYTES,
   type FileVersion,
 } from './domain.ts';
-import type { DriveClient, LocalStore, PdfReader } from './ports.ts';
+import type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.ts';
 
 /**
  * Where originals go. `drive`: each person's own Drive (production). `local`: a folder on the
  * server, in development and tests. `none`: dropping is refused, with the way to connect.
  */
 export type Originals =
-  | { kind: 'drive'; drive: DriveClient; vault: Vault; pdf?: PdfReader }
-  | { kind: 'local'; local: LocalStore; pdf?: PdfReader }
+  | ({
+      kind: 'drive';
+      drive: DriveClient;
+      vault: Vault;
+      /** Whether another link of this person rests on the same consent, given with that address. */
+      shared?: (accountId: string, email: string) => Promise<boolean>;
+    } & Readers)
+  | ({ kind: 'local'; local: LocalStore } & Readers)
   | { kind: 'none' };
+
+export interface Readers {
+  pdf?: PdfReader;
+  office?: OfficeReader;
+}
 
 export interface FileRow {
   id: string;
@@ -110,6 +121,7 @@ export function driveConnectUrl(originals: Originals, account: Account, back: st
 export async function driveCallback(
   db: Database,
   originals: Originals,
+  account: Account,
   code: string,
   state: string,
 ): Promise<{ back: string }> {
@@ -120,7 +132,9 @@ export async function driveCallback(
   } catch {
     throw new AppError('drive_state_invalid', 400);
   }
-  if (claim.e < Date.now()) throw new AppError('drive_state_invalid', 400);
+  // Whoever comes back is whoever left: a link sent to someone else gives nothing.
+  if (claim.e < Date.now() || claim.a !== account.id)
+    throw new AppError('drive_state_invalid', 400);
   const tokens = await originals.drive.exchange(code);
   await withSystem(db, async (c) => {
     await c.query(
@@ -146,10 +160,10 @@ export async function driveDisconnect(
   account: Account,
 ): Promise<void> {
   if (originals.kind !== 'drive') return;
-  const sealed = await withSystem(db, async (c) => {
+  const gone = await withSystem(db, async (c) => {
     const row = (
-      await c.query<{ sealed: string }>(
-        'delete from drive_links where account_id = $1 returning sealed',
+      await c.query<{ sealed: string; email: string }>(
+        'delete from drive_links where account_id = $1 returning sealed, email',
         [account.id],
       )
     ).rows[0];
@@ -160,13 +174,34 @@ export async function driveDisconnect(
       subject: account.id,
       data: {},
     });
-    return row?.sealed;
+    return row;
   });
   access.delete(account.id);
-  if (sealed)
+  // The service withdraws everything Trame was given at once: what else rests on it would stop.
+  if (gone && !(await originals.shared?.(account.id, gone.email)))
     await originals.drive
-      .revoke(originals.vault.open(sealed, linkContext(account.id)))
+      .revoke(originals.vault.open(gone.sealed, linkContext(account.id)))
       .catch(() => undefined);
+}
+
+/** The address this person linked their Drive with, or null. */
+export async function driveEmail(db: Database, accountId: string): Promise<string | null> {
+  return withSystem(db, async (c) =>
+    c
+      .query<{ email: string }>('select email from drive_links where account_id = $1', [accountId])
+      .then((r) => r.rows[0]?.email ?? null),
+  );
+}
+
+/** Where Trame's folder opens in the person's Drive; null before the first file makes it. */
+export async function driveFolder(
+  db: Database,
+  originals: Originals,
+  account: Account,
+): Promise<string | null> {
+  if (originals.kind !== 'drive') return null;
+  const token = await accessToken(db, originals, account.id);
+  return token ? originals.drive.folderLink(token, folderPath(null)[0]!) : null;
 }
 
 async function accessToken(
@@ -229,19 +264,109 @@ async function getOriginal(
   return originals.drive.download(token, file.ref);
 }
 
+/** A place where Trame keeps files it writes itself, in the person's Drive (spec 063). */
+export interface Shelf {
+  /** Writes the file, over `ref` when it is still there; gives where it is now. */
+  write(ref: string | null, file: { path: string[]; name: string; text: string }): Promise<string>;
+  remove(ref: string): Promise<void>;
+}
+
+export async function openShelf(
+  db: Database,
+  originals: Originals,
+  accountId: string,
+): Promise<Shelf> {
+  if (originals.kind === 'none') throw new AppError('drive_unavailable', 409);
+  const mime = 'text/markdown';
+  if (originals.kind === 'local') {
+    const { local } = originals;
+    if (!local.write) throw new AppError('drive_unavailable', 409);
+    const write = local.write.bind(local);
+    return {
+      async write(ref, { path, name, text }) {
+        const bytes = new TextEncoder().encode(text);
+        const at = await write({ account: accountId, path, name, bytes });
+        if (ref && ref !== at) await local.remove?.(ref);
+        return at;
+      },
+      remove: async (ref) => local.remove?.(ref),
+    };
+  }
+  const token = async () => {
+    const found = await accessToken(db, originals, accountId);
+    if (!found) throw new AppError('drive_not_connected', 409);
+    return found;
+  };
+  await token();
+  // Each folder is looked for once, and by one at a time: two would make it twice.
+  const folders = new Map<string, Promise<string>>();
+  let line: Promise<unknown> = Promise.resolve();
+  const folder = (path: string[]) => {
+    const key = path.join('/');
+    const known = folders.get(key);
+    if (known) return known;
+    const found = line.then(async () => originals.drive.folder(await token(), path));
+    line = found.catch(() => undefined);
+    folders.set(key, found);
+    return found;
+  };
+  return {
+    async write(ref, { path, name, text }) {
+      const parent = await folder(path);
+      const file = { parent, name, mime, bytes: new TextEncoder().encode(text) };
+      if (ref && (await originals.drive.rewrite(await token(), ref, file))) return ref;
+      return (await originals.drive.upload(await token(), file)).id;
+    },
+    remove: async (ref) => originals.drive.bin(await token(), ref),
+  };
+}
+
 // ---------------------------------------------------------------- dropping a file
 
-async function readText(originals: Originals, name: string, mime: string, bytes: Uint8Array) {
+/** The words of a file, or nothing when it has none of its own (a photo, a scan). */
+export async function wordsOf(
+  readers: Readers,
+  name: string,
+  mime: string,
+  bytes: Uint8Array,
+): Promise<string> {
   try {
     if (isTextual(mime, name)) return keptText(new TextDecoder('utf-8').decode(bytes));
-    if (isPdf(mime, name) && originals.kind !== 'none' && originals.pdf)
+    if (isPdf(mime, name) && readers.pdf)
       // A copy: the PDF reader may take over (detach) the buffer it is given, and the original
       // must still be stored whole afterwards.
-      return keptText(await originals.pdf(bytes.slice()));
+      return keptText(await readers.pdf(bytes.slice()));
+    return keptText(readers.office?.(bytes, name, mime) ?? '');
   } catch {
     // An unreadable file is still kept: only its text is missing.
   }
   return '';
+}
+
+/** A few stray characters are what a scan gives: nothing was read. */
+export const hasWords = (text: string) => text.trim().length >= 20;
+
+/**
+ * Keeps what was read by sight in a file that has no words of its own (spec 071): it is read once,
+ * and found by search from then on. Words it already has are never replaced.
+ */
+export async function keepWords(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  fileId: string,
+  words: string,
+): Promise<void> {
+  await requireRole(db, account.id, spaceId, 'read');
+  const text = keptText(words);
+  if (!hasWords(text)) return;
+  await withSystem(db, (c) =>
+    c.query(
+      `update files set text = $3 where id = $1 and space_id = $2 and forgotten_at is null
+         and length(trim(text)) < 20`,
+      [fileId, spaceId, text],
+    ),
+  );
 }
 
 export type UploadResult =
@@ -258,7 +383,14 @@ export async function dropFile(
   originals: Originals,
   account: Account,
   spaceId: string,
-  input: { name: string; mime: string; bytes: Uint8Array; appId?: string | null },
+  input: {
+    name: string;
+    mime: string;
+    bytes: Uint8Array;
+    appId?: string | null;
+    /** What was already read in it, for a photo or a scan that has no words of its own. */
+    words?: string;
+  },
 ): Promise<UploadResult> {
   await requireRole(db, account.id, spaceId, 'propose');
   if (input.bytes.byteLength > MAX_FILE_BYTES)
@@ -286,7 +418,8 @@ export async function dropFile(
   });
   if (known.twin) return { duplicate: known.twin.id, name: known.twin.name };
   const path = folderPath(known.app?.name ?? null);
-  const text = await readText(originals, name, mime, input.bytes);
+  const own = await wordsOf(originals.kind === 'none' ? {} : originals, name, mime, input.bytes);
+  const text = hasWords(own) || !input.words ? own : keptText(input.words);
   const stored = await putOriginal(db, originals, account.id, {
     path,
     name,
@@ -359,6 +492,31 @@ async function twinOf(c: Scoped, spaceId: string, sha: string, except?: string) 
       [spaceId, sha, except ?? null],
     )
   ).rows[0];
+}
+
+/** The same original held for another space, by whoever dropped it: nothing is stored twice (spec 085). */
+export async function holdElsewhere(
+  db: Database,
+  account: Account,
+  uploadId: string,
+  toSpace: string,
+): Promise<string | null> {
+  await requireRole(db, account.id, toSpace, 'propose');
+  return withSystem(db, async (c) => {
+    const twin = await c.query(
+      `select 1 from files f join uploads u on u.sha256 = f.sha256
+       where u.id = $1 and f.space_id = $2 and f.forgotten_at is null`,
+      [uploadId, toSpace],
+    );
+    if (twin.rowCount) return null;
+    const held = await c.query<{ id: string }>(
+      `insert into uploads (space_id, account_id, name, mime, size, sha256, store, ref, link, path, text)
+       select $3, account_id, name, mime, size, sha256, store, ref, link, path, text
+       from uploads where id = $1 and account_id = $2 returning id`,
+      [uploadId, account.id, toSpace],
+    );
+    return held.rows[0]?.id ?? null;
+  });
 }
 
 /** `file.add`: the held upload becomes a file of the space. */
@@ -529,7 +687,7 @@ export async function listFiles(
   await requireRole(db, account.id, spaceId, 'read');
   return withAccount(db, account.id, async (c) => {
     const files = await c.query<Omit<FileRow, 'uses'>>(
-      `select ${FILE_COLUMNS} from files where space_id = $1 and forgotten_at is null order by created_at desc`,
+      `select ${FILE_COLUMNS} from files where space_id = $1 and forgotten_at is null order by created_at desc, id`,
       [spaceId],
     );
     const uses = await c.query<{ file: string; n: string }>(
@@ -647,6 +805,24 @@ export interface FileHit {
   mime: string;
   path: string;
   snippet: string;
+  store: 'drive' | 'local';
+  link: string;
+  ownerId: string | null;
+}
+
+/**
+ * Where a file opens, written as a link. Its owner goes straight to their Drive, which knows them; anyone
+ * else goes through Trame, which checks what they may read.
+ */
+export function fileLink(
+  base: string,
+  account: string,
+  spaceId: string,
+  file: Pick<FileRow, 'id' | 'name' | 'store' | 'link' | 'ownerId'>,
+): string {
+  const own = file.store === 'drive' && file.link && file.ownerId === account;
+  const name = file.name.replace(/[\\[\]]/g, '\\$&');
+  return `[${name}](${own ? file.link : `${base}/s/${spaceId}?f=${file.id}`})`;
 }
 
 /**
@@ -662,14 +838,14 @@ export async function searchFilesIn(
   if (!words.length) return [];
   const rows = await c.query<FileHit>(
     `with hay as (
-       select id, name, mime, path, text, created_at, trame_fold(name) as n, trame_fold(text) as t
+       select id, name, mime, path, store, link, owner_id, text, created_at, trame_fold(name) as n, trame_fold(text) as t
        from files where space_id = $1 and forgotten_at is null)
-     select id, name, mime, path,
+     select id, name, mime, path, store, link, owner_id as "ownerId",
        case when strpos(t, ($2::text[])[1]) > 0
          then substr(text, greatest(1, strpos(t, ($2::text[])[1]) - 60), 160) else '' end as snippet
      from hay
      where (select bool_and(strpos(n || ' ' || t, w) > 0) from unnest($2::text[]) w)
-     order by (select bool_and(strpos(n, w) > 0) from unnest($2::text[]) w) desc, created_at desc
+     order by (select bool_and(strpos(n, w) > 0) from unnest($2::text[]) w) desc, created_at desc, id
      limit $3`,
     [spaceId, words, limit],
   );

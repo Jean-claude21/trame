@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -11,16 +11,9 @@ import {
   type FileItem,
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { formatDate, formatSize } from './format.ts';
+import { formatDate, formatSize, whereOf } from './format.ts';
 import { PageHead } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
-
-/** Where the original is, as the person reads it: « Drive › Trame › Logement ». */
-export function whereOf(file: FileItem): string {
-  return file.store === 'drive'
-    ? `${m.files_drive()} › ${file.path}`
-    : `${m.files_local()} › ${file.path}`;
-}
 
 /** The status of the person's Drive, read once per screen. */
 export function useDrive(): DriveStatus | null {
@@ -66,29 +59,56 @@ export function useDrop(handlers: {
   const { space, toast } = useConsole();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  async function send(file: File) {
+    setBusy(true);
+    try {
+      const dropped = await dropFile(space.id, file, handlers.app);
+      if ('duplicate' in dropped) await handlers.onDuplicate(dropped.duplicate, dropped.name);
+      else await handlers.onUpload(dropped.upload, dropped.name);
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    } finally {
+      setBusy(false);
+    }
+  }
   const picker = (
     <input
       ref={input}
       type="file"
       hidden
-      onChange={async (e) => {
+      onChange={(e) => {
         const file = e.target.files?.[0];
         e.target.value = '';
-        if (!file) return;
-        setBusy(true);
-        try {
-          const dropped = await dropFile(space.id, file, handlers.app);
-          if ('duplicate' in dropped) await handlers.onDuplicate(dropped.duplicate, dropped.name);
-          else await handlers.onUpload(dropped.upload, dropped.name);
-        } catch (error) {
-          toast(failure(error));
-        } finally {
-          setBusy(false);
-        }
+        if (file) void send(file);
       }}
     />
   );
-  return { picker, busy, pick: () => input.current?.click() };
+  return { picker, busy, send, pick: () => input.current?.click() };
+}
+
+/** Opens the file's sheet; or the file itself, when only it is shared with them (spec 086). */
+function FileBody({ file, children }: Readonly<{ file: FileItem; children: ReactNode }>) {
+  const { space } = useConsole();
+  if (space.shared)
+    return (
+      <a className="fbody" href={fileUrl(space, file)} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  return (
+    <Link
+      className="fbody"
+      to="."
+      search={(p: Record<string, unknown>) => ({
+        ...p,
+        f: file.id,
+        e: undefined,
+        add: undefined,
+      })}
+    >
+      {children}
+    </Link>
+  );
 }
 
 /** One file in a record or a list (mockup `fileRow`). */
@@ -102,30 +122,25 @@ export function FileBox({
     <div className="filebox">
       <span className="pv">
         {isImage(file.mime) && !file.missingSince ? (
-          <img src={fileUrl(space.id, file)} alt="" loading="lazy" />
+          <img src={fileUrl(space, file)} alt="" loading="lazy" />
         ) : (
           <Icon name="i-file" />
         )}
       </span>
-      <Link
-        className="fbody"
-        to="."
-        search={(p: Record<string, unknown>) => ({
-          ...p,
-          f: file.id,
-          e: undefined,
-          add: undefined,
-        })}
-      >
+      <FileBody file={file}>
         <b>
           {file.name}
           {role ? <span className="muted"> · {role}</span> : null}
         </b>
         <small>
-          {file.missingSince ? <span className="warnc">{m.files_missing()}</span> : whereOf(file)}
+          {file.missingSince ? (
+            <span className="warnc">{m.files_missing()}</span>
+          ) : space.shared ? null : (
+            whereOf(file)
+          )}
           {file.uses > 1 ? ` · ${m.files_used_by_count({ count: file.uses })}` : ''}
         </small>
-      </Link>
+      </FileBody>
       {onRemove ? (
         <button
           className="iconbtn"
@@ -208,7 +223,7 @@ export function FilesView({ unfiled }: Readonly<{ unfiled: boolean }>) {
               >
                 <span className="lead-ic fthumb">
                   {isImage(file.mime) && !file.missingSince ? (
-                    <img src={fileUrl(space.id, file)} alt="" loading="lazy" />
+                    <img src={fileUrl(space, file)} alt="" loading="lazy" />
                   ) : (
                     <Icon name="i-file" />
                   )}

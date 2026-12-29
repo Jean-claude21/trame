@@ -36,7 +36,7 @@ dans le monde « vivre ». 7. Tout en 2 clics. 8. Longueur raisonnable, rien ne 
 | Fiche (latérale) | tous | C'est juste ? D'où ça vient ? Qu'est-ce qui suit ? | Valeurs + provenance (dit / lu à vérifier), fichier + Drive, rappels, liens, historique + Annuler | valeur lue non vérifiée : bouton « C'est juste » |
 | Construire › Types | P1 (avancé) | Quelle forme ? Quels champs ? Ça casse quoi ? | Éditeur à la Teable : champs, facettes, liens ; changement proposé avec le nombre d'entrées touchées | erreur : doublon de type détecté |
 | Construire › Routines | P1 | Qu'est-ce qui tourne ? Quand ? Je mets en pause ? | Liste quand → si → quoi → où, prochaine exécution, Pause | une routine en échec : raison + Réessayer |
-| Construire › Agents | P1 | Qui agit pour moi ? Avec quels droits ? Combien ? | Fiches : exécuteur, périmètre, autonomie, budget, Pause | agent en pause, budget atteint |
+| Réglages › Accès | P1 | Qui lit ou écrit à ma place ? Avec quels droits ? Combien ? | Une liste (IA et programmes) : droits, à relire, limite par jour, Pause | accès en pause, limite atteinte |
 | Construire › Connexions | P2, P1 | Comment je branche mon IA ? Telegram ? Drive ? | Claude, ChatGPT (adresse MCP à copier, 3 étapes), Telegram (code), Drive, Agenda ; vrais logos ; état | connexion cassée : « À régler » |
 | Journal | P1 | Qui a fait quoi ? Je peux annuler ? | Chaque changement : auteur, porte, pourquoi, avant → après, Annuler ; filtres | vide |
 | Réglages | P1, P2 | Compte, langue, mes données | Compte, espaces, langue, thème, export Markdown, supprimer le compte | — |
@@ -65,7 +65,7 @@ Question posée à chaque élément : quand la personne arrive, l'aide-t-il à v
 | Ma vie › Personnes | une app Personnes | Personnes |
 | Sélecteur d'espace | retiré de l'écran : espaces partagés = plus tard (D6) | — |
 | Construire › Types | bouton « Structure » dans chaque app | app |
-| Construire › Agents + Connexions | Réglages › Connexions (chaque IA et agent avec ses droits, son budget, sa pause) | Réglages |
+| Construire › Agents + Connexions | Réglages › Accès (chaque IA et programme avec ses droits, sa limite, sa pause) | Réglages |
 | Construire › Routines | Réglages › Routines, écrites en phrases | Réglages |
 | Page « Dans ton chat » | aperçu repliable sous Claude dans Connexions | Réglages |
 | Bouton Noter + champ Chercher | un seul champ « Noter ou chercher » + bouton Déposer | barre du haut |

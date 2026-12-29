@@ -1,0 +1,23 @@
+{
+  "name": "@trame/access",
+  "private": true,
+  "type": "module",
+  "description": "Access: keys given to programs (rights app by app, a daily limit, verify, a pause), and the rights shared with the assistants.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

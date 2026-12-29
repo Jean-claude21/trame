@@ -12,6 +12,8 @@ export interface AppDependencies {
   onUnexpected?: (error: unknown, route: string) => void;
   /** The deployed commit, shown by `/health` so a deployment can be checked. */
   version?: string;
+  /** Where `/download/windows` leads: one address for the console and the public page. */
+  windowsApp?: string;
 }
 
 /** The HTTP surface. Features add their routes through `features`. */
@@ -27,6 +29,9 @@ export function createApp(deps: AppDependencies = {}): Hono {
     const ok = await deps.pingDatabase();
     return c.json<DatabaseHealthResponse>({ status: ok ? 'ok' : 'down' }, ok ? 200 : 503);
   });
+
+  const { windowsApp } = deps;
+  if (windowsApp) app.get('/download/windows', (c) => c.redirect(windowsApp));
 
   for (const feature of deps.features ?? []) app.route('/', feature);
 

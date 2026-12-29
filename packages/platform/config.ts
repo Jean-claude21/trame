@@ -10,11 +10,15 @@ const Env = z.object({
   DATABASE_URL: optional,
   // The role that owns the tables, for migrations only; the server runs as DATABASE_URL.
   DATABASE_OWNER_URL: optional,
+  // The folder of the nightly copies of the database (spec 090); without it, none is made.
+  TRAME_COPIES_DIR: optional,
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   // The deployed commit (Coolify passes it at build); `/health` shows it.
   APP_VERSION: optional,
   // The console's public address: identity providers and links in e-mails come back there.
   TRAME_PUBLIC_URL: z.url().default('http://localhost:3000'),
+  /** Where the Windows installer is kept; a trial installation has its own (spec 077). */
+  TRAME_WINDOWS_APP: optional,
   // 32 random bytes in base64: seals the tokens of connected services (the vault).
   TRAME_SECRETS_KEY: optional,
   // Sends the e-mails (password reset); without it, development keeps them in a local outbox.
@@ -26,6 +30,37 @@ const Env = z.object({
   TRAME_FILES_DIR: z.string().default('.files'),
   // Telegram bot (spec 015): without it, the messenger door says it is not connected here.
   TRAME_TELEGRAM_TOKEN: optional,
+  // The store that sells Plus (spec 064). Without it nobody is limited and nothing is sold here.
+  TRAME_STORE_KEY: optional,
+  // The signing secrets of its events, comma-separated while one replaces the other.
+  TRAME_STORE_SECRETS: optional,
+  // Its product for each offer; an offer without one is not shown.
+  TRAME_STORE_PLUS_MONTH: optional,
+  TRAME_STORE_PLUS_YEAR: optional,
+  TRAME_STORE_MINUTES: optional,
+  TRAME_STORE_SERVICES: optional,
+  /** Trame's own services (spec 093): where the workshop answers, and what it asks to let in. */
+  WORKSHOP_URL: optional,
+  WORKSHOP_TOKEN: optional,
+  /** Trame's own key to the catalogue, for who has none. */
+  TRAME_CATALOGUE_KEY: optional,
+  /** What a call's cost is multiplied by to make its price. */
+  TRAME_SERVICES_MARGIN: z.coerce.number().min(1).max(20).default(1),
+  // Trame's own AI (spec 049): without the key, the conversation says it is not open here.
+  TRAME_AI_KEY: optional,
+  TRAME_AI_MODEL: z.string().default('gpt-6-luna'),
+  // The spoken conversation (spec 051): without the key, only writing is offered.
+  TRAME_VOICE_KEY: optional,
+  TRAME_VOICE_MODEL: z.string().default('gemini-live-1'),
+  // Speaks when the first one is at its provider's ceiling.
+  TRAME_VOICE_SPARE: z.string().default('gemini-4-live'),
+  TRAME_VOICE_NAME: z.string().default('Kore'),
+  // Writes out the recorded messages, with the same key (spec 062).
+  TRAME_EAR_MODEL: z.string().default('gemini-transcribe-1'),
+  // Says an answer aloud, with the same key and voice (spec 082).
+  TRAME_MOUTH_MODEL: z.string().default('gemini-3.8-flash-tts'),
+  // Dollars one person may use in a day, writing and voice.
+  TRAME_AI_DAILY: z.coerce.number().positive().default(0.5),
   TRAME_MAIL_FROM: z.string().default('Trame <trame@mail.kete.digital>'),
   // Comma-separated e-mail addresses that get the admin role at sign-in.
   TRAME_ADMINS: z

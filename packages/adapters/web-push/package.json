@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-web-push",
+  "private": true,
+  "type": "module",
+  "description": "Web Push for Trame: encrypts a notification and hands it to the browser's push service.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,44 +1,35 @@
-import type { Entry, Field, Structure, Type, ViewFilter, ViewKind } from './api.ts';
+import {
+  dateOf,
+  keptEntries,
+  whereEntries,
+  type Linked,
+  type Names,
+  type TableSettings,
+} from '@trame/contracts';
+import {
+  isRequired,
+  type Entry,
+  type Field,
+  type Structure,
+  type Type,
+  type ViewFilter,
+} from './api.ts';
 import { formatValue, titleOf } from './format.ts';
-import { addDays, ends, iso } from './time.ts';
+import { isNamed, linkText } from './table.ts';
+import { iso } from './time.ts';
 
-/** The layouts in the order of the mockup's `KINDS`. */
-export const VIEW_KINDS: ViewKind[] = [
-  'table',
-  'kanban',
-  'deadline',
-  'calendar',
-  'gallery',
-  'overview',
-];
-
-/** The field whose options are a type's stages: its first single choice (as the server). */
-export const stageField = (type: Type) =>
-  type.fields.find(
-    (f): f is Extract<Field, { kind: 'choice' }> => f.kind === 'choice' && !f.multiple,
-  ) ?? null;
+type DateField = Extract<Field, { kind: 'date' }>;
 
 /** The date that orders a type's entries: its deadline, else its first date. */
-export const dateField = (type: Type) =>
-  type.fields.find((f): f is Extract<Field, { kind: 'date' }> => f.kind === 'date' && f.deadline) ??
-  type.fields.find((f): f is Extract<Field, { kind: 'date' }> => f.kind === 'date') ??
-  null;
-
-/** The layouts an app's types make possible (same rule as the server's `viewKindsFor`). */
-export function viewKindsFor(types: Type[]): ViewKind[] {
-  const has = (kind: Field['kind']) => types.some((t) => t.fields.some((f) => f.kind === kind));
-  return VIEW_KINDS.filter(
-    (k) =>
-      k === 'table' ||
-      k === 'overview' ||
-      (k === 'kanban' && types.some((t) => t.rules.stages && stageField(t))) ||
-      ((k === 'deadline' || k === 'calendar') && has('date')) ||
-      (k === 'gallery' && has('file')),
-  );
-}
+export const dateField = (type: Type) => dateOf(type.fields) as DateField | null;
 
 /** Entries whose title or any shown value holds every word of the filter (case and accents aside). */
-export function filterEntries(entries: Entry[], structure: Structure, query: string): Entry[] {
+export function filterEntries(
+  entries: Entry[],
+  structure: Structure,
+  query: string,
+  names: Names = {},
+): Entry[] {
   const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return entries;
@@ -48,7 +39,11 @@ export function filterEntries(entries: Entry[], structure: Structure, query: str
       [
         titleOf(entry),
         ...(type?.fields ?? []).map((f) =>
-          entry.values[f.key] === undefined ? '' : formatValue(f, entry.values[f.key]),
+          entry.values[f.key] === undefined
+            ? ''
+            : isNamed(f)
+              ? linkText(f, entry.values[f.key], names)
+              : formatValue(f, entry.values[f.key]),
         ),
       ].join(' '),
     );
@@ -85,49 +80,69 @@ export function keyFrom(label: string, taken: Set<string>): string {
   return key;
 }
 
-/**
- * The entries a view keeps (spec 023), read by field kind so it holds across collections: some
- * collections only; entries with a box left unticked; entries with a date in a window.
- */
-export function keptBy(entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] {
-  const today = iso(new Date());
-  const week = addDays(today, 7);
-  const inWindow = (from: string, to: string) => {
-    switch (filter.when) {
-      case 'past':
-        return to < today;
-      case 'today':
-        return from <= today && to >= today;
-      case 'week':
-        return to >= today && from <= week;
-      default:
-        return to >= today;
-    }
+/** The entries a view keeps (spec 023), against today where the person is. */
+export const keptBy = (entries: Entry[], types: Type[], filter: ViewFilter = {}): Entry[] =>
+  keptEntries(entries, types, filter, iso(new Date()));
+
+/** What a filter reads beyond its collection: the others' fields, linked values, who reads. */
+export function linkedIn(
+  structure: Structure,
+  entries: Entry[],
+  more: Record<string, Entry['values']> = {},
+  me?: string,
+): Linked {
+  const values = new Map(entries.map((e) => [e.id, e.values]));
+  return {
+    fields: (type) => structure.types.find((t) => t.id === type)?.fields,
+    values: (id) => values.get(id) ?? more[id],
+    me,
   };
-  return entries.filter((entry) => {
-    if (filter.types?.length && !filter.types.includes(entry.typeId)) return false;
-    const type = types.find((t) => t.id === entry.typeId);
-    if (!type) return false;
-    if (
-      filter.unsure &&
-      !type.fields.some(
+}
+
+/**
+ * The entries of a view, each collection by its own conditions (spec 033): those it keeps, or the
+ * ones set on the screen in their place.
+ */
+export function viewEntries(
+  entries: Entry[],
+  types: Type[],
+  filter: ViewFilter,
+  tables: Record<string, TableSettings>,
+  linked: Linked,
+): Entry[] {
+  const today = iso(new Date());
+  const kept = keptBy(entries, types, filter);
+  const hidden = new Set<string>();
+  for (const type of types) {
+    const where = tables[type.id]?.where;
+    if (!where) continue;
+    const mine = kept.filter((e) => e.typeId === type.id);
+    const shown = new Set(whereEntries(mine, type.fields, where, today, linked).map((e) => e.id));
+    for (const e of mine) if (!shown.has(e.id)) hidden.add(e.id);
+  }
+  return hidden.size ? kept.filter((e) => !hidden.has(e.id)) : kept;
+}
+
+/** Entries holding a value read or deduced that no person confirmed, with the fields concerned. */
+export function toCheck(
+  entries: Entry[],
+  structure: Structure,
+): { entry: Entry; fields: Field[] }[] {
+  const byId = new Map(structure.types.map((t) => [t.id, t.fields]));
+  return entries
+    .map((entry) => ({
+      entry,
+      fields: (byId.get(entry.typeId ?? '') ?? []).filter(
         (f) =>
           entry.values[f.key] !== undefined &&
-          ['read', 'deduced'].includes(entry.provenance?.[f.key]?.how ?? ''),
-      )
-    )
-      return false;
-    if (filter.open) {
-      const boxes = type.fields.filter((f) => f.kind === 'checkbox');
-      if (!boxes.length || boxes.every((f) => entry.values[f.key] === true)) return false;
-    }
-    if (filter.when)
-      return type.fields.some((f) => {
-        const value = entry.values[f.key];
-        if (f.kind !== 'date' || typeof value !== 'string' || !value) return false;
-        const { start, end } = ends(value);
-        return inWindow(start.slice(0, 10), (end ?? start).slice(0, 10));
-      });
-    return true;
-  });
+          ['read', 'deduced'].includes(entry.provenance[f.key]?.how ?? ''),
+      ),
+    }))
+    .filter((row) => row.fields.length > 0);
 }
+
+/** Where a new entry of a collection needs more than its name: its form asks for the rest. */
+export const needsForm = (type: Type) =>
+  type.fields.some(
+    (f) => f.key !== 'title' && isRequired(f) && !('default' in f && f.default !== undefined),
+  );

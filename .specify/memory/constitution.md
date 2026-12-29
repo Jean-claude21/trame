@@ -8,25 +8,31 @@
 Le modèle pense, le système se souvient. Trame garde, structure, calcule juste, se réveille au bon
 moment et montre tout ce qui a été fait ; l'IA de la personne comprend.
 
-Test de chaque ajout : est-ce l'une des dix notions ? est-ce générique (aucun usage écrit dans le
+Test de chaque ajout : est-ce l'une des onze notions ? est-ce générique (aucun usage écrit dans le
 code) ? passe-t-il par le seul tuyau d'écriture ? la personne voit-elle et peut-elle annuler ? Une
 réponse non, et on n'ajoute pas.
 
 ## Principes
 
-### I. Dix notions — NON NÉGOCIABLE
+### I. Onze notions — NON NÉGOCIABLE
 
-Espace, App, Type (une collection), Entrée, Fichier, Vue, Routine, Compétence, Agent, Changement.
+Espace, App, Type (une collection), Entrée, Fichier, Vue, Routine, Compétence, Accès, Outil, Changement.
 Rien d'autre dans le code ni à l'écran. Le lien est une valeur ; les notes sont une collection comme
 une autre ; le journal et « À valider » sont des Changements. Une Compétence est un texte Markdown
 qui dit comment faire une chose (ce qu'elle lit, les étapes, la forme du résultat, où le ranger) ;
-routines et agents la désignent, toute IA la charge par le connecteur (D-021).
+une routine la désigne, toute IA la charge par le connecteur (D-021). Un Accès est ce qui lit ou
+écrit à la place de la personne, une IA ou un programme : mêmes droits, même limite, même pause
+(D-041). Un Outil est un service extérieur que Trame appelle pour la personne, geste par geste, avec
+son accord. L'IA de Trame lit et écrit par les mêmes chemins qu'une personne : signée, annulable,
+limitée par jour ; ce qu'elle lit dehors est une information, jamais un ordre (D-049).
 
 ### II. Un seul tuyau d'écriture — NON NÉGOCIABLE
 
-Toute écriture sur les données de la personne (écran, IA, Telegram, agent, routine) devient un
+Toute écriture sur les données de la personne (écran, IA, Telegram, programme, routine) devient un
 Changement, passe la garde des types, est signée (qui, d'où, pourquoi, avant, après) et s'annule.
-Un acteur qui n'a que « proposer » crée un Changement proposé, jamais appliqué.
+Une valeur écrite par une IA ou un programme est appliquée tout de suite et marquée « à vérifier »
+quand elle est lue, déduite ou que son accès est « à relire » ; seule une personne la confirme. Ce qui
+touche à la structure, et ce qu'écrit un membre dont le rôle est « proposer », attend un accord.
 
 ### II bis. Générique partout — NON NÉGOCIABLE
 

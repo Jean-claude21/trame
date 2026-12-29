@@ -1,16 +1,10 @@
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { AppError, recordJournal, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account } from '@trame/accounts';
+import { listPeople } from '@trame/spaces';
 import { driveDisconnect, fileContent, type Originals } from '@trame/files';
-import {
-  entryMarkdown,
-  safeName,
-  skillMarkdown,
-  TEXTS,
-  uniqueNames,
-  type Field,
-  type Locale,
-} from './domain.ts';
+import { entrySheets, skillSheets, type SkillRow } from './sheets.ts';
+import { safeName, TEXTS, uniqueNames, type Field, type Locale } from './domain.ts';
 
 /** Originals put in one export, at most: beyond, the files are listed but not copied. */
 const ORIGINALS_BUDGET = 250 * 1024 * 1024;
@@ -61,7 +55,7 @@ export async function exportArchive(
       const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
         apps: await q<{ id: string; name: string; description: string; hue: number | null }>(
-          'select id, name, description, hue from apps where space_id = $1 order by position, created_at',
+          'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
         ),
         types: await q<{
           id: string;
@@ -70,17 +64,20 @@ export async function exportArchive(
           aliases: string[];
           description: string;
           fields: Field[];
-          rules: unknown;
+          templates: unknown;
         }>(
-          `select id, app_id as "appId", name, aliases, description, fields, rules
-           from types where space_id = $1 order by created_at`,
+          `select id, app_id as "appId", name, aliases, description, fields, templates
+           from types where space_id = $1 order by created_at, id`,
         ),
         views: await q<{ id: string }>(
-          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, pinned
-           from views where space_id = $1 order by position, created_at`,
+          `select id, app_id as "appId", type_id as "typeId", name, kind, filter, tables, mode, pinned
+           from views where space_id = $1 order by position, created_at, id`,
         ),
-        skills: await q<{ id: string; name: string; description: string; body: string }>(
-          'select id, name, description, body from skills where space_id = $1 order by lower(name)',
+        skills: await q<SkillRow>(
+          'select id, name, description, body, category from skills where space_id = $1 order by lower(name)',
+        ),
+        habits: await q<{ text: string }>(
+          'select text from habits where space_id = $1 order by created_at, id',
         ),
         entries: await q<{
           id: string;
@@ -92,33 +89,34 @@ export async function exportArchive(
         }>(
           `select id, type_id as "typeId", values, provenance, created_at as "createdAt",
              updated_at as "updatedAt"
-           from entries where space_id = $1 and deleted_at is null order by created_at`,
+           from entries where space_id = $1 and deleted_at is null order by created_at, id`,
         ),
         files: await q<{ id: string; name: string; mime: string; size: string }>(
-          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at',
+          'select id, name, mime, size from files where space_id = $1 and forgotten_at is null order by created_at, id',
         ),
         routines: await q<{
           when: unknown;
           what: unknown;
-          where: string;
+          where: string | string[];
           timeZone: string;
           paused: boolean;
         }>(
-          `select schedule as "when", action as "what", channel as "where", time_zone as "timeZone",
+          `select schedule as "when", action as "what", coalesce(to_jsonb(channels), to_jsonb(channel)) as "where",
+             time_zone as "timeZone",
              paused
-           from routines where space_id = $1 order by created_at`,
+           from routines where space_id = $1 order by created_at, id`,
         ),
         changes: await q<{
           createdAt: Date;
           actor: string;
-          agent: string | null;
+          access: string | null;
           via: string;
           state: keyof (typeof TEXTS)['fr']['states'];
           said: string;
           ops: { op: string; values?: Record<string, unknown>; name?: string }[];
         }>(
-          `select created_at as "createdAt", actor, agent, via, state, said, ops
-           from changes where space_id = $1 order by created_at desc limit 5000`,
+          `select created_at as "createdAt", actor, access, via, state, said, ops
+           from changes where space_id = $1 order by created_at desc, id limit 5000`,
         ),
       };
     });
@@ -148,56 +146,13 @@ export async function exportArchive(
         `# ${t.missing}\n\n${missing.map((n) => `- ${n}`).join('\n')}\n`,
       );
 
-    const titles = new Map(
-      data.entries.map((e) => [
-        e.id,
-        typeof e.values.title === 'string'
-          ? e.values.title
-          : (Object.values(e.values).find((v): v is string => typeof v === 'string') ?? '').slice(
-              0,
-              80,
-            ),
-      ]),
-    );
-    const appName = new Map(data.apps.map((a) => [a.id, a.name]));
-    const typeById = new Map(data.types.map((ty) => [ty.id, ty]));
-    const names = new Map<string, (n: string) => string>();
-    for (const entry of data.entries) {
-      const type = typeById.get(entry.typeId);
-      const app = type?.appId ? (appName.get(type.appId) ?? null) : null;
-      // A collection on its own is a folder at the top; one in an app, a folder in the app's.
-      const collection = safeName(type?.name ?? '', t.untitled);
-      const dir = app ? `${safeName(app, t.untitled)}/${collection}` : collection;
-      const depth = dir.split('/').length;
-      const back = '../'.repeat(depth);
-      if (!names.has(dir)) names.set(dir, uniqueNames());
-      // Without a title, the date tells sheets apart.
-      const label =
-        typeof entry.values.title === 'string'
-          ? entry.values.title
-          : `${entry.createdAt.toISOString().slice(0, 10)} ${titles.get(entry.id) ?? ''}`;
-      const file = names.get(dir)!(`${safeName(label, t.untitled)}.md`);
-      tree[`${root}/${dir}/${file}`] = strToU8(
-        entryMarkdown(
-          {
-            ...entry,
-            createdAt: entry.createdAt.toISOString(),
-            updatedAt: entry.updatedAt.toISOString(),
-          },
-          type ?? null,
-          app,
-          {
-            bool: (v) => (v ? t.yes : t.no),
-            entryTitle: (id) => titles.get(id),
-            filePath: (id) => {
-              const place = filePlace.get(id);
-              return place ? `${back}${place}` : undefined;
-            },
-          },
-          locale,
-        ),
-      );
-    }
+    const people = new Map((await listPeople(db, space.id)).map((p) => [p.id, p.name]));
+    const sheets = entrySheets(data, people, locale, (id, depth) => {
+      const place = filePlace.get(id);
+      return place ? `${'../'.repeat(depth)}${place}` : undefined;
+    });
+    for (const sheet of sheets)
+      tree[[root, ...sheet.path, sheet.name].join('/')] = strToU8(sheet.text);
 
     const history = data.changes.map((ch) => {
       const what = ch.ops
@@ -209,7 +164,7 @@ export async function exportArchive(
       const who = ch.actor || t.deleted;
       const said = ch.said ? ` — « ${ch.said} »` : '';
       return `- ${ch.createdAt.toISOString().slice(0, 16).replace('T', ' ')} · ${who}${
-        ch.agent ? ` (${ch.agent})` : ''
+        ch.access ? ` (${ch.access})` : ''
       } · ${ch.via} · ${t.states[ch.state]} · ${what}${said}`;
     });
     if (data.routines.length)
@@ -218,11 +173,8 @@ export async function exportArchive(
       );
     tree[`${root}/${t.history}.md`] = strToU8(`# ${t.history}\n\n${history.join('\n')}\n`);
 
-    // Each skill as the SKILL.md any assistant reads (spec 024).
-    const skillName = uniqueNames();
-    for (const skill of data.skills)
-      tree[`${root}/${t.skills}/${skillName(`${safeName(skill.name, t.untitled)}.SKILL.md`)}`] =
-        strToU8(skillMarkdown(skill));
+    for (const sheet of skillSheets(data.skills, locale))
+      tree[[root, ...sheet.path, sheet.name].join('/')] = strToU8(sheet.text);
 
     // Everything as kept, with nothing lost to a reading (spec 027): ids, fields, raw values.
     tree[`${root}/trame.json`] = strToU8(
@@ -236,6 +188,7 @@ export async function exportArchive(
           collections: data.types,
           views: data.views,
           skills: data.skills,
+          habits: data.habits.map((h) => h.text),
           routines: data.routines,
           entries: data.entries,
           files: data.files.map((f) => ({
@@ -249,6 +202,22 @@ export async function exportArchive(
       ),
     );
   }
+
+  // What Trame says of their mail (spec 095); the messages themselves stay in their mailboxes.
+  const mail = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<Record<string, unknown>>(
+          `select m.sent_at as date, m.sender as "from", m.sender_name as name, m.subject, m.kind, m.summary,
+             m.draft, m.state, m.entry_id as entry, t.name as mailbox
+           from mail_items m join tools t on t.id = m.tool_id where m.account_id = $1 order by m.sent_at`,
+          [account.id],
+        )
+      ).rows,
+  );
+  if (mail.length) tree['mail.json'] = strToU8(JSON.stringify(mail, null, 2));
 
   tree['README.md'] = strToU8(t.readme(day, folders));
   return { bytes: zipSync(tree, { level: 6 }), name: `trame-export-${day}.zip` };
@@ -264,6 +233,8 @@ export async function deleteAccount(
   originals: Originals,
   account: Account,
   confirm: string,
+  /** What else the account holds elsewhere, withdrawn before it goes. */
+  leave?: (account: Account) => Promise<void>,
 ): Promise<{ removedSpaces: number; leftSpaces: number }> {
   if (!(DELETE_WORDS as readonly string[]).includes(confirm.trim()))
     throw new AppError('confirm_mismatch', 400);
@@ -286,6 +257,7 @@ export async function deleteAccount(
   // Checked before anything is undone, then again inside the deletion.
   await withSystem(db, check);
   await driveDisconnect(db, originals, account);
+  await leave?.(account);
 
   const { refs, removed, left } = await withSystem(db, async (c) => {
     const rows = await check(c);

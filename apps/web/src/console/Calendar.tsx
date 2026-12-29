@@ -2,9 +2,17 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
-import { canPropose, type Entry, type Field, type Type } from './api.ts';
+import {
+  canAddIn,
+  canPropose,
+  type CalendarMode,
+  type Entry,
+  type Field,
+  type Type,
+} from './api.ts';
 import { useConsole } from './context.tsx';
-import { titleOf } from './format.ts';
+import { appColor, daysUntil, formatDate, relative, titleOf } from './format.ts';
+import { openProps } from './press.ts';
 import {
   addDays,
   atNoon,
@@ -17,6 +25,9 @@ import {
   timed,
   valueAt,
 } from './time.ts';
+import { doneOf } from '@trame/contracts';
+import { ToPlaceList, placeable, type ToPlace } from './ToPlace.tsx';
+import { EventWindow } from './EventWindow.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** An event read from the person's own calendar: shown, never written (spec 017). */
@@ -27,11 +38,17 @@ export interface OuterEvent {
   end: string;
   allDay: boolean;
   link: string | null;
+  place?: string;
+  /** Where it is joined on video. */
+  meet?: string;
+  guests?: { email: string; name?: string; answer: 'yes' | 'no' | 'maybe' | 'waiting' }[];
+  /** Which of the person's calendars it is in, and the colour it has there (spec 076). */
+  calendar?: string;
+  color?: string;
 }
 
-export type CalendarMode = 'day' | 'week' | 'month' | 'list';
-const MODES: CalendarMode[] = ['day', 'week', 'month', 'list'];
-const MODE_NAME: Record<CalendarMode, () => string> = {
+export const MODES: CalendarMode[] = ['day', 'week', 'month', 'list'];
+export const MODE_NAME: Record<CalendarMode, () => string> = {
   day: m.cal_day,
   week: m.agenda_week,
   month: m.agenda_month,
@@ -40,6 +57,10 @@ const MODE_NAME: Record<CalendarMode, () => string> = {
 /** One hour of the grid, in pixels; the grid runs from 00:00 to 24:00. */
 const HOUR = 48;
 const SNAP = 15;
+/** What the list reads of the outer calendar and the routines; its entries have no end. */
+const LIST_DAYS = 60;
+/** How many days of the list show at first, and how many more each time. */
+const LIST_SLICE = 60;
 
 type DateField = Extract<Field, { kind: 'date' }>;
 interface Item {
@@ -53,6 +74,8 @@ interface Item {
   outer?: OuterEvent;
   /** A routine's run (spec 025): shown where it happens, opened in Settings › Routines. */
   mark?: boolean;
+  /** Its app's colour, or its calendar's. */
+  color?: string | undefined;
 }
 
 /** A routine's run on the calendar: when, and the sentence that says what it does. */
@@ -73,14 +96,11 @@ function rangeOf(mode: CalendarMode, anchor: string): string[] {
     const first = monday(anchor);
     return Array.from({ length: 7 }, (_, i) => addDays(first, i));
   }
+  if (mode === 'list') return Array.from({ length: LIST_DAYS }, (_, i) => addDays(anchor, i));
   const a = atNoon(anchor);
   const start = iso(new Date(a.getFullYear(), a.getMonth(), 1, 12));
   const last = iso(new Date(a.getFullYear(), a.getMonth() + 1, 0, 12));
   const days: string[] = [];
-  if (mode === 'list') {
-    for (let d = start; d <= last; d = addDays(d, 1)) days.push(d);
-    return days;
-  }
   for (let d = monday(start); d <= last || days.length % 7; d = addDays(d, 1)) days.push(d);
   return days;
 }
@@ -91,6 +111,8 @@ function itemsOf(
   types: Type[],
   events: OuterEvent[],
   marks: RoutineMark[],
+  /** The colour of each app, by its id. */
+  colors: Map<string, string>,
 ): Item[] {
   const out: Item[] = [];
   for (const r of marks)
@@ -117,6 +139,7 @@ function itemsOf(
         deadline: field.deadline,
         entry,
         field,
+        color: type?.appId ? colors.get(type.appId) : undefined,
       });
     }
   }
@@ -129,8 +152,21 @@ function itemsOf(
       title: e.title || m.agenda_untitled(),
       deadline: false,
       outer: e,
+      color: e.color,
     });
   return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** When it is, in words: its day, then its hours or its last day. */
+function whenOf({ start, end }: Item): string {
+  const long: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+  const [day, last] = [start.slice(0, 10), (end ?? start).slice(0, 10)];
+  const hour = (at: string) => (timed(at) ? `, ${at.slice(11, 16)}` : '');
+  const first = `${label(day, long)}${hour(start)}`;
+  if (!end || end === start) return first;
+  return day === last
+    ? `${first}–${end.slice(11, 16)}`
+    : `${first} – ${label(last, long)}${hour(end)}`;
 }
 
 /** Whether an item covers a day: its start day, or every day up to its end. */
@@ -177,19 +213,28 @@ export function Calendar({
   events = [],
   marks = [],
   onRange,
+  opens = null,
 }: Readonly<{
   types: Type[];
   entries: Entry[];
   events?: OuterEvent[];
   marks?: RoutineMark[];
   onRange?: (from: string, to: string) => void;
+  /** How a view opens it (spec 034); else the mode this device chose last. */
+  opens?: CalendarMode | null;
 }>) {
-  const { space, submit } = useConsole();
+  const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const today = iso(new Date());
-  const [mode, setMode] = useState<CalendarMode>('week');
+  const [mode, setMode] = useState<CalendarMode>(opens ?? 'week');
+  const [earlier, setEarlier] = useState(false);
+  const [slice, setSlice] = useState(LIST_SLICE);
   const [anchor, setAnchor] = useState(today);
+  /** The event of their own calendar being looked at. */
+  const [seen, setSeen] = useState<Item | null>(null);
   const [pick, setPick] = useState<{ day: string; at: number | null } | null>(null);
+  const [placing, setPlacing] = useState<ToPlace | null>(null);
+  const [aside, setAside] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const scroller = useRef<HTMLDivElement>(null);
   // Where the dragged block was held, in minutes below its top: its top lands where it is dropped.
@@ -199,20 +244,32 @@ export function Calendar({
   const to = days[days.length - 1]!;
   const writes = canPropose(space.role);
   // Collections an entry can be added to from a slot: those with a date field.
-  const dated = types.filter((t) => t.fields.some((f) => f.kind === 'date'));
+  const dated = types.filter(
+    (t) => canAddIn(space, t.id) && t.fields.some((f) => f.kind === 'date'),
+  );
 
   // A phone opens on one day; the mode chosen last is kept on this device.
   useEffect(() => {
     const kept = localStorage.getItem('trame.calendar.mode') as CalendarMode | null;
-    if (kept && MODES.includes(kept)) setMode(kept);
+    if (opens) setMode(opens);
+    else if (kept && MODES.includes(kept)) setMode(kept);
     else if (matchMedia('(max-width:760px)').matches) setMode('day');
+    setAside(localStorage.getItem('trame.calendar.aside') === '1');
     const tick = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(tick);
-  }, []);
+  }, [opens]);
   useEffect(() => onRange?.(from, to), [from, to, onRange]);
+  const toPlace = useMemo(() => placeable(entries, types, today), [entries, types, today]);
   const items = useMemo(
-    () => itemsOf(entries, types, events, marks),
-    [entries, types, events, marks],
+    () =>
+      itemsOf(
+        entries,
+        types,
+        events,
+        marks,
+        new Map(structure.apps.map((a) => [a.id, appColor(a.hue)])),
+      ),
+    [entries, types, events, marks, structure.apps],
   );
   // The grid opens an hour before now (or at 7 h on other days), but never below the first event
   // of the days shown: the morning is not hidden in the evening (audit 028).
@@ -234,7 +291,7 @@ export function Calendar({
 
   const choose = (next: CalendarMode) => {
     setMode(next);
-    localStorage.setItem('trame.calendar.mode', next);
+    if (!opens) localStorage.setItem('trame.calendar.mode', next);
   };
   const step = (n: number) => {
     if (mode === 'day') return setAnchor(addDays(anchor, n));
@@ -247,10 +304,15 @@ export function Calendar({
       ? label(anchor, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       : mode === 'week'
         ? `${label(from, { day: 'numeric', month: 'short' })} – ${label(to, { day: 'numeric', month: 'short', year: 'numeric' })}`
-        : label(anchor, { month: 'long', year: 'numeric' });
+        : mode === 'list'
+          ? m.cal_from({
+              date: label(anchor, { day: 'numeric', month: 'long', year: 'numeric' }),
+            })
+          : label(anchor, { month: 'long', year: 'numeric' });
 
   /** Adds an entry on a day (and at an hour): straight in the only dated collection, else asks. */
   function add(day: string, at: number | null) {
+    if (placing) return void place(placing, day, at);
     if (!writes || !dated.length) return;
     if (dated.length > 1) return setPick({ day, at });
     open(dated[0]!, day, at);
@@ -284,14 +346,14 @@ export function Calendar({
             params: { space: space.id },
             search: { tab: 'routines' },
           })
-        : item.outer?.link
-          ? window.open(item.outer.link, '_blank', 'noopener')
-          : undefined;
+        : setSeen(item);
 
   /** Moves the dragged entry's date to the day (and the minute) it was dropped on. */
   async function drop(event: DragEvent, day: string, at: number | null) {
     event.preventDefault();
     const key = event.dataTransfer.getData('text/x-trame-item');
+    const waiting = toPlace.find((p) => key === `place:${p.entry.id}`);
+    if (waiting) return place(waiting, day, at);
     const item = items.find((i) => i.key === key);
     if (!item?.entry || !item.field) return;
     const value = String(item.entry.values[item.field.key]);
@@ -300,6 +362,32 @@ export function Calendar({
     await submit(
       { ops: [{ op: 'entry.update', entry: item.entry.id, values: { [item.field.key]: next } }] },
       m.cal_moved({ title: item.title }),
+    );
+  }
+  /** Gives a day (and an hour, where the field has one) to what waited for it. */
+  async function place({ entry, field }: ToPlace, day: string, at: number | null) {
+    setPlacing(null);
+    const old = entry.values[field.key];
+    const value =
+      typeof old === 'string' && old
+        ? moveValue(old, day, at ?? undefined)
+        : valueAt(field, day, at);
+    await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values: { [field.key]: value } }] },
+      m.place_done({ title: titleOf(entry) }),
+    );
+  }
+  /** An entry dragged back to the list loses its day. */
+  async function unplace(event: DragEvent) {
+    event.preventDefault();
+    const item = items.find((i) => i.key === event.dataTransfer.getData('text/x-trame-item'));
+    if (!item?.entry || !item.field) return;
+    // Only what can be done waits in the list: anything else would lose its day and show nowhere.
+    const type = types.find((t) => t.id === item.entry!.typeId);
+    if (!type || !doneOf(type.fields)) return;
+    await submit(
+      { ops: [{ op: 'entry.update', entry: item.entry.id, values: { [item.field.key]: null } }] },
+      m.place_removed({ title: item.title }),
     );
   }
   /** The minute under the pointer: to the quarter for a drop, to the half hour for a new entry. */
@@ -321,12 +409,13 @@ export function Calendar({
         type="button"
         className={[
           className,
+          item.color && !item.deadline ? 'tint' : '',
           item.outer ? 'outer' : '',
           item.mark ? 'mark' : '',
           item.deadline ? 'warnc' : '',
           moves ? 'moves' : '',
         ].join(' ')}
-        style={style}
+        style={item.color ? { ...style, ['--cc' as string]: item.color } : style}
         title={`${span}${item.title}${item.field ? ` · ${item.field.label}` : ''}`}
         draggable={moves}
         onDragStart={(e) => {
@@ -335,6 +424,8 @@ export function Calendar({
           grab.current = className === 'cal-ev' ? ((e.clientY - top) / HOUR) * 60 : 0;
         }}
         onClick={(e) => {
+          // While something waits for its day, the click is for the day under it.
+          if (placing) return;
           e.stopPropagation();
           show(item);
         }}
@@ -377,6 +468,7 @@ export function Calendar({
             type="button"
             className={d === today ? 'cal-hd now' : 'cal-hd'}
             onClick={() => {
+              if (placing) return void place(placing, d, null);
               setAnchor(d);
               choose('day');
             }}
@@ -450,6 +542,7 @@ export function Calendar({
             type="button"
             className="md"
             onClick={(e) => {
+              if (placing) return;
               e.stopPropagation();
               setAnchor(d);
               choose('day');
@@ -463,39 +556,86 @@ export function Calendar({
     </div>
   );
 
-  const shown = days.filter((d) => items.some((i) => covers(i, d)));
+  // The list is every date from the day chosen, however far; what came before opens on demand. What
+  // began before and still runs is on that first day.
+  const dayOf = (i: Item) => {
+    const day = i.start.slice(0, 10);
+    return day < anchor && covers(i, anchor) ? anchor : day;
+  };
+  const past = items.filter((i) => dayOf(i) < anchor);
+  const listed = new Map<string, Item[]>();
+  for (const i of mode !== 'list' ? [] : earlier ? items : items.filter((x) => dayOf(x) >= anchor))
+    listed.set(dayOf(i), [...(listed.get(dayOf(i)) ?? []), i]);
+  const shown = [...listed].sort(([a], [b]) => a.localeCompare(b));
+  const line = (i: Item, d: string) => {
+    const there = i.start.slice(0, 10) === d;
+    const warn = i.deadline && daysUntil(i.start) <= 30;
+    const type = types.length > 1 ? types.find((t) => t.id === i.entry?.typeId)?.name : undefined;
+    const ending =
+      !i.end || i.mark
+        ? ''
+        : i.end.slice(0, 10) > i.start.slice(0, 10)
+          ? m.cal_until({ date: formatDate(i.end.slice(0, 10)) })
+          : timed(i.end) && there
+            ? `${i.start.slice(11, 16)}–${i.end.slice(11, 16)}`
+            : '';
+    const said = [
+      i.outer ? m.calendar_brand() : i.mark ? m.cal_routine() : i.field?.label,
+      type,
+      ending,
+    ];
+    return (
+      <div key={i.key} className="it click" {...openProps(() => show(i))}>
+        <span className={warn ? 't num warnc' : 't num'}>
+          {timed(i.start) && there ? i.start.slice(11, 16) : m.agenda_all_day()}
+        </span>
+        <span className="body">
+          <b className={warn ? 'warnc' : undefined}>
+            {i.color ? <i className="cal-dot" style={{ background: i.color }} /> : null}
+            {i.title}
+          </b>
+          <small>{said.filter(Boolean).join(' · ')}</small>
+        </span>
+      </div>
+    );
+  };
   const list = (
     <div className="cal-list">
-      {shown.map((d) => (
+      {past.length ? (
+        <button
+          className="btn sm ghost earlier"
+          type="button"
+          aria-expanded={earlier}
+          onClick={() => setEarlier(!earlier)}
+        >
+          {earlier ? m.cal_earlier_hide() : m.cal_earlier({ count: past.length })}
+        </button>
+      ) : null}
+      {shown.slice(0, slice).map(([d, mine]) => (
         <div key={d}>
           <div className="sec-h">
-            <h3>{label(d, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-            {d === today ? <span className="n">{m.agenda_today()}</span> : null}
+            <h3>
+              {label(d, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                ...(d.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+              })}
+            </h3>
+            <span className="n">{relative(d)}</span>
           </div>
-          <section className="blk">
-            {items
-              .filter((i) => covers(i, d))
-              .map((i) => (
-                <div key={i.key} className="it click" onClick={() => show(i)}>
-                  <span className={i.deadline ? 't num warnc' : 't num'}>
-                    {timed(i.start) && i.start.slice(0, 10) === d
-                      ? i.start.slice(11, 16)
-                      : m.agenda_all_day()}
-                  </span>
-                  <span className="body">
-                    <b>{i.title}</b>
-                    <small>
-                      {i.outer ? m.calendar_brand() : i.mark ? m.cal_routine() : i.field?.label}
-                      {i.end && timed(i.end) && !i.mark && i.start.slice(0, 10) === d
-                        ? ` · ${i.start.slice(11, 16)}–${i.end.slice(11, 16)}`
-                        : ''}
-                    </small>
-                  </span>
-                </div>
-              ))}
-          </section>
+          <section className="blk">{mine.map((i) => line(i, d))}</section>
         </div>
       ))}
+      {shown.length > slice ? (
+        <button
+          className="btn sm ghost more"
+          type="button"
+          onClick={() => setSlice(slice + LIST_SLICE)}
+        >
+          {m.cal_more({ count: shown.length - slice })}
+        </button>
+      ) : null}
       {shown.length ? null : <div className="empty">{m.cal_nothing()}</div>}
     </div>
   );
@@ -524,6 +664,21 @@ export function Calendar({
         </button>
         <b className="cal-when">{title}</b>
         <div className="sp" />
+        {writes && types.some((t) => dated.includes(t) && doneOf(t.fields)) ? (
+          <button
+            className={`btn sm${aside ? ' on' : ' ghost'}`}
+            type="button"
+            aria-expanded={aside}
+            onClick={() => {
+              setAside(!aside);
+              setPlacing(null);
+              localStorage.setItem('trame.calendar.aside', aside ? '0' : '1');
+            }}
+          >
+            <Icon name="i-inbox" />
+            {toPlace.length ? m.place_count({ count: toPlace.length }) : m.place_title()}
+          </button>
+        ) : null}
         <div className="seg" role="group" aria-label={m.agenda_mode()}>
           {MODES.map((k) => (
             <button
@@ -538,7 +693,38 @@ export function Calendar({
           ))}
         </div>
       </div>
-      {mode === 'month' ? month : mode === 'list' ? list : grid}
+      {placing ? (
+        <div className="place-now" role="status">
+          <span>{m.place_now({ title: titleOf(placing.entry) })}</span>
+          <button className="btn sm ghost" type="button" onClick={() => setPlacing(null)}>
+            {m.dash_cancel()}
+          </button>
+        </div>
+      ) : null}
+      <div className={`cal-with${aside && writes ? ' aside' : ''}${placing ? ' placing' : ''}`}>
+        <div className="cal-main">{mode === 'month' ? month : mode === 'list' ? list : grid}</div>
+        {aside && writes ? (
+          <ToPlaceList
+            items={toPlace}
+            types={types}
+            chosen={placing}
+            onChoose={(p) => {
+              // Several days to touch: one alone, or the list, has none to choose from.
+              if (mode === 'list' || mode === 'day') choose('week');
+              setPlacing(placing?.entry.id === p.entry.id ? null : p);
+            }}
+            onDrop={(e) => void unplace(e)}
+          />
+        ) : null}
+      </div>
+      {seen?.outer ? (
+        <EventWindow
+          event={seen.outer}
+          title={seen.title}
+          when={whenOf(seen)}
+          onClose={() => setSeen(null)}
+        />
+      ) : null}
       {pick ? (
         <div className="cal-pick" role="dialog" aria-label={m.cal_add_in()}>
           <b>{m.cal_add_in()}</b>

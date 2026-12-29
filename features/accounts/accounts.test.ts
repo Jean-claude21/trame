@@ -198,9 +198,16 @@ describe.skipIf(!adminUrl)('accounts on a real Postgres', () => {
     ).rejects.toThrow();
   });
 
-  it('gives the admin role to listed addresses', async () => {
-    const response = await post('/auth/sign-up', signUpBody('root@example.com'));
-    expect(((await response.json()) as { role: string }).role).toBe('admin');
+  it('gives the admin role to a listed address once it is proved (spec 066)', async () => {
+    const role = async (response: Response) => ((await response.json()) as { role: string }).role;
+    // Anyone may type it: that alone gives nothing, at the first sign-in or the next.
+    expect(await role(await post('/auth/sign-up', signUpBody('root@example.com')))).toBe('member');
+    const again = { email: 'root@example.com', password: GOOD };
+    expect(await role(await post('/auth/sign-in', again))).toBe('member');
+    await post('/auth/forgot', { email: 'root@example.com' });
+    const token = /token=([\w-]+)/.exec(outbox.at(-1)!.text)![1]!;
+    await post('/auth/reset', { token, password: GOOD, confirm: GOOD });
+    expect(await role(await post('/auth/sign-in', again))).toBe('admin');
   });
 
   it('asks again for terms of a newer version (C11)', async () => {
@@ -213,6 +220,18 @@ describe.skipIf(!adminUrl)('accounts on a real Postgres', () => {
     expect(((await me.json()) as { termsAccepted: boolean }).termsAccepted).toBe(false);
     const accepted = await post('/v1/me/terms', { accepted: true }, cookie);
     expect(((await accepted.json()) as { termsAccepted: boolean }).termsAccepted).toBe(true);
+  });
+
+  it('keeps the chosen mascot, one of three (spec 061)', async () => {
+    const signedIn = await post('/auth/sign-in', { email: 'bob@example.com', password: GOOD });
+    const cookie = `trame_session=${sessionOf(signedIn)}`;
+    const mine = async () =>
+      ((await (await app.request('/v1/me', { headers: { cookie } })).json()) as { mascot: string })
+        .mascot;
+    expect(await mine()).toBe('weaver');
+    expect((await post('/v1/me/mascot', { mascot: 'cat' }, cookie)).status).toBe(204);
+    expect(await mine()).toBe('cat');
+    expect((await post('/v1/me/mascot', { mascot: 'dog' }, cookie)).status).toBe(400);
   });
 
   it('refuses writes from another origin or as a form', async () => {

@@ -29,7 +29,6 @@ describe('what a view keeps (spec 023)', () => {
     name: 'A',
     appId: null,
     description: '',
-    rules: { sum: false, stages: false },
     fields: [
       { key: 'title', label: 'T', kind: 'text', long: false, unique: false },
       { key: 'on', label: 'Le', kind: 'date', deadline: false },
@@ -58,6 +57,7 @@ describe('what a view keeps (spec 023)', () => {
 describe('a routine on the calendar (spec 025)', () => {
   const base = {
     id: 'r',
+    spaceId: 's1',
     accountId: 'a',
     what: { kind: 'remind' as const, text: 'x' },
     where: 'chat' as const,

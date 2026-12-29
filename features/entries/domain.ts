@@ -1,20 +1,32 @@
 import { z } from 'zod';
+import { fillTemplate, ME } from '@trame/contracts';
 
 /**
  * The shape of a field this domain reads: the structure feature's `Field`, described here so the
  * domain stays pure (it matches it field for field).
  */
 type Base = { key: string; label: string; required?: boolean | undefined };
+type Bounds = { atLeast?: number | undefined; atMost?: number | undefined };
 export type Field = Base &
   (
-    | { kind: 'text'; long: boolean; unique: boolean }
-    | { kind: 'date'; deadline: boolean; time?: boolean; end?: boolean }
-    | { kind: 'checkbox' }
-    | { kind: 'money'; currency: string }
-    | { kind: 'number'; unit?: string | undefined }
-    | { kind: 'choice'; options: string[]; multiple: boolean }
+    | { kind: 'text'; long: boolean; unique: boolean; default?: string | undefined }
+    | {
+        kind: 'date';
+        deadline: boolean;
+        time?: boolean;
+        end?: boolean;
+        default?: 'today' | undefined;
+      }
+    | { kind: 'checkbox'; default?: boolean | undefined }
+    | ({ kind: 'money'; currency: string; default?: string | undefined } & Bounds)
+    | ({ kind: 'number'; unit?: string | undefined; default?: number | undefined } & Bounds)
+    | { kind: 'choice'; options: string[]; multiple: boolean; default?: string | undefined }
     | { kind: 'file'; multiple: boolean }
     | { kind: 'link'; target: string; multiple: boolean }
+    | { kind: 'person'; multiple: boolean; default?: 'me' | undefined }
+    /** Computed on each read (spec 029): never written, never stored. */
+    | { kind: 'rollup' }
+    | { kind: 'formula' }
   );
 
 /** Whether an entry needs this value: as the field says, else only the title. */
@@ -35,6 +47,8 @@ export type Values = Record<string, Value>;
  * read or deduced value a person checked (spec 026), its source kept.
  */
 export const PROVENANCE_HOW = ['said', 'read', 'deduced', 'confirmed'] as const;
+/** How a computed value is marked when read (spec 029); never given by a writer. */
+export const COMPUTED_HOW = 'computed';
 /** Values a person has not checked yet: read in a file or deduced by an assistant. */
 export const UNSURE_HOW = ['read', 'deduced'] as const;
 export const Provenance = z.object({
@@ -48,7 +62,14 @@ export const ProvenanceMap = z.record(z.string(), Provenance);
 export type ValueProblem =
   | { code: 'unknown_field'; key: string }
   | { code: 'bad_value'; key: string; kind: string }
-  | { code: 'required'; key: string };
+  | { code: 'required'; key: string }
+  | { code: 'computed'; key: string }
+  | {
+      code: 'out_of_bounds';
+      key: string;
+      atLeast?: number | undefined;
+      atMost?: number | undefined;
+    };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MOMENT = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
@@ -165,7 +186,11 @@ export function checkValue(field: Field, raw: unknown): Value | undefined {
       }
       return refs;
     }
-    case 'link': {
+    case 'rollup':
+    case 'formula':
+      return undefined;
+    case 'link':
+    case 'person': {
       const list = field.multiple ? raw : [raw];
       if (
         !Array.isArray(list) ||
@@ -194,12 +219,20 @@ export function mergeValues(
   for (const [key, raw] of Object.entries(patch)) {
     const field = fields.find((f) => f.key === key);
     if (!field) return { problem: { code: 'unknown_field', key } };
+    if (field.kind === 'rollup' || field.kind === 'formula')
+      return { problem: { code: 'computed', key } };
     if (raw === null) {
       delete next[key];
       continue;
     }
     const value = checkValue(field, raw);
     if (value === undefined) return { problem: { code: 'bad_value', key, kind: field.kind } };
+    if (field.kind === 'number' || field.kind === 'money') {
+      const n = Number(typeof value === 'object' ? (value as { amount: string }).amount : value);
+      const { atLeast, atMost } = field;
+      if (n < (atLeast ?? -Infinity) || n > (atMost ?? Infinity))
+        return { problem: { code: 'out_of_bounds', key, atLeast, atMost } };
+    }
     next[key] = value;
   }
   // Values of fields removed from the type since stay readable but are not required.
@@ -208,6 +241,99 @@ export function mergeValues(
       return { problem: { code: 'required', key: field.key } };
   return { values: next };
 }
+
+/**
+ * The values a new entry starts with (spec 035): the default of each field that was given nothing.
+ * A field given `null` was left empty on purpose, and stays so.
+ */
+export function withDefaults(
+  fields: Field[],
+  given: Record<string, unknown>,
+  today: string,
+): Record<string, unknown> {
+  const out = { ...given };
+  for (const field of fields) {
+    if (!('default' in field) || field.default === undefined || field.key in given) continue;
+    out[field.key] =
+      field.kind === 'date'
+        ? today
+        : 'multiple' in field && field.multiple
+          ? [field.default]
+          : field.default;
+  }
+  return out;
+}
+
+/** The people an entry's person fields name, to check they are members. */
+export function personTargets(
+  fields: Field[],
+  values: Record<string, unknown>,
+): { key: string; ids: string[] }[] {
+  return fields.flatMap((f) => {
+    const v = f.kind === 'person' ? values[f.key] : undefined;
+    return v == null ? [] : [{ key: f.key, ids: (Array.isArray(v) ? v : [v]).map(String) }];
+  });
+}
+
+/** `me` and a member's e-mail, in a person field, become the member (spec 037). */
+export function namePeople(
+  fields: Field[],
+  values: Record<string, unknown>,
+  people: { id: string; email: string }[],
+  me: string,
+): Record<string, unknown> {
+  const one = (raw: unknown) => {
+    if (typeof raw !== 'string') return raw;
+    const said = raw.trim().toLowerCase();
+    return said === ME ? me : (people.find((p) => p.email.toLowerCase() === said)?.id ?? raw);
+  };
+  const out = { ...values };
+  for (const f of fields)
+    if (f.kind === 'person' && out[f.key] != null)
+      out[f.key] = Array.isArray(out[f.key]) ? (out[f.key] as unknown[]).map(one) : one(out[f.key]);
+  return out;
+}
+
+/**
+ * What a template may not hold (spec 037): a field that is gone or that nobody writes, or a value
+ * its field refuses. Files are given when the entry is made, never by a template. Returns the key.
+ */
+export function templateProblem(
+  fields: Field[],
+  values: Record<string, unknown>,
+): { key: string } | null {
+  const day = { today: '2026-01-01', locale: 'en' };
+  const someone = '00000000-0000-4000-8000-000000000000';
+  for (const [key, raw] of Object.entries(values)) {
+    const field = fields.find((f) => f.key === key);
+    if (!field || field.kind === 'file') return { key };
+    const filled = fillTemplate(fields, { [key]: raw }, day);
+    // Who is a member is known when it is used: here, a person only has to look like one.
+    const said =
+      field.kind === 'person'
+        ? JSON.parse(
+            JSON.stringify(filled, (_, v: unknown) =>
+              typeof v === 'string' && (v === ME || v.includes('@')) ? someone : v,
+            ),
+          )
+        : filled;
+    if (raw === null || 'problem' in mergeValues([{ ...field, required: false }], {}, said))
+      return { key };
+  }
+  return null;
+}
+
+/** The templates once the fields changed: what a field no longer takes is forgotten. */
+export const prunedTemplates = <T extends { values: Record<string, unknown> }>(
+  fields: Field[],
+  templates: T[],
+): T[] =>
+  templates.map((t) => ({
+    ...t,
+    values: Object.fromEntries(
+      Object.entries(t.values).filter(([k, v]) => !templateProblem(fields, { [k]: v })),
+    ),
+  }));
 
 /** The keys of link values, by field, to check their targets in the space. */
 export function linkTargets(
@@ -274,8 +400,8 @@ export type Effect =
   | { kind: 'routine.created'; id: string; after: unknown }
   | { kind: 'routine.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'routine.deleted'; id: string; before: unknown }
-  | { kind: 'agent.created'; id: string; after: unknown }
-  | { kind: 'agent.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'access.created'; id: string; after: unknown }
+  | { kind: 'access.updated'; id: string; before: unknown; after: unknown }
   | { kind: 'file.added'; id: string }
   | { kind: 'file.versioned'; id: string; before: unknown; after: unknown }
   | { kind: 'file.forgotten'; id: string };

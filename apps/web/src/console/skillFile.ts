@@ -6,6 +6,7 @@ export interface SkillText {
   name: string;
   description: string;
   body: string;
+  category: string;
 }
 
 const quote = (value: string) =>
@@ -17,6 +18,7 @@ export function skillFile(skill: SkillText): string {
     '---',
     `name: ${quote(skill.name)}`,
     `description: ${quote(skill.description.replace(/\s*\n\s*/g, ' '))}`,
+    ...(skill.category ? [`category: ${quote(skill.category)}`] : []),
     '---',
     '',
     skill.body.trim(),
@@ -64,5 +66,6 @@ export function readSkillFile(text: string, fallback = ''): SkillText {
     name: (meta.name || heading || fallback).slice(0, 80),
     description: (meta.description ?? '').slice(0, 400),
     body: body.trim(),
+    category: (meta.category ?? '').slice(0, 40).trim(),
   };
 }

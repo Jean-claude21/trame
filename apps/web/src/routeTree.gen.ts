@@ -10,14 +10,25 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ArriveRouteImport } from './routes/arrive'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as ForgotRouteImport } from './routes/forgot'
+import { Route as GoRouteImport } from './routes/go'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ResetRouteImport } from './routes/reset'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ShareRouteImport } from './routes/share'
+import { Route as SharedRouteImport } from './routes/shared'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as LangIndexRouteImport } from './routes/$lang.index'
+import { Route as LangPageRouteImport } from './routes/$lang.$page'
+import { Route as CompanionIndexRouteImport } from './routes/companion.index'
+import { Route as CompanionSpaceRouteImport } from './routes/companion.$space'
 import { Route as LegalPageRouteImport } from './routes/legal.$page'
 import { Route as SSpaceRouteImport } from './routes/s.$space'
 import { Route as SSpaceIndexRouteImport } from './routes/s.$space.index'
@@ -26,17 +37,31 @@ import { Route as SSpaceAllRouteImport } from './routes/s.$space.all'
 import { Route as SSpaceAppsRouteImport } from './routes/s.$space.apps'
 import { Route as SSpaceFilesRouteImport } from './routes/s.$space.files'
 import { Route as SSpaceHistoryRouteImport } from './routes/s.$space.history'
+import { Route as SSpaceMailRouteImport } from './routes/s.$space.mail'
+import { Route as SSpaceMapRouteImport } from './routes/s.$space.map'
 import { Route as SSpaceNewAppRouteImport } from './routes/s.$space.new-app'
 import { Route as SSpaceSettingsRouteImport } from './routes/s.$space.settings'
 import { Route as SSpaceSkillsRouteImport } from './routes/s.$space.skills'
+import { Route as SSpaceTalkRouteImport } from './routes/s.$space.talk'
 import { Route as SSpaceAppAppRouteImport } from './routes/s.$space.app.$app'
 import { Route as SSpaceCTypeRouteImport } from './routes/s.$space.c.$type'
+import { Route as SSpaceSharedShareRouteImport } from './routes/s.$space.shared.$share'
 import { Route as SSpaceAppAppStructureRouteImport } from './routes/s.$space.app.$app_.structure'
 import { Route as SSpaceCTypeStructureRouteImport } from './routes/s.$space.c.$type_.structure'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArriveRoute = ArriveRouteImport.update({
+  id: '/arrive',
+  path: '/arrive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectRoute = ConnectRouteImport.update({
@@ -49,6 +74,11 @@ const ForgotRoute = ForgotRouteImport.update({
   path: '/forgot',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GoRoute = GoRouteImport.update({
+  id: '/go',
+  path: '/go',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
@@ -59,9 +89,29 @@ const InviteRoute = InviteRouteImport.update({
   path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetRoute = ResetRouteImport.update({
   id: '/reset',
   path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShareRoute = ShareRouteImport.update({
+  id: '/share',
+  path: '/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedRoute = SharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -77,6 +127,26 @@ const SignUpRoute = SignUpRouteImport.update({
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangIndexRoute = LangIndexRouteImport.update({
+  id: '/$lang/',
+  path: '/$lang/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LangPageRoute = LangPageRouteImport.update({
+  id: '/$lang/$page',
+  path: '/$lang/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionIndexRoute = CompanionIndexRouteImport.update({
+  id: '/companion/',
+  path: '/companion/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanionSpaceRoute = CompanionSpaceRouteImport.update({
+  id: '/companion/$space',
+  path: '/companion/$space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPageRoute = LegalPageRouteImport.update({
@@ -119,6 +189,16 @@ const SSpaceHistoryRoute = SSpaceHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceMailRoute = SSpaceMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => SSpaceRoute,
+} as any)
+const SSpaceMapRoute = SSpaceMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceNewAppRoute = SSpaceNewAppRouteImport.update({
   id: '/new-app',
   path: '/new-app',
@@ -134,6 +214,11 @@ const SSpaceSkillsRoute = SSpaceSkillsRouteImport.update({
   path: '/skills',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceTalkRoute = SSpaceTalkRouteImport.update({
+  id: '/talk',
+  path: '/talk',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceAppAppRoute = SSpaceAppAppRouteImport.update({
   id: '/app/$app',
   path: '/app/$app',
@@ -142,6 +227,11 @@ const SSpaceAppAppRoute = SSpaceAppAppRouteImport.update({
 const SSpaceCTypeRoute = SSpaceCTypeRouteImport.update({
   id: '/c/$type',
   path: '/c/$type',
+  getParentRoute: () => SSpaceRoute,
+} as any)
+const SSpaceSharedShareRoute = SSpaceSharedShareRouteImport.update({
+  id: '/shared/$share',
+  path: '/shared/$share',
   getParentRoute: () => SSpaceRoute,
 } as any)
 const SSpaceAppAppStructureRoute = SSpaceAppAppStructureRouteImport.update({
@@ -157,79 +247,124 @@ const SSpaceCTypeStructureRoute = SSpaceCTypeStructureRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
+  '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/$lang/': typeof LangIndexRoute
+  '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/mail': typeof SSpaceMailRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
+  '/s/$space/talk': typeof SSpaceTalkRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
+  '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/$lang': typeof LangIndexRoute
+  '/companion': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/mail': typeof SSpaceMailRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
+  '/s/$space/talk': typeof SSpaceTalkRoute
   '/s/$space': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/arrive': typeof ArriveRoute
   '/connect': typeof ConnectRoute
   '/forgot': typeof ForgotRoute
+  '/go': typeof GoRoute
   '/health': typeof HealthRoute
   '/invite': typeof InviteRoute
+  '/plan': typeof PlanRoute
   '/reset': typeof ResetRoute
+  '/settings': typeof SettingsRoute
+  '/share': typeof ShareRoute
+  '/shared': typeof SharedRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/welcome': typeof WelcomeRoute
+  '/$lang/$page': typeof LangPageRoute
+  '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
   '/s/$space': typeof SSpaceRouteWithChildren
+  '/$lang/': typeof LangIndexRoute
+  '/companion/': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
   '/s/$space/all': typeof SSpaceAllRoute
   '/s/$space/apps': typeof SSpaceAppsRoute
   '/s/$space/files': typeof SSpaceFilesRoute
   '/s/$space/history': typeof SSpaceHistoryRoute
+  '/s/$space/mail': typeof SSpaceMailRoute
+  '/s/$space/map': typeof SSpaceMapRoute
   '/s/$space/new-app': typeof SSpaceNewAppRoute
   '/s/$space/settings': typeof SSpaceSettingsRoute
   '/s/$space/skills': typeof SSpaceSkillsRoute
+  '/s/$space/talk': typeof SSpaceTalkRoute
   '/s/$space/': typeof SSpaceIndexRoute
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
+  '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
   '/s/$space/app/$app_/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type_/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -237,94 +372,150 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
+    | '/arrive'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
+    | '/settings'
+    | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
+    | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/$lang/'
+    | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/mail'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
+    | '/s/$space/talk'
     | '/s/$space/'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
+    | '/arrive'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
+    | '/settings'
+    | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
+    | '/companion/$space'
     | '/legal/$page'
+    | '/$lang'
+    | '/companion'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/mail'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
+    | '/s/$space/talk'
     | '/s/$space'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   id:
     | '__root__'
     | '/'
+    | '/admin'
+    | '/arrive'
     | '/connect'
     | '/forgot'
+    | '/go'
     | '/health'
     | '/invite'
+    | '/plan'
     | '/reset'
+    | '/settings'
+    | '/share'
+    | '/shared'
     | '/sign-in'
     | '/sign-up'
     | '/welcome'
+    | '/$lang/$page'
+    | '/companion/$space'
     | '/legal/$page'
     | '/s/$space'
+    | '/$lang/'
+    | '/companion/'
     | '/s/$space/agenda'
     | '/s/$space/all'
     | '/s/$space/apps'
     | '/s/$space/files'
     | '/s/$space/history'
+    | '/s/$space/mail'
+    | '/s/$space/map'
     | '/s/$space/new-app'
     | '/s/$space/settings'
     | '/s/$space/skills'
+    | '/s/$space/talk'
     | '/s/$space/'
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
+    | '/s/$space/shared/$share'
     | '/s/$space/app/$app_/structure'
     | '/s/$space/c/$type_/structure'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  ArriveRoute: typeof ArriveRoute
   ConnectRoute: typeof ConnectRoute
   ForgotRoute: typeof ForgotRoute
+  GoRoute: typeof GoRoute
   HealthRoute: typeof HealthRoute
   InviteRoute: typeof InviteRoute
+  PlanRoute: typeof PlanRoute
   ResetRoute: typeof ResetRoute
+  SettingsRoute: typeof SettingsRoute
+  ShareRoute: typeof ShareRoute
+  SharedRoute: typeof SharedRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   WelcomeRoute: typeof WelcomeRoute
+  LangPageRoute: typeof LangPageRoute
+  CompanionSpaceRoute: typeof CompanionSpaceRoute
   LegalPageRoute: typeof LegalPageRoute
   SSpaceRoute: typeof SSpaceRouteWithChildren
+  LangIndexRoute: typeof LangIndexRoute
+  CompanionIndexRoute: typeof CompanionIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -334,6 +525,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/arrive': {
+      id: '/arrive'
+      path: '/arrive'
+      fullPath: '/arrive'
+      preLoaderRoute: typeof ArriveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect': {
@@ -350,6 +555,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/go': {
+      id: '/go'
+      path: '/go'
+      fullPath: '/go'
+      preLoaderRoute: typeof GoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/health': {
       id: '/health'
       path: '/health'
@@ -364,11 +576,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset': {
       id: '/reset'
       path: '/reset'
       fullPath: '/reset'
       preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share': {
+      id: '/share'
+      path: '/share'
+      fullPath: '/share'
+      preLoaderRoute: typeof ShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared': {
+      id: '/shared'
+      path: '/shared'
+      fullPath: '/shared'
+      preLoaderRoute: typeof SharedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -390,6 +630,34 @@ declare module '@tanstack/react-router' {
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/': {
+      id: '/$lang/'
+      path: '/$lang'
+      fullPath: '/$lang/'
+      preLoaderRoute: typeof LangIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$lang/$page': {
+      id: '/$lang/$page'
+      path: '/$lang/$page'
+      fullPath: '/$lang/$page'
+      preLoaderRoute: typeof LangPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion/': {
+      id: '/companion/'
+      path: '/companion'
+      fullPath: '/companion/'
+      preLoaderRoute: typeof CompanionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companion/$space': {
+      id: '/companion/$space'
+      path: '/companion/$space'
+      fullPath: '/companion/$space'
+      preLoaderRoute: typeof CompanionSpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/$page': {
@@ -448,6 +716,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceHistoryRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/mail': {
+      id: '/s/$space/mail'
+      path: '/mail'
+      fullPath: '/s/$space/mail'
+      preLoaderRoute: typeof SSpaceMailRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
+    '/s/$space/map': {
+      id: '/s/$space/map'
+      path: '/map'
+      fullPath: '/s/$space/map'
+      preLoaderRoute: typeof SSpaceMapRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/new-app': {
       id: '/s/$space/new-app'
       path: '/new-app'
@@ -469,6 +751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceSkillsRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/talk': {
+      id: '/s/$space/talk'
+      path: '/talk'
+      fullPath: '/s/$space/talk'
+      preLoaderRoute: typeof SSpaceTalkRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/app/$app': {
       id: '/s/$space/app/$app'
       path: '/app/$app'
@@ -481,6 +770,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$type'
       fullPath: '/s/$space/c/$type'
       preLoaderRoute: typeof SSpaceCTypeRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
+    '/s/$space/shared/$share': {
+      id: '/s/$space/shared/$share'
+      path: '/shared/$share'
+      fullPath: '/s/$space/shared/$share'
+      preLoaderRoute: typeof SSpaceSharedShareRouteImport
       parentRoute: typeof SSpaceRoute
     }
     '/s/$space/app/$app_/structure': {
@@ -506,12 +802,16 @@ interface SSpaceRouteChildren {
   SSpaceAppsRoute: typeof SSpaceAppsRoute
   SSpaceFilesRoute: typeof SSpaceFilesRoute
   SSpaceHistoryRoute: typeof SSpaceHistoryRoute
+  SSpaceMailRoute: typeof SSpaceMailRoute
+  SSpaceMapRoute: typeof SSpaceMapRoute
   SSpaceNewAppRoute: typeof SSpaceNewAppRoute
   SSpaceSettingsRoute: typeof SSpaceSettingsRoute
   SSpaceSkillsRoute: typeof SSpaceSkillsRoute
+  SSpaceTalkRoute: typeof SSpaceTalkRoute
   SSpaceIndexRoute: typeof SSpaceIndexRoute
   SSpaceAppAppRoute: typeof SSpaceAppAppRoute
   SSpaceCTypeRoute: typeof SSpaceCTypeRoute
+  SSpaceSharedShareRoute: typeof SSpaceSharedShareRoute
   SSpaceAppAppStructureRoute: typeof SSpaceAppAppStructureRoute
   SSpaceCTypeStructureRoute: typeof SSpaceCTypeStructureRoute
 }
@@ -522,12 +822,16 @@ const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceAppsRoute: SSpaceAppsRoute,
   SSpaceFilesRoute: SSpaceFilesRoute,
   SSpaceHistoryRoute: SSpaceHistoryRoute,
+  SSpaceMailRoute: SSpaceMailRoute,
+  SSpaceMapRoute: SSpaceMapRoute,
   SSpaceNewAppRoute: SSpaceNewAppRoute,
   SSpaceSettingsRoute: SSpaceSettingsRoute,
   SSpaceSkillsRoute: SSpaceSkillsRoute,
+  SSpaceTalkRoute: SSpaceTalkRoute,
   SSpaceIndexRoute: SSpaceIndexRoute,
   SSpaceAppAppRoute: SSpaceAppAppRoute,
   SSpaceCTypeRoute: SSpaceCTypeRoute,
+  SSpaceSharedShareRoute: SSpaceSharedShareRoute,
   SSpaceAppAppStructureRoute: SSpaceAppAppStructureRoute,
   SSpaceCTypeStructureRoute: SSpaceCTypeStructureRoute,
 }
@@ -537,16 +841,27 @@ const SSpaceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  ArriveRoute: ArriveRoute,
   ConnectRoute: ConnectRoute,
   ForgotRoute: ForgotRoute,
+  GoRoute: GoRoute,
   HealthRoute: HealthRoute,
   InviteRoute: InviteRoute,
+  PlanRoute: PlanRoute,
   ResetRoute: ResetRoute,
+  SettingsRoute: SettingsRoute,
+  ShareRoute: ShareRoute,
+  SharedRoute: SharedRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   WelcomeRoute: WelcomeRoute,
+  LangPageRoute: LangPageRoute,
+  CompanionSpaceRoute: CompanionSpaceRoute,
   LegalPageRoute: LegalPageRoute,
   SSpaceRoute: SSpaceRouteWithChildren,
+  LangIndexRoute: LangIndexRoute,
+  CompanionIndexRoute: CompanionIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

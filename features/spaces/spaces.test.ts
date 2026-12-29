@@ -31,7 +31,12 @@ describe.skipIf(!adminUrl)('spaces on a real Postgres', () => {
     test = await createTestDatabase(adminUrl!);
     db = createDatabase(test.url);
     await runMigrations(db, [PLATFORM_MIGRATIONS, ACCOUNTS_MIGRATIONS, SPACES_MIGRATIONS]);
-    const mailer = { send: async (mail: OutgoingMail) => void outbox.push(mail) };
+    const mailer = {
+      send: async (mail: OutgoingMail) => {
+        if (mail.to === 'silent@example.com') throw new Error('refused');
+        outbox.push(mail);
+      },
+    };
     app = new Hono();
     app.route(
       '/',
@@ -164,6 +169,47 @@ describe.skipIf(!adminUrl)('spaces on a real Postgres', () => {
       role: 'propose',
       state: 'pending',
     });
+  });
+
+  it('gives links to copy, each opening the same invitation, to its manager only (077 I2, I3, I4)', async () => {
+    const pending = (
+      await json<{ invitations: { id: string; email: string }[] }>(
+        await send('GET', `/v1/spaces/${family}/members`, undefined, 'ada'),
+      )
+    ).invitations[0]!;
+    const path = `/v1/spaces/${family}/invitations/${pending.id}/link`;
+    const token = async () =>
+      new URL(
+        (await json<{ link: string }>(await send('POST', path, {}, 'ada'))).link,
+      ).searchParams.get('token')!;
+    const [one, two] = [await token(), await token()];
+    for (const t of [invitationToken, one, two])
+      expect(
+        await json<{ email: string }>(await send('POST', '/v1/invitations/read', { token: t })),
+      ).toMatchObject({ email: 'bob@example.com', state: 'pending' });
+    expect(await code(await send('POST', '/v1/invitations/accept', { token: one }, 'eve'))).toBe(
+      'invitation_other_email',
+    );
+    // Someone outside the space learns nothing of it, and gets no link.
+    expect((await send('POST', path, {}, 'eve')).status).toBeGreaterThanOrEqual(403);
+
+    const silent = await json<{ id: string; mailed: boolean }>(
+      await send(
+        'POST',
+        `/v1/spaces/${family}/invitations`,
+        { email: 'silent@example.com', role: 'read' },
+        'ada',
+      ),
+    );
+    expect(silent.mailed).toBe(false);
+    const { link } = await json<{ link: string }>(
+      await send('POST', `/v1/spaces/${family}/invitations/${silent.id}/link`, {}, 'ada'),
+    );
+    expect(link).toMatch(/^https:\/\/console\.test\/invite\?token=[\w-]{43}$/);
+    await send('DELETE', `/v1/spaces/${family}/invitations/${silent.id}`, undefined, 'ada');
+    expect(
+      (await send('POST', `/v1/spaces/${family}/invitations/${silent.id}/link`, {}, 'ada')).status,
+    ).toBe(404);
   });
 
   it('joins only with the invited address, once (C5)', async () => {

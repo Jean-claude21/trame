@@ -1,9 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 /**
- * Seals secrets (agent connections, later app secrets) with AES-256-GCM under one master key
+ * Seals secrets (the services' tokens) with AES-256-GCM under one master key
  * (TRAME_SECRETS_KEY, 32 bytes in base64). The context (`aad`) binds a sealed value to its owner
- * and use: a value copied to another account or agent no longer opens.
+ * and use: a value copied to another account no longer opens.
  */
 export interface Vault {
   seal(plaintext: string, context: string): string;

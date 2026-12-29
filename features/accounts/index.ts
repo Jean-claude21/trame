@@ -1,28 +1,32 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
-export type { Mailer, OutgoingMail } from './ports.ts';
+export type { OutsidePerson, Identity, Mailer, OutgoingMail } from './ports.ts';
 export { resetMail } from './mail.ts';
 export {
   acceptTerms,
   accountById,
+  accountIn,
   hashPassword,
   hashToken,
   requestReset,
   resetPassword,
   resolveSession,
   setLocale,
+  setMascot,
   setName,
   signIn,
   signOut,
   signUp,
   verifyPassword,
 } from './application.ts';
+export { localIdentity } from './local-identity.ts';
 export {
   accountsRoutes,
+  requireAdmin,
+  ACTING,
   requireSession,
   sameOrigin,
-  SESSION_COOKIE,
   type AccountEnv,
   type AccountsRoutesOptions,
 } from './server.ts';

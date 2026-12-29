@@ -5,17 +5,22 @@ export {
   createRoutineIn,
   deleteRoutineIn,
   listRoutines,
+  onlyOne,
   restoreRoutineIn,
+  replanMomentsIn,
   routineIn,
   routineState,
   runDue,
   runRoutineNow,
   startRoutineClock,
   takeChatMessages,
+  tidiedAt,
   updateRoutineIn,
+  type Answer,
   type Routine,
   type RoutineDeps,
   type RoutineState,
+  type Served,
 } from './application.ts';
 export { routinesRoutes } from './server.ts';
 

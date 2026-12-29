@@ -24,6 +24,18 @@ export function localFiles(root: string) {
       await writeFile(join(root, ref), input.bytes);
       return { ref, link: '' };
     },
+    async write(input: {
+      account: string;
+      path: string[];
+      name: string;
+      bytes: Uint8Array;
+    }): Promise<string> {
+      const dir = join(safe(input.account), ...input.path.map(safe));
+      await mkdir(join(root, dir), { recursive: true });
+      const ref = join(dir, safe(input.name));
+      await writeFile(join(root, ref), input.bytes);
+      return ref;
+    },
     async get(ref: string): Promise<Uint8Array | null> {
       if (ref.includes('..')) return null;
       return readFile(join(root, ref)).then(

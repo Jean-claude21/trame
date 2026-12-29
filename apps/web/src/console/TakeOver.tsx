@@ -143,7 +143,7 @@ export function TakeOver() {
                 }
               >
                 <Icon name={copied ? 'i-check' : 'i-copy'} />
-                {copied ? m.takeover_copied() : m.takeover_copy()}
+                {copied ? m.copied() : m.copy()}
               </button>
             </div>
           </div>

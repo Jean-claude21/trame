@@ -12,11 +12,15 @@
   "dependencies": {
     "@trame/accounts": "workspace:*",
     "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
     "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
     "hono": "^4.13.12",
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@trame/routines": "workspace:*",
     "@trame/testing": "workspace:*"
   }
 }

@@ -9,6 +9,7 @@ import {
   receive,
   setMessengerSpace,
   unlinkMessenger,
+  type ReceiveDeps,
 } from './application.ts';
 import type { Incoming, Messenger } from './domain.ts';
 
@@ -22,6 +23,9 @@ export interface MessengerRoutesOptions {
   hook: { path: string; header: string };
   /** Reads Telegram's update body (the adapter's `readUpdate`). */
   read: (body: unknown) => Incoming | null;
+  hear?: ReceiveDeps['hear'];
+  tidiedAt?: ReceiveDeps['tidiedAt'];
+  touched?: ReceiveDeps['touched'];
   onError?: (error: unknown) => void;
 }
 
@@ -56,7 +60,19 @@ export function messengerRoutes(options: MessengerRoutesOptions): Hono<AccountEn
     const incoming = options.read(await c.req.json().catch(() => null));
     if (incoming) {
       try {
-        await receive({ db, messenger, originals: options.originals }, incoming);
+        const { originals, hear, tidiedAt, touched, onError } = options;
+        await receive(
+          {
+            db,
+            messenger,
+            originals,
+            onError,
+            ...(hear ? { hear } : {}),
+            ...(tidiedAt ? { tidiedAt } : {}),
+            ...(touched ? { touched } : {}),
+          },
+          incoming,
+        );
       } catch (error) {
         options.onError?.(error);
       }

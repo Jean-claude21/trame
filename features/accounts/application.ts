@@ -19,6 +19,7 @@ import {
   TERMS_VERSION,
   type Account,
   type Locale,
+  type Mascot,
   type Role,
 } from './domain.ts';
 import { resetMail } from './mail.ts';
@@ -30,11 +31,12 @@ interface AccountRow {
   name: string | null;
   role: Role;
   locale: Locale;
+  mascot: Mascot;
   terms_version: string;
   terms_accepted_at: Date;
 }
 
-const COLUMNS = 'id, email, name, role, locale, terms_version, terms_accepted_at';
+const COLUMNS = 'id, email, name, role, locale, mascot, terms_version, terms_accepted_at';
 const PREFIXED = COLUMNS.split(', ')
   .map((column) => `a.${column}`)
   .join(', ');
@@ -46,6 +48,7 @@ function toAccount(row: AccountRow): Account {
     name: row.name,
     role: row.role,
     locale: row.locale,
+    mascot: row.mascot,
     termsVersion: row.terms_version,
     termsAcceptedAt: row.terms_accepted_at,
   };
@@ -95,7 +98,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 /** Compared against when the address is unknown, so both answers take the same time. */
 const DECOY = hashPassword('decoy-password-never-matches');
 
-async function openSession(c: Scoped, accountId: string, now: Date): Promise<string> {
+export async function openSession(c: Scoped, accountId: string, now: Date): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   // Expired sessions go when someone signs in: no periodic job keeps the database awake.
   await c.query('delete from sessions where expires_at < $1', [now]);
@@ -137,7 +140,8 @@ export async function signUp(
         [
           form.email,
           passwordHash,
-          roleFor(form.email, options.admins),
+          // Anyone can type an address: a listed one is an admin once it is proved (`roleNow`).
+          'member',
           form.locale,
           TERMS_VERSION,
           now,
@@ -176,24 +180,40 @@ export async function signIn(
   if (!row || !ok) throw new AppError('invalid_credentials', 401);
 
   return withSystem(db, async (c) => {
-    const role = roleFor(row.email, options.admins);
-    if (role !== row.role)
-      await c.query('update accounts set role = $2 where id = $1', [row.id, role]);
+    const role = await roleNow(c, row, options.admins);
     const token = await openSession(c, row.id, now);
     await recordJournal(c, { accountId: row.id, actor: row.email, kind: 'account.signed_in' });
     return { token, account: toAccount({ ...row, role }) };
   });
 }
 
+/** The role at this sign-in, written if it changed: listed, and the address proved to be theirs. */
+export async function roleNow(
+  c: Scoped,
+  account: Pick<Account, 'id' | 'email' | 'role'>,
+  admins: readonly string[],
+): Promise<Role> {
+  const proved = await c.query(
+    'select 1 from accounts where id = $1 and email_proved_at is not null',
+    [account.id],
+  );
+  const role = proved.rowCount ? roleFor(account.email, admins) : 'member';
+  if (role !== account.role)
+    await c.query('update accounts set role = $2 where id = $1', [account.id, role]);
+  return role;
+}
+
 /** An account by its id (the connector's bearer token names it), or null. */
-export async function accountById(db: Database, id: string): Promise<Account | null> {
-  return withSystem(db, async (c) => {
-    const result = await c.query<AccountRow>(`select ${PREFIXED} from accounts a where a.id = $1`, [
-      id,
-    ]);
-    const row = result.rows[0];
-    return row ? toAccount(row) : null;
-  });
+export const accountById = (db: Database, id: string): Promise<Account | null> =>
+  withSystem(db, (c) => accountIn(c, id));
+
+/** `accountById` inside a caller's transaction. */
+export async function accountIn(c: Scoped, id: string): Promise<Account | null> {
+  const result = await c.query<AccountRow>(`select ${PREFIXED} from accounts a where a.id = $1`, [
+    id,
+  ]);
+  const row = result.rows[0];
+  return row ? toAccount(row) : null;
 }
 
 /** The account behind a session token, or null when unknown or expired. */
@@ -287,10 +307,12 @@ export async function resetPassword(
       hashToken(token),
       now,
     ]);
-    await c.query('update accounts set password_hash = $2 where id = $1', [
-      row.account_id,
-      passwordHash,
-    ]);
+    // The link only went to that address: whoever opened it reads its mail.
+    await c.query(
+      `update accounts set password_hash = $2, email_proved_at = coalesce(email_proved_at, $3)
+       where id = $1`,
+      [row.account_id, passwordHash, now],
+    );
     await c.query('delete from sessions where account_id = $1', [row.account_id]);
     await recordJournal(c, {
       accountId: row.account_id,
@@ -333,6 +355,12 @@ export async function setName(
     c.query('update accounts set name = $2 where id = $1', [account.id, name || null]),
   );
   return name || null;
+}
+
+export async function setMascot(db: Database, account: Account, mascot: Mascot): Promise<void> {
+  await withAccount(db, account.id, (c) =>
+    c.query('update accounts set mascot = $2 where id = $1', [account.id, mascot]),
+  );
 }
 
 export async function setLocale(db: Database, account: Account, locale: Locale): Promise<void> {

@@ -8,19 +8,31 @@ import {
   resetPassword,
   resolveSession,
   setLocale,
+  setMascot,
   setName,
   signIn,
   signOut,
   signUp,
 } from './application.ts';
-import { LOCALES, needsTerms, SESSION_DAYS, type Account, type Locale } from './domain.ts';
-import type { Mailer } from './ports.ts';
-
-export const SESSION_COOKIE = 'trame_session';
+import {
+  LOCALES,
+  MASCOTS,
+  needsTerms,
+  roleFor,
+  SESSION_COOKIE,
+  SESSION_DAYS,
+  type Account,
+  type Locale,
+  type Mascot,
+} from './domain.ts';
+import { identityRoutes } from './identity-routes.ts';
+import type { Identity, Mailer } from './ports.ts';
 
 export interface AccountsRoutesOptions {
   db: Database;
   mailer: Mailer;
+  /** « Continue with Google »; null when this installation has no Google client. */
+  identity?: Identity | null;
   admins: readonly string[];
   /** The console's public address: reset links point there, and writes must come from it. */
   publicUrl: string;
@@ -56,6 +68,12 @@ export function sameOrigin(publicUrl: string): MiddlewareHandler {
 }
 
 /**
+ * Who a request made inside the server acts for (spec 081): Trame's own tools ask the console's routes
+ * in the person's place. A symbol of `env`, which nothing coming from the network can set.
+ */
+export const ACTING: unique symbol = Symbol('acting');
+
+/**
  * Lets a route through only with a live session; with `terms`, only once the person accepted the
  * current terms. Puts the account in the context. Other features use it for their own routes.
  */
@@ -64,13 +82,26 @@ export function requireSession(
   options: { terms?: boolean } = {},
 ): MiddlewareHandler<Env> {
   return async (c, next) => {
-    const token = getCookie(c, SESSION_COOKIE);
-    const account = token ? await resolveSession(db, token) : null;
+    const inside = (c.env as { [ACTING]?: Account } | undefined)?.[ACTING];
+    const token = inside ? null : getCookie(c, SESSION_COOKIE);
+    const account = inside ?? (token ? await resolveSession(db, token) : null);
     if (!account) throw new AppError('unauthenticated', 401);
     if (options.terms && needsTerms(account)) throw new AppError('terms_not_accepted', 403);
     c.set('account', account);
     await next();
   };
+}
+
+/** For the platform's own administrators: still listed today, whatever the last sign-in wrote. */
+export function requireAdmin(db: Database, admins: readonly string[]): MiddlewareHandler<Env> {
+  const signedIn = requireSession(db, { terms: true });
+  return (c, next) =>
+    signedIn(c, async () => {
+      const account = c.get('account');
+      if (account.role !== 'admin' || roleFor(account.email, admins) !== 'admin')
+        throw new AppError('forbidden', 403);
+      await next();
+    });
 }
 
 async function body(c: Context): Promise<Record<string, unknown>> {
@@ -91,6 +122,11 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
 
   app.use('/auth/*', sameOrigin(publicUrl));
   app.use('/v1/*', sameOrigin(publicUrl));
+
+  app.route(
+    '/',
+    identityRoutes({ db, identity: options.identity ?? null, admins, publicUrl, log, me: toMe }),
+  );
 
   app.post('/auth/sign-up', async (c) => {
     const { token, account } = await signUp(db, await body(c), { admins });
@@ -146,6 +182,13 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
     return c.body(null, 204);
   });
 
+  app.post('/v1/me/mascot', requireAccount, async (c) => {
+    const mascot = (await body(c)).mascot;
+    if (!MASCOTS.includes(mascot as Mascot)) throw new AppError('invalid_mascot', 400);
+    await setMascot(db, c.get('account'), mascot as Mascot);
+    return c.body(null, 204);
+  });
+
   return app;
 }
 
@@ -156,6 +199,7 @@ function toMe(account: Account): MeResponse {
     name: account.name,
     role: account.role,
     locale: account.locale,
+    mascot: account.mascot,
     termsAccepted: !needsTerms(account),
     termsAcceptedAt: account.termsAcceptedAt.toISOString(),
   };

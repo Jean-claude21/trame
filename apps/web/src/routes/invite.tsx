@@ -5,6 +5,7 @@ import { readInvitation } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+import { silenceHere } from '@/console/push.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/invite')({
@@ -53,10 +54,12 @@ function Invite() {
 
   async function join() {
     const response = await postJson('/v1/invitations/accept', { token });
-    if (response.ok) window.location.href = '/';
+    if (response.ok)
+      window.location.href = `/s/${((await response.json()) as { spaceId: string }).spaceId}`;
     else setError(errorText(await errorCode(response)));
   }
   async function signOut() {
+    await silenceHere();
     await postJson('/auth/sign-out', {});
     window.location.reload();
   }
@@ -93,6 +96,12 @@ function Invite() {
             <button className="btn pri lg full" type="button" onClick={signOut}>
               {m.invite_sign_out()}
             </button>
+            <p className="muted invite-to invite-else">
+              {m.invite_ask_again({ from: info.from, email: viewer.email })}
+            </p>
+            <a className="btn lg full" href="/">
+              {m.invite_go_mine()}
+            </a>
           </>
         )
       ) : (

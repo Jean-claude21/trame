@@ -1,13 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { getLocale } from '@/paraglide/runtime.js';
-import { stageField } from './views.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
   call,
   canApply,
   canPropose,
-  isRequired,
+  isComputed,
   type Change,
   type Entry,
   type Field,
@@ -17,7 +15,17 @@ import {
 } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
-import { Markdown } from './Markdown.tsx';
+import { LongText } from './TextEditor.tsx';
+import { tickLine } from './writing.ts';
+import { Reminders } from './Reminders.tsx';
+import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
+import { EntryForm } from './EntryForm.tsx';
+import { carried, defaultsOf } from './FieldInput.tsx';
+import { filled, TemplateForm, templateFrom } from './templates.tsx';
+import { LinkCard } from './previews.tsx';
+import { ValueView } from './ValueView.tsx';
+import { SharedEntrySheet } from '@/shares/SharedEntry.tsx';
+import { ShareModal } from '@/shares/ShareModal.tsx';
 import {
   formatTime,
   formatValue,
@@ -28,25 +36,11 @@ import {
   VIA_TEXT,
   whoOf,
 } from './format.ts';
+import { TypeOptions } from './TypeOptions.tsx';
+import { EntryMail } from '@/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 const fieldsOf = (type: Type | null): Field[] => type?.fields ?? [];
-
-/** The values an entry keeps when it moves: same key and same kind in the other collection. */
-export function carried(from: Field[], to: Field[], values: Record<string, Value>) {
-  const kept: Record<string, Value> = {};
-  for (const field of to) {
-    const before = from.find((f) => f.key === field.key);
-    if (before?.kind === field.kind && values[field.key] !== undefined)
-      kept[field.key] = values[field.key]!;
-  }
-  // A title the other collection asks for starts from the entry's name.
-  if (to.some((f) => f.key === 'title') && kept.title === undefined) {
-    const name = titleOf({ values });
-    if (name !== m.entry_untitled()) kept.title = name;
-  }
-  return kept;
-}
 
 export function useClose() {
   const navigate = useNavigate();
@@ -57,7 +51,6 @@ export function useClose() {
         ...prev,
         e: undefined,
         add: undefined,
-        stage: undefined,
         f: undefined,
         at: undefined,
       }),
@@ -84,296 +77,33 @@ export function SheetHead({ title, children }: Readonly<{ title: string; childre
   );
 }
 
-/** The entries a link field may point to, read when the form opens. */
-function LinkInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{
-  field: Extract<Field, { kind: 'link' }>;
-  value: unknown;
-  onChange: (v: unknown) => void;
-}>) {
-  const { space } = useConsole();
-  const [options, setOptions] = useState<Entry[]>([]);
-  useEffect(() => {
-    void call<{ entries: Entry[] }>(
-      'GET',
-      `/v1/spaces/${space.id}/entries?type=${field.target}&limit=500`,
-    )
-      .then((r) => setOptions(r.entries))
-      .catch(() => setOptions([]));
-  }, [space.id, field.target]);
-  const current = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
-  return (
-    <select
-      className="finp"
-      multiple={field.multiple}
-      value={field.multiple ? current : (current[0] ?? '')}
-      onChange={(e) =>
-        onChange(
-          field.multiple
-            ? [...e.target.selectedOptions].map((o) => o.value)
-            : e.target.value || null,
-        )
-      }
-    >
-      {field.multiple ? null : <option value="">—</option>}
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {titleOf(o)}
-        </option>
-      ))}
-    </select>
-  );
+interface SheetData {
+  entry: Entry;
+  deleted: boolean;
+  history: Change[];
+  linkedHere?: LinkedGroup[];
 }
 
-const decimalMark = (amount: string) => (getLocale() === 'fr' ? amount.replace('.', ',') : amount);
-
-/** One input per field kind (mockup `inputFor`); files are attached with spec 008. */
-function FieldInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{ field: Field; value: unknown; onChange: (v: unknown) => void }>) {
-  switch (field.kind) {
-    case 'text':
-      return field.long ? (
-        <textarea
-          className="finp"
-          rows={5}
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : (
-        <input
-          className="finp"
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-    case 'date':
-      return <DateInput field={field} value={(value as string) ?? ''} onChange={onChange} />;
-    case 'checkbox':
-      return (
-        <input
-          type="checkbox"
-          className="fcheck"
-          aria-label={field.label}
-          checked={value === true}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-      );
-    case 'money': {
-      // A stored amount reads with the person's decimal mark; what they type is kept as typed.
-      const amount =
-        value && typeof value === 'object' && 'amount' in value
-          ? decimalMark((value as { amount: string }).amount)
-          : ((value as string) ?? '');
-      return (
-        <span className="money-in">
-          <input
-            className="finp"
-            inputMode="decimal"
-            aria-label={field.label}
-            value={amount}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="0,00"
-          />
-          <span className="muted">{field.currency}</span>
-        </span>
-      );
-    }
-    case 'number':
-      return (
-        <input
-          className="finp"
-          inputMode="decimal"
-          value={value === undefined || value === null ? '' : String(value)}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-    case 'choice':
-      return field.multiple ? (
-        <span className="choices">
-          {field.options.map((o) => {
-            const list = Array.isArray(value) ? (value as string[]) : [];
-            return (
-              <label key={o} className="check">
-                <input
-                  type="checkbox"
-                  checked={list.includes(o)}
-                  onChange={(e) =>
-                    onChange(e.target.checked ? [...list, o] : list.filter((x) => x !== o))
-                  }
-                />
-                {o}
-              </label>
-            );
-          })}
-        </span>
-      ) : (
-        <select
-          className="finp"
-          value={(value as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">—</option>
-          {field.options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      );
-    case 'link':
-      return <LinkInput field={field} value={value} onChange={onChange} />;
-    case 'file':
-      return null;
-  }
-}
-
-/**
- * A date, with its hour when the field has one, and its end when it has one (spec 022): the value
- * is `start` or `start/end`, as the server keeps it.
- */
-function DateInput({
-  field,
-  value,
-  onChange,
-}: Readonly<{
-  field: Extract<Field, { kind: 'date' }>;
-  value: string;
-  onChange: (v: string) => void;
-}>) {
-  const [start = '', end = ''] = value.split('/');
-  const type = field.time ? 'datetime-local' : 'date';
-  const join = (a: string, b: string) => (a && field.end && b ? `${a}/${b}` : a);
-  return (
-    <span className="date-in">
-      <input
-        className="finp"
-        type={type}
-        aria-label={field.end ? m.date_start() : field.label}
-        value={start}
-        onChange={(e) => onChange(join(e.target.value, end))}
-      />
-      {field.end ? (
-        <>
-          <span className="muted">{m.date_to()}</span>
-          <input
-            className="finp"
-            type={type}
-            aria-label={m.date_end()}
-            min={start || undefined}
-            value={end}
-            onChange={(e) => onChange(join(start, e.target.value))}
-          />
-        </>
-      ) : null}
-    </span>
-  );
-}
-
-/** The form's raw value turned into what the pipe expects: empty means cleared (null). */
-type Draft = Record<string, unknown>;
-type Values = Record<string, Value>;
-
-function toPatch(fields: Field[], draft: Draft, before: Values): Draft {
-  const patch: Record<string, unknown> = {};
-  for (const field of fields) {
-    if (field.kind === 'file' || !(field.key in draft)) continue;
-    let raw = draft[field.key];
-    if (typeof raw === 'string') raw = raw.trim();
-    const empty =
-      raw === '' || raw === null || raw === undefined || (Array.isArray(raw) && raw.length === 0);
-    let next: unknown = empty ? null : raw;
-    if (!empty && field.kind === 'number') next = Number(String(raw).replace(',', '.'));
-    if (!empty && field.kind === 'money')
-      next = { amount: String(raw).replace(',', '.'), currency: field.currency };
-    const old = before[field.key];
-    const same =
-      (next === null && old === undefined) ||
-      JSON.stringify(next) === JSON.stringify(old) ||
-      (field.kind === 'money' &&
-        next !== null &&
-        old !== undefined &&
-        Number((next as { amount: string }).amount) === Number((old as { amount: string }).amount));
-    if (!same) patch[field.key] = next;
-  }
-  return patch;
-}
-
-function EntryForm({
-  fields,
-  initial,
-  seed,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: Readonly<{
-  fields: Field[];
-  initial: Record<string, Value>;
-  /** Values the form starts from that are not yet the entry's (a move). */
-  seed?: Record<string, Value>;
-  submitLabel: string;
-  onSubmit: (patch: Record<string, unknown>) => Promise<void>;
-  onCancel: () => void;
-}>) {
-  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial, ...seed });
-  const [busy, setBusy] = useState(false);
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    await onSubmit(toPatch(fields, draft, initial));
-    setBusy(false);
-  }
-  return (
-    <form className="form" onSubmit={send}>
-      {fields
-        .filter((f) => f.kind !== 'file')
-        .map((f) => (
-          <label className="field" key={f.key}>
-            <span>
-              {f.label}
-              {isRequired(f) ? <small className="muted"> · {m.field_required()}</small> : null}
-            </span>
-            <FieldInput
-              field={f}
-              value={draft[f.key]}
-              onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
-            />
-          </label>
-        ))}
-      <div className="acts">
-        <button className="btn sm pri" type="submit" disabled={busy}>
-          <Icon name="i-check" />
-          {submitLabel}
-        </button>
-        <button className="btn sm ghost" type="button" onClick={onCancel}>
-          {m.cancel()}
-        </button>
-      </div>
-    </form>
-  );
+/** The sheet of an entry, or of what is shared of it (spec 086). */
+export function EntrySheet({ id }: Readonly<{ id: string }>) {
+  return useConsole().space.shared ? <SharedEntrySheet id={id} /> : <OwnEntrySheet id={id} />;
 }
 
 /** The sheet of an entry (mockup `sheetEntry`): values, provenance, history; edit and delete. */
-export function EntrySheet({ id }: Readonly<{ id: string }>) {
+function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
   const { viewer, space, structure, files, submit, revision } = useConsole();
   const close = useClose();
-  const [data, setData] = useState<{ entry: Entry; deleted: boolean; history: Change[] } | null>(
-    null,
-  );
+  const [data, setData] = useState<SheetData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [modelling, setModelling] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     setEditing(false);
-    call<{ entry: Entry; deleted: boolean; history: Change[] }>(
-      'GET',
-      `/v1/spaces/${space.id}/entries/${id}`,
-    )
+    call<SheetData>('GET', `/v1/spaces/${space.id}/entries/${id}`)
       .then((d) => {
         setData(d);
         setError(null);
@@ -392,13 +122,22 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
     );
   }
   if (!data) return <aside className="sheet on" aria-busy="true" />;
-  const { entry, history, deleted } = data;
+  const { entry, history, deleted, linkedHere = [] } = data;
   const type = typeById(structure, entry.typeId);
   const fields = fieldsOf(type);
   // Every field shows, empty ones as « — »; long texts and files have their own blocks.
   const shortFields = fields.filter((f) => !(f.kind === 'text' && f.long) && f.kind !== 'file');
   const app = type?.appId ? structure.apps.find((a) => a.id === type.appId) : null;
   // Values read in a file or deduced wait for a person to check them (spec 026).
+  /** Ticks a step of a text without opening the form: a Change like any other. */
+  const tick = async (key: string, line: number) => {
+    const values = { [key]: tickLine(String(entry.values[key]), line) };
+    const change = await submit(
+      { ops: [{ op: 'entry.update', entry: entry.id, values }] },
+      m.toast_entry_saved(),
+    );
+    if (change) setVersion((v) => v + 1);
+  };
   const known = (f: Field, how: string[]) =>
     entry.values[f.key] !== undefined && how.includes(entry.provenance[f.key]?.how ?? '');
   const unsure = fields.filter((f) => known(f, ['read', 'deduced']));
@@ -429,6 +168,24 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
   return (
     <aside className="sheet on" aria-label={titleOf(entry)}>
       <SheetHead title={titleOf(entry)}>
+        {!editing && !deleted && space.role === 'owner' ? (
+          <button
+            className="iconbtn"
+            type="button"
+            aria-label={m.share_entry()}
+            title={m.share_entry()}
+            aria-haspopup="dialog"
+            onClick={() => setSharing(true)}
+          >
+            <Icon name="i-users" />
+          </button>
+        ) : null}
+        {sharing ? (
+          <ShareModal
+            parts={[{ kind: 'entry', target: entry.id, name: titleOf(entry) }]}
+            onClose={() => setSharing(false)}
+          />
+        ) : null}
         {!editing && !deleted && canPropose(space.role) ? (
           <button className="btn sm ghost" type="button" onClick={() => setEditing(true)}>
             <Icon name="i-pen" />
@@ -458,10 +215,14 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
                     {entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
                       <span className="muted">—</span>
                     ) : (
-                      <span className={isNumeric(f) ? 'num' : ''}>
-                        {formatValue(f, entry.values[f.key])}
-                      </span>
+                      <ValueView field={f} value={entry.values[f.key]} />
                     )}
+                    {f.kind === 'text' &&
+                    f.format === 'url' &&
+                    typeof entry.values[f.key] === 'string' ? (
+                      <LinkCard address={entry.values[f.key] as string} />
+                    ) : null}
+                    {isComputed(f) ? <small className="how-c">{m.how_computed()}</small> : null}
                   </Prop>
                 ))}
               </div>
@@ -472,7 +233,12 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
                 <div key={f.key} className="long-block">
                   <div className="sh-sec">{f.label}</div>
                   <div className="longtxt">
-                    <Markdown text={String(entry.values[f.key])} />
+                    <LongText
+                      text={String(entry.values[f.key])}
+                      onTick={
+                        !deleted && canPropose(space.role) ? (line) => tick(f.key, line) : undefined
+                      }
+                    />
                   </div>
                 </div>
               ))}
@@ -505,6 +271,9 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               ))}
           </>
         )}
+        {deleted ? null : <EntryMail id={entry.id} />}
+        <LinkedHere id={entry.id} typeId={entry.typeId} groups={linkedHere} writes={!deleted} />
+        {type && !deleted && !editing ? <Reminders entry={entry} type={type} /> : null}
         {type && !deleted && !editing && canPropose(space.role) ? (
           moving ? (
             <MoveForm
@@ -516,11 +285,23 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
               }}
               onCancel={() => setMoving(false)}
             />
+          ) : modelling ? (
+            <div className="range">
+              <TemplateForm
+                type={type}
+                start={templateFrom(type, entry, viewer.id)}
+                onDone={() => setModelling(false)}
+              />
+            </div>
           ) : (
             <div className="acts" style={{ marginTop: 14 }}>
               <button className="btn sm" type="button" onClick={() => setMoving(true)}>
                 <Icon name="i-merge" />
                 {m.entry_move()}
+              </button>
+              <button className="btn sm" type="button" onClick={() => setModelling(true)}>
+                <Icon name="i-copy" />
+                {m.template_make()}
               </button>
             </div>
           )
@@ -531,7 +312,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
           <div className="hist" style={{ marginTop: 10 }}>
             {history.map((h) => (
               <div key={h.id}>
-                <b>{whoOf(h, viewer.email)}</b> · {summaryOf(h, structure, files)}
+                <b>{whoOf(h, viewer)}</b> · {summaryOf(h, structure, files)}
                 <small>
                   {formatTime(h.createdAt)} · {VIA_TEXT[h.via]()}
                   {h.state === 'undone' ? ` · ${m.state_undone()}` : ''}
@@ -733,26 +514,35 @@ function Prop({ label, children }: Readonly<{ label: string; children: ReactNode
 }
 
 /** The add form of a collection (mockup `addForm`). */
-export function AddSheet({
-  typeId,
-  stage,
-  at,
-}: Readonly<{ typeId: string; stage?: string; at?: string }>) {
-  const { space, structure, submit } = useConsole();
+export function AddSheet({ typeId, at }: Readonly<{ typeId: string; at?: string }>) {
+  const { viewer, space, structure, submit } = useConsole();
   const close = useClose();
   const navigate = useNavigate();
   const type = typeById(structure, typeId);
-  // Added from a column of stages: the entry starts in that stage.
-  const stageKey = type && stage ? stageField(type)?.key : undefined;
-  const start: Record<string, Value> = stageKey && stage ? { [stageKey]: stage } : {};
-  // Added from a calendar slot: the date field starts on that slot.
-  const [atKey, ...atValue] = (at ?? '').split('=');
-  if (atKey && type?.fields.some((f) => f.key === atKey && f.kind === 'date'))
-    start[atKey] = atValue.join('=');
+  const [from, setFrom] = useState('');
+  const template = type?.templates.find((t) => t.key === from);
+  // Added from a calendar slot or a column of stages: that field starts there.
+  const defaults = defaultsOf(fieldsOf(type), viewer.id);
+  const start: Record<string, Value> = {
+    ...defaults,
+    ...(type && template ? filled(type, template, viewer.id) : {}),
+  };
+  const [atKey, ...rest] = (at ?? '').split('=');
+  const atField = type?.fields.find((f) => f.key === atKey);
+  const atValue = rest.join('=');
+  if (atField?.kind === 'date' || (atField?.kind === 'choice' && atField.options.includes(atValue)))
+    start[atField.key] = atValue;
+  // Added from the entry it points to (spec 041).
+  if (atField?.kind === 'link' && atValue)
+    start[atField.key] = atField.multiple ? [atValue] : atValue;
   if (!type) return null;
   const fields = fieldsOf(type);
   async function create(patch: Record<string, unknown>) {
-    const values = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null));
+    const values: Record<string, unknown> = Object.fromEntries(
+      Object.entries(patch).filter(([, v]) => v !== null),
+    );
+    // A starting value the person cleared stays empty: the server would put it back otherwise.
+    for (const key of Object.keys(defaults)) if (!(key in values)) values[key] = null;
     const change = await submit(
       { ops: [{ op: 'entry.create', type: type!.id, values }] },
       m.toast_entry_added(),
@@ -775,10 +565,25 @@ export function AddSheet({
       <SheetHead title={m.add_to({ type: type.name })} />
       <div className="sh-b">
         <EntryForm
-          key={typeId}
+          key={`${typeId}:${from}`}
           fields={fields}
           initial={{}}
           seed={start}
+          head={
+            type.templates.length ? (
+              <label className="field">
+                <span>{m.template_start_from()}</span>
+                <select className="finp" value={from} onChange={(e) => setFrom(e.target.value)}>
+                  <option value="">{m.template_none()}</option>
+                  {type.templates.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null
+          }
           submitLabel={canApply(space.role) ? m.add() : m.propose_submit()}
           onSubmit={create}
           onCancel={close}
@@ -830,11 +635,7 @@ function MoveForm({
       <label className="field">
         <span>{m.entry_move_to()}</span>
         <select className="finp" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
-          {choices.map((t) => (
-            <option key={t.id} value={t.id}>
-              {where(t)}
-            </option>
-          ))}
+          <TypeOptions structure={structure} types={choices} />
         </select>
       </label>
       <EntryForm
@@ -860,7 +661,7 @@ function Unsure({
   writes,
   onDone,
 }: Readonly<{ entry: Entry; fields: Field[]; writes: boolean; onDone: () => void }>) {
-  const { submit } = useConsole();
+  const { structure, submit } = useConsole();
   const [fixing, setFixing] = useState<string | null>(null);
   async function confirm(keys: string[]) {
     const change = await submit(
@@ -911,7 +712,9 @@ function Unsure({
           <div key={f.key} className="unsure-it">
             <div className="body">
               <span className="lbl">{f.label}</span>
-              <b className={isNumeric(f) ? 'num' : ''}>{formatValue(f, entry.values[f.key])}</b>
+              <b className={isNumeric(f) ? 'num' : ''}>
+                {formatValue(f, entry.values[f.key], structure.people)}
+              </b>
               <small>
                 {how.how === 'read'
                   ? how.from
@@ -957,7 +760,7 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
   const from = typeById(structure, effect.from ?? null);
   const values = effect.before?.values ?? {};
   const lines = fieldsOf(from)
-    .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined) }))
+    .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined, structure.people) }))
     .filter((l) => l.text);
   return (
     <section className="origin" aria-label={m.origin_title()}>
@@ -972,7 +775,7 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
         </p>
       ))}
       <small className="muted">
-        {m.origin_sorted({ who: whoOf(first, viewer.email), when: formatTime(first.createdAt) })}
+        {m.origin_sorted({ who: whoOf(first, viewer), when: formatTime(first.createdAt) })}
         {first.said ? ` · « ${first.said} »` : ''}
       </small>
     </section>

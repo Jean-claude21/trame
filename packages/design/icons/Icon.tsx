@@ -7,7 +7,9 @@ export function IconSprite() {
     <svg
       width="0"
       height="0"
-      style={{ position: 'absolute' }}
+      // Drawn like the icons that use it, so that a saved picture keeps their lines.
+      className="ico"
+      style={{ position: 'absolute', width: 0, height: 0 }}
       aria-hidden="true"
       dangerouslySetInnerHTML={{ __html: SPRITE_SYMBOLS }}
     />

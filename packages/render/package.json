@@ -1,0 +1,17 @@
+{
+  "name": "@trame/render",
+  "private": true,
+  "type": "module",
+  "description": "What Trame shows, whatever shows it: Markdown read once, as blocks every surface draws.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "marked": "^18.4.4",
+    "mermaid": "13.0.0"
+  }
+}

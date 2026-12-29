@@ -1,0 +1,16 @@
+{
+  "name": "@trame/adapter-mcp-client",
+  "private": true,
+  "type": "module",
+  "description": "Speaks to the tools a person connects: MCP servers (with their sign-in) and plain web APIs.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "undici": "^7.16.0"
+  }
+}

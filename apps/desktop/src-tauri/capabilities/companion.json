@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2/capability",
+  "identifier": "companion",
+  "description": "What the companion's screen may ask of the window: its size, moving it, opening Trame.",
+  "windows": ["companion"],
+  "local": true,
+  "remote": { "urls": ["https://trame.kete.digital/*", "https://trame-staging.kete.digital/*"] },
+  "permissions": ["allow-fit", "allow-drag", "allow-open-trame"]
+}

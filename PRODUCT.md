@@ -37,7 +37,7 @@ domain are built by talking, like Teable or NocoBase but assembled by the AI fro
 ## Operating Context
 
 - Doors: the person's chat (MCP + MCP Apps), Telegram (text, photo, document), web and phone,
-  agents from elsewhere with a limited key.
+  programs of the person with a limited key.
 - What arrives without an AI (Telegram) waits as a note; the person's AI clears the inbox when
   asked (« vide mon inbox »). Decided 2026-12-20.
 - Files: a File is its own object, referenced by entries; the original lives in the person's own
@@ -48,9 +48,10 @@ domain are built by talking, like Teable or NocoBase but assembled by the AI fro
 
 ## Capabilities and Constraints
 
-- Nine notions only: Espace, App, Type, Entrée, Fichier, Vue, Routine, Agent, Changement.
+- Ten notions only: Espace, App, Type, Entrée, Fichier, Vue, Routine, Compétence, Accès, Changement.
 - Every write is a Changement through one guard: proposed or applied, signed, undoable.
-- Routines are the only thing that triggers; agents only execute.
+- Trame runs no AI: its routines remind and create; the person's own assistant works at a set time
+  through its scheduled tasks.
 - The database must sleep (Neon): no polling, wake only when something is due.
 - French and English everywhere, language switch visible at the top.
 - Accounts: forgot password, password twice, show/hide, terms accepted and dated.

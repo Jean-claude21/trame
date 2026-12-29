@@ -1,3 +1,4 @@
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -67,7 +68,7 @@ describe.skipIf(!adminUrl)('everything is a collection (spec 021)', () => {
 
   beforeAll(async () => {
     test = await createTestDatabase(adminUrl!);
-    db = createDatabase(test.url);
+    db = createDatabase(test.ownerUrl);
     // The database as it was before spec 021: notes are entries without a type.
     const oldStructure = before(STRUCTURE_MIGRATIONS, '0003');
     const oldEntries = before(ENTRIES_MIGRATIONS, '0003');
@@ -191,6 +192,7 @@ describe.skipIf(!adminUrl)('everything is a collection (spec 021)', () => {
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
     ]);
   });
 

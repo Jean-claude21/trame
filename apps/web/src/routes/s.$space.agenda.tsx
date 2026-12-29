@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Entry, type Routine } from '@/console/api.ts';
+import { read, readEntries, type Routine } from '@/console/api.ts';
 import { AgendaView, type CalendarState } from '@/console/AgendaView.tsx';
 
 export const Route = createFileRoute('/s/$space/agenda')({
   loader: async ({ params }) => {
     const [entries, calendar, { routines }] = await Promise.all([
-      read<{ entries: Entry[] }>(`/v1/spaces/${params.space}/entries?limit=500`),
+      readEntries(params.space),
       read<{ state: CalendarState }>('/v1/me/calendar').catch(() => ({
         state: 'unavailable' as const,
       })),
