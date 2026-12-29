@@ -177,6 +177,6 @@ describe('Claude with a person’s own key (spec 089)', () => {
   });
 
   it('offers models that each make a brain', () => {
-    for (const { id } of CLAUDE.models) expect(CLAUDE.brain('k', id).think).toBeTypeOf('function');
+    for (const m of CLAUDE.models) expect(CLAUDE.brain('k', m).think).toBeTypeOf('function');
   });
 });

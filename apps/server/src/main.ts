@@ -66,8 +66,9 @@ import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
 import { OPENAI, openaiBrain } from '@trame/adapter-openai';
 import { CLAUDE } from '@trame/adapter-anthropic';
 import { GEMINI } from '@trame/adapter-gemini';
+import { anyService, ROUTERS, routed } from '@trame/adapter-routers';
 import { toolsRoutes, type Tools } from '@trame/tools';
-import { pageOpener, pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
+import { guardedFetch, pageOpener, pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
 import { readOffice, writeOffice } from '@trame/adapter-office';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
@@ -311,7 +312,16 @@ const assistant: AssistantDeps | null = db
           })
         : null,
       own: config.TRAME_SECRETS_KEY
-        ? { vault: createVault(config.TRAME_SECRETS_KEY), makers: [OPENAI, CLAUDE, GEMINI] }
+        ? {
+            vault: createVault(config.TRAME_SECRETS_KEY),
+            makers: [
+              OPENAI,
+              CLAUDE,
+              GEMINI,
+              ...ROUTERS.map((r) => routed(r)),
+              anyService({ fetch: guardedFetch() }),
+            ],
+          }
         : null,
       voice: config.TRAME_VOICE_KEY
         ? voiceTickets({

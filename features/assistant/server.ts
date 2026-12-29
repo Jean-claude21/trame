@@ -22,7 +22,7 @@ import {
 } from './application.ts';
 import { MAX_HEARD_BYTES } from './domain.ts';
 import { giveFile, openPicture, renderFile } from './give.ts';
-import { chooseOwnAi, forgetOwnAi, readOwnAi } from './own.ts';
+import { chooseOwnAi, forgetOwnAi, listOwnModels, readOwnAi } from './own.ts';
 
 /** Trame's own AI (`/v1/spaces/:space/talk`), told as it comes, and the conversations kept. */
 export function assistantRoutes(
@@ -51,6 +51,9 @@ export function assistantRoutes(
   });
   // The person's own AI, with their own key (spec 089).
   app.get('/v1/me/ai', member, async (c) => c.json(await readOwnAi(deps, c.get('account'))));
+  app.get('/v1/me/ai/:maker/models', member, async (c) =>
+    c.json({ models: await listOwnModels(deps, c.req.param('maker')) }),
+  );
   app.put('/v1/me/ai', member, async (c) =>
     c.json(await chooseOwnAi(deps, c.get('account'), await c.req.json().catch(() => ({})))),
   );

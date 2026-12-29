@@ -50,12 +50,11 @@ export const CLAUDE = {
     { id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6', input: 2, output: 10 },
     { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', input: 0.1, output: 0.5 },
   ],
-  brain(apiKey: string, model: string) {
-    const { input, output } = CLAUDE.models.find((m) => m.id === model)!;
-    const small = model === 'claude-haiku-5-5';
+  brain(apiKey: string, { id, input, output }: { id: string; input: number; output: number }) {
+    const small = id === 'claude-haiku-5-5';
     return claudeBrain({
       apiKey,
-      model,
+      model: id,
       price: {
         input,
         output,

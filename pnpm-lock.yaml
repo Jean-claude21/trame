@@ -80,6 +80,9 @@ importers:
       '@trame/adapter-resend':
         specifier: workspace:*
         version: link:../../packages/adapters/resend
+      '@trame/adapter-routers':
+        specifier: workspace:*
+        version: link:../../packages/adapters/routers
       '@trame/adapter-telegram':
         specifier: workspace:*
         version: link:../../packages/adapters/telegram
@@ -941,6 +944,12 @@ importers:
   packages/adapters/openai: {}
 
   packages/adapters/resend: {}
+
+  packages/adapters/routers:
+    dependencies:
+      '@trame/adapter-openai':
+        specifier: workspace:*
+        version: link:../openai
 
   packages/adapters/telegram: {}
 

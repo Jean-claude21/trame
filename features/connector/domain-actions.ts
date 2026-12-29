@@ -486,6 +486,7 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/spaces/:/keys/:': { why: 'an AI never sets rights', page: 'access' },
   'POST /v1/spaces/:/keys/:/key': { why: 'a key is a secret', page: 'access' },
   'GET /v1/me/ai': { why: 'which AI answers, and what theirs costs', page: 'my-ai' },
+  'GET /v1/me/ai/:/models': { why: 'only fills the choice of a model', page: 'my-ai' },
   'PUT /v1/me/ai': { why: 'a key is a secret, and it spends their money', page: 'my-ai' },
   'DELETE /v1/me/ai': { why: 'which AI answers is their choice', page: 'my-ai' },
   'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },

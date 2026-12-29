@@ -1,0 +1,15 @@
+{
+  "name": "@trame/adapter-routers",
+  "private": true,
+  "type": "module",
+  "description": "Any AI that speaks the common chat format, with a person's own key: routers, or a service they name.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/adapter-openai": "workspace:*"
+  }
+}

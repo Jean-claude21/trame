@@ -23,4 +23,5 @@ L'IA de Trame (spec 049) : elle répond, montre, range et se sert des outils rel
 
 `domain.ts` : port `Brain`, consignes, outils. `application.ts` : la boucle. `server.ts` : réponse au fil de l'eau
 (SSE). `own.ts` (spec 089) : `aiOf` dit quelle IA répond à une personne, celle de Trame ou la sienne avec sa clé,
-comptée à part. Les modèles vivent dans `packages/adapters/{openai,anthropic,gemini}`.
+comptée à part. Les modèles vivent dans `packages/adapters/{openai,anthropic,gemini}`,
+les routeurs et tout autre service dans `packages/adapters/routers` : en ajouter un, c'est une ligne (spec 091).

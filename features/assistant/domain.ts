@@ -41,28 +41,73 @@ export interface Brain {
     locale: string;
   }): Promise<{ text: string; sources: Source[]; cost: number }>;
 }
-/** A maker of AIs a person may bring their own key of, written by an adapter (spec 089). */
+/** One model a person may choose: prices per million tokens, in the money of its maker. */
+export interface OwnModel {
+  id: string;
+  name: string;
+  /** Who made it, when the service carries several makers. */
+  by?: string | undefined;
+  input: number;
+  output: number;
+  sees?: boolean | undefined;
+}
+/** What a day may cost, by the money the person pays in. */
+export const OWN_LIMITS = {
+  USD: { min: 0.1, max: 100, first: 2 },
+  XOF: { min: 50, max: 50_000, first: 1000 },
+} as const;
+export type Money = keyof typeof OWN_LIMITS;
+
+/** Who answers with a person's own key: a maker, a router, any service. Written by an adapter. */
 export interface OwnMaker {
   id: string;
   name: string;
   /** Where the person gets a key. */
-  keys: string;
-  /** The first one is chosen unless the person says otherwise; dollars per million tokens. */
-  models: { id: string; name: string; input: number; output: number }[];
-  brain(key: string, model: string): Brain;
+  keys?: string;
+  /** One key for the models of many makers (spec 091). */
+  router?: boolean;
+  /** Any service: the person gives its address, the model and its prices. */
+  open?: boolean;
+  /** Dollars, unless said. */
+  money?: Money;
+  /** The first one is chosen unless the person says otherwise. */
+  models: OwnModel[] | (() => Promise<OwnModel[]>);
+  brain(key: string, model: OwnModel, address?: string): Brain;
 }
+const price = z.number().min(0).max(1_000_000);
 export const OwnAiInput = z.object({
   maker: z.string().max(40),
-  model: z.string().max(80),
+  model: z.string().trim().min(1).max(200),
   /** Left out: the one already kept. */
   key: z
     .string()
     .trim()
     .regex(/^[\x21-\x7e]{10,400}$/)
     .optional(),
-  /** Dollars a day, at most. */
-  limit: z.number().min(0.1).max(100),
+  /** A day, at most, in the money of the maker. */
+  limit: z.number().positive(),
+  /** Only for any other service. */
+  service: z
+    .object({
+      name: z.string().trim().min(1).max(60),
+      address: z.string().trim().max(300),
+      input: price,
+      output: price,
+    })
+    .optional(),
 });
+
+/** The base a service answers at, however the person copied it; null: not a public web address. */
+export function serviceAddress(typed: string): string | null {
+  try {
+    const url = new URL(typed);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+      return null;
+    return `${url.origin}${url.pathname}`.replace(/\/+(chat\/completions)?\/*$/, '');
+  } catch {
+    return null;
+  }
+}
 
 /** A page an answer comes from. */
 export interface Source {

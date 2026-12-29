@@ -957,3 +957,15 @@ Pris le 29/12/2026, sur la même demande (spec 090).
   prévient comme toute panne.
 - **Le retour se fait dans une base vide** et est essayé pour de vrai : `features/copies/README.md` dit comment.
 - **Quatorze jours**, dits dans la confidentialité. Une copie hors du serveur pourra s'ajouter.
+
+## D-089 — Un routeur est une ligne de données, et tout autre service a sa place
+
+Pris le 29/12/2026, sur la demande « intégrer RodiumAi et les routeurs, avec un système générique » (spec 091).
+
+- **Un seul adaptateur** pour le format commun (`/chat/completions`). RodiumAi, OpenRouter et Vercel AI Gateway sont trois
+  lignes : adresse, façon de lire la liste, monnaie. Le reste passe par « Un autre service ».
+- **La liste et les prix viennent du routeur**, relus chaque heure. Un modèle sans outils ou sans prix n'est pas proposé.
+- **La limite est dans la monnaie payée** : dollars, ou F CFA pour RodiumAi. Deux monnaies ne s'additionnent pas.
+- **Un modèle qui ne voit pas** se fait aider par un petit modèle du même routeur, avec la même clé.
+- **L'adresse donnée par une personne** est publique et en `https` ; sa clé ne suit jamais un changement d'adresse.
+- **La clé est essayée avec un outil** : un modèle qui ne sait pas agir est refusé tout de suite.

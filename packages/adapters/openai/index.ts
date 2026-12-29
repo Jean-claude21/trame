@@ -41,6 +41,8 @@ export interface BrainOptions {
   model: string;
   /** Dollars per million tokens. */
   price: { input: number; output: number };
+  /** One search, in the money of the price; a cent of a dollar unless said. */
+  search?: number;
   endpoint?: string;
 }
 
@@ -54,9 +56,8 @@ export const OPENAI = {
     { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', input: 1, output: 5 },
     { id: 'gpt-6-luna', name: 'GPT-6 Luna', input: 0.1, output: 0.5 },
   ],
-  brain(apiKey: string, model: string) {
-    const { input, output } = OPENAI.models.find((m) => m.id === model)!;
-    return openaiBrain({ apiKey, model, price: { input, output } });
+  brain(apiKey: string, { id, input, output }: { id: string; input: number; output: number }) {
+    return openaiBrain({ apiKey, model: id, price: { input, output } });
   },
 };
 
@@ -82,7 +83,7 @@ interface OutputItem {
   arguments?: string;
 }
 
-export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
+export function openaiBrain({ apiKey, model, price, search, endpoint }: BrainOptions) {
   const url = endpoint ?? 'https://api.openai.com/v1/responses';
   /** In millionths of a dollar. */
   const costOf = (u: Usage | undefined) =>
@@ -226,7 +227,8 @@ export function openaiBrain({ apiKey, model, price, endpoint }: BrainOptions) {
         sources: [...sources].map(([url, title]) => ({ url, title })),
         cost:
           costOf(said.usage) +
-          output.filter((o) => o.type === 'web_search_call').length * SEARCH_COST,
+          output.filter((o) => o.type === 'web_search_call').length *
+            (search === undefined ? SEARCH_COST : search * 1e6),
       };
     },
 
