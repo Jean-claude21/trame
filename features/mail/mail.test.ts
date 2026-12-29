@@ -51,7 +51,10 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 const letter = (from: string, subject: string, text: string, id = randomUUID()) =>
   `From: ${from}\nTo: ada@example.com\nSubject: ${subject}\nMessage-ID: <${id}@s.test>\nDate: ${new Date().toUTCString()}\nContent-Type: text/plain; charset=utf-8\n\n${text}`;
 
-describe.skipIf(!adminUrl)('the mail across several mailboxes (spec 095)', () => {
+// Each message is read through a real connection to a mailbox: longer than the usual five seconds on a
+// loaded machine.
+const LONG = { timeout: 40_000 };
+describe.skipIf(!adminUrl)('the mail across several mailboxes (spec 095)', LONG, () => {
   let test: TestDatabase;
   let db: Database;
   let dir = '';
