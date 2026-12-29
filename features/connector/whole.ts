@@ -98,6 +98,18 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
     ...(value.tables !== undefined ? { tables: keyed(value.tables) } : {}),
     ...(isRaw(value.layout) ? { layout: layout(value.layout) } : {}),
   });
+  /** The collection a card of a dashboard reads (spec 088). */
+  const of = (key: string, card: Raw): Raw => {
+    const part = card[key];
+    if (!isRaw(part)) return {};
+    // What does not apply is often said empty instead of left out; a field, as its bare key.
+    const said = Object.entries(part).flatMap(([k, v]) =>
+      v === null || v === '' || (k === 'by' && isRaw(v) && !v.field)
+        ? []
+        : [[k, k === 'by' && typeof v === 'string' ? { field: v } : v]],
+    );
+    return { [key]: { ...Object.fromEntries(said), type: find('type', part.type) } };
+  };
   const layout = (value: Raw): Raw =>
     Object.fromEntries(
       Object.entries(value).map(([key, part]) => {
@@ -106,15 +118,14 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
           return [
             key,
             part.map((b: unknown) =>
-              isRaw(b) && b.view !== undefined ? { ...b, view: find('view', b.view) } : b,
+              !isRaw(b)
+                ? b
+                : b.view !== undefined
+                  ? { ...b, view: find('view', b.view) }
+                  : { ...b, ...of('chart', b), ...of('list', b) },
             ),
           ];
-        return [
-          key,
-          isRaw(part) && part.type !== undefined
-            ? { ...part, type: find('type', part.type) }
-            : part,
-        ];
+        return [key, isRaw(part) && part.type !== undefined ? of(key, value)[key] : part];
       }),
     );
 

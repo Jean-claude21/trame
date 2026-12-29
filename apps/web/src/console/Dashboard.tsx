@@ -1,53 +1,45 @@
-import { useState, type ReactNode } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useRef, useState } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   BLOCK_SIZES,
   FIRST_BLOCKS,
-  OWN_BLOCKS,
-  doneOption,
-  summarize,
+  happenedOn,
+  isOwnCard,
+  PERIODS,
+  periodSpan,
+  proposeBlocks,
+  soundBlocks,
   type Block,
   type BlockSize,
   type Names,
-  type OwnBlock,
-  type SummaryOp,
-  type TableSettings,
+  type OwnCard,
+  type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { canApply, canPropose, type Entry, type Field, type Type, type View } from './api.ts';
+import { canApply, canPropose, type Entry, type View } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, relative, titleOf } from './format.ts';
-import { HolderLink, holderOfView, type Holder } from './holders.tsx';
-import { openProps } from './press.ts';
-import { SUMMARY_NAME, summaryText } from './table.ts';
+import { DashCard } from './DashCard.tsx';
+import { DashCatalogue } from './DashCatalogue.tsx';
+import { CardSettings } from './CardSettings.tsx';
+import { cardName, OWN_NAME, PERIOD_NAME } from './dashText.ts';
+import { HolderLink, holderOfView, viewScope, type Holder } from './holders.tsx';
+import { Own, type Shown } from './OwnBlocks.tsx';
+import { iso } from './time.ts';
 import { useViewEntries, ViewBlock } from './ViewBlock.tsx';
-import { datedEntries } from './views.ts';
 import * as m from '@/paraglide/messages.js';
 
-type Choice = Extract<Field, { kind: 'choice' }>;
-/** The summaries worth a place in the overview: values, not counts of filled cells. */
-const FIGURES: SummaryOp[] = ['sum', 'avg', 'min', 'max'];
-const OWN_NAME: Record<OwnBlock, () => string> = {
-  figures: m.dash_figures,
-  stages: m.overview_by_stage,
-  coming: m.overview_coming,
-};
 const SIZE_NAME: Record<BlockSize, () => string> = { s: m.dash_s, m: m.dash_m, l: m.dash_l };
-
-interface Shown {
-  types: Type[];
-  /** The entries this view keeps: what its own blocks read. */
-  entries: Entry[];
-  /** The collection whose stages are counted, and the choice they follow (spec 034). */
-  staged: Type | undefined;
-  stage: Choice | null;
-  /** Where the figures to show were chosen: under the columns of a table (spec 033). */
-  tables: Record<string, TableSettings>;
+const MOST = 24;
+/** A block being arranged: it keeps its key while its settings change. */
+interface Placed {
+  key: number;
+  block: Block;
 }
 
 /**
- * The overview, now a dashboard (spec 042): its own figures, stages and what comes next, and any
- * other view of the same collections, in the order and the width the person gives them.
+ * A dashboard (specs 042, 088): cards with their own settings, saved views and Trame's own blocks, in
+ * the order and the width the person gives them. Trame proposes one from the data; nothing is kept
+ * before it is saved.
  */
 export function Dashboard({
   view,
@@ -58,8 +50,22 @@ export function Dashboard({
 }: Shown & Readonly<{ view: View; holder: Holder; all: Entry[]; names: Names }>) {
   const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<Block[] | null>(null);
+  const { per } = useSearch({ strict: false }) as { per?: string };
+  const { types } = shown;
+  const today = iso(new Date());
+  const last = useRef(0);
+  const place = (blocks: Block[]): Placed[] =>
+    blocks.map((block) => ({ key: ++last.current, block }));
+  const [draft, setDraft] = useState<Placed[] | null>(() =>
+    // Not saved yet: it opens on the proposal itself.
+    view.id ? null : place(proposeBlocks(types, shown.entries, today)),
+  );
+  const [proposed, setProposed] = useState(!view.id);
+  const [adding, setAdding] = useState(false);
+  const [setting, setSetting] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const period = per === 'all' ? undefined : (PERIODS.find((p) => p === per) ?? view.layout.period);
   const mine = new Set(holder.types.map((t) => t.id));
   // Only what this dashboard's collections hold: a view of others belongs to their own.
   const usable = structure.views.filter((v) => {
@@ -69,156 +75,332 @@ export function Dashboard({
     return Boolean(of) && read.every((id) => mine.has(id));
   });
   const viewOf = (b: Block) => ('view' in b ? usable.find((v) => v.id === b.view) : undefined);
-  const nameOf = (b: Block) => ('show' in b ? OWN_NAME[b.show]() : (viewOf(b)?.name ?? ''));
-  const blocks = (draft ?? view.layout.blocks ?? FIRST_BLOCKS).filter(
-    (b) => 'show' in b || viewOf(b),
-  );
+  const typeOf = (b: OwnCard) =>
+    types.find((t) => t.id === ('chart' in b ? b.chart.type : b.list.type))!;
+  const nameOf = (b: Block) =>
+    'show' in b
+      ? OWN_NAME[b.show]()
+      : isOwnCard(b)
+        ? cardName(b, typeOf(b))
+        : (viewOf(b)?.name ?? '');
+  /** What still holds: a view, a collection or a field removed since takes its card away. */
+  const sound = (blocks: Block[]) =>
+    soundBlocks(blocks, types).filter((b) => !('view' in b) || viewOf(b));
+  const kept = view.layout.blocks;
+  const placed: Placed[] =
+    draft ?? sound(kept ?? FIRST_BLOCKS).map((block, key) => ({ key: -1 - key, block }));
+  const blocks = placed.map((p) => p.block);
   const editing = draft !== null;
-  const swap = (i: number, j: number) => {
-    const next = [...blocks];
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    setDraft(next);
+  const mayPropose = canPropose(space.role) && !space.shared;
+  // The settings of a card changed outside the arranging are kept at once: only by who applies.
+  const direct = mayPropose && canApply(space.role) && !editing && Boolean(view.id);
+  const patch = (key: number, block: Block) =>
+    setDraft((now) => now!.map((p) => (p.key === key ? { ...p, block } : p)));
+  const move = (from: number, to: number) =>
+    setDraft((now) => {
+      const next = [...now!];
+      const [one] = next.splice(from, 1);
+      next.splice(to, 0, one!);
+      return next;
+    });
+  const stop = () => {
+    setDraft(null);
+    setProposed(false);
+    setSetting(null);
   };
-  async function save() {
+  const setPeriod = (next: string) =>
+    void navigate({
+      to: '.',
+      search: (p: Record<string, unknown>) => ({ ...p, per: next }),
+      replace: true,
+    });
+  const show = (v: string | undefined) =>
+    void navigate({
+      to: '.',
+      search: (p: Record<string, unknown>) => ({ ...p, v, per: undefined }),
+      replace: true,
+    });
+
+  async function save(next: Block[]) {
     setBusy(true);
+    const layout = { blocks: next, ...(period ? { period } : {}) };
     const change = await submit(
-      { ops: [{ op: 'view.update', view: view.id, values: { layout: { blocks } } }] },
+      {
+        ops: [
+          view.id
+            ? { op: 'view.update', view: view.id, values: { layout } }
+            : {
+                op: 'view.create',
+                view: { ...viewScope(holder), name: view.name, kind: 'overview', layout },
+              },
+        ],
+      },
       m.dash_saved(),
     );
     setBusy(false);
-    if (change) setDraft(null);
+    if (!change) return;
+    if (view.id) return stop();
+    const made = change.effects.find((e) => e.kind === 'view.created')?.id;
+    show(change.state === 'applied' ? made : undefined);
   }
-  const free = usable.filter((v) => !blocks.some((b) => 'view' in b && b.view === v.id));
-  const own = OWN_BLOCKS.filter((k) => !blocks.some((b) => 'show' in b && b.show === k));
+
+  const dated = types.some((t) => t.fields.some((f) => f.kind === 'date'));
+  const span = period && periodSpan(period, today);
+  /** Trame's own figures and stages count what happened in the period; what comes is left whole. */
+  const during = span
+    ? shown.entries.filter((e) => {
+        const date = happenedOn(types.find((t) => t.id === e.typeId)?.fields ?? []);
+        const day = date && e.values[date.key];
+        return (
+          !date || (typeof day === 'string' && day >= span.from && day.slice(0, 10) <= span.to)
+        );
+      })
+    : shown.entries;
+
   return (
     <div className="pb dash">
-      {canPropose(space.role) && !space.shared ? (
-        <div className="dash-top">
-          {editing ? (
-            <>
-              <select
-                className="finp"
-                value=""
-                aria-label={m.dash_add()}
-                onChange={(e) => {
-                  const [what, id = ''] = e.target.value.split(':');
-                  if (what === 'new')
-                    void navigate({
-                      to: '.',
-                      search: (p: Record<string, unknown>) => ({
-                        ...p,
-                        add: 'view',
-                        at: `chart:${view.id}`,
-                        e: undefined,
-                      }),
-                    });
-                  else if (what === 'own')
-                    setDraft([...blocks, { show: id as OwnBlock, size: 'l' }]);
-                  else setDraft([...blocks, { view: id, size: 'm' }]);
-                }}
-              >
-                <option value="">{m.dash_add()}</option>
-                <option value="new">{m.dash_new_chart()}</option>
-                {free.map((v) => (
-                  <option key={v.id} value={`view:${v.id}`}>
-                    {v.name}
-                  </option>
-                ))}
-                {own.map((k) => (
-                  <option key={k} value={`own:${k}`}>
-                    {OWN_NAME[k]()}
-                  </option>
-                ))}
-              </select>
-              <button className="btn sm pri" type="button" disabled={busy} onClick={save}>
-                {canApply(space.role) ? m.dash_done() : m.propose_submit()}
-              </button>
-              <button className="btn sm ghost" type="button" onClick={() => setDraft(null)}>
-                {m.dash_cancel()}
-              </button>
-            </>
-          ) : (
-            <button className="btn sm ghost" type="button" onClick={() => setDraft(blocks)}>
-              <Icon name="i-group" />
+      <div className="dash-top">
+        {dated ? (
+          <select
+            className="finp dash-per"
+            aria-label={m.dash_period()}
+            value={period ?? 'all'}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            <option value="all">{m.dash_period_all()}</option>
+            {PERIODS.map((p) => (
+              <option key={p} value={p}>
+                {PERIOD_NAME[p]()}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <span className="sp" />
+        {!mayPropose ? null : editing ? (
+          <>
+            <button
+              className="btn sm"
+              type="button"
+              disabled={blocks.length >= MOST}
+              title={blocks.length >= MOST ? m.dash_full() : undefined}
+              onClick={() => setAdding(true)}
+            >
+              <Icon name="i-plus" />
+              {m.dash_add_card()}
+            </button>
+            <button
+              className="btn sm ghost"
+              type="button"
+              onClick={() => (view.id ? stop() : show(undefined))}
+            >
+              {m.dash_cancel()}
+            </button>
+            <button
+              className="btn sm pri"
+              type="button"
+              disabled={busy}
+              onClick={() => save(blocks)}
+            >
+              {canApply(space.role) ? m.dash_done() : m.propose_submit()}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="btn sm ghost"
+              type="button"
+              onClick={() => {
+                setDraft(place(proposeBlocks(types, shown.entries, today)));
+                setProposed(true);
+              }}
+            >
+              <Icon name="i-refresh" />
+              {m.dash_propose()}
+            </button>
+            <button className="btn sm ghost" type="button" onClick={() => setDraft(place(blocks))}>
+              <Icon name="i-pen" />
               {m.dash_arrange()}
             </button>
-          )}
-        </div>
-      ) : null}
+          </>
+        )}
+      </div>
+      {editing && proposed ? <p className="dash-say">{m.dash_proposed()}</p> : null}
+      {mayPropose && !editing && !kept ? <p className="dash-say">{m.dash_propose_hint()}</p> : null}
       {blocks.length ? null : <div className="empty">{m.dash_empty()}</div>}
       <div className="dash-g">
-        {blocks.map((b, i) => {
+        {placed.map(({ key, block: b }, i) => {
           const name = nameOf(b);
-          const saved = viewOf(b);
+          const own = isOwnCard(b) ? b : null;
           return (
             <section
-              key={'show' in b ? b.show : b.view}
-              className={`dash-b w-${b.size}${editing ? ' ed' : ''}`}
+              key={key}
+              className={`dash-b w-${b.size}${editing ? ' ed' : ''}${dragged === i ? ' moving' : ''}`}
               aria-label={name}
+              onDragOver={(e) => {
+                if (dragged === null) return;
+                e.preventDefault();
+                if (dragged === i) return;
+                move(dragged, i);
+                setDragged(i);
+              }}
+              onDrop={(e) => e.preventDefault()}
             >
               {editing ? (
                 <div className="dash-tools">
-                  <b>{name}</b>
-                  <span className="seg" role="group" aria-label={m.dash_size({ name })}>
+                  <span
+                    className="dash-grip"
+                    draggable
+                    title={m.dash_drag({ name })}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', name);
+                      e.dataTransfer.setDragImage(e.currentTarget.closest('section')!, 20, 20);
+                      setDragged(i);
+                    }}
+                    onDragEnd={() => setDragged(null)}
+                  ></span>
+                  <select
+                    className="dash-of"
+                    aria-label={m.dash_size({ name })}
+                    value={b.size}
+                    onChange={(e) => patch(key, { ...b, size: e.target.value as BlockSize })}
+                  >
                     {BLOCK_SIZES.map((size) => (
+                      <option key={size} value={size}>
+                        {SIZE_NAME[size]()}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="sp" />
+                  {(
+                    [
+                      ['up', i - 1, i === 0, m.dash_up({ name })],
+                      ['dn', i + 1, i === placed.length - 1, m.dash_down({ name })],
+                    ] as const
+                  ).map(([way, to, off, label]) => (
+                    <button
+                      key={way}
+                      className={`iconbtn ${way}`}
+                      type="button"
+                      disabled={off}
+                      aria-label={label}
+                      title={label}
+                      onClick={() => move(i, to)}
+                    >
+                      <Icon name="i-chev" />
+                    </button>
+                  ))}
+                  {own ? (
+                    <>
                       <button
-                        key={size}
+                        className={`iconbtn${setting === key ? ' on' : ''}`}
                         type="button"
-                        className={b.size === size ? 'on' : ''}
-                        aria-pressed={b.size === size}
+                        aria-expanded={setting === key}
+                        aria-label={m.dash_settings({ name })}
+                        title={m.dash_settings({ name })}
+                        onClick={() => setSetting(setting === key ? null : key)}
+                      >
+                        <Icon name="i-gear" />
+                      </button>
+                      <button
+                        className="iconbtn"
+                        type="button"
+                        disabled={blocks.length >= MOST}
+                        aria-label={m.dash_copy({ name })}
+                        title={m.dash_copy({ name })}
                         onClick={() =>
-                          setDraft(blocks.map((x, j) => (j === i ? { ...x, size } : x)))
+                          setDraft([
+                            ...placed.slice(0, i + 1),
+                            ...place([own]),
+                            ...placed.slice(i + 1),
+                          ])
                         }
                       >
-                        {SIZE_NAME[size]()}
+                        <Icon name="i-copy" />
                       </button>
-                    ))}
-                  </span>
-                  <button
-                    className="iconbtn up"
-                    type="button"
-                    disabled={i === 0}
-                    aria-label={m.dash_up({ name })}
-                    title={m.dash_up({ name })}
-                    onClick={() => swap(i, i - 1)}
-                  >
-                    <Icon name="i-chev" />
-                  </button>
-                  <button
-                    className="iconbtn dn"
-                    type="button"
-                    disabled={i === blocks.length - 1}
-                    aria-label={m.dash_down({ name })}
-                    title={m.dash_down({ name })}
-                    onClick={() => swap(i, i + 1)}
-                  >
-                    <Icon name="i-chev" />
-                  </button>
+                    </>
+                  ) : null}
                   <button
                     className="iconbtn"
                     type="button"
                     aria-label={m.dash_remove({ name })}
                     title={m.dash_remove({ name })}
-                    onClick={() => setDraft(blocks.filter((_, j) => j !== i))}
+                    onClick={() => setDraft(placed.filter((p) => p.key !== key))}
                   >
                     <Icon name="i-x" />
                   </button>
                 </div>
               ) : null}
-              {'show' in b ? (
-                <Own kind={b.show} {...shown} />
+              {own ? (
+                <DashCard
+                  card={own}
+                  types={types}
+                  entries={shown.entries}
+                  names={names}
+                  period={period}
+                  onChange={
+                    editing
+                      ? (next) => patch(key, next)
+                      : direct
+                        ? (next) => void save(blocks.map((x, j) => (j === i ? next : x)))
+                        : undefined
+                  }
+                >
+                  {editing && setting === key ? (
+                    <CardSettings
+                      card={own}
+                      type={typeOf(own)}
+                      structure={structure}
+                      onChange={(next) => patch(key, next)}
+                    />
+                  ) : null}
+                </DashCard>
+              ) : 'show' in b ? (
+                <Own
+                  kind={b.show}
+                  {...shown}
+                  entries={b.show === 'coming' ? shown.entries : during}
+                />
               ) : (
                 <SavedBlock
-                  view={saved!}
+                  view={viewOf(b)!}
                   all={all}
                   names={names}
                   held={holder.types.map((t) => t.id)}
+                  period={period}
                 />
               )}
             </section>
           );
         })}
       </div>
+      {adding ? (
+        <DashCatalogue
+          types={types}
+          entries={shown.entries}
+          names={names}
+          views={usable}
+          blocks={blocks}
+          onAdd={(block) =>
+            setDraft((now) => (now!.length < MOST ? [...now!, ...place([block])] : now))
+          }
+          onNewChart={
+            view.id
+              ? () =>
+                  void navigate({
+                    to: '.',
+                    search: (p: Record<string, unknown>) => ({
+                      ...p,
+                      add: 'view',
+                      at: `chart:${view.id}`,
+                      e: undefined,
+                    }),
+                  })
+              : null
+          }
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -228,7 +410,14 @@ function SavedBlock({
   all,
   names,
   held,
-}: Readonly<{ view: View; all: Entry[]; names: Names; held: string[] }>) {
+  period,
+}: Readonly<{
+  view: View;
+  all: Entry[];
+  names: Names;
+  held: string[];
+  period: Period | undefined;
+}>) {
   const { space, structure } = useConsole();
   const holder = holderOfView(structure, view, m.space_all());
   const kept = useViewEntries(view, holder, all);
@@ -244,136 +433,15 @@ function SavedBlock({
             : m.home_pinned_all({ count: kept.length })}
         </HolderLink>
       </div>
-      <ViewBlock view={view} kept={kept} holder={holder} names={names} entries={all} held={held} />
-    </div>
-  );
-}
-
-function Own({ kind, ...shown }: Shown & { kind: OwnBlock }) {
-  if (kind === 'figures') return <KeyFigures {...shown} />;
-  if (kind === 'stages') return <Stages {...shown} />;
-  return <Coming {...shown} />;
-}
-
-function Kpi({ label, value, note }: Readonly<{ label: string; value: ReactNode; note: string }>) {
-  return (
-    <div>
-      <small>{label}</small>
-      <span className="v">{value}</span>
-      <div className="d">{note}</div>
-    </div>
-  );
-}
-
-function KeyFigures({ types, entries, staged, stage, tables }: Shown) {
-  const dated = datedEntries(entries, types);
-  const soon = dated.filter(
-    (x) => x.field.deadline && daysUntil(x.date) >= 0 && daysUntil(x.date) <= 30,
-  );
-  const kpis: { label: string; value: ReactNode; note: string }[] = [
-    {
-      label: m.overview_entries(),
-      value: entries.length,
-      note: types
-        .map((t) => `${t.name} : ${entries.filter((e) => e.typeId === t.id).length}`)
-        .join(' · '),
-    },
-  ];
-  if (staged && stage && doneOption(stage)) {
-    const last = doneOption(stage);
-    const open = entries.filter((e) => e.typeId === staged.id && e.values[stage.key] !== last);
-    kpis.push({
-      label: m.overview_open(),
-      value: open.length,
-      note: m.overview_open_note({ stage: last ?? '' }),
-    });
-  }
-  for (const type of types)
-    for (const field of type.fields) {
-      const op = tables[type.id]?.summary?.[field.key];
-      if (!op || !FIGURES.includes(op)) continue;
-      const mine = entries.filter((e) => e.typeId === type.id);
-      kpis.push({
-        label: `${SUMMARY_NAME[op]()} · ${field.label}`,
-        value: summaryText(op, field, summarize(op, field, mine)),
-        note: types.length > 1 ? type.name : m.overview_sum_note(),
-      });
-    }
-  if (dated.some((x) => x.field.deadline))
-    kpis.push({
-      label: m.overview_deadlines(),
-      value: soon.length,
-      note: soon.length ? m.overview_to_look() : m.overview_nothing_urgent(),
-    });
-  return (
-    <div className="kpis" style={{ '--n': kpis.length } as React.CSSProperties}>
-      {kpis.map((k) => (
-        <Kpi key={k.label} {...k} />
-      ))}
-    </div>
-  );
-}
-
-function Stages({ entries, staged, stage }: Shown) {
-  if (!stage || !staged) return null;
-  const counts = stage.options.map((o) => ({
-    o,
-    n: entries.filter((e) => e.typeId === staged.id && e.values[stage.key] === o).length,
-  }));
-  const most = Math.max(1, ...counts.map((s) => s.n));
-  return (
-    <div className="blk">
-      <div className="blk-h">
-        <h2>{m.overview_by_stage()}</h2>
-      </div>
-      <div className="bars">
-        {counts.map(({ o, n }) => (
-          <div className="br" key={o}>
-            <span>{o}</span>
-            <span className="tr">
-              <i style={{ width: n ? `${Math.max(2, (n / most) * 100)}%` : 0 }} />
-            </span>
-            <span className="num" style={{ textAlign: 'right' }}>
-              {n}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Coming({ types, entries }: Shown) {
-  const navigate = useNavigate();
-  const ahead = datedEntries(entries, types).filter((x) => daysUntil(x.date) >= 0);
-  const open = (id: string) =>
-    void navigate({
-      to: '.',
-      search: (prev: Record<string, unknown>) => ({ ...prev, e: id, add: undefined }),
-    });
-  return (
-    <div className="blk">
-      <div className="blk-h">
-        <h2>{m.overview_coming()}</h2>
-      </div>
-      {ahead.length ? (
-        ahead.slice(0, 4).map((x) => (
-          <div className="it click" key={x.entry.id} {...openProps(() => open(x.entry.id))}>
-            <span className="t num">{formatDate(x.date).slice(0, 5)}</span>
-            <span className="body">
-              <b>{titleOf(x.entry)}</b>
-              <small>
-                {x.field.label} · {relative(x.date)}
-              </small>
-            </span>
-            <span className="end">
-              <Icon name="i-chev" />
-            </span>
-          </div>
-        ))
-      ) : (
-        <div className="empty">{m.overview_nothing_ahead()}</div>
-      )}
+      <ViewBlock
+        view={view}
+        kept={kept}
+        holder={holder}
+        names={names}
+        entries={all}
+        held={held}
+        period={period}
+      />
     </div>
   );
 }

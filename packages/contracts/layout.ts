@@ -26,13 +26,29 @@ export type BlockSize = (typeof BLOCK_SIZES)[number];
 /** What a dashboard shows by itself: its figures, its stages, what comes next. */
 export const OWN_BLOCKS = ['figures', 'stages', 'coming'] as const;
 export type OwnBlock = (typeof OWN_BLOCKS)[number];
+/** A list on a dashboard (spec 088): the latest entries of a collection, or those that come next. */
+export const ListSettings = z.object({
+  type: z.uuid(),
+  order: z.enum(['latest', 'coming']).default('latest'),
+  /** The fields shown beside the name. */
+  columns: z.array(z.string().min(1).max(60)).max(12).optional(),
+});
+export type ListSettings = z.infer<typeof ListSettings>;
+const cardName = z.string().trim().max(60).optional();
 export const Block = z.union([
   z.object({ show: z.enum(OWN_BLOCKS), size: z.enum(BLOCK_SIZES).default('l') }),
   z.object({ view: z.uuid(), size: z.enum(BLOCK_SIZES).default('m') }),
+  // A card with its own settings: nothing to save as a view first (spec 088).
+  z.object({ chart: ChartSettings, name: cardName, size: z.enum(BLOCK_SIZES).default('m') }),
+  z.object({ list: ListSettings, name: cardName, size: z.enum(BLOCK_SIZES).default('m') }),
 ]);
 export type Block = z.infer<typeof Block>;
 /** A dashboard nobody arranged: what the overview always showed. */
 export const FIRST_BLOCKS: Block[] = OWN_BLOCKS.map((show) => ({ show, size: 'l' }));
+
+/** The days every dated card of a dashboard covers (spec 088). */
+export const PERIODS = ['30d', '3m', '12m', 'year'] as const;
+export type Period = (typeof PERIODS)[number];
 
 /** What a layout needs beyond filters and tables (spec 042), one key per layout that has settings. */
 export const ViewLayout = z.object({
@@ -45,6 +61,8 @@ export const ViewLayout = z.object({
   tree: TreeSettings.optional(),
   /** The blocks of a dashboard, in order. */
   blocks: z.array(Block).max(24).optional(),
+  /** The days a dashboard opens on; everything when left out (spec 088). */
+  period: z.enum(PERIODS).optional(),
 });
 export type ViewLayout = z.infer<typeof ViewLayout>;
 

@@ -2243,3 +2243,34 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .tt-cols{display:block;width:100%;columns:240px auto;column-gap:28px;max-height:34vh;overflow-y:auto}.tt-cols li{break-inside:avoid}
 .props .lp{margin-top:0}.props .lp a{flex-direction:column;gap:7px}.props .lp img{width:100%;height:84px}
 @media (max-width:760px){.tbl td.t{min-width:150px}.tt-cols{columns:auto}}
+
+/* A dashboard that composes itself (spec 088). */
+.dash-top .sp{flex:1}.dash-top .dash-per{min-width:0}
+.dash-say{max-width:1180px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r3);background:var(--section);color:var(--text-2);font-size:13px;line-height:1.5}
+.dash-c .blk-h h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-of{min-width:0;max-width:46%;height:28px;padding:0 4px;border:0;border-radius:var(--r2);background:transparent;color:var(--text-2);font:inherit;font-size:12px;cursor:pointer;text-overflow:ellipsis}
+.dash-of:hover{background:var(--section);color:var(--text)}
+.dash-c>.chart,.dash-cat-p>.chart{padding:12px 14px}
+.dash-c .it .body,.dash-cat-p .it .body{min-width:0;flex:1}
+.dash-c .it .end,.dash-cat-p .it .end{flex:none;color:var(--text-3);font-size:12px}
+.dash-more{display:flex;align-items:center;gap:4px;width:100%;padding:9px 14px;border-top:1px solid var(--b1);color:var(--text-2);font-size:12.5px;cursor:pointer}.dash-more:hover{color:var(--text)}
+.dash-tools .sp{flex:1}
+.dash-grip{display:grid;place-items:center;width:28px;height:28px;color:var(--icon);cursor:grab;border-radius:var(--r2)}.dash-grip:hover{background:var(--section)}.dash-grip:active{cursor:grabbing}
+.dash-grip::before{content:'';width:9px;height:15px;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/5px 5px}
+.dash-b.moving{opacity:.45}
+/* Cards of a row end together. */
+.dash-g{align-items:stretch}.dash-b{display:flex;flex-direction:column}.dash-b>.blk{flex:1;margin-bottom:0}
+.dash-set{padding:12px 14px;border-bottom:1px solid var(--b1);background:var(--section)}
+.modal.dash-cat{top:max(20px,5vh);width:min(1000px,calc(100vw - 24px));max-height:calc(100dvh - max(40px,10vh));flex-direction:column;gap:12px}.modal.on.dash-cat{display:flex}
+.dash-cat-h{display:flex;align-items:center;justify-content:space-between}
+.dash-cat-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dash-cat-f .finp{width:auto;height:34px}.dash-cat-f input.finp{flex:1 1 200px}.dash-cat-f .seg{overflow-x:auto;max-width:100%}
+.dash-cat-b{overflow-y:auto;min-height:0;flex:1}
+.dash-cat-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}
+.dash-cat-g .blk{display:flex;flex-direction:column}.dash-cat-g .blk h2{margin:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-cat-p{max-height:246px;overflow:hidden;flex:1}
+.dash-c .ch-top:not(:has(.ch-legend)),.dash-cat-p .ch-top:not(:has(.ch-legend)),.dash-c .ch-what,.dash-cat-p .ch-what{display:none}
+.dash-cat-p .ch-figs,.dash-cat-p .ch-note{display:none}
+.dash-cat-a{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--b1);min-height:46px;align-items:center}
+.dash-there{display:inline-flex;align-items:center;gap:5px;color:var(--text-3);font-size:12.5px}.dash-there .ico{width:14px;height:14px}
+.dash-cat-v{list-style:none;margin:14px 0 0;border:1px solid var(--b1);border-radius:var(--r3)}.dash-cat-v li{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--b1);font-size:13px}.dash-cat-v li:last-child{border-bottom:0}.dash-cat-v b{font-weight:550}.dash-cat-v small{flex:1}
+@media (max-width:760px){.dash-grip,.dash-tools .dash-of{display:none}.dash-of{height:44px}.dash-cat-f .finp,.dash-cat .btn.sm{height:44px}.dash-top .sp{flex-basis:100%;height:0}.dash-top .btn{min-height:44px}}

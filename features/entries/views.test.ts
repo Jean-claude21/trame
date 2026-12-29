@@ -310,6 +310,20 @@ describe.skipIf(!adminUrl)('views across collections, kept and pinned (spec 023)
     expect(await saved(board)).toEqual({ blocks });
     await call('POST', `/v1/spaces/${space}/changes/${arranged.id}/undo`, {});
     expect(await saved(board)).toEqual({});
+    // Cards with their own settings are kept as given, and only when their fields allow them (spec 088).
+    const cards = [
+      { chart, name: 'Pots', size: 's' },
+      { list: { type: jars, order: 'latest' }, size: 'm' },
+    ];
+    const own = await create('overview', { blocks: cards, period: '12m' });
+    expect(await saved(own.effects[0].id as string)).toEqual({ blocks: cards, period: '12m' });
+    expect(
+      (await create('overview', { blocks: [{ chart: { ...chart, by: { field: 'gone' } } }] }))
+        .error,
+    ).toMatchObject({ code: 'invalid_layout', details: { code: 'unknown_field', field: 'gone' } });
+    expect(
+      (await create('overview', { blocks: [{ list: { type: id, order: 'latest' } }] })).error,
+    ).toMatchObject({ code: 'type_not_found' });
     // A chart removed leaves the dashboard readable, and comes back as it was.
     await change([{ op: 'view.update', view: board, values: { layout: { blocks } } }]);
     const gone = await change([{ op: 'view.delete', view: id }]);

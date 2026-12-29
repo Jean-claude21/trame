@@ -380,6 +380,37 @@ describe.skipIf(!adminUrl)('a part of a space, shared (spec 086)', () => {
     const got = await ask('ben', 'GET', `/v1/shared/${whole}`);
     for (const never of ['APRES', 'Ajouté après', 'later', 'Nouvelle collection', 'Cachée'])
       expect(got.text).not.toContain(never);
+    // A card of a dashboard that reads what is not shown goes alone; the others stay (spec 088).
+    const figure = (key: string) => ({
+      chart: { type: id.costs, form: 'figure', measure: { op: 'count' } },
+      name: key,
+      size: 's',
+    });
+    await change([
+      {
+        op: 'view.create',
+        view: {
+          appId: id.app,
+          name: 'Bord',
+          kind: 'overview',
+          layout: {
+            blocks: [
+              figure('Combien'),
+              {
+                list: { type: id.costs, order: 'latest', columns: ['later'] },
+                name: 'SECRETE',
+                size: 'm',
+              },
+            ],
+          },
+        },
+      },
+    ]);
+    const board = await ask('ben', 'GET', `/v1/shared/${whole}`);
+    expect(board.text).not.toContain('SECRETE');
+    expect(board.body.structure.views.find((v: Json) => v.name === 'Bord').layout.blocks).toEqual([
+      figure('Combien'),
+    ]);
     // Chosen, it shows; taken back, it no longer does.
     const seen = async (keys: string[]) => {
       await ask('ada', 'PATCH', `/v1/spaces/${space}/shares/${whole}`, {

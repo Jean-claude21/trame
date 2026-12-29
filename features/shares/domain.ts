@@ -192,7 +192,14 @@ function shownView<V extends AView>(
         },
     tables,
     layout: Object.fromEntries(
-      Object.entries(view.layout).filter(([key, v]) => key === 'blocks' || !names(v, hidden)),
+      Object.entries(view.layout).flatMap(([key, v]) =>
+        // A card of a dashboard that reads what is not shown goes alone (spec 088).
+        key === 'blocks'
+          ? [[key, (v as unknown[]).filter((block) => !names(block, hidden))]]
+          : names(v, hidden)
+            ? []
+            : [[key, v]],
+      ),
     ),
   };
 }

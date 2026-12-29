@@ -1308,6 +1308,50 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
     const saved = await call(ada, 'find', { space: 'Moi', view: 'Où va l’argent' });
     expect(saved.screen).toMatchObject({ kind: 'charts', title: 'Où va l’argent' });
     expect(saved.screen!.charts[0].points).toEqual(bars.screen!.charts[0].points);
+    // A dashboard of cards with their own settings: written, then read with the same figures (spec 088).
+    const chart = {
+      type,
+      form: 'bars',
+      measure: { op: 'sum', field: 'cost' },
+      by: { field: 'kind' },
+    };
+    await shape([
+      {
+        op: 'view.create',
+        view: {
+          typeId: type,
+          name: 'Bord 088',
+          kind: 'overview',
+          layout: {
+            period: '3m',
+            blocks: [
+              { chart: { type, form: 'figure', measure: { op: 'count' } }, size: 's' },
+              { chart, name: 'Rayons', size: 'm' },
+              { list: { type, order: 'latest' }, name: 'Vus hier', size: 'm' },
+            ],
+          },
+        },
+      },
+    ]);
+    const board = await call(ada, 'find', { space: 'Moi', view: 'Bord 088' });
+    expect(board.screen!.charts).toHaveLength(2);
+    expect(board.screen!.charts[1].points).toEqual(bars.screen!.charts[0].points);
+    expect(board.text).toMatch(/Vus hier, the latest \(3\): [abc]; [abc]; [abc]/);
+    const broken = await call(ada, 'shape', {
+      space: 'Moi',
+      ops: [
+        {
+          op: 'view.create',
+          view: {
+            typeId: type,
+            name: 'Cassé',
+            kind: 'overview',
+            layout: { blocks: [{ list: { type, order: 'coming' }, size: 'm' }] },
+          },
+        },
+      ],
+    });
+    expect(broken.text).toMatch(/list_date/);
   });
 
   it('reads a tracker as its week, and ticks it (spec 043, C8)', async () => {

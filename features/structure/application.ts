@@ -9,7 +9,10 @@ import {
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import {
+  cardProblem,
+  cardType,
   chartProblem,
+  isOwnCard,
   spanProblem,
   tableProblem,
   trackProblem,
@@ -703,6 +706,16 @@ async function checkLayout(
       if (!type) throw new AppError('type_not_found', 404);
       const problem = spanProblem(type.fields, span);
       if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: id });
+    }
+  }
+  const cards = (layout.blocks ?? []).filter(isOwnCard);
+  if (cards.length) {
+    const mine = await scopeTypes(c, spaceId, scope);
+    for (const card of cards) {
+      const type = mine.find((t) => t.id === cardType(card));
+      if (!type) throw new AppError('type_not_found', 404);
+      const problem = cardProblem(type.fields, card);
+      if (problem) throw new AppError('invalid_layout', 400, { ...problem, type: type.id });
     }
   }
   const views = (layout.blocks ?? []).flatMap((b) => ('view' in b ? [b.view] : []));

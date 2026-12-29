@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Names } from '@trame/contracts';
+import type { Names, Period } from '@trame/contracts';
 import { canPropose, type Entry, type View } from './api.ts';
 import { ChartView } from './ChartView.tsx';
 import { TimelineView } from './TimelineView.tsx';
@@ -40,6 +40,7 @@ export function ViewBlock({
   entries,
   held,
   names = {},
+  period,
 }: Readonly<{
   view: View;
   kept: Entry[];
@@ -48,6 +49,7 @@ export function ViewBlock({
   entries: Entry[];
   held: string[];
   names?: Names;
+  period?: Period | undefined;
 }>) {
   const { space, structure, submit } = useConsole();
   if (view.kind === 'chart')
@@ -59,6 +61,7 @@ export function ViewBlock({
         names={names}
         name={view.name}
         viewId={view.id}
+        period={period}
       />
     );
   if (view.kind === 'tracker')

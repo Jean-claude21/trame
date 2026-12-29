@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Icon, type IconName } from '@trame/design';
+import { Icon } from '@trame/design';
 import {
   pruneSettings,
   sortEntries,
@@ -22,7 +22,6 @@ import {
   type Field,
   type Type,
   type View,
-  type ViewKind,
 } from './api.ts';
 import { useConsole } from './context.tsx';
 import { formatValue } from './format.ts';
@@ -36,6 +35,7 @@ import { TimelineView } from './TimelineView.tsx';
 import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { KanbanView } from './KanbanView.tsx';
+import { KIND_ICON } from './kinds.ts';
 import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
 import { TableTools } from './TableTools.tsx';
@@ -51,31 +51,6 @@ import { SharedLink } from '@/shares/SharedLink.tsx';
 /** The views that read today's date. */
 const CLOCKED = new Set<string>(['calendar', 'timeline', 'tracker', 'chart', 'overview']);
 
-export const KIND_ICON: Record<ViewKind, IconName> = {
-  table: 'i-table',
-  kanban: 'i-kanban',
-  calendar: 'i-cal',
-  timeline: 'i-timeline',
-  tree: 'i-merge',
-  tracker: 'i-check',
-  feed: 'i-list',
-  gallery: 'i-gallery',
-  chart: 'i-chart',
-  overview: 'i-group',
-};
-export const KIND_NAME: Record<ViewKind, () => string> = {
-  table: m.view_table,
-  kanban: m.view_kanban,
-  calendar: m.view_calendar,
-  timeline: m.view_timeline,
-  tree: m.view_tree,
-  tracker: m.view_tracker,
-  feed: m.view_feed,
-  gallery: m.view_gallery,
-  chart: m.view_chart,
-  overview: m.view_overview,
-};
-
 /** The holder's own table, first tab when no saved view is a table (mockup's first tab). */
 const tableView = (holder: Holder): View => ({
   id: '',
@@ -87,6 +62,15 @@ const tableView = (holder: Holder): View => ({
   mode: null,
   layout: {},
   pinned: false,
+});
+
+/** A dashboard one tab away, proposed and kept only once saved (spec 088). */
+const DASH = 'dashboard';
+const dashView = (holder: Holder): View => ({
+  ...tableView(holder),
+  id: DASH,
+  name: m.dash_tab(),
+  kind: 'overview',
 });
 
 function TableView({
@@ -187,11 +171,20 @@ export function AppView({
   const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
   // Of a view shared alone, only that view shows.
-  const tabs =
+  const tabs: View[] =
     saved.some((v) => v.kind === 'table') || space.shared?.kind === 'view'
-      ? saved
+      ? [...saved]
       : [tableView(holder), ...saved];
-  const view = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
+  if (
+    holder.types.length &&
+    canPropose(space.role) &&
+    !space.shared &&
+    !saved.some((v) => v.kind === 'overview')
+  )
+    tabs.push(dashView(holder));
+  const tab = tabs.find((v) => v.id === viewId) ?? tabs[0]!;
+  // Not saved yet, it has no id of its own.
+  const view = tab.id === DASH ? { ...tab, id: '' } : tab;
   // A view made for some collections shows those, unless one is picked.
   const kept = holder.types.filter((t) => view.filter.types?.includes(t.id));
   const types = chosen ? [chosen] : kept.length ? kept : holder.types;
@@ -442,8 +435,8 @@ export function AppView({
             <Link
               key={v.id || 'table'}
               role="tab"
-              aria-selected={v === view}
-              className={`vt${v === view ? ' on' : ''}`}
+              aria-selected={v === tab}
+              className={`vt${v === tab ? ' on' : ''}`}
               to="."
               search={(p: Record<string, unknown>) => ({
                 ...p,
@@ -495,17 +488,19 @@ export function AppView({
             <TypeOptions structure={structure} types={holder.types} />
           </select>
         ) : null}
-        <button
-          className={`btn sm ghost${barOpen ? ' open' : ''}`}
-          type="button"
-          aria-label={m.filter()}
-          aria-expanded={barOpen}
-          title={m.filter()}
-          onClick={() => setFilterOpen(!filterOpen)}
-        >
-          <Icon name="i-filter" />
-          <span className="hm-l">{m.filter()}</span>
-        </button>
+        {tab.id === DASH ? null : (
+          <button
+            className={`btn sm ghost${barOpen ? ' open' : ''}`}
+            type="button"
+            aria-label={m.filter()}
+            aria-expanded={barOpen}
+            title={m.filter()}
+            onClick={() => setFilterOpen(!filterOpen)}
+          >
+            <Icon name="i-filter" />
+            <span className="hm-l">{m.filter()}</span>
+          </button>
+        )}
         {space.role === 'owner' && (view.id || !holder.whole) ? (
           <ShareButton holder={holder} view={view} />
         ) : null}

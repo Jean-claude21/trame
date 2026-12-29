@@ -9,7 +9,7 @@ const known = { apps: [], views: [], types: [{ id: HELD, name: 'Lieu', aliases: 
 const title = { key: 'title', label: 'Nom', kind: 'text' };
 
 const ops = [
-  { op: 'view.create', appOp: 1, view: { name: 'Tableau', kind: 'overview', layout: { blocks: [{ view: 'Tout', size: 'l' }] } } }, // prettier-ignore
+  { op: 'view.create', appOp: 1, view: { name: 'Tableau', kind: 'overview', layout: { blocks: [{ view: 'Tout', size: 'l' }, { chart: { type: 'Livre', form: 'figure', measure: { op: 'count' }, by: null, split: '' }, size: 's' }, { chart: { type: 'Livre', form: 'bars', by: 'at' }, size: 'm' }, { list: { type: 'livre', order: 'latest' }, size: 'm' }] } } }, // prettier-ignore
   { op: 'app.create', app: { name: 'Biblio' } },
   { op: 'type.create', appOp: 1, type: { name: 'Auteur', fields: [title, { key: 'best', label: 'Préféré', kind: 'link', target: 'Livre' }, { key: 'n', label: 'Livres', kind: 'rollup', from: { type: 'livre', link: 'by' }, op: 'count' }] } }, // prettier-ignore
   { op: 'type.create', type: { name: 'Livre', appId: 'Biblio', fields: [title, { key: 'by', label: 'Auteur', kind: 'link', target: { op: 2 } }, { key: 'at', label: 'Où', kind: 'link', to: 'endroit' }] } }, // prettier-ignore
@@ -45,6 +45,14 @@ describe('a whole app in one Change (spec 054)', () => {
     expect(all.view.filter).toEqual({ types: [book.id] });
     expect(all.view.typeId).toBeUndefined();
     expect(board.view.layout.blocks[0].view).toBe(all.id);
+    // A card says its collection by name too (spec 088).
+    expect(board.view.layout.blocks[1].chart).toEqual({
+      type: book.id,
+      form: 'figure',
+      measure: { op: 'count' },
+    });
+    expect(board.view.layout.blocks[2].chart.by).toEqual({ field: 'at' });
+    expect(board.view.layout.blocks[3].list).toEqual({ type: book.id, order: 'latest' });
   });
   it('leaves ids, and what it does not know, as they were said', () => {
     const [one] = wholeOps(known, [

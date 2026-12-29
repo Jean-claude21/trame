@@ -5,6 +5,7 @@ import {
   DATE_STEPS,
   dateOf,
   groupEntries,
+  happenedOn,
   stageOf,
   stepStart,
   summarize,
@@ -189,8 +190,17 @@ export function chartOf<E extends TableEntry>(
   fields: TableField[],
   entries: E[],
   today: string,
-  options: ReadOptions = {},
+  options: ReadOptions & {
+    /** The days a dashboard covers (spec 088). A target and a grid of days keep their own. */
+    period?: { from: string; to: string } | undefined;
+  } = {},
 ): ChartData {
+  const { period } = options;
+  if (period && c.form !== 'progress' && c.form !== 'days') {
+    const by = fields.find((f) => f.key === c.by?.field);
+    const date = by?.kind === 'date' ? by : happenedOn(fields);
+    if (date) return chartDuring(c, fields, entries, today, options, date, period);
+  }
   const field = fields.find((f) => f.key === c.measure.field);
   const { op } = c.measure;
   const measure = (list: E[]): Measured => {
@@ -348,6 +358,57 @@ export function chartOf<E extends TableEntry>(
     })),
   };
 }
+
+/** A chart over the days asked: a figure is compared with as many days before; a line shows them all. */
+function chartDuring<E extends TableEntry>(
+  c: ChartSettings,
+  fields: TableField[],
+  entries: E[],
+  today: string,
+  options: ReadOptions,
+  date: TableField,
+  { from, to }: { from: string; to: string },
+): ChartData {
+  const during = (a: string, b: string) =>
+    entries.filter((e) => {
+      const cv = valueOf(date, e.values[date.key]);
+      return cv?.t === 'date' && cv.v.slice(0, 10) >= a && cv.v.slice(0, 10) <= b;
+    });
+  const plain: ReadOptions = {
+    ...(options.names ? { names: options.names } : {}),
+    ...(options.locale ? { locale: options.locale } : {}),
+  };
+  const kept = during(from, to);
+  if (c.form !== 'figure') {
+    const data = chartOf(c, fields, kept, today, plain);
+    const step = c.by?.step ?? 'month';
+    if (c.by?.field !== date.key || !data.points.length) return data;
+    // From the first day asked, even when nothing happened yet.
+    const empty: Measured = { ...chartOf(whole(c), fields, [], today).total, ids: [] };
+    const first = [];
+    for (let s = stepStart(from, step); s < String(data.points[0]!.value); s = addSteps(s, step, 1))
+      first.push({ value: s, by: step, ...empty, parts: data.series.map(() => empty) });
+    return { ...data, points: [...first, ...data.points].slice(-MAX_COLUMNS) };
+  }
+  const length = daysBetween(from, to) + 1;
+  const last = addDays(from, -1);
+  const first = addDays(from, -length);
+  return {
+    ...chartOf(whole(c), fields, kept, today, plain),
+    span: { from, to, step: 'day' },
+    previous: {
+      ...chartOf(whole(c), fields, during(first, last), today, plain).total,
+      from: first,
+      to: last,
+    },
+  };
+}
+/** The same measure as one figure over all the entries given. */
+const whole = (c: ChartSettings): ChartSettings => ({
+  type: c.type,
+  form: 'figure',
+  measure: c.measure,
+});
 
 /** The first groups, and what is left gathered into one; an entry in several of them counts once. */
 function fold<E extends TableEntry>(

@@ -4,11 +4,13 @@ import {
   addDays,
   chartOf,
   chartProblem,
+  periodSpan,
   DAY_WEEKS,
   type ChartData,
   type ChartPoint,
   type ChartSettings,
   type Names,
+  type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
@@ -26,6 +28,7 @@ import {
   shortSpan,
 } from './chartText.ts';
 import { useConsole } from './context.tsx';
+import { PERIOD_NAME } from './dashText.ts';
 import { formatDate, formatWhen, titleOf } from './format.ts';
 import { HBars, Legend, Plot } from './plots.tsx';
 import { dateField } from './views.ts';
@@ -44,6 +47,8 @@ interface Drawn {
   measured: Field | undefined;
   names: Names;
   onPick: Pick;
+  /** The days asked for the whole dashboard (spec 088). */
+  period?: Period | undefined;
 }
 /** The colour of a series: its place, never its rank; what is gathered is grey. */
 const colour = (data: ChartData, i: number) =>
@@ -60,6 +65,7 @@ export function ChartView({
   names,
   name,
   viewId,
+  period,
 }: Readonly<{
   chart: ChartSettings | undefined;
   type: Type | undefined;
@@ -67,6 +73,7 @@ export function ChartView({
   names: Names;
   name: string;
   viewId: string;
+  period?: Period | undefined;
 }>) {
   const { space } = useConsole();
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -74,8 +81,15 @@ export function ChartView({
   const sound = chart && type && !chartProblem(type.fields, chart);
   const mine = useMemo(() => entries.filter((e) => e.typeId === type?.id), [entries, type]);
   const data = useMemo(
-    () => (sound ? chartOf(chart, type.fields, mine, today, { names, locale: getLocale() }) : null),
-    [sound, chart, type, mine, today, names],
+    () =>
+      sound
+        ? chartOf(chart, type.fields, mine, today, {
+            names,
+            locale: getLocale(),
+            period: period && periodSpan(period, today),
+          })
+        : null,
+    [sound, chart, type, mine, today, names, period],
   );
   if (!data || !chart || !type)
     return (
@@ -95,7 +109,7 @@ export function ChartView({
     );
   const measured = fieldOf(type, chart.measure.field);
   const by = fieldOf(type, chart.by?.field);
-  const drawn: Drawn = { data, chart, type, measured, names, onPick: setPicked };
+  const drawn: Drawn = { data, chart, type, measured, names, onPick: setPicked, period };
   const single = chart.form === 'figure' || chart.form === 'progress';
   return (
     <figure
@@ -108,7 +122,7 @@ export function ChartView({
     >
       {single ? null : (
         <div className="ch-top">
-          <span className="muted">{measureName(chart, type)}</span>
+          <span className="muted ch-what">{measureName(chart, type)}</span>
           <Legend
             of={data.series.map((s, i) => ({
               name: s.folded
@@ -275,9 +289,11 @@ const periodName = (data: ChartData, by: Field | undefined) =>
   data.span && by ? pointText(by, { value: startOf(data), by: data.span.step }, {}) : '';
 const startOf = (data: ChartData) => data.span!.from;
 
-function Figure({ data, chart, type, measured, onPick }: Drawn) {
+function Figure({ data, chart, type, measured, onPick, period }: Drawn) {
   const { total, previous } = data;
-  const name = periodName(data, fieldOf(type, chart.by?.field)) || m.chart_total();
+  // The days asked for the whole dashboard, else the span its own date gives.
+  const asked = period && data.span ? PERIOD_NAME[period]() : '';
+  const name = asked || periodName(data, fieldOf(type, chart.by?.field)) || m.chart_total();
   const change =
     previous && previous.n && total.n !== null
       ? (total.n - previous.n) / Math.abs(previous.n)
@@ -285,8 +301,11 @@ function Figure({ data, chart, type, measured, onPick }: Drawn) {
   return (
     <div className="ch-one">
       <small>
-        {measureName(chart, type)}
-        {data.span ? ` · ${name}` : ''}
+        <span className="ch-what">
+          {measureName(chart, type)}
+          {data.span ? ' · ' : ''}
+        </span>
+        {data.span ? name : ''}
       </small>
       <button
         type="button"
@@ -302,14 +321,21 @@ function Figure({ data, chart, type, measured, onPick }: Drawn) {
             <>
               {change === null ? null : (
                 <b>
-                  {m.chart_change({ change: changeText(change), date: formatDate(previous.to) })}
+                  {asked
+                    ? m.dash_change_before({ change: changeText(change) })
+                    : m.chart_change({
+                        change: changeText(change),
+                        date: formatDate(previous.to),
+                      })}
                 </b>
               )}
               <span>
-                {m.chart_before_same({
-                  value: measuredText(measured, previous),
-                  date: formatDate(previous.to),
-                })}
+                {asked
+                  ? m.dash_value_before({ value: measuredText(measured, previous) })
+                  : m.chart_before_same({
+                      value: measuredText(measured, previous),
+                      date: formatDate(previous.to),
+                    })}
               </span>
             </>
           ) : (
@@ -330,8 +356,11 @@ function Progress({ data, chart, type, measured, onPick }: Drawn) {
   return (
     <div className="ch-one">
       <small>
-        {measureName(chart, type)}
-        {data.span ? ` · ${name}` : ''}
+        <span className="ch-what">
+          {measureName(chart, type)}
+          {data.span ? ' · ' : ''}
+        </span>
+        {data.span ? name : ''}
       </small>
       <span className="ch-line">
         <button
