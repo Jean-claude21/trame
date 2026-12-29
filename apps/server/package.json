@@ -33,6 +33,7 @@
     "@trame/assistant": "workspace:*",
     "@trame/calendar": "workspace:*",
     "@trame/connector": "workspace:*",
+    "@trame/copies": "workspace:*",
     "@trame/contracts": "workspace:*",
     "@trame/data": "workspace:*",
     "@trame/devices": "workspace:*",

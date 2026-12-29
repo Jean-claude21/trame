@@ -36,6 +36,12 @@ const day = (iso: string) =>
     month: 'short',
     year: 'numeric',
   });
+const megabytes = (bytes: number) =>
+  (bytes / 1e6).toLocaleString(getLocale(), {
+    style: 'unit',
+    unit: 'megabyte',
+    maximumFractionDigits: 1,
+  });
 const count = (n: number) => n.toLocaleString(getLocale());
 const minutes = (seconds: number) => count(Math.ceil(seconds / 60));
 /** What the assistant and the voice cost, from millionths of a dollar. */
@@ -359,6 +365,7 @@ function PersonRow({
 }
 
 function InstallTab({ overview }: Readonly<{ overview: Overview }>) {
+  const { copies } = overview;
   return (
     <>
       <section className="blk">
@@ -373,6 +380,28 @@ function InstallTab({ overview }: Readonly<{ overview: Overview }>) {
             </span>
           </div>
         ))}
+      </section>
+      <section className="blk">
+        <div className="it">
+          <span className="body">
+            <b>{m.adm_copies()}</b>
+            <small className="muted">
+              {copies?.last
+                ? m.adm_copies_last({
+                    when: new Date(copies.last.at).toLocaleString(getLocale(), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                    size: megabytes(copies.last.bytes),
+                  })
+                : m.adm_copies_none()}
+            </small>
+          </span>
+          <span className={copies && !copies.late ? 'state ok' : 'state'}>
+            <i />
+            {!copies ? m.adm_copies_off() : copies.late ? m.adm_copies_late() : m.adm_copies_ok()}
+          </span>
+        </div>
       </section>
       <p className="muted adm-n">
         {overview.version ? m.adm_version({ version: overview.version.slice(0, 7) }) : null}{' '}

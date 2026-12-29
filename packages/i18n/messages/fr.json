@@ -2940,5 +2940,11 @@
   "error_own_ai_model": "Ta clé n’a pas accès à ce modèle. Choisis-en un autre dans Mon IA.",
   "error_own_ai_busy": "Le fournisseur de ton IA limite les demandes en ce moment. Réessaie dans un instant.",
   "error_own_ai_day_spent": "La limite que tu as fixée pour ton IA est atteinte aujourd’hui. Change-la dans Mon IA, ou reprends demain.",
-  "error_own_ai_failed": "Le fournisseur n’a pas répondu comme prévu. Rien n’a changé ; réessaie."
+  "error_own_ai_failed": "Le fournisseur n’a pas répondu comme prévu. Rien n’a changé ; réessaie.",
+  "adm_copies": "Copie de la base, chaque nuit",
+  "adm_copies_last": "Dernière : {when}, {size}",
+  "adm_copies_none": "Aucune copie pour l’instant",
+  "adm_copies_ok": "À jour",
+  "adm_copies_late": "En retard",
+  "adm_copies_off": "Pas réglée"
 }

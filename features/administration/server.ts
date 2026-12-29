@@ -9,10 +9,12 @@ export interface AdministrationRoutesOptions {
   admins: readonly string[];
   services: Record<Service, boolean>;
   version: string | null;
+  /** The last copy of the database (spec 090); null when none is made here. */
+  copies?: () => Promise<{ last: { at: Date; bytes: number } | null; late: boolean } | null>;
 }
 
 export function administrationRoutes(options: AdministrationRoutesOptions): Hono<AccountEnv> {
-  const { db, admins, services, version } = options;
+  const { db, admins, services, version, copies } = options;
   const app = new Hono<AccountEnv>();
   const admin = requireAdmin(db, admins);
 
@@ -20,6 +22,7 @@ export function administrationRoutes(options: AdministrationRoutesOptions): Hono
     c.json({
       ...(await overview(db)),
       version,
+      copies: (await copies?.()) ?? null,
       services: SERVICES.map((id) => ({ id, on: services[id] })),
     }),
   );

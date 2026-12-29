@@ -127,7 +127,7 @@ export const legalFr: LegalPages = {
       {
         id: 'duree',
         title: 'Combien de temps',
-        html: '<p>Ton compte et son journal tant que ton compte existe. Un achat reste noté après la suppression du compte, sans ton nom ni ton adresse, pour la comptabilité. Un fichier retiré de Trame y reste noté (pour pouvoir l’annuler) ; son original n’est jamais supprimé de ton Drive par Trame. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé.</p>',
+        html: '<p>Ton compte et son journal tant que ton compte existe. Un achat reste noté après la suppression du compte, sans ton nom ni ton adresse, pour la comptabilité. Un fichier retiré de Trame y reste noté (pour pouvoir l’annuler) ; son original n’est jamais supprimé de ton Drive par Trame. Une session dure 30 jours au plus ; une session expirée est effacée à la connexion suivante de n’importe qui. Un lien de nouveau mot de passe est effacé quand un autre est demandé. Chaque nuit, une copie de toute la base est gardée sur le serveur de l’application pour pouvoir réparer une panne : ce que tu supprimes en disparaît au bout de 14 jours environ.</p>',
       },
       {
         id: 'acces',
