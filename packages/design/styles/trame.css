@@ -2279,3 +2279,11 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .own-ai-f{max-width:420px;padding-top:8px}.own-ai-acts{display:flex;flex-wrap:wrap;gap:8px}
 .own-ai .fnote{max-width:65ch}.own-ai .crow .body .err{color:var(--red)}.own-ai .inp input:focus-visible{box-shadow:none;outline:0}
 @media (max-width:700px){.own-ai .crow{flex-wrap:wrap}.own-ai .crow .body{flex-basis:calc(100% - 46px)}.own-ai .crow-acts{width:100%;padding-left:46px}.own-ai .btn{min-height:44px}}
+.own-ai-what{margin:0 0 10px;max-width:65ch}.own-ai-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.own-ai-pick{min-width:0;margin:0;padding:0;border:0}.own-ai-pick p{margin:0}.own-ai-pick .srv-find{flex:none}
+.own-ai-list{max-height:260px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--b1);border-radius:var(--r2)}
+.own-ai-list label{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 10px;font-size:13px;font-weight:400;cursor:pointer}.own-ai-list label:hover{background:var(--hover)}
+.own-ai-list label span{flex:1;min-width:0;overflow-wrap:anywhere}.own-ai-list label small{flex:none;font-variant-numeric:tabular-nums}.own-ai-list input{flex:none;margin:0;accent-color:var(--acc-fill)}
+.own-ai-by{position:sticky;top:0;padding:6px 10px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:550}.own-ai-none{padding:12px 10px}
+.own-ai>.blk+section{margin-top:24px}.own-ai-f>*,.own-ai-two .field{margin:0}.own-ai-f>*+*{margin-top:16px}.own-ai-f>.own-ai-two+small{display:block;margin-top:6px}.own-ai-pick legend{padding:0;margin-bottom:4px;font-size:13px;font-weight:550;color:var(--text-2)}.own-ai-pick>small{display:block}
+@media (max-width:700px){.own-ai-list label{min-height:44px;flex-wrap:wrap;row-gap:0}.own-ai-list label span{flex-basis:calc(100% - 32px)}.own-ai-list label small{flex-basis:100%;padding-left:21px}.own-ai-f .finp{height:44px;font-size:16px}}

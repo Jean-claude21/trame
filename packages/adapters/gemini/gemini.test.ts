@@ -133,6 +133,6 @@ describe('Gemini with a person’s own key (spec 089)', () => {
   });
 
   it('offers models that each make a brain', () => {
-    for (const { id } of GEMINI.models) expect(GEMINI.brain('k', id).think).toBeTypeOf('function');
+    for (const m of GEMINI.models) expect(GEMINI.brain('k', m).think).toBeTypeOf('function');
   });
 });

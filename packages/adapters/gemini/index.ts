@@ -31,9 +31,8 @@ export const GEMINI = {
     { id: 'gemini-4-neon', name: 'Gemini 4 Neon', input: 3, output: 15 },
     { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', input: 0.3, output: 2.5 },
   ],
-  brain(apiKey: string, model: string) {
-    const { input, output } = GEMINI.models.find((m) => m.id === model)!;
-    return geminiBrain({ apiKey, model, price: { input, output } });
+  brain(apiKey: string, { id, input, output }: { id: string; input: number; output: number }) {
+    return geminiBrain({ apiKey, model: id, price: { input, output } });
   },
 };
 

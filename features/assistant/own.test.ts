@@ -23,7 +23,7 @@ import { ASSISTANT_MIGRATIONS } from './index.ts';
 import type { AssistantDeps } from './application.ts';
 import type { Brain } from './domain.ts';
 import { seeFile } from './give.ts';
-import { aiOf, chooseOwnAi, forgetOwnAi, readOwnAi } from './own.ts';
+import { aiOf, chooseOwnAi, forgetOwnAi, listOwnModels, readOwnAi } from './own.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 const KEY = 'sk-a-real-looking-key-WXYZ';
@@ -37,6 +37,7 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
   let deps: AssistantDeps;
   /** How the maker refuses, when it does. */
   let refuses: number | null = null;
+  let listDown = false;
   const used: string[] = [];
   const errors: unknown[] = [];
   const brain = (who: string, cost: number): Brain => {
@@ -105,7 +106,25 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
             name: 'One',
             keys: 'https://one.test/keys',
             models: [model('big'), model('small')],
-            brain: (key, m) => brain(`one:${m}:${key}`, 300_000),
+            brain: (key, m) => brain(`one:${m.id}:${key}`, 300_000),
+          },
+          {
+            id: 'many',
+            name: 'Many',
+            router: true,
+            money: 'XOF',
+            models: async () => {
+              if (listDown) throw new Error('down');
+              return [{ ...model('lab/big'), by: 'Lab' }];
+            },
+            brain: (key, m) => brain(`many:${m.id}:${m.input}:${key}`, 7_000_000),
+          },
+          {
+            id: 'other',
+            name: '',
+            open: true,
+            models: [],
+            brain: (key, m, address) => brain(`${address}:${m.id}:${key}`, 500),
           },
         ],
       },
@@ -122,6 +141,7 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
   });
   beforeEach(async () => {
     refuses = null;
+    listDown = false;
     used.length = 0;
     errors.length = 0;
     await withSystem(db, (c) => c.query('delete from own_ai'));
@@ -225,6 +245,61 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
         ).rows,
     );
     expect(gone).toEqual([{ rule: 'c' }]);
+  });
+
+  it('R6, R10: a router is limited in its own money, and goes on when its list is down', async () => {
+    await chooseOwnAi(deps, ada, mine);
+    const many = { maker: 'many', model: 'lab/big', key: KEY, limit: 60 };
+    await expect(chooseOwnAi(deps, ada, { ...many, limit: 1 })).rejects.toMatchObject({
+      code: 'invalid_own_ai',
+    });
+    const told = await chooseOwnAi(deps, ada, many);
+    // The dollars of the first one are not added to its francs.
+    expect(told.mine).toMatchObject({ name: 'lab/big', limit: 60, spent: 7 });
+    expect(told.makers.find((m) => m.id === 'many')).toMatchObject({
+      kind: 'router',
+      money: 'XOF',
+    });
+    listDown = true;
+    used.length = 0;
+    await seeFile(deps, ada, picture);
+    expect(used).toEqual([`many:lab/big:1:${KEY}`]);
+    await expect(listOwnModels(deps, 'many')).rejects.toMatchObject({ code: 'own_ai_list' });
+  });
+
+  it('R8, R9: any service, at a public address; its key never goes to another', async () => {
+    const service = {
+      name: 'Mine',
+      address: 'https://ai.test/v1/chat/completions',
+      input: 1,
+      output: 2,
+    };
+    const other = { maker: 'other', model: 'some-model', key: KEY, limit: 1, service };
+    for (const address of ['http://ai.test/v1', 'ai.test', 'https://me:secret@ai.test/v1'])
+      await expect(
+        chooseOwnAi(deps, ada, { ...other, service: { ...service, address } }),
+      ).rejects.toMatchObject({ code: 'own_ai_address' });
+    const told = await chooseOwnAi(deps, ada, other);
+    expect(told.mine?.service).toEqual({ ...service, address: 'https://ai.test/v1' });
+    used.length = 0;
+    await seeFile(deps, ada, picture);
+    expect(used).toEqual([`https://ai.test/v1:some-model:${KEY}`]);
+    const again = { ...other, key: undefined };
+    await chooseOwnAi(deps, ada, { ...again, limit: 3 });
+    await expect(
+      chooseOwnAi(deps, ada, { ...again, service: { ...service, address: 'https://b.test/v1' } }),
+    ).rejects.toMatchObject({ code: 'own_ai_key_needed' });
+    refuses = 404;
+    await expect(chooseOwnAi(deps, ada, other)).rejects.toMatchObject({ code: 'own_ai_address' });
+  });
+
+  it('R11: a key kept before the routers still answers', async () => {
+    await chooseOwnAi(deps, ada, mine);
+    await withSystem(db, (c) => c.query('update own_ai set about = null'));
+    used.length = 0;
+    await seeFile(deps, ada, picture);
+    expect(used).toEqual([`one:big:${KEY}`]);
+    expect((await readOwnAi(deps, ada)).mine).toMatchObject({ name: 'big', service: null });
   });
 
   it('refuses a maker, a model or a limit that does not exist', async () => {

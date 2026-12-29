@@ -25,6 +25,7 @@
     "@trame/adapter-openai": "workspace:*",
     "@trame/adapter-anthropic": "workspace:*",
     "@trame/adapter-gemini": "workspace:*",
+    "@trame/adapter-routers": "workspace:*",
     "@trame/adapter-resend": "workspace:*",
     "@trame/adapter-telegram": "workspace:*",
     "@trame/adapter-tool-presets": "workspace:*",
