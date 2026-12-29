@@ -6,6 +6,7 @@ import { failure, useConsole } from './context.tsx';
 import {
   signInTool,
   signsAgain,
+  addressShown,
   toolLogo,
   toolName,
   troubleOf,
@@ -100,7 +101,7 @@ export function ToolRow({
   return (
     <div className="crow">
       <span className="lg">
-        <Icon name={toolLogo(tool.preset)} />
+        <Icon name={toolLogo(tool.preset, tool.address)} />
       </span>
       <div className="body">
         <div className="ttl">
@@ -115,7 +116,7 @@ export function ToolRow({
             ? troubleOf(tool, account)
             : tool.actions.length && !isHouse(tool)
               ? m.tool_counts({ yes: count('yes'), ask: count('ask'), no: count('no') })
-              : aboutTool(tool.preset) || tool.address}
+              : aboutTool(tool.preset) || addressShown(tool)}
         </p>
       </div>
       <div className="crow-acts">

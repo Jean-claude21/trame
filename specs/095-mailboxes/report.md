@@ -1,0 +1,32 @@
+# Rapport — 095 Des boîtes aux lettres, autant qu'on veut
+
+29/12/2026. Essais en local, avec la vraie IA de Trame, un compte neuf et deux boîtes inventées (IMAP et SMTP).
+
+| #   | Résultat             | Preuve                                                                                                                                                                                                                                                                                                                                      |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Réussi               | `features/mail/mail.test.ts` : trois boîtes ensemble, dont deux du même nom ; [mailboxes.png](proofs/mailboxes.png)                                                                                                                                                                                                                         |
+| C2  | Réussi               | `packages/adapters/mailbox/mailbox.test.ts` ; à l'écran, un mauvais mot de passe est refusé et rien ne reste à moitié créé                                                                                                                                                                                                                  |
+| C3  | Réussi               | [message.png](proofs/message.png)                                                                                                                                                                                                                                                                                                           |
+| C4  | Réussi               | Vraie IA : 5 mails sur 5 bien rangés, la publicité écartée ; un mail qui donne un ordre est trié comme les autres (test)                                                                                                                                                                                                                    |
+| C5  | Réussi               | Vraie IA : « Ingénieur données » lié seul, deux fiches Kerbel proposées au choix ; [which-entry.png](proofs/which-entry.png), [entry.png](proofs/entry.png)                                                                                                                                                                                 |
+| C6  | Réussi               | Réponse partie de « Perso », même fil, adresse écrite au-dessus du bouton ; [answer-with-file.png](proofs/answer-with-file.png)                                                                                                                                                                                                             |
+| C7  | Réussi               | « Confirme et joins mon CV » : l'IA trouve le fichier, il arrive entier (test, et boîte d'essai). Au-delà de 25 Mo ensemble, refus avant tout envoi (test)                                                                                                                                                                                  |
+| C8  | Réussi, sauf l'appel | Chat : envoi avec fichier après « Oui, envoie » ; [chat.png](proofs/chat.png). Connecteur : mêmes gestes, `apps/server/src/doors.test.ts`. L'appel les reçoit aussi, mais n'a pas été essayé à la voix                                                                                                                                      |
+| C9  | Réussi               | Programmé pour demain 9 h puis annulé ; [sent-and-scheduled.png](proofs/sent-and-scheduled.png)                                                                                                                                                                                                                                             |
+| C10 | Réussi               | Une boîte arrêtée pendant l'essai : l'autre est lue et triée ; la page nomme celle qui ne répond pas ; [silent-mailbox.png](proofs/silent-mailbox.png)                                                                                                                                                                                      |
+| C11 | Réussi               | [lighter-bar.png](proofs/lighter-bar.png) ; sur téléphone, Courrier, Historique et Aide sont dans le menu de la personne                                                                                                                                                                                                                    |
+| C12 | Réussi               | `scripts/check-generic.mjs` et `scripts/check-architecture.mjs`                                                                                                                                                                                                                                                                             |
+| C13 | Réussi               | [english-dark.png](proofs/english-dark.png), [phone-list.png](proofs/phone-list.png), [phone-answer.png](proofs/phone-answer.png) ; rien ne déborde. Au clavier : onglets, boîtes, recherche et mails s'atteignent dans l'ordre, un mail s'ouvre avec Entrée ; le panneau se ferme par son bouton, pas par Échap, comme les autres panneaux |
+
+**Pas essayé** : un vrai compte Gmail et une vraie boîte d'un autre service. Ils demandent les comptes de la personne.
+
+**Limite, Proton** : ses boîtes s'ouvrent seulement par un programme sur l'ordinateur, et l'application Windows ne sert pas
+encore de relais. L'écran le dit et propose le transfert vers une boîte reliée ; [proton.png](proofs/proton.png).
+
+## Trouvé pendant les essais, et corrigé
+
+- Une boîte ajoutée juste après une lecture attendait la suivante. Elle est lue aussitôt, avec ses derniers jours.
+- La réponse préparée tutoyait quelqu'un qui vouvoyait, et promettait à la place de la personne.
+- Le chat annonçait des mails déjà réglés. Il part maintenant de ce que Trame sait, et un mail auquel une IA a répondu sort de la liste.
+- La réponse n'avait pas « Re: » dans son objet.
+- La demande d'accord affichait le nom technique du geste.

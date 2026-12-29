@@ -26,6 +26,7 @@ import {
   type OfferedTool,
   type ToolAction,
   type ToolDoor,
+  type ToolKind,
   type ToolLink,
   type ToolSecrets,
   type ToolVia,
@@ -37,13 +38,19 @@ export interface Tools {
   door: ToolDoor;
   vault: Vault | null;
   offered: OfferedTool[];
+  /** Puts the files of a space named in a call into what leaves, whoever makes the call (spec 095). */
+  fill?: (
+    account: Account,
+    spaceId: string,
+    input: Record<string, unknown>,
+  ) => Promise<Record<string, unknown>>;
 }
 
 /** A tool as its person sees it: never its key. */
 export interface Tool {
   id: string;
   name: string;
-  kind: 'mcp' | 'api';
+  kind: ToolKind;
   address: string;
   auth: 'none' | 'key' | 'oauth';
   preset: string | null;
@@ -237,11 +244,22 @@ export async function addTool(
       )
     ).rows[0]!.n;
     if (count >= MAX_TOOLS) throw new AppError('too_many_tools', 400, { max: MAX_TOOLS });
+    // An AI calls a tool by its name: a second account of the same service gets its own.
+    const names = new Set(
+      (
+        await c.query<{ name: string }>(
+          'select lower(name) as name from tools where account_id = $1',
+          [account.id],
+        )
+      ).rows.map((r) => r.name),
+    );
+    let name = t.name;
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = `${t.name.slice(0, 54)} ${n}`;
     const made = (
       await c.query<{ id: string }>(
         `insert into tools (account_id, name, kind, address, auth, preset, notes)
          values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-        [account.id, t.name, t.kind, t.address, t.auth, t.preset ?? null, t.notes],
+        [account.id, name, t.kind, t.address, t.auth, t.preset ?? null, t.notes],
       )
     ).rows[0]!.id;
     if (t.key)
@@ -254,7 +272,7 @@ export async function addTool(
       actor: account.email,
       kind: 'tool.added',
       subject: made,
-      data: { name: t.name },
+      data: { name },
     });
     return made;
   });
@@ -489,10 +507,12 @@ async function carriedReads(
 interface Sending {
   /** The answer uncut, for a program that reads it. */
   whole?: boolean;
+  /** Read for the person's own screen: neither the call nor its answer is kept (spec 095). */
+  quiet?: boolean;
   /** The routine it works for: what it costs is told by routine, and limited (spec 093). */
   routine?: { id: string; name?: string | undefined; monthly?: number | undefined };
   /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
-  fill?: (input: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  fill?: ((input: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
 }
 
 /**
@@ -558,8 +578,15 @@ export async function callTool(
         )
       ).rows[0]!.id,
   );
-  return waits ? { state: 'waiting', id } : run(db, tools, account, id, from);
+  if (waits) return { state: 'waiting', id };
+  return run(db, tools, account, id, {
+    ...from,
+    fill: from.fill ?? filler(tools, account, from.spaceId),
+  });
 }
+
+const filler = (tools: Tools, account: Account, spaceId?: string | null): Sending['fill'] =>
+  tools.fill && spaceId ? (input) => tools.fill!(account, spaceId, input) : undefined;
 
 /** A call to Trame's own services: what it may cost is kept first, and given back if it fails. */
 async function atHouse(
@@ -599,7 +626,7 @@ async function run(
   tools: Tools,
   account: Account,
   id: string,
-  { whole = false, fill, routine }: Sending = {},
+  { whole = false, fill, quiet, routine }: Sending = {},
 ): Promise<CallAnswer & { text: string }> {
   const call = await withSystem(
     db,
@@ -642,11 +669,13 @@ async function run(
     }
   }
   await withSystem(db, (c) =>
-    c.query('update tool_calls set state = $2, result = $3, ended_at = now() where id = $1', [
-      id,
-      state,
-      cut(text, MAX_KEPT),
-    ]),
+    quiet
+      ? c.query('delete from tool_calls where id = $1', [id])
+      : c.query('update tool_calls set state = $2, result = $3, ended_at = now() where id = $1', [
+          id,
+          state,
+          cut(text, MAX_KEPT),
+        ]),
   );
   return { state, id, text: whole ? text : cut(text, MAX_ANSWER) };
 }
@@ -694,10 +723,15 @@ export async function decideCall(
     db,
     async (c) =>
       (
-        await c.query<{ tool: string; action: string; input: Record<string, unknown> }>(
+        await c.query<{
+          tool: string;
+          space: string | null;
+          action: string;
+          input: Record<string, unknown>;
+        }>(
           `update tool_calls set state = $3, ended_at = case when $3 = 'refused' then now() end
            where id = $1 and account_id = $2 and state = 'waiting'
-           returning tool_id as tool, action, input`,
+           returning tool_id as tool, space_id as space, action, input`,
           [id, account.id, accept ? 'running' : 'refused'],
         )
       ).rows[0],
@@ -705,7 +739,7 @@ export async function decideCall(
   if (!call) throw new AppError('tool_call_not_waiting', 409);
   if (!accept) return { state: 'refused', id };
   if (always) await letGo(db, tools, account, call);
-  return run(db, tools, account, id);
+  return run(db, tools, account, id, { fill: filler(tools, account, call.space) });
 }
 
 export async function listCalls(

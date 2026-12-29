@@ -236,9 +236,18 @@ export const guidesFr: Record<GuideId, Guide> = {
         say: ['Crée-moi une app pour suivre mes dépenses, avec un total par semaine.'],
       },
       {
+        title: 'Relier tes boîtes mail',
+        steps: [
+          'Ouvre Courrier, puis Boîtes.',
+          'Ajoute autant de boîtes que tu veux\u00a0: Gmail avec ton compte, une autre avec un mot de passe d’application.',
+          'Trame montre ce qui demande une réponse et la prépare. Tu lis, tu corriges, puis tu envoies.',
+        ],
+        say: ['Réponds que je suis libre lundi matin et joins mon CV.'],
+      },
+      {
         title: 'Annuler une erreur',
         text: [
-          'Chaque changement est noté avec son auteur\u00a0: toi, un membre ou un assistant. Ouvre l’historique et choisis «\u00a0Annuler\u00a0».',
+          'Chaque changement est noté avec son auteur\u00a0: toi, un membre ou un assistant. Ouvre l’historique, dans le menu de ton profil, et choisis «\u00a0Annuler\u00a0».',
         ],
       },
       {

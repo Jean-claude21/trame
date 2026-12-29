@@ -11,6 +11,7 @@ import {
   inputLines,
   signInTool,
   signsAgain,
+  addressShown,
   toolLogo,
   toolName,
   troubleOf,
@@ -22,7 +23,7 @@ import {
 } from './tools.ts';
 import { euros, isHouse } from './credit.ts';
 import { actionTitle } from './house.ts';
-import { aboutTool, TOOL_STATE, useAddTool } from './ToolRows.tsx';
+import { aboutTool, TOOL_STATE, useAddTool, useSheet } from './ToolRows.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const RIGHTS: { right: ToolRight; name: () => string }[] = [
@@ -35,6 +36,7 @@ const backHere = () => `${location.pathname}?tab=services`;
 /** « Ajouter un nouveau service » (spec 082): any one, by its address; the known ones are in the list. */
 export function AddToolSheet() {
   const { add, busy } = useAddTool(backHere);
+  const open = useSheet();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [kind, setKind] = useState<'mcp' | 'api'>('mcp');
@@ -46,6 +48,10 @@ export function AddToolSheet() {
       <SheetHead title={m.services_add_title()} />
       <div className="sh-b">
         <p className="muted">{m.services_add_lead()}</p>
+        <button className="btn sm" type="button" onClick={() => open('mail-boxes')}>
+          <Icon name="i-mail" />
+          {m.mail_add()}
+        </button>
         <form
           className="form"
           style={{ marginTop: 14 }}
@@ -229,7 +235,7 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
       <div className="sh-b">
         <div className="crow ts-h">
           <span className="lg">
-            <Icon name={toolLogo(tool.preset)} />
+            <Icon name={toolLogo(tool.preset, tool.address)} />
           </span>
           <div className="body">
             <div className="ttl">
@@ -243,7 +249,7 @@ export function ToolSheet({ id }: Readonly<{ id: string }>) {
                 ? troubleOf(tool, offer?.account)
                 : isHouse(tool)
                   ? aboutTool(tool.preset)
-                  : tool.address}
+                  : addressShown(tool)}
             </p>
             {tool.state === 'broken' && tool.words ? (
               <small className="muted ts-said">
@@ -557,7 +563,12 @@ export function WaitingCall({
         <Icon name={toolLogo(waiting.preset)} />
       </span>
       <div className="body">
-        <b>{m.tool_asks({ tool: waiting.tool, action: waiting.action })}</b>
+        <b>
+          {m.tool_asks({
+            tool: waiting.tool,
+            action: actionTitle(undefined, { name: waiting.action, title: waiting.action }),
+          })}
+        </b>
         <small>
           {CALL_VIA[waiting.via]()}
           {waiting.why ? ` · « ${waiting.why} »` : ''}

@@ -55,7 +55,9 @@ import {
   type Answer,
   type RoutineDeps,
 } from '@trame/routines';
-import { serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
+import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
+import { mailRoutes } from '@trame/mail';
+import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
@@ -72,7 +74,14 @@ import { CLAUDE } from '@trame/adapter-anthropic';
 import { GEMINI } from '@trame/adapter-gemini';
 import { anyService, ROUTERS, routed } from '@trame/adapter-routers';
 import { HOUSE, HOUSE_NAME, openHouse, toolsRoutes, type Tools } from '@trame/tools';
-import { guardedFetch, pageOpener, pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
+import {
+  DoorError,
+  guardedFetch,
+  isInside,
+  pageOpener,
+  pictureOpener,
+  toolDoor,
+} from '@trame/adapter-mcp-client';
 import { readOffice, writeOffice } from '@trame/adapter-office';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
 import { chatOf, messengerRoutes, type Messenger } from '@trame/messenger';
@@ -243,19 +252,37 @@ const googleClient =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET
     ? { id: config.TRAME_DRIVE_CLIENT_ID, secret: config.TRAME_DRIVE_CLIENT_SECRET }
     : null;
+const door = toolDoor({
+  redirectUri: `${config.TRAME_PUBLIC_URL}/auth/tools/callback`,
+  siteUrl: config.TRAME_PUBLIC_URL,
+  clients: googleClient
+    ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
+        address: p.address,
+        ...googleClient,
+        ...(p.scope ? { scope: p.scope } : {}),
+      }))
+    : [],
+  local: config.NODE_ENV !== 'production',
+});
+// A mailbox is a tool reached by the two open standards of mail (spec 095).
+const mailbox = mailboxDoor({
+  isInside,
+  refuse: (reason, said) => new DoorError(reason, said, said),
+  local: config.NODE_ENV !== 'production',
+});
 const tools: Tools = {
-  door: toolDoor({
-    redirectUri: `${config.TRAME_PUBLIC_URL}/auth/tools/callback`,
-    siteUrl: config.TRAME_PUBLIC_URL,
-    clients: googleClient
-      ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
-          address: p.address,
-          ...googleClient,
-          ...(p.scope ? { scope: p.scope } : {}),
-        }))
-      : [],
-    local: config.NODE_ENV !== 'production',
-  }),
+  door: {
+    ...door,
+    actions: ({ kind, ...link }) =>
+      kind === 'mail' ? mailbox.actions(link) : door.actions({ ...link, kind }),
+    call: ({ kind, ...link }, action, input) =>
+      kind === 'mail'
+        ? mailbox.call(link, action, input)
+        : door.call({ ...link, kind }, action, input),
+  },
+  ...(db
+    ? { fill: (account, spaceId, input) => joinFiles({ db, originals }, account, spaceId, input) }
+    : {}),
   vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
   offered: [
     ...TOOL_PRESETS.map(({ id, name, covers, address, auth, keyAt, client, carrier }) => ({
@@ -562,6 +589,14 @@ const features = db
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
       servicesRoutes(services!),
+      mailRoutes({
+        db,
+        tools,
+        originals,
+        ways: [gmailWay, standardWay],
+        look: assistant?.brain ? (work) => lookAlone(assistant, work) : null,
+        findServers,
+      }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
       assistantRoutes(assistant!, { onError: (error) => log.error('assistant failed', { error }) }),
       messengerRoutes({

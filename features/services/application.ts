@@ -83,6 +83,28 @@ const reasonOf = (text: string) => {
     : 'service_failed';
 };
 
+/** The files named in a call, read where they are and put in as it leaves. */
+export async function joinFiles(
+  { db, originals }: Pick<ServicesDeps, 'db' | 'originals'>,
+  account: Account,
+  spaceId: string,
+  input: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const files = new Map<string, Record<'content' | 'name' | 'type', string>>();
+  let size = 0;
+  for (const id of filesIn(input)) {
+    const file = await fileContent(db, originals, account, spaceId, id);
+    size += file.bytes.length;
+    if (size > MAX_FILES) throw new AppError('files_too_large', 413);
+    files.set(id, {
+      content: Buffer.from(file.bytes).toString('base64'),
+      name: file.name,
+      type: file.mime,
+    });
+  }
+  return files.size ? withFiles(input, files) : input;
+}
+
 /** One call as the person agreed to it: its files put in as it leaves, its answer whole. */
 async function send(
   deps: ServicesDeps,
@@ -92,7 +114,7 @@ async function send(
   via: 'routine' | 'console',
   routine?: { id: string; monthly?: number | undefined },
 ): Promise<CallAnswer> {
-  const { db, tools, originals } = deps;
+  const { db, tools } = deps;
   return callTool(
     db,
     tools,
@@ -104,21 +126,7 @@ async function send(
       agreed: true,
       whole: true,
       ...(routine ? { routine } : {}),
-      fill: async (input) => {
-        const files = new Map<string, Record<'content' | 'name' | 'type', string>>();
-        let size = 0;
-        for (const id of filesIn(input)) {
-          const file = await fileContent(db, originals, account, spaceId, id);
-          size += file.bytes.length;
-          if (size > MAX_FILES) throw new AppError('files_too_large', 413);
-          files.set(id, {
-            content: Buffer.from(file.bytes).toString('base64'),
-            name: file.name,
-            type: file.mime,
-          });
-        }
-        return withFiles(input, files);
-      },
+      fill: (input) => joinFiles(deps, account, spaceId, input),
     },
   );
 }

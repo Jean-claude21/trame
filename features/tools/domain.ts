@@ -4,6 +4,10 @@ import { z } from 'zod';
 export const ToolRight = z.enum(['yes', 'ask', 'no']);
 export type ToolRight = z.infer<typeof ToolRight>;
 
+/** How it is spoken to: as a tool, as a plain web API, or as a mailbox (spec 095). */
+export const ToolKind = z.enum(['mcp', 'api', 'mail']);
+export type ToolKind = z.infer<typeof ToolKind>;
+
 /** At most this many tools for one person, and this many actions kept for one tool. */
 export const MAX_TOOLS = 30;
 export const MAX_ACTIONS = 200;
@@ -59,7 +63,7 @@ export interface ToolSecrets {
 /** A tool as the door needs it. */
 export interface ToolLink {
   id: string;
-  kind: 'mcp' | 'api';
+  kind: ToolKind;
   address: string;
   auth: 'none' | 'key' | 'oauth';
   secrets: ToolSecrets;
@@ -124,8 +128,8 @@ const name = z.string().trim().min(1).max(60);
 export const NewTool = z
   .object({
     name,
-    kind: z.enum(['mcp', 'api']).default('mcp'),
-    address: z.url({ protocol: /^https?$/ }).max(500),
+    kind: ToolKind.default('mcp'),
+    address: z.url({ protocol: /^(https?|imaps)$/ }).max(500),
     auth: z.enum(['none', 'key', 'oauth']),
     key: z.string().trim().min(1).max(4000).optional(),
     /** Where the key goes; `Authorization: Bearer` otherwise. */
@@ -137,7 +141,8 @@ export const NewTool = z
     notes: z.string().trim().max(2000).default(''),
   })
   .refine((t) => (t.auth === 'key') === Boolean(t.key), { path: ['key'] })
-  .refine((t) => t.kind === 'mcp' || t.auth !== 'oauth', { path: ['auth'] });
+  .refine((t) => t.kind === 'mcp' || t.auth !== 'oauth', { path: ['auth'] })
+  .refine((t) => (t.kind === 'mail') === t.address.startsWith('imaps:'), { path: ['address'] });
 
 export const ToolPatch = z.object({
   name: name.optional(),
@@ -243,7 +248,7 @@ export function coversOf(
 
 /** When to think of the connected tools: the same rule through every door. */
 export const REACH =
-  'What they ask may be out of Trame without them naming where: think of the connected tool that covers it, and look there at once. Nothing found in Trame is not an answer yet: what they receive, plan or keep elsewhere may hold it, so look there too before saying you found nothing or asking them for it. Never say you have no access to a site, an account or a network, nor send them there, before having looked in these tools, a catalogue’s own search included; then say what you tried.';
+  'What they ask may be out of Trame without them naming where: think of the connected tool that covers it, and look there at once. Nothing found in Trame is not an answer yet: what they receive, plan or keep elsewhere may hold it, so look there too before saying you found nothing or asking them for it. Never say you have no access to a site, an account or a network, nor send them there, before having looked in these tools, a catalogue’s own search included; then say what you tried. Their mail: manage {action:"mails"} first, which knows what still waits and what is already answered across their mailboxes; then the mailboxes themselves. Write with manage {action:"mail_send"}.';
 
 /** How an AI reaches the tools of the person: the same two gestures through every door. */
 export const TOOLS_TOOL = {

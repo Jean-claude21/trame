@@ -37,6 +37,7 @@ import {
   whoOf,
 } from './format.ts';
 import { TypeOptions } from './TypeOptions.tsx';
+import { EntryMail } from '@/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 const fieldsOf = (type: Type | null): Field[] => type?.fields ?? [];
@@ -270,6 +271,7 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
               ))}
           </>
         )}
+        {deleted ? null : <EntryMail id={entry.id} />}
         <LinkedHere id={entry.id} typeId={entry.typeId} groups={linkedHere} writes={!deleted} />
         {type && !deleted && !editing ? <Reminders entry={entry} type={type} /> : null}
         {type && !deleted && !editing && canPropose(space.role) ? (

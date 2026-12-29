@@ -13,6 +13,7 @@ import { RoutineSheet } from '@/console/RoutineSheet.tsx';
 import { AccessSheet } from '@/console/AccessSheet.tsx';
 import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
 import { SharedScope } from '@/shares/SharedScope.tsx';
+import { BoxesSheet, MailSheet, NewMailSheet } from '@/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -84,6 +85,12 @@ function Layout() {
     <FileSheet key={search.f} id={search.f} />
   ) : search.add === 'routine' ? (
     <RoutineSheet />
+  ) : search.add?.startsWith('mail:') ? (
+    <MailSheet key={search.add} id={search.add.slice(5)} />
+  ) : search.add === 'mail-new' ? (
+    <NewMailSheet />
+  ) : search.add === 'mail-boxes' ? (
+    <BoxesSheet />
   ) : search.add === 'tool' ? (
     <AddToolSheet />
   ) : search.add?.startsWith('tool:') ? (

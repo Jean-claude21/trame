@@ -81,7 +81,8 @@ export function toolDoor(options: DoorOptions) {
         // Google gives a lasting access only when asked for it.
         if (own) {
           url.searchParams.set('access_type', 'offline');
-          url.searchParams.set('prompt', 'consent');
+          // The person may have several accounts there: they always say which one.
+          url.searchParams.set('prompt', 'consent select_account');
         }
         sendTo(url.href);
       },

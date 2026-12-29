@@ -27,6 +27,7 @@ import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
 import { toCheck } from './views.ts';
 import { useViewEntries, ViewBlock } from './ViewBlock.tsx';
 import { ServicesAsked } from './ServiceWork.tsx';
+import { HomeMail } from '@/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
@@ -251,6 +252,8 @@ export function Home({
             <div className="empty">{m.home_all_filed()}</div>
           ) : null}
         </section>
+
+        <HomeMail />
 
         <div className="sec-h">
           <h3>{m.home_soon()}</h3>

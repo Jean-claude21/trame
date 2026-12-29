@@ -203,6 +203,22 @@ export async function exportArchive(
     );
   }
 
+  // What Trame says of their mail (spec 095); the messages themselves stay in their mailboxes.
+  const mail = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<Record<string, unknown>>(
+          `select m.sent_at as date, m.sender as "from", m.sender_name as name, m.subject, m.kind, m.summary,
+             m.draft, m.state, m.entry_id as entry, t.name as mailbox
+           from mail_items m join tools t on t.id = m.tool_id where m.account_id = $1 order by m.sent_at`,
+          [account.id],
+        )
+      ).rows,
+  );
+  if (mail.length) tree['mail.json'] = strToU8(JSON.stringify(mail, null, 2));
+
   tree['README.md'] = strToU8(t.readme(day, folders));
   return { bytes: zipSync(tree, { level: 6 }), name: `trame-export-${day}.zip` };
 }
