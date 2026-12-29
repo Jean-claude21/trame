@@ -458,4 +458,25 @@ describe.skipIf(!adminUrl)('services at work (spec 092)', () => {
     expect(all[0]!.values).toMatchObject({ title: 'Boulangerie', day: '2026-12-28' });
     expect(all[0]!.values.amount).toMatchObject({ amount: '-3.40', currency: 'EUR' });
   });
+
+  it('094 C10: tells only of the rows that meet the condition, and brings them all', async () => {
+    const tell = { field: 'views', op: 'lt', value: 5 };
+    const wrong = (more: Json, where?: string) =>
+      apply([{ op: 'routine.create', routine: { ...bring(more), ...(where ? { where } : {}) } }]);
+    await expect(wrong({ tell })).rejects.toMatchObject({ code: 'invalid_routine' });
+    await expect(wrong({ tell: { ...tell, field: 'nope' } }, 'email')).rejects.toMatchObject({
+      code: 'invalid_routine',
+    });
+    const id = await plan({ ...bring({ tell }), where: 'email' });
+    const [before, had] = [(await rows()).length, mails.length];
+    answer = { data: [row('t1', { views: 9 })] };
+    expect(await run(id)).toMatchObject({ state: 'sent' });
+    expect(mails).toHaveLength(had);
+    answer = { data: [row('t1', { views: 9 }), row('t2', { views: 3 }), row('t3', { views: 7 })] };
+    await run(id);
+    expect(await rows()).toHaveLength(before + 3);
+    expect(mails).toHaveLength(had + 1);
+    expect(mails.at(-1)!.text).toContain('Ligne t2');
+    expect(mails.at(-1)!.text).not.toContain('Ligne t3');
+  });
 });

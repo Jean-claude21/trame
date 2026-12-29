@@ -1,4 +1,4 @@
-import { clocksOf, settleWays, wakesOn } from '@trame/contracts';
+import { clocksOf, Condition, settleWays, wakesOn } from '@trame/contracts';
 import { z } from 'zod';
 
 /** Days of the week, Monday first (0) as in the console. */
@@ -158,6 +158,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     follow: z.array(z.string().max(60)).max(40).default([]),
     /** Fields that, all equal, make a new row look like an entry already there: the person decides. */
     same: z.array(z.string().max(60)).max(5).default([]),
+    /** Told only of the rows that meet this, such as a price under an amount; no AI reads them (spec 094). */
+    tell: Condition.optional(),
     /** The collection; the quick notes when left out. */
     type: z.uuid().optional(),
   }),

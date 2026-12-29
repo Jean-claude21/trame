@@ -480,6 +480,9 @@ importers:
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/ready':
+        specifier: workspace:*
+        version: link:../ready
       '@trame/routines':
         specifier: workspace:*
         version: link:../routines

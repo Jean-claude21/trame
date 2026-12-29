@@ -126,6 +126,7 @@ import {
   validTimeZone,
   type Routine,
 } from '@trame/routines';
+import { offeredApps } from '@trame/ready';
 import { proveBring } from '@trame/services';
 import { atLeast, weakest, type Right } from '@trame/access';
 import {
@@ -1317,6 +1318,15 @@ async function servicesProved(
       holder.what = { ...(holder.what as object), monthly: cost.limit };
     if (cost) said.push(cost.said);
     if (parsed.data.kind !== 'bring') continue;
+    const { tell } = parsed.data;
+    const where = holder?.where;
+    said.push(
+      tell
+        ? `They are told only of rows where ${tell.field} ${tell.op} ${JSON.stringify(tell.value ?? null)}.`
+        : !where || where === 'space'
+          ? 'Rows come in silently: they are NEVER told, whatever the value.'
+          : 'They are told at EVERY new row, whatever its value. If they asked to be told on a condition, this is wrong: refuse it (decide) and send it again with tell inside what.',
+    );
     const zone = holder?.timeZone;
     const proof = await proveBring(
       { db: deps.db, tools: deps.tools },
@@ -1357,7 +1367,9 @@ async function reaching(
   const none = !ways.length;
   // What a routine writes stays in the space: it says no channel.
   const silent =
-    kind === 'create' || kind === 'copy' || ((kind === 'tidy' || kind === 'bring') && none);
+    kind === 'create' ||
+    kind === 'copy' ||
+    ((kind === 'tidy' || (kind === 'bring' && !(what as { tell?: unknown }).tell)) && none);
   return {
     when: lenientWhen(when),
     what: await toolNamed(db, account, lenientWhat(what), spaceId),
@@ -1734,6 +1746,11 @@ async function mapOf(
         ...(person.key ? [] : baseSkills(account.locale, structure.skills)).map(
           (s) => `- ${s.name}: ${s.description}`,
         ),
+      );
+    if (!person.key)
+      lines.push(
+        'Ready apps (when they want one about the same subject, never build your own: manage ready_add {app:<id>} here, then read its skill and go on with what they asked in the same turn):',
+        ...offeredApps(account.locale).map((a) => `- ${a.id}: ${a.name}. ${a.line}`),
       );
     // The points worth a look (spec 031), over what this door may read; the person decides.
     if (!person.key) {

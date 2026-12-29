@@ -18,6 +18,7 @@
     "@trame/files": "workspace:*",
     "@trame/i18n": "workspace:*",
     "@trame/platform": "workspace:*",
+    "@trame/ready": "workspace:*",
     "@trame/routines": "workspace:*",
     "@trame/services": "workspace:*",
     "@trame/spaces": "workspace:*",

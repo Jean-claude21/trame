@@ -2,6 +2,7 @@ import type { Change, FileItem, RoutineWhat, Structure } from './api.ts';
 import { useConsole } from './context.tsx';
 import { euros } from './credit.ts';
 import { actionTitle, fieldWords } from './house.ts';
+import { opName } from './TableTools.tsx';
 import { inputLines, toolName, useTools, type Tool } from './tools.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -106,6 +107,21 @@ function Then({ what, structure }: Readonly<{ what: ServiceWhat; structure: Stru
         <div>
           <dt>{m.setup_follow()}</dt>
           <dd>{what.follow.map(label).join(', ')}</dd>
+        </div>
+      ) : null}
+      {what.tell ? (
+        <div>
+          <dt>{m.setup_tell()}</dt>
+          <dd>
+            {[
+              label(what.tell.field),
+              opName(
+                type?.fields.find((f) => f.key === what.tell?.field)?.kind ?? 'text',
+                what.tell.op,
+              ),
+              [what.tell.value ?? ''].flat().join(', '),
+            ].join(' ')}
+          </dd>
         </div>
       ) : null}
     </>

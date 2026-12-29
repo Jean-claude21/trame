@@ -27,14 +27,15 @@ français et en anglais. Aucun mot de ces usages n'est dans le code. En ajouter 
 
 ## Critères
 
-| #   | Réussi si                                                                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------ |
-| C1  | Chaque app prête, en FR et en EN, se crée entièrement sur une vraie base et s'annule d'un geste                    |
-| C2  | Les deux langues d'une app créent les mêmes choses                                                                 |
-| C3  | La page montre ce que chaque app contient avant de l'ajouter ; après, trois phrases pour commencer                 |
-| C4  | L'ajouter deux fois ne mélange rien ; la limite du forfait gratuit est respectée                                   |
-| C5  | Une IA la connaît : la liste et l'ajout sont dans ses actions, et l'ajout suit ses droits                          |
-| C6  | Aucun mot d'usage dans le code                                                                                     |
-| C7  | De bout en bout avec la vraie IA : offres rangées, fichiers joints, envoi programmé et parti, état et date changés |
-| C8  | Une réponse reçue change la bonne fiche ; une réponse sans fiche certaine est demandée, pas devinée                |
-| C9  | Bureau et téléphone, FR et EN, sans erreur dans la console                                                         |
+| #   | Réussi si                                                                                                                         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Chaque app prête, en FR et en EN, se crée entièrement sur une vraie base et s'annule d'un geste                                   |
+| C2  | Les deux langues d'une app créent les mêmes choses                                                                                |
+| C3  | La page montre ce que chaque app contient avant de l'ajouter ; après, trois phrases pour commencer                                |
+| C4  | L'ajouter deux fois ne mélange rien ; la limite du forfait gratuit est respectée                                                  |
+| C5  | Une IA la connaît : la liste et l'ajout sont dans ses actions, et l'ajout suit ses droits                                         |
+| C6  | Aucun mot d'usage dans le code                                                                                                    |
+| C7  | De bout en bout avec la vraie IA : offres rangées, fichiers joints, envoi programmé et parti, état et date changés                |
+| C8  | Une réponse reçue change la bonne fiche ; une réponse sans fiche certaine est demandée, pas devinée                               |
+| C9  | Bureau et téléphone, FR et EN, sans erreur dans la console                                                                        |
+| C10 | « Préviens-moi sous 40 » : un message seulement quand la condition est remplie, sans IA à chaque passage ; visible avant l'accord |

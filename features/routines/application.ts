@@ -7,7 +7,7 @@ import {
   type Database,
   type Scoped,
 } from '@trame/platform';
-import { momentsBetween, waysOf } from '@trame/contracts';
+import { momentsBetween, tableProblem, waysOf, type TableField } from '@trame/contracts';
 import type { Account, Mailer } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
 import {
@@ -128,9 +128,13 @@ async function checkWhat(
           });
       }
     }
-    if (what.kind === 'act' || !what.type) return;
+    if (what.kind === 'act') return;
+    if (!what.type) {
+      if (what.tell) throw wrong('what.type');
+      return;
+    }
     const fields = (
-      await c.query<{ fields: { key: string }[] }>(
+      await c.query<{ fields: TableField[] }>(
         'select fields from types where id = $1 and space_id = $2',
         [what.type, spaceId],
       )
@@ -139,6 +143,12 @@ async function checkWhat(
     const lost = [...Object.keys(what.map), ...Object.keys(what.set), ...what.follow, ...what.same]
       .find((key) => !fields.some((f) => f.key === key)); // prettier-ignore
     if (lost) throw wrong(`what.map.${lost}`);
+    if (what.tell) {
+      if (tableProblem(fields, { where: { match: 'all', rules: [what.tell] } }))
+        throw wrong('what.tell');
+      // Asked to be told, and nowhere to tell it.
+      if (!where || where === 'space') throw wrong('where');
+    }
     return;
   }
   if (what.kind === 'create') {

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { whereEntries, type TableField } from '@trame/contracts';
 import { AppError, withSystem, type Database } from '@trame/platform';
 import { accountById, type Account } from '@trame/accounts';
 import { listSpaces, requireRole } from '@trame/spaces';
@@ -187,6 +188,26 @@ export interface Brought {
   known: number;
   /** Rows without what every entry needs. */
   skipped: number;
+  /** Those they asked to be told of, each in a line. */
+  met: string[];
+}
+
+/** A line for each row that meets what they asked to be told of. */
+function metBy(
+  fields: TableField[],
+  tell: Bring['tell'],
+  today: string,
+  rows: Record<string, unknown>[],
+): string[] {
+  const field = tell && fields.find((f) => f.key === tell.field);
+  if (!field) return [];
+  const entries = rows.map((values, i) => ({ id: String(i), values }));
+  return whereEntries(entries, fields, { match: 'all', rules: [tell] }, today).map(({ values }) => {
+    const v = values[field.key] as { amount?: unknown; currency?: unknown } | string | number;
+    const said =
+      v && typeof v === 'object' ? `${v.amount} ${v.currency ?? ''}`.trim() : String(v ?? '');
+    return [values.title, `${field.label} ${said}`].filter(Boolean).join(' : ');
+  });
 }
 
 /** One at a time for a collection: two runs at once would write the same rows twice. */
@@ -311,6 +332,10 @@ export async function keepRows(
       asked: fate.ask.length,
       known: fate.known,
       skipped: rows.length - full.length,
+      met: metBy(type.fields, what.tell, today, [
+        ...fate.create.map(({ values }) => ({ ...fixed, ...values })),
+        ...fate.update.map((u) => ({ ...held.find((e) => e.id === u.entry)?.values, ...u.values })),
+      ]),
     };
   });
 }
@@ -340,6 +365,9 @@ async function bring(
     kept.updated ? t.updated(kept.updated) : null,
     kept.asked ? t.asked(kept.asked) : null,
   ].filter((l) => l !== null);
+  // Asked to be told of some rows only: the others come in without a word.
+  const quiet = what.tell && !kept.met.length;
+  if (lines.length && quiet) return { state: 'sent', detail: null, written: null };
   if (!lines.length)
     return {
       state: 'nothing',
@@ -350,7 +378,11 @@ async function bring(
   return {
     state: 'sent',
     detail: null,
-    written: { subject: what.name, lines, path: what.type ? `/c/${what.type}` : '' },
+    written: {
+      subject: what.name,
+      lines: what.tell ? kept.met : lines,
+      path: what.type ? `/c/${what.type}` : '',
+    },
   };
 }
 

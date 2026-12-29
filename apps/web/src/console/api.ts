@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import type {
+  Condition,
   DateStep,
   FileFormat,
   Names,
@@ -618,6 +619,7 @@ export type RoutineWhat =
       set?: Record<string, unknown>;
       follow?: string[];
       same?: string[];
+      tell?: Condition;
       type?: string;
     })
   /** One action of a service, frozen as agreed (spec 092). */

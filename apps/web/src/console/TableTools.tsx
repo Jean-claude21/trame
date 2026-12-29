@@ -47,6 +47,9 @@ const DATE_OP_NAME: Partial<Record<ConditionOp, () => string>> = {
   lt: m.op_before,
   lte: m.op_until,
 };
+/** An operation said in the words of a field's kind. */
+export const opName = (kind: Field['kind'], op: ConditionOp) =>
+  ((kind === 'date' ? DATE_OP_NAME[op] : undefined) ?? OP_NAME[op])();
 const SPAN_NAME: Record<DateSpan, () => string> = {
   past: m.span_past,
   today: m.span_today,
@@ -175,7 +178,7 @@ function ConditionValue({
 }
 
 /** A condition ready to be filled in, for a field; `path` is its key, or `link.key`. */
-const starting = (field: Field, path = field.key): Condition => {
+export const starting = (field: Field, path = field.key): Condition => {
   const op = conditionOps(field)[0]!;
   return { field: path, op, ...(op === 'during' ? { value: 'month' } : {}) };
 };
@@ -227,7 +230,7 @@ function PathPick({
   );
 }
 
-function ConditionRow({
+export function ConditionRow({
   fields,
   own,
   condition,
@@ -244,8 +247,7 @@ function ConditionRow({
   const fieldsOf = (type: string) => structure.types.find((t) => t.id === type)?.fields;
   const field = fieldAt(fields, condition.field, { fields: fieldsOf })?.field as Field | undefined;
   if (!field) return null;
-  const nameOf = (op: ConditionOp) =>
-    ((field.kind === 'date' ? DATE_OP_NAME[op] : undefined) ?? OP_NAME[op])();
+  const nameOf = (op: ConditionOp) => opName(field.kind, op);
   const changeOp = (op: ConditionOp) => {
     // A value stays when the next operation reads the same sort of value.
     const lists = (o: ConditionOp) => o === 'any' || o === 'none';
