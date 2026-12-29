@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { Assistants, Make, Mistakes, Shape } from './Apps.tsx';
 import { Call } from './Call.tsx';
 import { PublicFrame } from './Frame.tsx';
+import { Hand } from './Hand.tsx';
 import { Stage } from './Hero.tsx';
 import { c, useStill } from './motion.ts';
 import { Bird, Plus, Tick } from './parts.tsx';
@@ -168,6 +169,7 @@ export function Landing({
       </section>
       <Sort t={t} />
       <Make t={t} lang={lang} />
+      <Hand t={t} />
       <Shape t={t} />
       <Assistants t={t} address={`${caps.address}/mcp`} />
       <Call t={t} lang={lang} />
