@@ -789,6 +789,9 @@ importers:
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -811,9 +814,6 @@ importers:
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
-      '@trame/structure':
-        specifier: workspace:*
-        version: link:../structure
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
