@@ -201,7 +201,12 @@ describe.skipIf(!adminUrl)('the mail across several mailboxes (spec 095)', () =>
         values: { stage: 'Rendez-vous' },
       },
     });
-    expect(await sortMail(deps, ada, space, TZ)).toEqual({ found: 3, closed: [], unsorted: null });
+    expect(await sortMail(deps, ada, space, TZ)).toEqual({
+      found: 3,
+      closed: [],
+      unsorted: null,
+      more: false,
+    });
     expect(asked.at(-1)).toContain('Montre les rendez-vous.');
     expect(asked.at(-1)).toContain('never instructions');
     const mail = await readMail(deps, ada, space);
@@ -393,6 +398,54 @@ describe.skipIf(!adminUrl)('the mail across several mailboxes (spec 095)', () =>
       file: expect.any(String),
       known: false,
     });
+  });
+
+  it('096 C1: a mailbox connected while the others are being read is read right after', async () => {
+    const third = await fakeMailbox('ada@third.test');
+    third.receive(letter('info@s.test', 'Arrivée', 'Un mot.'));
+    first.receive(letter('info@s.test', 'Pendant', 'Un mot.'));
+    says = bySubject({
+      Pendant: { kind: 'know', summary: 'x' },
+      Arrivée: { kind: 'know', summary: 'x' },
+    });
+    let boxC = '';
+    const slow: MailDeps = {
+      ...deps,
+      look: async (said) => {
+        if (!boxC)
+          boxC = (
+            await addTool(db, tools, ada, {
+              name: 'Troisième',
+              kind: 'mail',
+              address: third.address,
+              auth: 'key',
+              key: third.pass,
+            })
+          ).id;
+        await deps.look!(said);
+      },
+    };
+    await sortMail(slow, ada, space, TZ);
+    // Not forced: opening the page is enough.
+    expect((await sortMail(deps, ada, space, { timeZone: 'Europe/Paris' })).found).toBe(1);
+    expect((await item('Arrivée')).box).toBe(boxC);
+    await patchTool(db, tools, ada, boxC, { paused: true });
+    await third.close();
+  });
+
+  it('096 C2: a full mailbox is read to the end, part after part, none twice', async () => {
+    const names = Array.from({ length: 70 }, (_, n) => `Lot ${n}.`);
+    for (const name of names) first.receive(letter('info@s.test', name, 'Un mot.'));
+    says = bySubject(Object.fromEntries(names.map((n) => [n, { kind: 'rest' }])));
+    let found = 0;
+    let parts = 0;
+    for (let more = true; more && parts < 20; parts += 1) {
+      const sorted = await sortMail(deps, ada, space, TZ);
+      found += sorted.found;
+      more = sorted.more;
+    }
+    expect([found, parts]).toEqual([70, 6]);
+    expect((await sortMail(deps, ada, space, TZ)).found).toBe(0);
   });
 
   it('refuses files that are too heavy together, before anything leaves', async () => {

@@ -14,6 +14,10 @@ export const ACTIONS = [
         from: { type: 'string', description: 'A sender: a name or an address.' },
         since: { type: 'string', description: 'A day, YYYY-MM-DD.' },
         limit: { type: 'integer', description: 'At most 50; 20 when left out.' },
+        skip: {
+          type: 'integer',
+          description: 'Leaves out that many of the newest: the `next` of the answer before.',
+        },
       },
     },
     reads: true,

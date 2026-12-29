@@ -50,8 +50,10 @@ export interface Outgoing {
 export interface MailWay {
   /** Whether a connected tool is a mailbox of this kind. */
   is(tool: { kind: string; preset: string | null; address: string }): boolean;
-  list(ask: { since: string; words: string; limit: number }): Ask;
+  list(ask: { since: string; words: string; limit: number; page?: string }): Ask;
   listed(answer: string): Letter[];
+  /** What to ask to have those after, when there are more. */
+  next(answer: string): string | null;
   open(id: string): Ask;
   opened(answer: string, id: string): OpenLetter;
   /** A file of a message; missing when the service does not give them. */
@@ -69,8 +71,10 @@ export interface MailWay {
 export const KINDS = ['reply', 'know', 'rest'] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** Read in one go, over all mailboxes; what is left waits for the next one. */
+/** Read in one go, over all mailboxes; `more` says when some are left for the next one. */
 export const AT_ONCE = 24;
+/** How far one reading looks in a mailbox, in pages of 50, for what it does not know yet. */
+export const PAGES = 8;
 export const FIRST_DAYS = 7;
 export const MAX_READ = 1_800;
 /** The page asks again only after this long, however often it is opened. */

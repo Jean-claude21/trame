@@ -52,14 +52,19 @@ const joined = (o: Outgoing) => (o.attachments.length ? { attachments: o.attachm
 export const standardWay = {
   is: (tool: { kind: string }) => tool.kind === 'mail',
   email: (tool: { address: string }) => boxAt(tool.address)?.email ?? null,
-  list: (ask: { since: string; words: string; limit: number }): Ask => ({
+  list: (ask: { since: string; words: string; limit: number; page?: string }): Ask => ({
     action: 'search_messages',
     input: {
       limit: ask.limit,
+      ...(ask.page ? { skip: Number(ask.page) } : {}),
       ...(ask.since ? { since: ask.since } : {}),
       ...(ask.words ? { words: ask.words } : {}),
     },
   }),
+  next(answer: string): string | null {
+    const { next } = read(answer);
+    return typeof next === 'number' ? String(next) : null;
+  },
   listed: (answer: string): Letter[] =>
     list(read(answer).messages).map((m) => ({
       id: str(m.id),
@@ -116,9 +121,10 @@ export const gmailWay = {
   is: (tool: { preset: string | null; address: string }) =>
     tool.address === 'https://gmailmcp.googleapis.com/mcp/v1',
   email: () => null,
-  list: (ask: { since: string; words: string; limit: number }): Ask => ({
+  list: (ask: { since: string; words: string; limit: number; page?: string }): Ask => ({
     action: 'search_threads',
     input: {
+      ...(ask.page ? { pageToken: ask.page } : {}),
       query: [
         ...(ask.words ? [ask.words] : ['in:inbox', '-in:sent']),
         ...(ask.since ? [`after:${ask.since.replaceAll('-', '/')}`] : []),
@@ -126,6 +132,7 @@ export const gmailWay = {
       pageSize: Math.min(ask.limit, 50),
     },
   }),
+  next: (answer: string): string | null => str(read(answer).nextPageToken) || null,
   listed: (answer: string): Letter[] =>
     list(read(answer).threads).flatMap((t) => {
       // The last message of the conversation that someone else wrote.

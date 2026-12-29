@@ -66,7 +66,10 @@ export interface Sorting {
   found: number;
   closed: { box: string; words: string }[];
   unsorted: string | null;
+  more: boolean;
 }
+/** How many parts one opening reads, each shown as it comes; the next opening goes on. */
+const PARTS = 6;
 export interface Found {
   id: string;
   box: string;
@@ -98,17 +101,27 @@ export function useSorting(space: string, boxes: number, onFound: () => Promise<
   const [last, setLast] = useState<Sorting | null>(null);
   const found = useRef(onFound);
   found.current = onFound;
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   async function sort(now = false) {
     setReading(true);
     try {
-      const sorted = await call<Sorting>('POST', `/v1/spaces/${space}/mail/sort`, {
-        timeZone: myTimeZone(),
-        now,
-      });
-      setLast(sorted);
-      if (sorted.found || sorted.closed.length || now) await found.current();
+      for (let part = 0; part < PARTS && here.current; part += 1) {
+        const sorted = await call<Sorting>('POST', `/v1/spaces/${space}/mail/sort`, {
+          timeZone: myTimeZone(),
+          now: now || part > 0,
+        });
+        setLast(sorted);
+        if (sorted.found || sorted.closed.length || now) await found.current();
+        if (!sorted.more) break;
+      }
     } catch {
-      setLast({ found: 0, closed: [], unsorted: 'failed' });
+      setLast({ found: 0, closed: [], unsorted: 'failed', more: false });
     } finally {
       setReading(false);
     }

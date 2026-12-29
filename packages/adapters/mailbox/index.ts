@@ -122,6 +122,7 @@ export function mailboxDoor(options: MailboxOptions) {
     const words = text(input.words);
     const from = text(input.from);
     const limit = Math.min(Math.max(Number(input.limit) || 20, 1), MAX_FOUND);
+    const skip = Math.max(Math.floor(Number(input.skip)) || 0, 0);
     return reading(link, async (client) => {
       await client.mailboxOpen('INBOX', { readOnly: true });
       const uids =
@@ -134,7 +135,8 @@ export function mailboxDoor(options: MailboxOptions) {
           },
           { uid: true },
         )) || [];
-      const last = uids.slice(-limit);
+      const left = skip ? uids.slice(0, -skip) : uids;
+      const last = left.slice(-limit);
       const messages = [];
       if (last.length)
         for await (const m of client.fetch(
@@ -152,7 +154,8 @@ export function mailboxDoor(options: MailboxOptions) {
             unread: !m.flags?.has('\\Seen'),
           });
         }
-      return { messages: messages.reverse(), more: uids.length > last.length };
+      const more = left.length > last.length;
+      return { messages: messages.reverse(), more, ...(more ? { next: skip + limit } : {}) };
     });
   }
 
