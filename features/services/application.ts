@@ -64,6 +64,16 @@ const REASONS = new Set([
   'file_missing',
   'file_not_found',
   'files_too_large',
+  'page_not_found',
+  'page_too_large',
+  'site_refuses',
+  'not_a_page',
+  'nothing_found',
+  'no_feed',
+  'too_slow',
+  'busy',
+  'service_credit',
+  'service_limit',
 ]);
 const reasonOf = (text: string) => {
   const word = text.split(':')[0]!;
@@ -79,6 +89,7 @@ async function send(
   spaceId: string,
   ask: { tool: string; action: string; input: Record<string, unknown>; name: string },
   via: 'routine' | 'console',
+  routine?: { id: string; monthly?: number | undefined },
 ): Promise<CallAnswer> {
   const { db, tools, originals } = deps;
   return callTool(
@@ -91,6 +102,7 @@ async function send(
       spaceId,
       agreed: true,
       whole: true,
+      ...(routine ? { routine } : {}),
       fill: async (input) => {
         const files = new Map<string, Record<'content' | 'name' | 'type', string>>();
         let size = 0;
@@ -119,6 +131,13 @@ const days = (work: Pick<Work, 'timeZone' | 'lastRunAt'>) => {
   ).slice(0, 10);
   return { today, last };
 };
+
+/** What it costs is told by routine; the limit is said in euros a month. */
+const paying = (work: Work, what: Bring | Act) => ({
+  id: work.routineId,
+  name: what.name,
+  ...(what.monthly === undefined ? {} : { monthly: Math.round(what.monthly * 1e6) }),
+});
 
 /** What a row was brought by: the same service and the same gesture, even connected anew. */
 async function sourceOf(
@@ -304,7 +323,14 @@ async function bring(
 ): Promise<Served> {
   const input = filled(what.input, days(work));
   const source = await sourceOf(deps, account, { ...what, input });
-  const answer = await send(deps, account, work.spaceId, { ...what, input }, 'routine');
+  const answer = await send(
+    deps,
+    account,
+    work.spaceId,
+    { ...what, input },
+    'routine',
+    paying(work, what),
+  );
   if (answer.state !== 'done')
     return failed(account, work, what, answer.state === 'failed' ? answer.text : 'refused');
   const kept = await keepRows(deps.db, account, work, what, source, answer.text);
@@ -330,9 +356,21 @@ async function bring(
 
 function failed(account: Account, _work: Work, what: Bring | Act, text: string): Served {
   const t = TEXTS[account.locale];
+  const detail = reasonOf(text);
+  if (detail === 'service_credit' || detail === 'service_limit')
+    return {
+      state: 'failed',
+      detail,
+      stops: true,
+      written: {
+        subject: t.stopped(what.name),
+        lines: [t.stopped(what.name), detail === 'service_credit' ? t.noCredit : t.atLimit],
+        path: `/settings?tab=${detail === 'service_credit' ? 'plan' : 'routines'}`,
+      },
+    };
   return {
     state: 'failed',
-    detail: reasonOf(text),
+    detail,
     // A thing that did not leave is said; what could not be read today will be tomorrow.
     written:
       what.kind === 'act'
@@ -348,7 +386,14 @@ function failed(account: Account, _work: Work, what: Bring | Act, text: string):
 async function act(deps: ServicesDeps, account: Account, work: Work, what: Act): Promise<Served> {
   const { db } = deps;
   const input = filled(what.input, days(work));
-  const answer = await send(deps, account, work.spaceId, { ...what, input }, 'routine');
+  const answer = await send(
+    deps,
+    account,
+    work.spaceId,
+    { ...what, input },
+    'routine',
+    paying(work, what),
+  );
   if (answer.state !== 'done')
     return failed(account, work, what, answer.state === 'failed' ? answer.text : 'refused');
   const t = TEXTS[account.locale];
@@ -410,6 +455,10 @@ export interface Tried {
   words: string | null;
 }
 
+/** The last answers tried, while the person matches their parts. */
+const tried = new Map<string, { at: number; text: string }>();
+const TRIED_FOR = 15 * 60 * 1000;
+
 /** Asks the service once and shows what came, without writing anything. */
 export async function tryService(
   deps: ServicesDeps,
@@ -427,11 +476,18 @@ export async function tryService(
 ): Promise<Tried> {
   await requireRole(deps.db, account.id, spaceId, 'apply');
   const input = filled(ask.input, days({ timeZone: ask.timeZone, lastRunAt: null }));
+  // Another list or another collection for the same answer: it is read again, not paid again.
+  const key = JSON.stringify([account.id, ask.tool, ask.action, input]);
+  const had = tried.get(key);
+  if (ask.list !== undefined && had && Date.now() - had.at < TRIED_FOR)
+    return readAnswer(deps.db, account, spaceId, had.text, ask);
   const answer = await send(deps, account, spaceId, { ...ask, input }, 'console');
   if (answer.state !== 'done')
     throw new AppError('service_refused', 502, {
       words: answer.state === 'failed' ? answer.text.slice(0, 400) : '',
     });
+  if (tried.size >= 50) tried.delete(tried.keys().next().value!);
+  tried.set(key, { at: Date.now(), text: answer.text });
   return readAnswer(deps.db, account, spaceId, answer.text, ask);
 }
 

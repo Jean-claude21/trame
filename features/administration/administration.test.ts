@@ -187,6 +187,7 @@ describe.skipIf(!url)('administration (spec 066)', () => {
       'cost',
       'createdAt',
       'email',
+      'extraMicro',
       'extraSeconds',
       'id',
       'name',

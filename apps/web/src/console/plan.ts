@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call } from './api.ts';
 
-export type OfferId = 'plus_month' | 'plus_year' | 'minutes';
+export type OfferId = 'plus_month' | 'plus_year' | 'minutes' | 'services';
 export interface MyPlan {
   /** Whether this installation sells Plus: without it, nobody is limited. */
   on: boolean;
@@ -9,6 +9,20 @@ export interface MyPlan {
   until: string | null;
   extraSeconds: number;
   currency: string;
+  /** What Trame's own services used this month, in millionths of a euro (spec 093). */
+  services: {
+    /** Null: nothing is counted against anyone here. */
+    month: number | null;
+    used: number;
+    bought: number;
+    by: {
+      routine: string | null;
+      name: string | null;
+      service: string;
+      runs: number;
+      price: number;
+    }[];
+  };
   offers: { id: OfferId; price: number }[];
   purchases: { id: string; offer: OfferId; amount: string; currency: string; paidAt: string }[];
 }

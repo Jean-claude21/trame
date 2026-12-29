@@ -187,11 +187,11 @@ export async function openCheckout(deps: PlansDeps, account: Account, input: unk
   return { url: opened };
 }
 
-/** Adds a period or minutes, paid or offered; answers the end of the period. */
+/** Adds a period, minutes or services, paid or offered; answers the end of the period. */
 export async function giveIn(
   c: Scoped,
   accountId: string,
-  { months, seconds }: { months: number; seconds: number },
+  { months = 0, seconds = 0, micro = 0 }: { months?: number; seconds?: number; micro?: number },
   now = new Date(),
 ): Promise<Date | null> {
   await c.query('insert into plans (account_id) values ($1) on conflict do nothing', [accountId]);
@@ -203,8 +203,9 @@ export async function giveIn(
   ).rows[0]!;
   const next = months ? extended(until, months, now) : until;
   await c.query(
-    `update plans set paid_until = $2, extra_seconds = extra_seconds + $3 where account_id = $1`,
-    [accountId, next, seconds],
+    `update plans set paid_until = $2, extra_seconds = extra_seconds + $3,
+       extra_micro = extra_micro + $4 where account_id = $1`,
+    [accountId, next, seconds, micro],
   );
   return next;
 }

@@ -118,3 +118,31 @@ export function momentsBetween(
   }
   return all.filter((m) => m.clock > after && (!until || m.clock <= until));
 }
+
+interface Hours {
+  hour: number;
+  minute?: number | undefined;
+  more?: { hour: number; minute?: number | undefined }[] | undefined;
+}
+/** How many times a routine may work in a month, its longest (spec 093). */
+export function runsAMonth(
+  when:
+    | ({ kind: 'daily' | 'weekly' | 'monthly' } & Hours)
+    | { kind: 'deadline' }
+    | {
+        kind: 'moments';
+        moments: readonly unknown[];
+        again?: { every: number; unit: 'minute' | 'hour' | 'day' | 'week' } | undefined;
+      },
+): number {
+  if (when.kind === 'moments') {
+    if (!when.again) return when.moments.length;
+    const hours =
+      { minute: 1 / 60, hour: 1, day: 24, week: 168 }[when.again.unit] * when.again.every;
+    return when.moments.length * Math.ceil((31 * 24) / hours);
+  }
+  if (when.kind === 'deadline') return 31;
+  return clocksOf(when).length * { daily: 31, weekly: 5, monthly: 1 }[when.kind];
+}
+/** The monthly limit offered, in euros: what it should cost with half as much again, in whole cents. */
+export const limitFor = (micro: number) => Math.max(0.01, Math.ceil((micro * 1.5) / 1e4) / 100);

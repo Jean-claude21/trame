@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-workshop",
+  "private": true,
+  "type": "module",
+  "description": "Calls the workshop: Trame's own services, behind their one API.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

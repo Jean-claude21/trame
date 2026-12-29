@@ -23,6 +23,8 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   notion: { name: 'Notion', icon: 'l-notion' },
   todoist: { name: 'Todoist', icon: 'l-todoist' },
   treg: { name: 'Treg', icon: 'l-treg' },
+  /** Trame's own services (spec 093). */
+  trame: { name: 'Trame', icon: 'm-trame' },
   google: { name: 'Google', icon: 'l-google' },
   /** Who one signs in with instead of a password. */
   identity: { name: 'Google', icon: 'l-google' },

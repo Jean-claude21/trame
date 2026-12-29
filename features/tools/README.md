@@ -5,6 +5,8 @@ Les outils reliés d'une personne (spec 048) : une adresse MCP, ou l'API web d'u
 - **À qui** : à la personne seule (`tools`), dans tous ses espaces. Personne d'autre ne les voit.
 - **Droit par geste** : `yes` part, `ask` attend l'accord, `no` ne part jamais. Un geste qui lit commence à
   `yes`, un geste qui écrit à `ask`. S'il cesse de se dire en lecture, il redemande.
+- **Les services de Trame** (`house.ts`, spec 093) : un outil que chaque compte a d'office, à un prix par appel. Le
+  compteur (`Meter`) est donné au démarrage ; il se met en pause, il ne s'enlève pas.
 - **Un catalogue** (`Carrier`, spec 083) : une action qui en porte d'autres. Le service dit ce qu'est celle qui est
   demandée : lire gratuitement part, le reste attend. « Toujours » n'ajoute que celle-là (`inner`).
 - **Lecture seule** (`readsOnly`, `among`) : pour qui cherche des idées, rien d'autre ne part.

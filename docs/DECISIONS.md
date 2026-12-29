@@ -980,3 +980,15 @@ Pris le 29/12/2026, sur la demande « construis les services et la facturation �
 - **Ce que la personne change est à elle.** Seuls les champs qu'elle choisit suivent le service.
 - **Une IA propose, la personne accepte**, et le réglage est essayé sur le vrai service avant d'être proposé.
 - **Les services d'une personne ne servent qu'à elle**, même dans un espace partagé.
+
+## D-091 — Les services de Trame sont un outil comme les autres, payé par un crédit
+
+Pris le 29/12/2026, sur la demande « construis les services et la facturation » (spec 093).
+
+- **L'atelier est un programme à part**, sans base, sans compte et sans clé : il ouvre des pages écrites par des inconnus.
+- **Il répond tout de suite** : ses passages durent quelques secondes, donc ni rappel ni file.
+- **Chaque compte l'a d'office**, dans la liste de ses services. Aucun écran, droit ou règle à part.
+- **Le prix est retenu avant et réglé après.** Un échec ne coûte rien à la personne. Le mois passe avant la recharge.
+- **Chaque routine a une limite par mois**, proposée à une fois et demie son coût estimé.
+- **Un service connecté par la personne n'est jamais compté.**
+- **Envoyer reste à Trame** : l'atelier n'a jamais les accès d'une personne.

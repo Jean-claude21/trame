@@ -7,6 +7,8 @@ import { call } from './api.ts';
 import { AiToday } from './AiToday.tsx';
 import { minutesText } from './Calling.tsx';
 import { failure, useConsole } from './context.tsx';
+import { euros } from './credit.ts';
+import { ServicesUsed } from './ServicesUsed.tsx';
 import { COUNTRIES, usePlan, type MyPlan, type OfferId } from './plan.ts';
 import { useTalk } from './talk.ts';
 
@@ -33,6 +35,7 @@ export const OFFER_NAME: Record<OfferId, () => string> = {
   plus_month: m.plan_offer_month,
   plus_year: m.plan_offer_year,
   minutes: m.plan_offer_minutes,
+  services: m.plan_offer_services,
 };
 
 /** « With Plus », where the switch of something only Plus gives would be. */
@@ -80,12 +83,14 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
       <>
         <p className="muted">{m.plan_off()}</p>
         <AiToday />
+        <ServicesUsed credit={mine.services} />
       </>
     );
   const offer = (id: OfferId) => mine.offers.find((o) => o.id === id);
   const month = offer('plus_month');
   const year = offer('plus_year');
   const minutes = offer('minutes');
+  const services = offer('services');
   const chosen = yearly && year ? year : month;
   const plus = mine.plan === 'plus';
   const arrived = paid && !waiting && mine.purchases[0]?.offer === paid;
@@ -118,6 +123,7 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
       </section>
 
       <AiToday />
+      <ServicesUsed credit={mine.services} />
       <table className="plan-t">
         <thead>
           <tr>
@@ -131,6 +137,7 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
             [m.plan_row_assistant(), true, true],
             [m.plan_row_apps(), '3', m.plan_no_limit()],
             [m.plan_row_calls(), m.plan_minutes({ n: 10 }), m.plan_minutes({ n: 60 })],
+            [m.plan_row_services(), euros(200_000), euros(1_000_000)],
             [m.plan_row_spaces(), '1', '3'],
             [m.plan_row_people(), m.plan_join_only(), '5'],
             [m.plan_row_tidy(), false, true],
@@ -194,6 +201,20 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
             <small>{m.plan_more_line({ price: price(minutes.price, mine.currency) })}</small>
           </div>
           <button className="btn sm" type="button" onClick={() => setBuying('minutes')}>
+            {m.plan_add()}
+          </button>
+        </section>
+      ) : null}
+
+      {services ? (
+        <section className="plan-more">
+          <div>
+            <b>{m.plan_services_more()}</b>
+            <small>
+              {m.plan_services_more_line({ price: price(services.price, mine.currency) })}
+            </small>
+          </div>
+          <button className="btn sm" type="button" onClick={() => setBuying('services')}>
             {m.plan_add()}
           </button>
         </section>

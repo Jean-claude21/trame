@@ -38,6 +38,14 @@ const Env = z.object({
   TRAME_STORE_PLUS_MONTH: optional,
   TRAME_STORE_PLUS_YEAR: optional,
   TRAME_STORE_MINUTES: optional,
+  TRAME_STORE_SERVICES: optional,
+  /** Trame's own services (spec 093): where the workshop answers, and what it asks to let in. */
+  WORKSHOP_URL: optional,
+  WORKSHOP_TOKEN: optional,
+  /** Trame's own key to the catalogue, for who has none. */
+  TRAME_CATALOGUE_KEY: optional,
+  /** What a call's cost is multiplied by to make its price. */
+  TRAME_SERVICES_MARGIN: z.coerce.number().min(1).max(20).default(1),
   // Trame's own AI (spec 049): without the key, the conversation says it is not open here.
   TRAME_AI_KEY: optional,
   TRAME_AI_MODEL: z.string().default('gpt-6-luna'),

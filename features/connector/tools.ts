@@ -54,6 +54,8 @@ import {
   type Measured,
   type SummaryOp,
   type ViewLayout,
+  limitFor,
+  runsAMonth,
 } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
@@ -119,6 +121,7 @@ import {
   clockAt,
   listRoutines,
   RoutineWhat,
+  RoutineWhen,
   takeChatMessages,
   validTimeZone,
   type Routine,
@@ -128,6 +131,7 @@ import { atLeast, weakest, type Right } from '@trame/access';
 import {
   callTool as callOutside,
   describeTools,
+  HOUSE,
   listTools,
   REACH,
   reachOf,
@@ -1255,6 +1259,26 @@ async function toolNamed(
   return { ...said, ...(tool ? { tool: tool.id } : {}), ...(type ? { type: type.id } : {}) };
 }
 
+/** What a routine at work with Trame's own services should cost, and the limit it gets if none is said. */
+async function costAhead(
+  db: Database,
+  account: Account,
+  what: { tool: string; action: string; monthly?: number | undefined },
+  routine: Record<string, unknown> | undefined,
+): Promise<{ limit: number; said: string } | null> {
+  const when = RoutineWhen.safeParse(routine?.when);
+  const tool = (await listTools(db, account)).find((t) => t.id === what.tool);
+  const action = tool?.address === HOUSE && tool.actions.find((a) => a.name === what.action);
+  const one = action && (action.price ?? action.upTo);
+  if (!one || !when.success) return null;
+  const month = one * runsAMonth(when.data);
+  const limit = what.monthly ?? limitFor(month);
+  return {
+    limit,
+    said: `It takes from the person’s services credit about ${month / 1e6} € a month (${one / 1e6} € a run, nothing when it fails), and stops at ${limit} €. Tell them.`,
+  };
+}
+
 /**
  * Routines that would use the person's services (spec 092): only for an assistant allowed outside, and
  * proved on the service first. A refusal to give back, or what the proof showed.
@@ -1280,7 +1304,12 @@ async function servicesProved(
         ),
         said,
       };
-    if (parsed.data.kind !== 'bring' || parsed.data.tool === 'trame') continue;
+    const what = parsed.data as Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
+    const cost = await costAhead(deps.db, account, what, op.routine);
+    if (cost && holder && what.monthly === undefined)
+      holder.what = { ...(holder.what as object), monthly: cost.limit };
+    if (cost) said.push(cost.said);
+    if (parsed.data.kind !== 'bring') continue;
     const zone = holder?.timeZone;
     const proof = await proveBring(
       { db: deps.db, tools: deps.tools },

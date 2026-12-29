@@ -5,6 +5,8 @@ export interface Overview {
   people: { total: number; fresh: number; active: number; plus: number };
   /** Millionths of a dollar, and seconds of calls. */
   spent: { today: number; month: number; callSeconds: number };
+  /** Trame's own services this month, in millionths of a euro. */
+  serviced: { runs: number; cost: number; counted: number };
   sold: { currency: string; total: number; sales: number }[];
   sales: {
     id: string;
@@ -41,6 +43,7 @@ export interface Person {
   changes: number;
   paidUntil: string | null;
   extraSeconds: number;
+  extraMicro: number;
   callSeconds: number;
   cost: number;
   steps: { kept: number | null; reminder: number | null; assistant: number | null };

@@ -21,6 +21,10 @@ export interface FoundAction {
   schema: Record<string, unknown>;
   /** It says it only reads: a hint, the person decides. */
   reads: boolean;
+  /** Of Trame's own services (spec 093): millionths of a euro for one call… */
+  price?: number;
+  /** …or at most this, when only its end tells. */
+  upTo?: number;
 }
 export interface ToolAction extends FoundAction {
   right: ToolRight;
@@ -105,7 +109,7 @@ export interface OfferedTool {
   id: string;
   name: string;
   address: string;
-  auth: 'oauth' | 'key';
+  auth: 'oauth' | 'key' | 'none';
   keyAt?: string;
   /** False when this installation lacks what this tool needs. */
   ready: boolean;

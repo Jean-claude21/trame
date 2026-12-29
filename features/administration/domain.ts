@@ -18,6 +18,8 @@ export type Service = (typeof SERVICES)[number];
 export const PlanAct = z.discriminatedUnion('act', [
   z.object({ act: z.literal('offer'), months: z.number().int().min(1).max(12) }),
   z.object({ act: z.literal('minutes'), minutes: z.number().int().min(1).max(600) }),
+  /** Euros of Trame's own services (spec 093). */
+  z.object({ act: z.literal('services'), euros: z.number().int().min(1).max(50) }),
   z.object({ act: z.literal('stop') }),
 ]);
 export type PlanAct = z.infer<typeof PlanAct>;

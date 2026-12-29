@@ -93,6 +93,8 @@ export { fillTemplate } from './template.ts';
 export {
   clockOf,
   clocksOf,
+  limitFor,
+  runsAMonth,
   DAY_STARTS,
   momentsBetween,
   settleWays,

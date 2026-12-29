@@ -8,6 +8,8 @@ Free and Plus: what each gives, the period paid, the purchases (spec 064, D-062)
   `needPlusIn`. Nothing existing is ever removed or closed: only adding is refused (`plan_*` codes).
 - A space follows its owners: one of them has Plus, the space has it. Administrators always have it.
 - `callSeconds` and `callSpent`: the month's minutes, then the ones bought, which never expire.
+- `credit.ts` (spec 093): what Trame's own services cost. Held before the call, settled after, given back when it
+  fails; the month first, then what was bought. `service_uses` keeps every call, its price and its cost.
 - `Store` (port): opens a checkout, reads a signed event. `localStore` stands in during development.
 - A sale counts once (`plan_orders.sale`), whatever the store sends again.
 - No automatic renewal: `startPlanClock` writes once a day to who is near the end, then at the end.

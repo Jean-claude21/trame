@@ -17,6 +17,7 @@ export {
   type ToolCallRow,
   type Tools,
 } from './application.ts';
+export { HOUSE, HOUSE_NAME, openHouse, type House, type Meter } from './house.ts';
 export { toolsRoutes } from './server.ts';
 
 export const TOOLS_MIGRATIONS: MigrationSource = {

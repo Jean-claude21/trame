@@ -6,6 +6,7 @@ import {
   createVault,
   PLATFORM_MIGRATIONS,
   runMigrations,
+  withSystem,
   type Database,
 } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, signUp, type Account } from '@trame/accounts';
@@ -16,7 +17,7 @@ import { ENTRIES_MIGRATIONS, submitChange } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
 import { DEVICES_MIGRATIONS } from '@trame/devices';
 import { ACCESS_MIGRATIONS } from '@trame/access';
-import { addTool, TOOLS_MIGRATIONS, type Tools } from '@trame/tools';
+import { addTool, openHouse, TOOLS_MIGRATIONS, type Tools } from '@trame/tools';
 import { CONNECTOR_MIGRATIONS } from './index.ts';
 import { callTool } from './tools.ts';
 
@@ -152,5 +153,25 @@ describe.skipIf(!adminUrl)('an assistant sets a service at work (spec 092)', () 
     );
     expect(r.isError).toBe(true);
     expect(r.content.map((c) => c.text).join()).toContain('is not an id');
+  });
+
+  it('spec 093: with Trame’s own services, it tells the cost and a limit is set by itself', async () => {
+    openHouse({
+      actions: async () => [
+        { name: 'watch', title: 'Watch', description: '', schema: {}, reads: true, price: 1000 },
+      ],
+      call: async () => ({ text: '{"rows":[{"id":"1","title":"Un"}]}', failed: false }),
+      meter: { hold: async () => {}, settle: async () => {} },
+    });
+    const what = { ...bring({ title: 'title' }).what, tool: 'Trame', action: 'watch' };
+    const { text, error } = await call({ what });
+    openHouse(null);
+    expect(error).toBe(false);
+    expect(text).toContain('about 0.031 € a month');
+    expect(text).toContain('stops at 0.05 €');
+    const waiting = await withSystem(db, (c) =>
+      c.query<{ ops: unknown }>('select ops from changes order by created_at desc limit 1'),
+    );
+    expect(JSON.stringify(waiting.rows[0]!.ops)).toContain('"monthly":0.05');
   });
 });
