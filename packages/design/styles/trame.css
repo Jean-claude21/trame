@@ -2274,3 +2274,8 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .dash-there{display:inline-flex;align-items:center;gap:5px;color:var(--text-3);font-size:12.5px}.dash-there .ico{width:14px;height:14px}
 .dash-cat-v{list-style:none;margin:14px 0 0;border:1px solid var(--b1);border-radius:var(--r3)}.dash-cat-v li{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--b1);font-size:13px}.dash-cat-v li:last-child{border-bottom:0}.dash-cat-v b{font-weight:550}.dash-cat-v small{flex:1}
 @media (max-width:760px){.dash-grip,.dash-tools .dash-of{display:none}.dash-of{height:44px}.dash-cat-f .finp,.dash-cat .btn.sm{height:44px}.dash-top .sp{flex-basis:100%;height:0}.dash-top .btn{min-height:44px}}
+/* Settings › My AI (spec 089) */
+.own-ai>.muted:first-child{margin:0 0 16px;max-width:65ch}
+.own-ai-f{max-width:420px;padding-top:8px}.own-ai-acts{display:flex;flex-wrap:wrap;gap:8px}
+.own-ai .fnote{max-width:65ch}.own-ai .crow .body .err{color:var(--red)}.own-ai .inp input:focus-visible{box-shadow:none;outline:0}
+@media (max-width:700px){.own-ai .crow{flex-wrap:wrap}.own-ai .crow .body{flex-basis:calc(100% - 46px)}.own-ai .crow-acts{width:100%;padding-left:46px}.own-ai .btn{min-height:44px}}

@@ -16,6 +16,7 @@ import { InviteForm, PendingInvitation } from './Invite.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
 import { Habits } from './Habits.tsx';
 import { Tidy } from './Tidy.tsx';
+import { OwnAiSection } from './OwnAiSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import { SharesSection } from '@/shares/SharesSection.tsx';
@@ -27,6 +28,7 @@ export const SETTINGS_TABS = [
   'access',
   'routines',
   'services',
+  'my-ai',
   'data',
   'plan',
   'account',
@@ -37,6 +39,7 @@ const TAB_NAME: Record<SettingsTab, () => string> = {
   access: m.settings_tab_access,
   routines: m.settings_tab_routines,
   services: m.settings_tab_services,
+  'my-ai': m.settings_tab_ai,
   data: m.settings_tab_data,
   plan: m.settings_tab_plan,
   account: m.settings_tab_account,
@@ -301,6 +304,7 @@ export function SettingsView({
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
         {tab === 'services' ? <ServicesSection /> : null}
+        {tab === 'my-ai' ? <OwnAiSection /> : null}
 
         {tab === 'space' && shared ? (
           <>

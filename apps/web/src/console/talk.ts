@@ -288,6 +288,8 @@ export interface Talk extends TalkState {
   /** Whether the installation has an AI: undefined until known. */
   available: boolean | undefined;
   used: number;
+  /** What is used is the person's own AI, within the limit they set. */
+  own: boolean;
   /** Files waiting beside the words, and how they come and go. */
   giving: Giving[];
   give: (files: File[]) => void;

@@ -62,7 +62,9 @@ import {
   type AssistantDeps,
 } from '@trame/assistant';
 import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
-import { openaiBrain } from '@trame/adapter-openai';
+import { OPENAI, openaiBrain } from '@trame/adapter-openai';
+import { CLAUDE } from '@trame/adapter-anthropic';
+import { GEMINI } from '@trame/adapter-gemini';
 import { toolsRoutes, type Tools } from '@trame/tools';
 import { pageOpener, pictureOpener, toolDoor } from '@trame/adapter-mcp-client';
 import { readOffice, writeOffice } from '@trame/adapter-office';
@@ -306,6 +308,9 @@ const assistant: AssistantDeps | null = db
             model: config.TRAME_AI_MODEL,
             price: { input: 0.1, output: 0.5 },
           })
+        : null,
+      own: config.TRAME_SECRETS_KEY
+        ? { vault: createVault(config.TRAME_SECRETS_KEY), makers: [OPENAI, CLAUDE, GEMINI] }
         : null,
       voice: config.TRAME_VOICE_KEY
         ? voiceTickets({

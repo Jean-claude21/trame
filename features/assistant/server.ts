@@ -22,6 +22,7 @@ import {
 } from './application.ts';
 import { MAX_HEARD_BYTES } from './domain.ts';
 import { giveFile, openPicture, renderFile } from './give.ts';
+import { chooseOwnAi, forgetOwnAi, readOwnAi } from './own.ts';
 
 /** Trame's own AI (`/v1/spaces/:space/talk`), told as it comes, and the conversations kept. */
 export function assistantRoutes(
@@ -34,14 +35,28 @@ export function assistantRoutes(
 
   app.get('/v1/me/assistant', member, async (c) => {
     const { id } = c.get('account');
-    const [used, calls] = await Promise.all([usageOf(db, id), callsOf(deps, id)]);
+    const [used, calls, { mine }] = await Promise.all([
+      usageOf(db, id),
+      callsOf(deps, id),
+      readOwnAi(deps, c.get('account')),
+    ]);
     return c.json({
-      available: Boolean(deps.brain),
+      available: Boolean(deps.brain ?? mine),
+      own: Boolean(mine),
       voice: Boolean(deps.voice),
       notes: Boolean(deps.ear && deps.mouth),
-      used: Math.min(1, used.limited / deps.dailyLimit),
+      used: Math.min(1, mine ? mine.spent / mine.limit : used.limited / deps.dailyLimit),
       calls,
     });
+  });
+  // The person's own AI, with their own key (spec 089).
+  app.get('/v1/me/ai', member, async (c) => c.json(await readOwnAi(deps, c.get('account'))));
+  app.put('/v1/me/ai', member, async (c) =>
+    c.json(await chooseOwnAi(deps, c.get('account'), await c.req.json().catch(() => ({})))),
+  );
+  app.delete('/v1/me/ai', member, async (c) => {
+    await forgetOwnAi(deps, c.get('account'));
+    return c.body(null, 204);
   });
   app.get('/v1/spaces/:space{[0-9a-f-]{36}}/talks', member, async (c) =>
     c.json({
@@ -173,7 +188,7 @@ export function assistantRoutes(
     ),
   );
   app.post('/v1/spaces/:space{[0-9a-f-]{36}}/talk', member, async (c) => {
-    if (!deps.brain) throw new AppError('assistant_unavailable', 409);
+    if (!deps.brain && !deps.own) throw new AppError('assistant_unavailable', 409);
     const body: unknown = await c.req.json().catch(() => ({}));
     const account = c.get('account');
     const space = c.req.param('space');

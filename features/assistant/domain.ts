@@ -17,6 +17,8 @@ export interface Brain {
     instructions: string;
     items: Item[];
     tools: ToolDef[];
+    /** Only words this time; the tools stay told, so that what came before stays valid. */
+    quiet?: boolean | undefined;
     cacheKey: string;
     onText?: ((delta: string) => void) | undefined;
     signal?: AbortSignal | undefined;
@@ -39,6 +41,29 @@ export interface Brain {
     locale: string;
   }): Promise<{ text: string; sources: Source[]; cost: number }>;
 }
+/** A maker of AIs a person may bring their own key of, written by an adapter (spec 089). */
+export interface OwnMaker {
+  id: string;
+  name: string;
+  /** Where the person gets a key. */
+  keys: string;
+  /** The first one is chosen unless the person says otherwise; dollars per million tokens. */
+  models: { id: string; name: string; input: number; output: number }[];
+  brain(key: string, model: string): Brain;
+}
+export const OwnAiInput = z.object({
+  maker: z.string().max(40),
+  model: z.string().max(80),
+  /** Left out: the one already kept. */
+  key: z
+    .string()
+    .trim()
+    .regex(/^[\x21-\x7e]{10,400}$/)
+    .optional(),
+  /** Dollars a day, at most. */
+  limit: z.number().min(0.1).max(100),
+});
+
 /** A page an answer comes from. */
 export interface Source {
   url: string;

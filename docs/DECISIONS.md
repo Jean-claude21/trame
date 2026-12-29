@@ -937,3 +937,13 @@ Pris le 29/12/2026, sur la même demande (spec 088).
 - **Changer la collection d'une carte garde son sens** (même champ, même nom, même sorte) et ne la casse jamais.
 - **La période compte ce qui est arrivé** : une échéance n'est pas une date d'arrivée, elle ne filtre donc rien, sauf si
   la carte est rangée par elle.
+
+## D-087 — Une personne peut répondre avec sa propre clé
+
+Pris le 29/12/2026, sur la même demande (spec 089).
+
+- **OpenAI, Claude ou Gemini, avec une clé payée à l'usage**, pas un abonnement : rien n'est promis de ce côté.
+- **Une seule porte, `aiOf`**, dit quelle IA répond : chat, images, recherche, rangement et routines passent par elle.
+- **Le coût est compté à part**, contre une limite que la personne fixe. Trame ne paie pas, et ne bascule jamais en silence.
+- **La clé est essayée avant d'être gardée**, chiffrée pour cette personne seule, et jamais renvoyée.
+- **La voix reste celle de Trame** : les trois fournisseurs n'offrent pas la même, et elle a ses propres minutes.
