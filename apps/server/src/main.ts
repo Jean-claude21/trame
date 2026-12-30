@@ -419,6 +419,7 @@ const assistant: AssistantDeps | null = db
       office: writeOffice,
       picture,
       onError: (error) => log.error('assistant: a part failed', { error }),
+      onRefused: (refusal) => log.info('assistant: refused', { ...refusal }),
       // What people say is never logged: only on a developer’s own machine, to follow the AI.
       ...(config.NODE_ENV === 'development' && config.LOG_LEVEL === 'debug'
         ? {

@@ -80,6 +80,7 @@ export type InvitationResponse = z.infer<typeof InvitationResponse>;
  * The formula language and rollups of computed fields (spec 029): the one behaviour shared, so the
  * console checks a formula as the server does, and both compute the same.
  */
+export { expected, meant, type FieldTaking } from './meant.ts';
 export * from './formula.ts';
 
 /** The map of a space (spec 031): links between collections and the points worth a look. */

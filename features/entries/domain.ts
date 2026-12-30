@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fillTemplate, ME } from '@trame/contracts';
+import { expected, fillTemplate, ME, meant } from '@trame/contracts';
 
 /**
  * The shape of a field this domain reads: the structure feature's `Field`, described here so the
@@ -61,7 +61,7 @@ export const ProvenanceMap = z.record(z.string(), Provenance);
 
 export type ValueProblem =
   | { code: 'unknown_field'; key: string }
-  | { code: 'bad_value'; key: string; kind: string }
+  | { code: 'bad_value'; key: string; kind: string; expected?: string | undefined }
   | { code: 'required'; key: string }
   | { code: 'computed'; key: string }
   | {
@@ -225,8 +225,10 @@ export function mergeValues(
       delete next[key];
       continue;
     }
-    const value = checkValue(field, raw);
-    if (value === undefined) return { problem: { code: 'bad_value', key, kind: field.kind } };
+    // As it is stored, else what it can only mean (spec 098).
+    const value = checkValue(field, raw) ?? checkValue(field, meant(field, raw));
+    if (value === undefined)
+      return { problem: { code: 'bad_value', key, kind: field.kind, expected: expected(field) } };
     if (field.kind === 'number' || field.kind === 'money') {
       const n = Number(typeof value === 'object' ? (value as { amount: string }).amount : value);
       const { atLeast, atMost } = field;

@@ -124,11 +124,11 @@ describe.skipIf(!adminUrl)(
       expect(day.state).toBe('applied');
     });
 
-    it('refuses an end before the start, an hour where none is kept, a yes or no as text (C3)', async () => {
+    it('refuses an end before the start, a day with two readings, words for a yes or no (C3)', async () => {
       for (const values of [
         { title: 'a', when: '2026-12-23T20:00/2026-12-23T18:30' },
-        { title: 'b', day: '2026-12-24T09:00' },
-        { title: 'c', done: 'oui' },
+        { title: 'b', day: '03/04/2026' },
+        { title: 'c', done: 'peut-être' },
       ]) {
         const r = await call('POST', `/v1/spaces/${space}/changes`, {
           ops: [{ op: 'entry.create', type, values }],
@@ -136,6 +136,14 @@ describe.skipIf(!adminUrl)(
         expect(r.status).toBe(400);
         expect((await json(r)).error.code).toBe('value_bad_value');
       }
+    });
+
+    it('098: keeps the day of a moment, and a yes said in words', async () => {
+      const made = await create({ title: 'Taxi', day: '2026-12-24T20:00:00.000Z', done: 'oui' });
+      const { entry } = await json(
+        await call('GET', `/v1/spaces/${space}/entries/${made.effects[0].id}`),
+      );
+      expect(entry.values).toMatchObject({ day: '2026-12-24', done: true });
     });
 
     it('changes the settings of a field that exists, keeping its values (C6)', async () => {
