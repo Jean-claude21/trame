@@ -114,7 +114,8 @@ export function ConsoleProvider({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(async () => {
-    await router.invalidate();
+    // `sync`: what was just made is there before a screen opens on it.
+    await router.invalidate({ sync: true });
     setRevision((r) => r + 1);
   }, [router]);
 

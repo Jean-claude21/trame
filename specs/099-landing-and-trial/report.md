@@ -26,3 +26,10 @@ Every example, in both languages, is written to a real database in one Change an
 - A free sentence that fits no example gets a general tracker under the visitor's own words. No AI
   reads it: that would cost on every visit.
 - Someone whose plan is full who keeps a trial is told so, and the trial is not kept further.
+
+## Found online, then fixed (30 December 2026)
+
+On staging, some arrivals showed « Espace introuvable » although the app was there: the console
+opened a new app before its reload was over. The reload now ends first (`context.tsx`), which also
+holds for an app or a collection made by hand. Proved by slowing every reload by 0.9 s: refused
+before, right after.
