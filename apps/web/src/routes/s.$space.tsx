@@ -14,6 +14,7 @@ import { AccessSheet } from '@/console/AccessSheet.tsx';
 import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
 import { SharedScope } from '@/shares/SharedScope.tsx';
 import { BoxesSheet, MailSheet, NewMailSheet } from '@/mail/index.ts';
+import { ArrivedTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 export interface SheetSearch {
@@ -121,6 +122,7 @@ function Layout() {
       files={files}
       shared={shared}
     >
+      <ArrivedTrial />
       <TalkProvider>
         <Shell sheet={part ? <SharedScope part={part}>{sheet}</SharedScope> : sheet}>
           <Outlet />

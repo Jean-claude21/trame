@@ -6,6 +6,7 @@ import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.t
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { EmailField, Entry, ErrorLine, IdentityEntry, PasswordField } from '@/shell/Entry.tsx';
+import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/sign-in')({
@@ -65,6 +66,7 @@ function SignIn() {
         <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
       ) : null}
       <p className="lead">{m.signin_lead()}</p>
+      <KeptTrial />
       <IdentityEntry ready={ways.identity} said={identity} invite={invite} next={next} />
       <form method="post" onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />
