@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react';
+import type { Capabilities } from './caps.ts';
 import { PublicFrame } from './Frame.tsx';
 import { ADDRESS, GUIDES, GUIDES_DATE, guideIds, type GuideId } from './guides.ts';
-import type { Capabilities } from './Landing.tsx';
+
 import { c, useTimers } from './motion.ts';
 import { copyText } from './parts.tsx';
 import { LANDING, type Lang } from './texts.ts';

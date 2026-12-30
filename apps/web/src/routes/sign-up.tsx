@@ -13,13 +13,17 @@ import {
   PasswordField,
   TermsCheck,
 } from '@/shell/Entry.tsx';
+import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
 export const Route = createFileRoute('/sign-up')({
-  validateSearch: (search: Record<string, unknown>): { invite?: string; next?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { invite?: string; next?: string; plan?: 'plus' } => ({
     ...(typeof search.invite === 'string' && search.invite ? { invite: search.invite } : {}),
     ...(safeNext(search.next) ? { next: safeNext(search.next) } : {}),
+    ...(search.plan === 'plus' ? { plan: 'plus' } : {}),
   }),
   beforeLoad: ({ context }) => requireVisitor(context.viewer),
   loaderDeps: ({ search }) => ({ invite: search.invite ?? '' }),
@@ -35,7 +39,7 @@ export const Route = createFileRoute('/sign-up')({
 });
 
 function SignUp() {
-  const { invite = '', next } = Route.useSearch();
+  const { invite = '', next, plan } = Route.useSearch();
   const { invitation, ways } = Route.useLoaderData();
   const [email, setEmail] = useState(invitation?.email ?? '');
   const [password, setPassword] = useState('');
@@ -73,6 +77,8 @@ function SignUp() {
         <div className="note invite-note">{m.invite_join_after({ space: invitation.space })}</div>
       ) : null}
       <p className="lead">{m.signup_lead()}</p>
+      <KeptTrial />
+      {plan ? <p className="note">{m.signup_plus()}</p> : null}
       <IdentityEntry ready={ways.identity} invite={invite} next={next} />
       <form method="post" onSubmit={submit}>
         <EmailField id="email" value={email} onChange={setEmail} />

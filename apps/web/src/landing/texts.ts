@@ -6,35 +6,58 @@ type Same<T> = T extends string
   ? string
   : T extends number
     ? number
-    : T extends readonly (infer U)[]
-      ? Same<U>[]
-      : { [K in keyof T]: Same<T[K]> };
+    : T extends boolean
+      ? boolean
+      : T extends readonly (infer U)[]
+        ? Same<U>[]
+        : { [K in keyof T]: Same<T[K]> };
 
-export type Who = 'claude' | 'chatgpt' | 'voice';
+/** Something to say, and what Trame makes of it: one of the four shapes. */
 export interface Idea {
   short: string;
   who: string;
   say: string;
   name: string;
-  dot: number;
   board?: (string | string[][])[][];
-  todo?: (string | number)[][];
+  todo?: { name: string; when: string; price: string; done: boolean }[];
   total?: string[];
-  list?: (string | number)[][];
-  time?: (string | number)[][];
+  list?: string[][];
+  time?: string[][];
 }
+/** A question asked aloud, and what shows. Bars: name, size, words. */
 export interface Asked {
-  short: string;
   q: string;
-  think: string;
   say: string;
   bars?: (string | number)[][];
   kept?: string[];
   list?: string[][];
 }
-export type LandingTexts = Omit<Same<typeof fr>, 'ideas' | 'asks'> & {
+/** One question of the call on the phone: bars, columns or steps. */
+export interface Turn {
+  q: string;
+  think: string;
+  say: string;
+  name: string;
+  bars?: (string | number)[][];
+  cols?: (string | number)[][];
+  steps?: { name: string; when: string; done: boolean }[];
+}
+/** A moment of a life: what is said, what is there, what is new. */
+export interface Moment {
+  month: string;
+  title: string;
+  say: string;
+  apps: { name: string; fresh: boolean; rows: string[][] }[];
+}
+export type LandingTexts = Omit<
+  Same<typeof fr>,
+  'ideas' | 'asks' | 'calls' | 'life3' | 'connect'
+> & {
   ideas: Idea[];
   asks: Asked[];
+  calls: Turn[];
+  life3: Moment[];
+  connect: Record<'claude' | 'chatgpt' | 'muse' | 'mcp', string[]>;
 };
 
 export type Lang = 'fr' | 'en';

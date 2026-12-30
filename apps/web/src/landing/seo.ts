@@ -1,14 +1,16 @@
 import landingCss from '@trame/design/landing.css?url';
+import type { Capabilities } from './caps.ts';
 import { GUIDES, GUIDES_DATE, guideIds, type GuideId } from './guides.ts';
-import type { Capabilities } from './Landing.tsx';
+
 import { LANDING, LANGS, type Lang } from './texts.ts';
 
 /** What search engines and assistants read of a public page: its twin, its address, what it is. */
-export function publicHead(lang: Lang, caps: Capabilities, id?: GuideId) {
+export function publicHead(lang: Lang, caps: Capabilities, id?: GuideId | 'how') {
   const t = LANDING[lang];
-  const guide = id ? GUIDES[lang][id] : null;
-  const title = guide ? `${guide.title} · Trame` : t.title;
-  const description = guide?.description ?? t.description;
+  const how = id === 'how';
+  const guide = id && !how ? GUIDES[lang][id] : null;
+  const title = guide ? `${guide.title} · Trame` : how ? `${t.how_t} · Trame` : t.title;
+  const description = guide?.description ?? (how ? `${t.how_p} ${t.mk_p}` : t.description);
   const at = (l: Lang) => `${caps.address}/${l}${id ? `/${id}` : ''}`;
   const image = `${caps.address}/landing/share-${lang}.jpg`;
   const publisher = { '@type': 'Organization', name: 'Kete', url: 'https://kete.digital' };
@@ -45,7 +47,7 @@ export function publicHead(lang: Lang, caps: Capabilities, id?: GuideId) {
         {
           '@type': 'FAQPage',
           inLanguage: lang,
-          mainEntity: t.faq.map(([name, text]) => ({
+          mainEntity: (how ? t.faq_all : t.faq).map(([name, text]) => ({
             '@type': 'Question',
             name,
             acceptedAnswer: { '@type': 'Answer', text },
@@ -80,7 +82,7 @@ export function publicHead(lang: Lang, caps: Capabilities, id?: GuideId) {
 
 /** Every public page in both languages, each naming its twin. */
 export function sitemap(address: string, offers: string[]): string {
-  const pages = ['', ...guideIds(offers.includes('plus_month')).map((id) => `/${id}`)];
+  const pages = ['', '/how', ...guideIds(offers.includes('plus_month')).map((id) => `/${id}`)];
   const twins = (page: string) =>
     LANGS.map(
       (l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${address}/${l}${page}"/>`,

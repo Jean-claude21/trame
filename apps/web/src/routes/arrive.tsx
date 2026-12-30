@@ -5,6 +5,7 @@ import { joinAfterEntry, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { Entry, ErrorLine, PasswordField, TermsCheck } from '@/shell/Entry.tsx';
+import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 
@@ -74,6 +75,7 @@ function Arrive() {
           ? m.identity_known_lead({ email: arrival.email })
           : m.identity_new_lead({ email: arrival.email })}
       </p>
+      <KeptTrial />
       <form method="post" onSubmit={submit}>
         {arrival.known ? (
           <>

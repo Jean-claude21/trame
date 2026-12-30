@@ -48,8 +48,12 @@ describe('the public pages (spec 065)', () => {
     expect(links).toContainEqual({ rel: 'canonical', href: `${SITE}/en/help` });
     expect(links).toContainEqual({ rel: 'alternate', hrefLang: 'fr', href: `${SITE}/fr/help` });
     expect(meta).toContainEqual({ title: 'Help · Trame' });
+    expect(publicHead('fr', sold, 'how').links).toContainEqual({
+      rel: 'canonical',
+      href: `${SITE}/fr/how`,
+    });
     const map = sitemap(SITE, sold.offers);
-    expect(map.match(/<loc>/g)).toHaveLength((GUIDE_IDS.length + 1) * 2);
+    expect(map.match(/<loc>/g)).toHaveLength((GUIDE_IDS.length + 2) * 2);
     expect(robots(SITE, false)).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 
