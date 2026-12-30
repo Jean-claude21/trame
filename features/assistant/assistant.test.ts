@@ -429,8 +429,12 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(names).not.toContain('shape');
     const noted = await json('POST', `${talks}/do`, { name: 'remember', args: { note: 'pain' } });
     expect(noted.shown[0]).toMatchObject({ kind: 'change', state: 'applied' });
-    expect((await json('POST', `${talks}/do`, { name: 'shape', args: {} })).text).toBe(
-      'No tool shape.',
+    // A structure asked aloud is handed over, never refused (spec 098).
+    steps = [{ text: 'fini' }];
+    const handed = await json('POST', `${talks}/do`, { name: 'shape', args: { ops: [] } });
+    expect(handed.text).toContain('fini');
+    expect((await json('POST', `${talks}/do`, { name: 'nothing', args: {} })).text).toContain(
+      'No tool nothing.',
     );
     const sent = await json('POST', `${talks}/do`, {
       name: 'use_tool',
@@ -455,8 +459,8 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       { text: 'Note le pain', spoken: true },
       { text: 'Noté.', shown: [{ kind: 'change' }] },
     ]);
-    // 60 s counted at the start, then 20 heard and 5 spoken, and two steps of the written AI.
-    expect((await json('GET', '/v1/me/assistant')).used).toBeCloseTo(0.17);
+    // 60 s counted at the start, then 20 heard and 5 spoken, and four steps of the written AI.
+    expect((await json('GET', '/v1/me/assistant')).used).toBeCloseTo(0.21);
     expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
   });
 
@@ -467,9 +471,9 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     // The voice holds no drawing, and no notation of one.
     expect(ticket.tools.map((t) => t.name)).not.toContain('draw');
     expect(ticket.instructions).not.toMatch(/\{\s*kind/);
-    expect((await json('POST', `${talks}/do`, { name: 'draw', args: {} })).text).toBe(
-      'No tool draw.',
-    );
+    // Called all the same, the work goes to the half that draws (spec 098).
+    steps = [{ text: 'fini' }];
+    expect((await json('POST', `${talks}/do`, { name: 'draw', args: {} })).text).toContain('fini');
     const visual = { kind: 'chart', title: 'Parts', points: [{ label: 'A', value: 1 }] };
     steps = [
       { text: 'Voici.', calls: [['draw', { id: 'parts', visual }]] },

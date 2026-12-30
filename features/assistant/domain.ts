@@ -406,6 +406,16 @@ export const DELEGATE: ToolDef = {
   },
 };
 
+/**
+ * Trame's own words, for the half that speaks: it changes a structure by handing the work over, so the
+ * gesture it does not have is never named to it (spec 098).
+ */
+export const aloud = (text: string) =>
+  text
+    .replace(/\b(with|through|by) (one )?shape\b/g, `$1 $2${DELEGATE.name}`)
+    .replace(/\bone shape\b/g, `one ${DELEGATE.name}`)
+    .replace(/; shape changes the structure/g, `; ${DELEGATE.name} changes the structure`);
+
 /** Who Trame is and how it behaves, whatever the model and whether it writes or speaks. */
 export function instructionsFor(ask: {
   base: string;
@@ -457,9 +467,10 @@ export function instructionsFor(ask: {
     alone:
       'You run alone, as a routine: nobody answers you. Do the work with the tools, then write what the person must know, short, to be read in a message. If nothing is worth telling, answer exactly NOTHING. An action that waits for the person is fine: say what waits.',
   }[ask.mode];
-  return [...who, '', 'How you behave:', ...how, mode, '', 'How Trame works:', ask.base]
+  const words = [...who, '', 'How you behave:', ...how, mode, '', 'How Trame works:', ask.base]
     .filter((l) => l !== null)
     .join('\n');
+  return ask.mode === 'voice' ? aloud(words) : words;
 }
 
 /** A conversation's name: its first words. */

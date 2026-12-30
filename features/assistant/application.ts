@@ -65,6 +65,7 @@ import {
 import {
   DELEGATE,
   DRAW,
+  aloud,
   AloudInput,
   CallInput,
   HeardInput,
@@ -123,6 +124,14 @@ export interface AssistantDeps {
   /** Each gesture and its answer, to follow the AI on a developer’s machine. */
   onTool?: (name: string, args: Record<string, unknown>, answer: string) => void;
   onError?: ((error: unknown) => void) | undefined;
+  /** Told of each refusal by its kind alone, to find a cause later: never a value, a name or a word. */
+  onRefused?: (refusal: {
+    via: ToolVia;
+    tool: string;
+    code: string;
+    kind?: string;
+    at?: string;
+  }) => void;
   /** How many seconds of calls the person may have this month; null when nothing caps them. */
   callSeconds?: (accountId: string, used: number) => Promise<number | null>;
   /** Told of each stretch of a call, with what the month had before it. */
@@ -186,6 +195,8 @@ export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
   if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
 }
+
+const KNOWN = new Set([...toolsFor('text'), DELEGATE].map((t) => t.name));
 
 /** What reads, and nothing else. */
 const LOOKING = new Set([
@@ -296,6 +307,31 @@ export async function doTool(
   name: string,
   args: Record<string, unknown>,
   /** The drawing the person looks at, for work given aloud. */
+  seen?: { id: string; visual: Visual },
+): Promise<{ text: string; shown: Shown[]; written?: string }> {
+  const done = await gesture(deps, turn, name, args, seen);
+  const refusal = refusedIn(done.text);
+  if (refusal)
+    deps.onRefused?.({ via: turn.via, tool: KNOWN.has(name) ? name : 'other', ...refusal });
+  return turn.via === 'voice' ? { ...done, text: aloud(done.text) } : done;
+}
+
+/** The code of a refusal, and the kind of the field it is about. */
+export function refusedIn(text: string): { code: string; kind?: string; at?: string } | null {
+  const code =
+    /^Refused: ([a-z_]{3,60})\b/.exec(text)?.[1] ?? (/^No tool /.test(text) ? 'no_tool' : null);
+  if (!code) return null;
+  const kind = /"kind":"([a-z]{2,20})"/.exec(text)?.[1];
+  // Where in the request, by the names of its own shape: past them come the person's own.
+  const at = /"path":"ops\.\d+\.([a-zA-Z]{2,20})/.exec(text)?.[1];
+  return { code, ...(kind ? { kind } : {}), ...(at ? { at } : {}) };
+}
+
+async function gesture(
+  deps: AssistantDeps,
+  turn: Turn,
+  name: string,
+  args: Record<string, unknown>,
   seen?: { id: string; visual: Visual },
 ): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const { db } = deps;
@@ -1507,9 +1543,16 @@ export async function doAloud(
 ): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const parsed = AloudInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  const { name, args, timeZone, drawing } = parsed.data;
-  if (!toolsFor('voice').some((t) => t.name === name))
-    return { text: `No tool ${name}.`, shown: [] };
+  const { timeZone, drawing } = parsed.data;
+  // Asked for what only the written half has: the work goes there, instead of being refused.
+  const { name, args } = NOT_ALOUD.has(parsed.data.name)
+    ? {
+        name: DELEGATE.name,
+        args: {
+          work: `Do now what they just asked for. Begun aloud with ${parsed.data.name}: ${JSON.stringify(parsed.data.args).slice(0, 6000)}`,
+        },
+      }
+    : parsed.data;
   if ((await callsOf(deps, account.id)).allowed === null) await checkLimit(deps, account.id);
   const space = await spaceFor(deps.db, account, spaceId);
   const drawn = parsed.data.talk

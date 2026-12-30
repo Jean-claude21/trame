@@ -215,7 +215,14 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     );
     expect(bad.error).toEqual({
       code: 'value_bad_value',
-      details: { code: 'bad_value', key: 'amount', label: 'Montant', kind: 'money', op: 1 },
+      details: {
+        code: 'bad_value',
+        key: 'amount',
+        label: 'Montant',
+        kind: 'money',
+        expected: '12.50, or {"amount":"12.50","currency":"EUR"}',
+        op: 1,
+      },
     });
     expect(await entries(expenseType)).toHaveLength(0);
     expect(

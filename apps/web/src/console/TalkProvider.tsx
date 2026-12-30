@@ -86,6 +86,9 @@ interface About {
   calls: Calls;
 }
 
+/** What settles something already on the screen, and shows nothing new: a yes, a no, an undo. */
+const SETTLES = new Set(['decide', 'confirm', 'manage']);
+
 /** The conversation with Trame, kept while the person goes from screen to screen (spec 049). */
 export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { space, refresh } = useConsole();
@@ -246,6 +249,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         }
         await listen(response, (event) => {
           if (event.type === 'error') failed = true;
+          if (event.type === 'work' && SETTLES.has(event.tool)) changed = true;
           if (event.type === 'text') answer += event.delta;
           if (event.type === 'step') answer += '\n\n';
           if (event.type === 'mended') answer = answer.replace(event.from, () => event.to);
@@ -408,7 +412,11 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
               if (done.written === undefined)
                 for (const shown of done.shown) mine.hear('trame', { shown });
               else mine.write(done.written, done.shown);
-              if (done.shown.some((s) => s.kind !== 'visual' && s.kind !== 'used')) void refresh();
+              if (
+                SETTLES.has(name) ||
+                done.shown.some((s) => s.kind !== 'visual' && s.kind !== 'used')
+              )
+                void refresh();
               return done.text;
             } catch (error) {
               if (error instanceof ApiError && /^(assistant_day_spent|own_ai_)/.test(error.code))
