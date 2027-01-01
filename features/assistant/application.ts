@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { WORK } from './work-tool.ts';
 import { AppError, withAccount, withSystem, type Database, type Vault } from '@trame/platform';
 import {
   chartGap,
@@ -125,6 +126,15 @@ export interface AssistantDeps {
   /** Each gesture and its answer, to follow the AI on a developer’s machine. */
   onTool?: (name: string, args: Record<string, unknown>, answer: string) => void;
   onError?: ((error: unknown) => void) | undefined;
+  /** Starts a work in steps (spec 103); none when nothing runs them. */
+  works?: {
+    start: (
+      account: Account,
+      spaceId: string,
+      input: unknown,
+      talk?: string,
+    ) => Promise<{ id: string; name: string; steps: { name: string }[] }>;
+  };
   /** Told of each refusal by its kind alone, to find a cause later: never a value, a name or a word. */
   onRefused?: (refusal: {
     via: ToolVia;
@@ -155,6 +165,8 @@ export interface Turn {
   timeZone: string;
   /** The message being answered; a call has none. */
   id?: string;
+  /** The conversation it is in: what is started there is told there. */
+  talk?: string;
   /** The drawings one may take up again, by id. */
   drawn?: (id: string) => Visual | undefined;
   /** What this conversation already shows, the last first; `now` in the answer being made. */
@@ -184,15 +196,25 @@ const NOT_ALONE = new Set([
   'habit',
   'confirm',
   KEEP.name,
+  WORK.name,
 ]);
 /**
  * Aloud, what is long to describe and what is shown is delegated: the voice stays quick, and the screen
  * gets the very answer the chat would give (spec 082).
  */
-const NOT_ALOUD = new Set(['shape', 'upload', 'skill', DRAW.name]);
+const NOT_ALOUD = new Set(['shape', 'upload', 'skill', DRAW.name, WORK.name]);
 
 export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
-  const all = [...TRAME, DRAW, TOOLS_TOOL as ToolDef, USE_TOOL as ToolDef, LOOK, SEARCH, KEEP];
+  const all = [
+    ...TRAME,
+    DRAW,
+    TOOLS_TOOL as ToolDef,
+    USE_TOOL as ToolDef,
+    LOOK,
+    SEARCH,
+    KEEP,
+    WORK,
+  ];
   if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
 }
@@ -309,12 +331,13 @@ export async function doTool(
   args: Record<string, unknown>,
   /** The drawing the person looks at, for work given aloud. */
   seen?: { id: string; visual: Visual },
-): Promise<{ text: string; shown: Shown[]; written?: string }> {
+): Promise<{ text: string; shown: Shown[]; written?: string; failed?: boolean }> {
   const done = await gesture(deps, turn, name, args, seen);
   const refusal = refusedIn(done.text);
   if (refusal)
     deps.onRefused?.({ via: turn.via, tool: KNOWN.has(name) ? name : 'other', ...refusal });
-  return turn.via === 'voice' ? { ...done, text: aloud(done.text) } : done;
+  const failed = refusal !== null;
+  return { ...done, failed, ...(turn.via === 'voice' ? { text: aloud(done.text) } : {}) };
 }
 
 /** The code of a refusal, and the kind of the field it is about. */
@@ -341,6 +364,19 @@ async function gesture(
     if (looks && name === looks.own.def.name) return { text: await looks.own.run(args), shown: [] };
     if (looks && !LOOKING.has(name)) return { text: `No tool ${name}.`, shown: [] };
     switch (name) {
+      case WORK.name: {
+        if (!deps.works) return { text: `No tool ${name}.`, shown: [] };
+        const started = await deps.works.start(
+          account,
+          space.id,
+          { timeZone: turn.timeZone, ...args },
+          turn.talk,
+        );
+        return {
+          text: `Started: ${started.name}, ${started.steps.length} steps. They see each one and can stop it; its end is told here by itself. Say in one sentence what it will do, and stop.`,
+          shown: [{ kind: 'work', id: started.id }],
+        };
+      }
       case 'draw': {
         let meant = blockMeant(meantVisual(args) as Record<string, unknown>);
         let left: string[] = [];
@@ -966,6 +1002,17 @@ async function keep(
   });
 }
 
+/** What ended after the answer that started it, told in its conversation and marked as new there. */
+export async function keepIn(db: Database, account: Account, talk: string, text: string) {
+  await keep(db, account, talk, [{ who: 'trame', text }]);
+  await withSystem(db, (c) =>
+    c.query(
+      'update talks set unread = true, updated_at = now() where id = $1 and account_id = $2',
+      [talk, account.id],
+    ),
+  );
+}
+
 export interface TalkMessage {
   who: 'person' | 'trame';
   text: string;
@@ -1226,6 +1273,7 @@ export async function talk(
   const { id, title } = await openTalk(db, turn, parsed.data.talk, text || (files[0]?.name ?? ''));
   tell({ type: 'talk', id, title });
   const waits = waitingIn(account.id, id);
+  turn.talk = id;
   // Its own mark for each message: a yes comes in a later one than the question.
   turn.id = `${id}:${randomUUID()}`;
   const before = parsed.data.talk === id ? await readTalk(db, account, id) : [];

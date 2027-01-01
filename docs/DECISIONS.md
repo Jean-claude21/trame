@@ -1035,3 +1035,13 @@ Pris le 01/01/2027 (spec 102).
 - **Rien ne le fait : c'est dit**, le reste est fait, et le besoin est noté après un seul oui, sans nom. L'administration voit combien, jamais qui.
 - **Jamais deux envois** : seul ce qui lit se redemande.
 - **Aucun moteur de recherche ajouté** : quelques centaines de fiches se classent par leurs mots.
+
+## D-096 — Un travail s'écrit avant et après chaque étape
+
+Pris le 01/01/2027 (spec 103).
+
+- **Une seule forme de travail** pour le chat, la voix et les routines : un nom, des étapes, un état. Une étape est une action d'un service, un geste de Trame, ou une réflexion.
+- **Rien ne part deux fois** : après un arrêt, ce qui lit recommence, ce qui agit est retrouvé par son appel, et la personne est interrogée quand personne ne peut savoir.
+- **Aucun droit nouveau** : les accords donnés aux services s'appliquent, et au-delà de dix d'un coup Trame demande.
+- **Une étape impossible est refusée avant le départ**, pas au milieu.
+- **Aucun moteur ajouté** : DBOS et pg-boss interrogent la base sans cesse, ce qui l'empêcherait de dormir. Ici elle est lue au démarrage, puis quand quelque chose arrive.

@@ -3304,5 +3304,47 @@
         "countPlural=other": "{count} people told by e-mail."
       }
     }
-  ]
+  ],
+  "home_works": "Under way",
+  "work_stop": "Stop",
+  "work_steps": "See the steps",
+  "work_hide": "Hide",
+  "work_go": "Go on",
+  "work_again": "Try again",
+  "work_redo": "Do it again",
+  "work_was_done": "Already done",
+  "work_of": "{done} of {of}",
+  "work_state_running": "Step {n} of {of}",
+  "work_state_waiting": "Waiting for your answer",
+  "work_state_stopped": "Stopped",
+  "work_state_failed": "Stopped at step {n}",
+  "work_state_partly": "Partly done",
+  "work_ask": "The rest waits for your go-ahead.",
+  "work_unsure": "I was interrupted during this step and can’t tell whether it went out. Please check, then tell me.",
+  "work_many": "I am about to do this {count} times. Go ahead?",
+  "work_why_missing": "Some information is missing: the step before did not give it.",
+  "work_why_refused": "You refused this step.",
+  "work_why_many": "The list is too long to be done in one go.",
+  "work_why_other": "The service did not answer as expected. Nothing was done after it.",
+  "step_next": "to do",
+  "step_running": "under way",
+  "step_waiting": "waiting for your answer",
+  "step_unsure": "to check",
+  "step_done": "done",
+  "step_partly": "partly done",
+  "step_failed": "not done",
+  "error_work_over": "This work is already over.",
+  "error_work_not_found": "This work is gone.",
+  "error_invalid_work": "These steps do not follow one another.",
+  "work_state_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Done in one step",
+        "countPlural=other": "Done in {count} steps"
+      }
+    }
+  ],
+  "work_why_partly": "Some of it did not go through. Trying again does only what is missing."
 }

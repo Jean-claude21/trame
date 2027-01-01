@@ -3,12 +3,13 @@ import { read, readEntries, type Change, type Routine } from '@/console/api.ts';
 import { readAccesses } from '@/console/access.ts';
 import type { ToolCall } from '@/console/tools.ts';
 import type { Idea } from '@/console/Ideas.tsx';
+import type { Work } from '@/console/WorkCard.tsx';
 import { Home } from '@/console/Home.tsx';
 
 export const Route = createFileRoute('/s/$space/')({
   loader: async ({ params }) => {
     const base = `/v1/spaces/${params.space}`;
-    const [proposed, entries, recent, { accesses }, routines, { calls }, { ideas }] =
+    const [proposed, entries, recent, { accesses }, routines, { calls }, { ideas }, { works }] =
       await Promise.all([
         read<{ changes: Change[] }>(`${base}/changes?state=proposed`),
         readEntries(params.space),
@@ -17,10 +18,13 @@ export const Route = createFileRoute('/s/$space/')({
         read<{ routines: Routine[] }>(`${base}/routines`),
         read<{ calls: ToolCall[] }>('/v1/me/tool-calls?state=waiting'),
         read<{ ideas: Idea[] }>('/v1/me/ideas'),
+        read<{ works: Work[] }>(`/v1/me/works?open=1&space=${params.space}`),
       ]);
     const since = Date.now() - 24 * 3600 * 1000;
     return {
-      calls,
+      // Those of a work are decided on its card.
+      calls: calls.filter((c) => !works.some((w) => w.steps.some((s) => s.calls.includes(c.id)))),
+      works,
       ideas,
       proposed: proposed.changes,
       entries: entries.entries,
@@ -34,6 +38,7 @@ export const Route = createFileRoute('/s/$space/')({
       <Home
         calls={data.calls}
         ideas={data.ideas}
+        works={data.works}
         proposed={data.proposed}
         entries={data.entries}
         today={data.today}

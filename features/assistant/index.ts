@@ -18,6 +18,7 @@ export {
   type TalkMessage,
   type Turn,
 } from './application.ts';
+export { handsOf, tellWork } from './hands.ts';
 export { seeFile } from './give.ts';
 export { assistantRoutes } from './server.ts';
 

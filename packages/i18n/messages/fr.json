@@ -3304,5 +3304,47 @@
         "countPlural=other": "{count} personnes prévenues par e-mail."
       }
     }
-  ]
+  ],
+  "home_works": "En cours",
+  "work_stop": "Arrêter",
+  "work_steps": "Voir les étapes",
+  "work_hide": "Masquer",
+  "work_go": "Continuer",
+  "work_again": "Réessayer",
+  "work_redo": "Refaire",
+  "work_was_done": "C’est déjà fait",
+  "work_of": "{done} sur {of}",
+  "work_state_running": "Étape {n} sur {of}",
+  "work_state_waiting": "Attend ta réponse",
+  "work_state_stopped": "Arrêté",
+  "work_state_failed": "Arrêté à l’étape {n}",
+  "work_state_partly": "Fait en partie",
+  "work_ask": "La suite attend ton accord.",
+  "work_unsure": "Je me suis interrompu pendant cette étape et je ne sais pas si c’est parti. Vérifie, puis dis-moi.",
+  "work_many": "Je vais le faire {count} fois. D’accord ?",
+  "work_why_missing": "Il manque une information que l’étape d’avant n’a pas donnée.",
+  "work_why_refused": "Tu as refusé cette étape.",
+  "work_why_many": "La liste est trop longue pour être faite en une fois.",
+  "work_why_other": "Le service n’a pas répondu comme prévu. Rien n’a été fait après.",
+  "step_next": "à faire",
+  "step_running": "en cours",
+  "step_waiting": "attend ta réponse",
+  "step_unsure": "à vérifier",
+  "step_done": "fait",
+  "step_partly": "fait en partie",
+  "step_failed": "pas fait",
+  "error_work_over": "Ce travail est déjà terminé.",
+  "error_work_not_found": "Ce travail n’existe plus.",
+  "error_invalid_work": "Ces étapes ne s’enchaînent pas.",
+  "work_state_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Fait en une étape",
+        "countPlural=other": "Fait en {count} étapes"
+      }
+    }
+  ],
+  "work_why_partly": "Une partie n’est pas passée. Réessayer ne refait que ce qui manque."
 }

@@ -59,14 +59,17 @@ import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from
 import { mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
 import { abilitiesRoutes } from '@trame/abilities';
+import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
 import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
+  handsOf,
   hearNote,
   lookAlone,
   readAlone,
   seeFile,
+  tellWork,
   tidyAlone,
   workAlone,
   type AssistantDeps,
@@ -458,6 +461,21 @@ const learning = assistant?.brain
   : null;
 if (learning) onWrite(learning.wrote);
 
+// Works in steps: each step with the person's own rights, its end told in the conversation it came from.
+const works: WorksDeps | null = assistant
+  ? {
+      db: assistant.db,
+      hands: handsOf(assistant),
+      told: (work, account) => tellWork(assistant, work, account),
+      onError: (error) => log.error('a work failed', { error }),
+    }
+  : null;
+if (assistant && works)
+  assistant.works = {
+    start: (account, spaceId, input, talk) =>
+      startWork(works, account, spaceId, input, { origin: 'chat', originId: talk }),
+  };
+
 const services: ServicesDeps | null = db ? { db, tools, originals } : null;
 
 const routineDeps: RoutineDeps = {
@@ -609,6 +627,7 @@ const features = db
         admins: config.TRAME_ADMINS,
       }),
       understandingRoutes({ db, wrote: learning?.wrote }),
+      worksRoutes(works!),
       servicesRoutes(services!),
       mailRoutes({
         db,
@@ -651,6 +670,9 @@ if (db)
   await startRoutineClock(db, routineDeps, {
     onError: (error) => log.error('routines failed', { error }),
   });
+
+// What a stop of the server left on its way goes on, or asks (spec 103): read once, here.
+if (works) await startWorks(works);
 
 if (db && store)
   startPlanClock({ db, mailer, publicUrl: config.TRAME_PUBLIC_URL }, (error) =>
