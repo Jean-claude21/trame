@@ -598,6 +598,10 @@ export const BY_GESTURE: Record<string, string> = {
   'POST /v1/spaces/:/habits': 'habit',
   'PATCH /v1/spaces/:/habits/:': 'habit',
   'DELETE /v1/spaces/:/habits/:': 'habit',
+  'GET /v1/spaces/:/learnt': 'habit',
+  'POST /v1/spaces/:/rules': 'habit',
+  'PATCH /v1/spaces/:/rules/:': 'habit',
+  'DELETE /v1/spaces/:/rules/:': 'habit',
   'POST /v1/spaces/:/changes/:/accept': 'decide',
   'POST /v1/spaces/:/changes/:/refuse': 'decide',
   'POST /v1/me/tools/:/call': 'use_tool',
@@ -608,6 +612,7 @@ export const BY_GESTURE: Record<string, string> = {
 export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/me/day/hands': { why: 'only tells the screen who can do a thing' },
   'POST /v1/me/day/start': { why: 'the first screen; an AI does it with remember and create_app' },
+  'POST /v1/me/uses/:': { why: 'the person judges a work; an AI never judges its own' },
   'DELETE /v1/me': { why: 'closing the account is theirs alone', page: 'account' },
   'GET /v1/me/export': { why: 'a file for their browser', page: 'data' },
   'POST /v1/me/terms': { why: 'terms are accepted by the person, reading them' },

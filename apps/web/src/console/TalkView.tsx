@@ -13,6 +13,7 @@ import { aloud, placedIn, unplaced } from '@trame/render';
 import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from './api.ts';
+import { Followed } from './Followed.tsx';
 import { ConnectCard } from './ConnectCard.tsx';
 import { WorkShown } from './WorkCard.tsx';
 import { failure, KeptFile, useConsole } from './context.tsx';
@@ -624,6 +625,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
         ))}
       </nav>
     );
+  if (shown.kind === 'followed') return <Followed use={shown} />;
   if (shown.kind === 'work') return <WorkShown id={shown.id} />;
   if (shown.kind === 'connect') return <ConnectCard id={shown.id} name={shown.name} />;
   return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;

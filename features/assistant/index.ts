@@ -19,6 +19,7 @@ export {
   type Turn,
 } from './application.ts';
 export { handsOf, tellWork } from './hands.ts';
+export { weighOf } from './checking.ts';
 export { judgeOf, wordsOf } from './rules.ts';
 export { seeFile } from './give.ts';
 export { assistantRoutes } from './server.ts';

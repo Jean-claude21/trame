@@ -18,6 +18,7 @@ import { PLANS_MIGRATIONS } from '@trame/plans';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
 import { DAY_MIGRATIONS } from '@trame/day';
+import { SKILLS_MIGRATIONS } from '@trame/skills';
 import { IDEAS_MIGRATIONS } from '@trame/ideas';
 import { SERVICES_MIGRATIONS } from '@trame/services';
 import { MAIL_MIGRATIONS } from '@trame/mail';
@@ -66,6 +67,7 @@ try {
     MAIL_MIGRATIONS,
     UNDERSTANDING_MIGRATIONS,
     DAY_MIGRATIONS,
+    SKILLS_MIGRATIONS,
     ABILITIES_MIGRATIONS,
     WORKS_MIGRATIONS,
   ]);

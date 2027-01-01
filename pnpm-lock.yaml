@@ -173,6 +173,9 @@ importers:
       '@trame/shares':
         specifier: workspace:*
         version: link:../../features/shares
+      '@trame/skills':
+        specifier: workspace:*
+        version: link:../../features/skills
       '@trame/spaces':
         specifier: workspace:*
         version: link:../../features/spaces
@@ -446,6 +449,9 @@ importers:
       '@trame/render':
         specifier: workspace:*
         version: link:../../packages/render
+      '@trame/skills':
+        specifier: workspace:*
+        version: link:../skills
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
@@ -553,6 +559,9 @@ importers:
       '@trame/services':
         specifier: workspace:*
         version: link:../services
+      '@trame/skills':
+        specifier: workspace:*
+        version: link:../skills
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
@@ -1151,6 +1160,34 @@ importers:
       '@trame/adapter-local-files':
         specifier: workspace:*
         version: link:../../packages/adapters/local-files
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/skills:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing

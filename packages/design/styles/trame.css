@@ -2568,3 +2568,22 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
   .jr .right{grid-column:2;grid-row:4;justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.apph-more.on{animation:none}}
+/* What corrections taught (spec 108). */
+.followed{width:100%;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.followed-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.followed-row a{display:inline-flex;align-items:center;gap:6px;margin-right:6px;font-size:12.5px;color:var(--text-2);text-decoration:none}
+.followed-row a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.followed-row .ico{width:14px;height:14px}
+.followed-row small{font-size:12.5px;color:var(--text-2)}
+.followed-wrong{padding:10px 12px;border-radius:var(--r2);background:var(--section);font-size:13px}
+.followed-wrong ul{margin:4px 0 0;padding-left:18px;color:var(--text-2)}
+.learnt{margin-top:18px;padding:0 16px 14px}
+.learnt .sec-h{margin:0 0 6px}
+.learnt small{display:block;margin-top:2px;font-size:12px;color:var(--text-2)}
+.learnt .off>span:first-child{color:var(--text-3)}
+.learnt-acts{display:flex;align-items:center;gap:4px;flex:none!important}
+.learnt .sw{margin:0 6px 0 8px}
+.learnt .field{flex:1 1 220px}.learnt .habit-edit .finp{flex:none;width:100%}
+.learnt .habit-edit .acts{flex:1 0 100%}
+.learnt-goes{margin-top:12px!important;font-size:12.5px}
+@media (max-width:760px){.followed-row a{min-height:44px}.learnt li{flex-wrap:wrap}.learnt-acts{margin-left:auto}}

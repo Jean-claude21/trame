@@ -45,6 +45,8 @@ export const knowRoutinesBy = (of: typeof aboutRoutine) => void (aboutRoutine = 
 /** Euros counted for one dollar of AI. */
 let perDollar = 1;
 export const countDollarsAt = (rate: number) => void (perDollar = rate);
+/** What an amount in dollars is counted in the credit. */
+export const inCredit = (dollarsMicro: number) => Math.ceil(dollarsMicro * perDollar);
 
 /** Says no before the AI thinks: the work, the routine or the month has no more. */
 export async function checkCredit(db: Database, accountId: string): Promise<void> {

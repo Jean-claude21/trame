@@ -3590,5 +3590,72 @@
   "how_to": "How do I do this?",
   "how_start": "I am in “{name}”, which is still empty. What can I put in it, and where do I start?",
   "how_fill": "How do I add a first entry in “{name}”? Show me an example.",
-  "how_refused": "Trame told me: “{said}”. What does it mean, and what should I do?"
+  "how_refused": "Trame told me: “{said}”. What does it mean, and what should I do?",
+  "followed_right": "That’s right",
+  "followed_fix": "To correct",
+  "followed_fix_start": "To correct: ",
+  "followed_noted": "Noted: that’s right.",
+  "followed_tell": "Say what is wrong, Trame will remember.",
+  "followed_wrong": "What Trame could not put right:",
+  "learnt_title": "What your corrections taught",
+  "learnt_none": "Nothing yet. Correct a work in the conversation, Trame will remember.",
+  "learnt_times": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "done {count} time",
+        "countPlural=other": "done {count} times"
+      }
+    }
+  ],
+  "learnt_right": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} judged right",
+        "countPlural=other": "{count} judged right"
+      }
+    }
+  ],
+  "learnt_wrong": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} corrected",
+        "countPlural=other": "{count} corrected"
+      }
+    }
+  ],
+  "learnt_cost": "{amount} on average",
+  "learnt_time": "{seconds} s on average",
+  "rule_one": "The rule, in one sentence",
+  "rule_example": "Example: three paragraphs at most",
+  "rule_about": "For one case only (optional)",
+  "rule_about_hint": "A client, a school, a person. Empty: always.",
+  "rule_share": "For the whole space",
+  "rule_always": "always",
+  "rule_only": "only for {about}",
+  "rule_shared": "for the whole space",
+  "rule_again": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "said again {count} time",
+        "countPlural=other": "said again {count} times"
+      }
+    }
+  ],
+  "rule_off": "no longer followed",
+  "rule_follow": "Follow “{text}”",
+  "rule_back": "Go back to “{text}”",
+  "rule_add": "Add a rule",
+  "rule_gone": "Rule removed.",
+  "error_invalid_rule": "Write the rule in one sentence, 240 characters at most.",
+  "error_rules_full": "This skill already has 20 rules: remove one, or merge two.",
+  "error_rule_not_found": "This rule no longer exists.",
+  "error_rule_against": "This rule goes against another rule of this skill. Remove or change the other one first."
 }

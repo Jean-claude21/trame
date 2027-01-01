@@ -3590,5 +3590,72 @@
   "how_to": "Comment faire ?",
   "how_start": "Je suis dans « {name} », qui est encore vide. Qu’est-ce que je peux y mettre, et par quoi commencer ?",
   "how_fill": "Comment ajouter une première entrée dans « {name} » ? Montre-moi un exemple.",
-  "how_refused": "Trame m’a dit : « {said} ». Qu’est-ce que cela veut dire, et comment faire ?"
+  "how_refused": "Trame m’a dit : « {said} ». Qu’est-ce que cela veut dire, et comment faire ?",
+  "followed_right": "C’est bon",
+  "followed_fix": "À corriger",
+  "followed_fix_start": "À corriger : ",
+  "followed_noted": "Noté : c’est bon.",
+  "followed_tell": "Dis ce qui ne va pas, Trame s’en souviendra.",
+  "followed_wrong": "Ce que Trame n’a pas réussi à corriger :",
+  "learnt_title": "Ce que tes corrections ont appris",
+  "learnt_none": "Rien encore. Corrige un travail dans la conversation, Trame s’en souviendra.",
+  "learnt_times": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "faite {count} fois",
+        "countPlural=other": "faite {count} fois"
+      }
+    }
+  ],
+  "learnt_right": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} jugée bonne",
+        "countPlural=other": "{count} jugées bonnes"
+      }
+    }
+  ],
+  "learnt_wrong": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} corrigée",
+        "countPlural=other": "{count} corrigées"
+      }
+    }
+  ],
+  "learnt_cost": "{amount} en moyenne",
+  "learnt_time": "{seconds} s en moyenne",
+  "rule_one": "La règle, en une phrase",
+  "rule_example": "Exemple : trois paragraphes au plus",
+  "rule_about": "Pour un cas seulement (facultatif)",
+  "rule_about_hint": "Un client, une école, une personne. Vide : toujours.",
+  "rule_share": "Pour tout l’espace",
+  "rule_always": "toujours",
+  "rule_only": "seulement pour {about}",
+  "rule_shared": "pour tout l’espace",
+  "rule_again": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "redite {count} fois",
+        "countPlural=other": "redite {count} fois"
+      }
+    }
+  ],
+  "rule_off": "plus suivie",
+  "rule_follow": "Suivre « {text} »",
+  "rule_back": "Revenir à « {text} »",
+  "rule_add": "Ajouter une règle",
+  "rule_gone": "Règle effacée.",
+  "error_invalid_rule": "Écris la règle en une phrase, 240 signes au plus.",
+  "error_rules_full": "Cette compétence a déjà 20 règles : effaces-en une, ou réunis-en deux.",
+  "error_rule_not_found": "Cette règle n’existe plus.",
+  "error_rule_against": "Cette règle contredit une autre règle de cette compétence. Efface ou modifie l’autre d’abord."
 }

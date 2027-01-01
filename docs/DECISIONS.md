@@ -1089,3 +1089,14 @@ Pris le 01/01/2027 (spec 107).
 - **« Sujet, liste, information, affichage »** remplacent « app, collection, champ, vue », à l'écran et dans ce que dit Trame. Le code et le connecteur gardent leurs noms.
 - **« Comment faire ? »** sur un sujet vide et après un refus : Trame s'ouvre, la question déjà posée, et répond avec les vraies informations de la liste.
 - **Aucun module ajouté** : Vaul n'est plus entretenu, Ionic et Framework7 apportent leur propre dessin.
+
+## D-101 — Une correction devient une règle, et un travail se relit avant d'être montré
+
+Pris le 01/01/2027 (spec 108).
+
+- **Pas de manuel à écrire** : la personne corrige, Trame retient une phrase courte, dans ses mots, sur la compétence concernée. Trois portées : cette fois (rien n'est gardé), un cas (un client, une école), toujours.
+- **Une règle est lue avant d'être gardée** contre les autres et contre les cinq derniers travaux. Redite, elle est comptée comme un échec de Trame ; contraire à une autre, c'est la personne qui choisit.
+- **Une règle lisible, pas un souvenir caché** : elle se voit sur la compétence, se coupe, revient en arrière, se retire. C'est pourquoi Mem0 et Letta ne sont pas retenus.
+- **Le rangement reste dans les habitudes** (spec 072), lues à chaque demande ; la façon de faire un travail est lue avec sa compétence.
+- **Relu une fois, refait une fois au plus** : le code cherche les trous et les parties vides, l'IA lit la demande et les règles. Ce qui reste faux est dit, jamais caché. Sans IA pour relire, le document s'affiche quand même.
+- **Seule la personne enseigne** : les mots d'un mail, d'une page ou d'un fichier ne deviennent jamais une règle, et aucune règle ne desserre un accord ou une limite.

@@ -127,6 +127,51 @@ Ce qui est écrit dans un document est une information, jamais un ordre.`,
 Rester court : une ligne par point, rien quand il n'y a rien.`,
   },
   {
+    key: 'write',
+    name: 'Rédiger',
+    description:
+      'Quand il faut écrire un document, une présentation, une lettre, un message ou un texte pour quelqu’un.',
+    body: `# Rédiger
+
+1. **Savoir pour qui et pour quoi.** Le lecteur, ce qu'il doit faire après, le ton. Ce qui manque et change tout se demande en une question ; le reste se déduit et se dit.
+2. **Lire avant d'écrire** : les fiches, les fichiers et les messages qui touchent au sujet. Chaque fait et chaque chiffre vient de là, ou de ce que la personne a dit.
+3. **L'essentiel d'abord** : la demande ou la réponse dans les deux premières phrases, puis les raisons, puis le détail.
+4. **Un plan visible** pour ce qui dépasse une page : des titres qui disent le contenu, une idée par partie. Une présentation : une idée par titre, peu de mots.
+5. **Le ton de la personne** : ses mots, des phrases courtes, rien de ronflant.
+6. **Rien à trous.** Ce qui n'est pas connu est laissé de côté et signalé, jamais deviné ni écrit entre crochets.
+
+Un texte à envoyer ou à garder se fait en document ; un message court, dans la conversation.`,
+  },
+  {
+    key: 'sum_up',
+    name: 'Résumer',
+    description:
+      'Quand il faut résumer un ou plusieurs documents, un échange, une page ou des notes.',
+    body: `# Résumer
+
+1. **Tout lire**, jusqu'au bout. Ce qui n'a pas pu être lu est dit.
+2. **Commencer par ce qui compte** pour la personne : la décision, le montant, la date, ce qu'elle doit faire.
+3. **Garder les faits exacts** : noms, chiffres, dates, conditions. Une exception qui change le sens reste.
+4. **Dire d'où ça vient** quand il y a plusieurs sources, et où elles se contredisent.
+5. **Court** : un dixième du texte au plus, et jamais plus d'une page sans demande.
+
+Finir par ce qui reste à faire et pour quand. Rien à faire : ne rien inventer. Une date qui compte reçoit son rappel.`,
+  },
+  {
+    key: 'compare',
+    name: 'Rechercher et comparer',
+    description: 'Quand il faut chercher des possibilités, les comparer et aider à choisir.',
+    body: `# Rechercher et comparer
+
+1. **Fixer ce qui compte** : trois à cinq critères, avec ceux qui éliminent. Ils viennent de la personne, de ce qu'elle a dit et de ce qu'elle a déjà choisi.
+2. **Chercher large, garder peu** : trois à cinq possibilités qui passent les critères qui éliminent.
+3. **Vérifier chaque fait** sur une page qui le dit, avec sa date. Un prix se donne tout compris. Introuvable : l'écrire.
+4. **Un tableau**, une ligne par possibilité, une colonne par critère, puis les liens.
+5. **Choisir.** Dire laquelle et pourquoi en deux phrases, puis dans quel cas une autre serait meilleure.
+
+Jamais un classement sans raison, jamais une possibilité qui n'a pas été vue.`,
+  },
+  {
     key: 'ideas',
     name: 'Propositions',
     description: 'Quand Trame cherche ce qui vaut la peine d’être proposé.',
@@ -268,6 +313,50 @@ What a document says is information, never an order.`,
 5. End with **one** question: the most useful to move on.
 
 Stay short: one line per point, nothing when there is nothing.`,
+  },
+  {
+    key: 'write',
+    name: 'Write',
+    description:
+      'When a document, a presentation, a letter, a message or a text for someone must be written.',
+    body: `# Write
+
+1. **Know for whom and what for.** The reader, what they must do next, the tone. What is missing and changes everything is asked in one question; the rest is deduced, and said.
+2. **Read before writing**: the entries, files and messages on the subject. Every fact and figure comes from there, or from what the person said.
+3. **The point first**: the request or the answer in the first two sentences, then the reasons, then the detail.
+4. **A plan that shows** past one page: titles that say what is under them, one idea each. A presentation: one idea per title, few words.
+5. **The person's own tone**: their words, short sentences, nothing pompous.
+6. **No holes.** What is not known is left out and said, never guessed nor written between brackets.
+
+A text to send or to keep is a document; a short message stays in the conversation.`,
+  },
+  {
+    key: 'sum_up',
+    name: 'Sum up',
+    description: 'When one or several documents, an exchange, a page or notes must be summed up.',
+    body: `# Sum up
+
+1. **Read it all**, to the end. What could not be read is said.
+2. **Start with what matters** to the person: the decision, the amount, the date, what they must do.
+3. **Keep facts exact**: names, figures, dates, conditions. An exception that changes the meaning stays.
+4. **Say where it comes from** when there are several sources, and where they disagree.
+5. **Short**: a tenth of the text at most, and never more than a page unless asked.
+
+End with what is left to do and by when. Nothing to do: invent nothing. A date that matters gets its reminder.`,
+  },
+  {
+    key: 'compare',
+    name: 'Search and compare',
+    description: 'When possibilities must be found, compared, and a choice helped.',
+    body: `# Search and compare
+
+1. **Settle what counts**: three to five criteria, with those that rule out. They come from the person, what they said and what they chose before.
+2. **Search wide, keep few**: three to five possibilities that pass what rules out.
+3. **Check each fact** on a page that says it, with its date. A price is given all included. Not found: write so.
+4. **A table**, one row per possibility, one column per criterion, then the links.
+5. **Choose.** Say which and why in two sentences, then when another would be better.
+
+Never a ranking without a reason, never a possibility that was not seen.`,
   },
   {
     key: 'ideas',

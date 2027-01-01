@@ -176,6 +176,15 @@ export type Shown =
   | { kind: 'sources'; id: string; pages: Source[] }
   /** A connected service that worked for this answer, and what it did (spec 085). */
   | ({ kind: 'used'; id: string } & Service)
+  /** The skill an answer followed, what its check still found wrong, the person's word on it (spec 108). */
+  | {
+      kind: 'followed';
+      id: string;
+      skill: string;
+      name: string;
+      faults: string[];
+      state?: 'given' | 'accepted' | 'corrected' | undefined;
+    }
   | ({ kind: 'file' } & GivenFile);
 
 /** A connected service at work: its name, which one it is for its logo, what it does. */
@@ -530,7 +539,9 @@ export function recall(shown: Shown[]): string {
                 ? `offered to connect ${s.name}`
                 : s.kind === 'work'
                   ? `started the work ${s.id}`
-                  : `asked the person’s word on call ${s.id}`,
+                  : s.kind === 'followed'
+                    ? `followed the skill ${s.name}; a correction of it is learnt there`
+                    : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

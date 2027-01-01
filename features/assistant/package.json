@@ -19,6 +19,7 @@
     "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/render": "workspace:*",
+    "@trame/skills": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",

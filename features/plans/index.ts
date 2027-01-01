@@ -29,6 +29,7 @@ export {
   chargeIn,
   checkCredit,
   countDollarsAt,
+  inCredit,
   knowRoutinesBy,
   serviceMeter,
   servicesUsed,

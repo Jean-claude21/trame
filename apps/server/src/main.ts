@@ -66,6 +66,7 @@ import { onMail, mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
 import { abilitiesRoutes, inventory } from '@trame/abilities';
 import { dayRoutes } from '@trame/day';
+import { skillsRoutes } from '@trame/skills';
 import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
 import { startLearning, understandingRoutes } from '@trame/understanding';
@@ -81,6 +82,7 @@ import {
   seeFile,
   tellWork,
   tidyAlone,
+  weighOf,
   workAlone,
   type AssistantDeps,
 } from '@trame/assistant';
@@ -383,6 +385,7 @@ const connector: ConnectorDeps = {
   publicUrl: config.TRAME_PUBLIC_URL,
   see: async (account: Account, file: SeenFile) =>
     assistant ? seeFile(assistant, account, file) : null,
+  weigh: weighOf(() => assistant),
 };
 
 // Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
@@ -611,6 +614,7 @@ const features = db
       }),
       structureRoutes({ db }),
       readyRoutes({ db }),
+      skillsRoutes({ db, weigh: connector.weigh }),
       entriesRoutes({ db }),
       accessRoutes({
         db,

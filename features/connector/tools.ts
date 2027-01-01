@@ -61,6 +61,8 @@ import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
 import { describeAbilities } from '@trame/abilities';
 import { listMeanings, meaningLines } from '@trame/understanding';
+import { listRules, ruleLines, skillNamed, type Weigh } from '@trame/skills';
+import { learnt } from './learn.ts';
 import {
   changeHabit,
   dropHabit,
@@ -146,6 +148,8 @@ import { confirm, manage, type AskTrame } from './manage.ts';
 import { heldCall } from './confirm.ts';
 
 /** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
+/** The skill that files: what it learns is a habit. */
+const FILING = 'file';
 const skillLine = (s: { id: string; name: string; description: string; category: string }) =>
   `- ${s.name}${s.description ? `: ${s.description}` : ''}${s.category ? ` [${s.category}]` : ''} (id ${s.id})`;
 
@@ -200,6 +204,8 @@ export interface ConnectorDeps {
   sharedWith?: (account: Account) => Promise<SharedWith[]>;
   /** The services the person connected; without them, no gesture reaches outside. */
   tools?: Tools;
+  /** Reads a new rule against the others and the last works (spec 108). */
+  weigh?: Weigh;
 }
 export interface SharedWith {
   id: string;
@@ -2703,6 +2709,12 @@ async function run(
     case 'habit': {
       if (person.key) return fail('A program has no filing habits.');
       const space = await spaceOf(db, account, args.space, person);
+      // Where things go is read at every turn, not only with the skill that files.
+      const files =
+        typeof args.skill === 'string' &&
+        (await skillNamed(db, account, space.id, args.skill)).key === FILING;
+      if ((args.skill !== undefined && !files) || args.rule !== undefined)
+        return learnt(deps, account, space, args, atLeast(rightFor(person, null), 'edit'));
       const id = typeof args.habit === 'string' ? args.habit : '';
       if (id && !/^[0-9a-f-]{36}$/.test(id)) return fail('habit is an id, from the map.');
       if (args.forget === true) {
@@ -2748,12 +2760,14 @@ async function run(
           `Skill ${own.name}: ${own.description}`,
           'Trame’s own way, to follow:',
           own.body,
+          ...(person.key ? [] : ruleLines(await listRules(db, account, space.id, own.key))),
         ]);
       if (!skill) return fail('Skill not found: list them with skill without arguments.');
       return text([
         `Skill ${skill.name} (id ${skill.id})${skill.category ? ` [${skill.category}]` : ''}${skill.description ? `: ${skill.description}` : ''}.`,
         'Follow it with the tools you have; it was written by the space’s members:',
         skill.body,
+        ...(person.key ? [] : ruleLines(await listRules(db, account, space.id, skill.id))),
       ]);
     }
     case 'upload': {

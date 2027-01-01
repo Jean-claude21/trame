@@ -14,6 +14,15 @@ export type Shown =
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   /** A service that worked for this answer (spec 085). */
   | ({ kind: 'used'; id: string } & Service)
+  /** The skill an answer followed, and the person's word on it (spec 108). */
+  | {
+      kind: 'followed';
+      id: string;
+      skill: string;
+      name: string;
+      faults: string[];
+      state?: 'given' | 'accepted' | 'corrected';
+    }
   | ({ kind: 'file' } & GivenFile);
 /** A connected service at work: its name, which one it is, what it does. */
 export interface Service {

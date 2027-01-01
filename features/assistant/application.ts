@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { WORK } from './work-tool.ts';
 import { AppError, withAccount, withSystem, type Database, type Vault } from '@trame/platform';
 import {
+  loneFence,
   chartGap,
   FILE_FORMATS,
   figuresOf,
@@ -65,6 +66,9 @@ import {
   sealPictures,
   untitled,
 } from './give.ts';
+import { craft, faultsOf, type Craft } from './checking.ts';
+import { noteWork, reread } from './rereading.ts';
+import { listRules, noticedLines, skillNamed, statesOf, takeNoticed } from '@trame/skills';
 import {
   DELEGATE,
   DRAW,
@@ -182,6 +186,8 @@ export interface Turn {
   heard?: { who: 'person' | 'trame'; text: string }[];
   /** The files given in this conversation. */
   given?: Set<string>;
+  /** The skill followed and what was read, shared by all that makes one answer (spec 108). */
+  craft?: Craft;
   /** Only looks (spec 083): whatever the person allowed, nothing is written, sent or changed. */
   looks?: Looks;
 }
@@ -441,6 +447,24 @@ async function gesture(
           const read = await readSheets(deps, turn, untitled(visual), SHEET_SHOWN);
           if ('problem' in read) return { text: `Not drawn: ${read.problem}`, shown: [] };
           visual = read;
+          // Read before it is shown (spec 108): given back once, then shown with what is still wrong.
+          const body = visual.body ?? '';
+          const by = turn.craft;
+          if (by && body && !loneFence(visual)) {
+            by.faults = await faultsOf(deps, account.id, { asked: turn.said ?? '', body }, by);
+            if (by.faults.length && !by.retried) {
+              by.retried = true;
+              const wrong = by.faults.join('; ');
+              // They are those of a draft nobody sees.
+              by.faults = [];
+              return {
+                text: `Not shown yet, it was read first and this is wrong: ${wrong}. Put it right, whole, and draw it again under the same id. What nothing tells you, leave out, never a hole nor a guess. Say nothing of this reading to them: only, if something they must add is missing, which one.`,
+                shown: [],
+              };
+            }
+            if (by.faults.length)
+              left = [`still wrong, say it to them plainly: ${by.faults.join('; ')}`];
+          }
           rows = (read.sheets ?? [])
             .map((s) => ` ${s.name}: ${s.total ?? s.rows.length} rows.`)
             .join('');
@@ -462,7 +486,7 @@ async function gesture(
               ? 'Asked, the person sees it: stop here, their answer comes next.'
               : real
                 ? `Drawn, the person sees it:\n${JSON.stringify(real).slice(0, 8000)}`
-                : `Drawn, the person sees it${same ? `, in the place of ${id}: the same figures are one drawing` : ''}.${rows}${left.length ? ` Left out: ${left.join('; ')}.` : ''}`,
+                : `Drawn, the person sees it${same ? `, in the place of ${id}: the same figures are one drawing` : ''}.${rows}${left.length ? ` ${visual.kind === 'images' ? 'Left out' : 'Shown, but'}: ${left.join('; ')}.` : ''}`,
           shown: [{ kind: 'visual', id, visual }],
         };
       }
@@ -635,6 +659,14 @@ async function gesture(
           },
         );
         const text = result.content.map((c) => c.text).join('\n');
+        if (name === 'skill' && args.skill && !result.isError && turn.craft) {
+          const skill = await skillNamed(db, account, space.id, String(args.skill));
+          turn.craft.followed = {
+            ...skill,
+            body: text,
+            rules: await listRules(db, account, space.id, skill.key),
+          };
+        }
         const change = result.isError ? null : CHANGE.exec(text);
         // What a structure would become is drawn from the Change itself, before anyone accepts it.
         const drawn = Visual.safeParse(result.structuredContent?.drawn);
@@ -686,8 +718,8 @@ async function atWork(
   const does = typeof args.why === 'string' ? args.why.trim().slice(0, 120) : '';
   return { name: named, preset: null, ...(await serviceNamed(db, account, named)), does };
 }
-/** What came of it, apart from which services worked. */
-const results = (shown: Shown[]) => shown.filter((s) => s.kind !== 'used');
+/** What came of it, apart from which services and skills worked. */
+const results = (shown: Shown[]) => shown.filter((s) => s.kind !== 'used' && s.kind !== 'followed');
 
 /** The words every turn starts with. */
 export async function instructionsOf(
@@ -713,9 +745,14 @@ export async function instructionsOf(
   const names = meanings.length
     ? (await readStructure(deps.db, turn.account, turn.space.id)).types
     : [];
+  // Brought up in the chat alone, where it can be answered.
+  const noticed =
+    mode === 'text' && turn.via === 'chat' && !turn.looks
+      ? noticedLines(await takeNoticed(deps.db, turn.account, turn.space.id))
+      : [];
   const meant = meaningLines(meanings, (id) => names.find((t) => t.id === id)?.name);
   return instructionsFor({
-    base: [INSTRUCTIONS, ...habits, ...meant].join('\n'),
+    base: [INSTRUCTIONS, ...habits, ...meant, ...noticed].join('\n'),
     mode,
     name: turn.account.name ?? turn.account.email,
     locale: turn.account.locale,
@@ -767,9 +804,13 @@ async function work(
       signal,
     });
     await ai.pay(thought.cost);
+    if (turn.craft) turn.craft.cost += thought.cost;
     if (thought.text.trim()) {
-      const [text, cost] = await mended(brain, thought.text.trim(), tell, signal);
+      const [whole, cost] = await mended(brain, thought.text.trim(), tell, signal);
       await ai.pay(cost);
+      const text = thought.calls.length
+        ? whole
+        : await reread(deps, turn, ai, whole, shown, tell, signal);
       const made = mode === 'text' ? await drawWritten(deps, turn, text, shown, tell) : null;
       said.push(made?.text ?? text);
       const missing =
@@ -806,6 +847,7 @@ async function work(
       });
       const done = await doTool(deps, turn, call.name, call.args);
       deps.onTool?.(call.name, call.args, done.text);
+      if (call.name !== DRAW.name) turn.craft?.read.push(done.text.slice(0, 6000));
       for (const s of done.shown) {
         shown.push(s);
         tell({ type: 'shown', shown: s });
@@ -1049,6 +1091,17 @@ export async function readTalk(db: Database, account: Account, id: string): Prom
     ).rows
       .reverse()
       .map((m) => ({ ...m, shown: m.shown.map(readShown) }));
+  }).then(async (said) => {
+    // What the person said of each work since.
+    const states = await statesOf(
+      db,
+      account,
+      said.flatMap((m) => m.shown.flatMap((s) => (s.kind === 'followed' ? [s.id] : []))),
+    );
+    return said.map((m) => ({
+      ...m,
+      shown: m.shown.map((s) => (s.kind === 'followed' ? { ...s, state: states.get(s.id) } : s)),
+    }));
   });
 }
 export interface TalkRow {
@@ -1322,6 +1375,10 @@ export async function talk(
   turn.said = [...before.filter((m) => m.who === 'person').map((m) => m.text), text].join('\n');
   const earlier = drawnIn(before.flatMap((m) => m.shown));
   turn.earlier = () => [...drawnIn(shown, true), ...earlier];
+  turn.craft = craft(account, timeZone, [
+    ...before.slice(-MEMORY).map((m) => m.text),
+    `${asked}${givenWords(files)}`,
+  ]);
   try {
     await work(
       deps,
@@ -1357,6 +1414,8 @@ export async function talk(
       answer.listen,
       signal,
     );
+    const followed = await noteWork(deps, turn, asked, answer.text(), latest(shown));
+    if (followed) answer.listen({ type: 'shown', shown: followed });
   } finally {
     // Stopped or failed, what was said and done stays: the person saw it.
     await keep(db, account, id, [
@@ -1390,6 +1449,8 @@ export async function workAlone(
     space: await spaceFor(deps.db, account, ask.spaceId),
     via: 'routine',
     timeZone: ask.timeZone,
+    said: ask.text,
+    craft: craft(account, ask.timeZone, [ask.text]),
   };
   const { text, shown } = await work(
     deps,
@@ -1405,6 +1466,8 @@ export async function workAlone(
   const silent = !text || /^NOTHING\b/.test(text);
   if (silent && !shown.length) return null;
   const said = ask.said ?? ask.text;
+  const followed = silent ? null : await noteWork(deps, turn, said, text, shown);
+  if (followed) shown.push(followed);
   const { id: talkId } = await openTalk(deps.db, turn, undefined, said, true);
   await keep(deps.db, account, talkId, [
     { who: 'person', text: said },
@@ -1423,6 +1486,8 @@ export async function readAlone(
     tool: ToolDef;
     /** Much to weigh at once: the strong AI answers at once. */
     hard?: boolean;
+    /** Told what each look cost. */
+    onCost?: (cost: number) => void;
   },
 ): Promise<Record<string, unknown> | null> {
   const ai = await aiOf(deps, ask.accountId);
@@ -1439,6 +1504,7 @@ export async function readAlone(
       cacheKey: `trame-read-${ask.tool.name}`,
     });
     await ai.pay(thought.cost);
+    ask.onCost?.(thought.cost);
     const given = thought.calls.find((c) => c.name === ask.tool.name)?.args;
     if (given && needed.every((key) => given[key] !== undefined && given[key] !== null))
       return given;
