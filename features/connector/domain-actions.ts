@@ -97,6 +97,18 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'the collections that follow their calendar',
     route: 'GET /v1/me/calendar/syncs',
   },
+  meanings: {
+    does: 'what Trame understood of each collection, in a sentence, and whether the person confirmed it',
+    route: 'GET /v1/spaces/:space/meanings',
+  },
+  meaning_correct: {
+    does: 'keeps what the person just said of a collection: it is right, it means something else, or it is to be left out',
+    route: 'PUT /v1/spaces/:space/meanings/:type',
+    input:
+      '{type:<collection id>, answer:"right"|"mine"|"leave", phrase?:<with mine: their sentence>, roles?:["aimed"|"done"|"dated"|"measured"|"kept"|"person"]}',
+    // Opening a private matter is done by the person, on the screen.
+    needs: { answer: ['right', 'mine', 'leave'] },
+  },
   members: {
     does: 'who is in a space, their roles, the invitations sent',
     route: 'GET /v1/spaces/:space/members',
@@ -554,6 +566,8 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'GET /v1/me/ai/:/models': { why: 'only fills the choice of a model', page: 'my-ai' },
   'PUT /v1/me/ai': { why: 'a key is a secret, and it spends their money', page: 'my-ai' },
   'DELETE /v1/me/ai': { why: 'which AI answers is their choice', page: 'my-ai' },
+  'GET /v1/me/understanding': { why: 'what an AI may read by itself', page: 'my-ai' },
+  'PUT /v1/me/understanding': { why: 'an AI never widens what it may read', page: 'my-ai' },
   'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },
   'GET /v1/admin/people': { why: 'the platform, not their life', page: 'administration' },
   'POST /v1/admin/people/:/plan': {
