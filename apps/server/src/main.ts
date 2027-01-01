@@ -58,6 +58,7 @@ import {
 import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
 import { mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
+import { abilitiesRoutes } from '@trame/abilities';
 import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
@@ -601,6 +602,12 @@ const features = db
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
+      abilitiesRoutes({
+        db,
+        mailer,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        admins: config.TRAME_ADMINS,
+      }),
       understandingRoutes({ db, wrote: learning?.wrote }),
       servicesRoutes(services!),
       mailRoutes({

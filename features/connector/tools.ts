@@ -59,6 +59,7 @@ import {
 } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
+import { describeAbilities } from '@trame/abilities';
 import { listMeanings, meaningLines } from '@trame/understanding';
 import {
   changeHabit,
@@ -132,7 +133,6 @@ import { proveBring } from '@trame/services';
 import { atLeast, weakest, type Right } from '@trame/access';
 import {
   callTool as callOutside,
-  describeTools,
   HOUSE,
   listTools,
   REACH,
@@ -1861,7 +1861,8 @@ async function beyond(
       return fail(
         `${person.client} may not use the outside tools. The person can allow it in Settings › Access.`,
       );
-    if (name === 'tools') return text([await describeTools(db, account, args, deps.tools)]);
+    if (name === 'tools')
+      return text([(await describeAbilities(db, account, args, deps.tools)).text]);
     const wanted = String(args.tool ?? '')
       .trim()
       .toLowerCase();

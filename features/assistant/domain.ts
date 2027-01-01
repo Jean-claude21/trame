@@ -168,6 +168,8 @@ export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
   | { kind: 'call'; id: string }
+  /** A service to connect, by what it is offered as (spec 102). */
+  | { kind: 'connect'; id: string; name: string }
   /** The pages an answer comes from: always seen, whatever the words cite (spec 071). */
   | { kind: 'sources'; id: string; pages: Source[] }
   /** A connected service that worked for this answer, and what it did (spec 085). */
@@ -236,6 +238,11 @@ const ShownInput = z.discriminatedUnion('kind', [
     state: z.enum(['applied', 'proposed']),
   }),
   z.object({ kind: z.literal('call'), id: z.uuid() }),
+  z.object({
+    kind: z.literal('connect'),
+    id: z.string().min(1).max(40),
+    name: z.string().max(60),
+  }),
   z.object({
     kind: z.literal('used'),
     id: z.string().min(1).max(40),
@@ -510,7 +517,9 @@ export function recall(shown: Shown[]): string {
             ? `used ${s.name}${s.does ? `: ${s.does}` : ''}`
             : s.kind === 'sources'
               ? `sources shown: ${s.pages.map((p) => p.url).join(', ')}`
-              : `asked the person’s word on call ${s.id}`,
+              : s.kind === 'connect'
+                ? `offered to connect ${s.name}`
+                : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

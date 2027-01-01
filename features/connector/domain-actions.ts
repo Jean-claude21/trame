@@ -413,6 +413,12 @@ export const ACTIONS: Record<string, TrameAction> = {
     input: '{mascot:"weaver"|"ball"|"cat"}',
     needs: { mascot: ['weaver', 'ball', 'cat'] },
   },
+  need_note: {
+    does: 'notes for the team, without their name, something Trame could not do; they are told once it can',
+    route: 'POST /v1/me/needs',
+    input: '{need:<in English, two to six words: no name, address, link nor figure>}',
+    yes: true,
+  },
   ready_add: {
     does: 'adds a ready app to a space, with its collections, views, skill and reminders; undone like any change',
     route: 'POST /v1/spaces/:space/ready/:app',

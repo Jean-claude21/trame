@@ -1,0 +1,23 @@
+{
+  "name": "@trame/abilities",
+  "private": true,
+  "type": "module",
+  "description": "Everything that can be done, by Trame or a connected service, as one inventory of cards.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/tools": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/spaces": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

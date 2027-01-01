@@ -25,6 +25,7 @@ import { accountById, type Account } from '@trame/accounts';
 import { listChanges, listEntries, searchWords } from '@trame/entries';
 import { listSpaces } from '@trame/spaces';
 import { listHabits, readStructure } from '@trame/structure';
+import { describeAbilities } from '@trame/abilities';
 import { listMeanings, meaningLines } from '@trame/understanding';
 import { fileContent, type Readers } from '@trame/files';
 import {
@@ -42,7 +43,6 @@ import {
   REACH,
   callTool as callOutside,
   endedCall,
-  describeTools,
   listTools,
   reachOf,
   serviceNamed,
@@ -446,11 +446,16 @@ async function gesture(
           written: text,
         };
       }
-      case 'tools':
-        return {
-          text: await describeTools(db, account, args, { ...deps.tools, among: looks?.among }),
-          shown: [],
-        };
+      case 'tools': {
+        const { text, connect } = await describeAbilities(db, account, args, {
+          ...deps.tools,
+          among: looks?.among,
+        });
+        // Alone, nobody is there to connect it.
+        const card =
+          connect && turn.via !== 'routine' ? [{ kind: 'connect' as const, ...connect }] : [];
+        return { text, shown: card };
+      }
       case 'use_tool': {
         const answer = await callOutside(db, deps.tools, account, args, {
           via: turn.via,
