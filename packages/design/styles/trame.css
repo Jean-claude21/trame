@@ -2805,3 +2805,9 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .topics .ni small .ico{width:13px;height:13px;color:inherit}.topics .ni small{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:6px;flex:none;color:var(--text-3);font-size:12.5px;white-space:nowrap}
 @media (max-width:760px){.lists{display:none}.apt{display:contents}}
 @media (min-width:761px){.page:has(>.dock)~.toast,body:has(.dock) .toast{bottom:104px}}
+
+/* Faces (spec 119). */
+.face{width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--lav);color:var(--text);font:600 14px/1 var(--head)}
+.face img,.avatar img{width:100%;height:100%;object-fit:cover;display:block}.avatar{overflow:hidden}.avatar>span{width:100%;height:100%;display:grid;place-items:center}
+.face.big{width:64px;height:64px;font-size:26px}
+.faces{display:flex;flex:none}.faces .face{box-shadow:0 0 0 2px var(--bg)}.faces .face+.face{margin-left:-11px}.faces .face:nth-child(2){background:var(--mint)}.faces .face:nth-child(3){background:var(--peach)}.faces .more{font-size:12px;background:var(--sec-h)}

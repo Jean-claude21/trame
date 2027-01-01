@@ -9,11 +9,10 @@ import { postJson } from '@/account/viewer.ts';
 import { setTheme } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
 import { TakeOver } from './TakeOver.tsx';
+import { PhotoRow } from './PhotoRow.tsx';
 import { Devices } from './Devices.tsx';
 import { Applications } from './Applications.tsx';
 import { silenceHere, useDevices } from './push.ts';
-
-const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
 
 /**
  * The account's rows (mockup `account`): name, language, theme, export, sign out, deletion after
@@ -70,8 +69,8 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
         <h3>{m.settings_account()}</h3>
       </div>
       <div className="srows">
+        <PhotoRow />
         <div className="srow">
-          <span className="avatar">{initial(shownName ?? viewer.email)}</span>
           {editing ? (
             <form className="form row body" onSubmit={save}>
               <label className="field">

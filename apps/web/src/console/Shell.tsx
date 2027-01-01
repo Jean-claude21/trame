@@ -11,6 +11,7 @@ import { initial, NewSpace, SpaceRows } from './Spaces.tsx';
 import { CallButton, Plus } from './Plus.tsx';
 import { BarPages, BarTopics } from './Bar.tsx';
 import { Dock, DOCK } from './Dock.tsx';
+import { Face, Faces, myPhoto } from './Face.tsx';
 import { Yes } from './Yes.tsx';
 import { Waiting } from './Outbox.tsx';
 import { appColor } from './format.ts';
@@ -47,9 +48,10 @@ export function PageHead({
 /** The person's letter: the account menu, in the bar or on the phone's top line. */
 function AccountButton({
   name,
+  src,
   open,
   onOpen,
-}: Readonly<{ name: string; open: boolean; onOpen: (open: boolean) => void }>) {
+}: Readonly<{ name: string; src: string | null; open: boolean; onOpen: (open: boolean) => void }>) {
   return (
     <button
       className="avatar"
@@ -60,7 +62,7 @@ function AccountButton({
       title={m.account_menu()}
       onClick={() => onOpen(!open)}
     >
-      {initial(name)}
+      <Face name={name} src={src} className="" />
     </button>
   );
 }
@@ -73,7 +75,7 @@ export function setTheme() {
 
 /** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
 export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {
-  const { viewer, spaces, space, shared } = useConsole();
+  const { viewer, spaces, space, structure, shared } = useConsole();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [switcher, setSwitcher] = useState(false);
@@ -220,7 +222,11 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 aria-expanded={switcher}
                 onClick={() => setSwitcher(!switcher)}
               >
-                <span className="spdot">{initial(space.name)}</span>
+                {space.kind === 'shared' && viewer.faces && structure.people.length > 1 ? (
+                  <Faces space={space.id} people={structure.people} />
+                ) : (
+                  <span className="spdot">{initial(space.name)}</span>
+                )}
                 <span className="spn">{space.name}</span>
                 <Icon name="i-down" />
               </button>
@@ -296,7 +302,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <Icon name="i-gear" />
                 <span>{m.nav_settings()}</span>
               </Link>
-              <AccountButton name={viewer.name ?? viewer.email} open={menu} onOpen={setMenu} />
+              <AccountButton
+                name={viewer.name ?? viewer.email}
+                src={myPhoto(viewer.photo)}
+                open={menu}
+                onOpen={setMenu}
+              />
             </div>
           </div>
         </aside>
@@ -350,7 +361,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.talk_open()}</span>
               </button>
             )}
-            <AccountButton name={viewer.name ?? viewer.email} open={menu} onOpen={setMenu} />
+            <AccountButton
+              name={viewer.name ?? viewer.email}
+              src={myPhoto(viewer.photo)}
+              open={menu}
+              onOpen={setMenu}
+            />
           </header>
           <div className="cards">
             <div className="page">
@@ -370,9 +386,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
       </div>
       <div className={`menu${menu ? ' on' : ''}`} role="menu">
         <div className="mrow">
-          <span className="avatar" style={{ width: 26, height: 26 }}>
-            {initial(viewer.name ?? viewer.email)}
-          </span>
+          <Face name={viewer.name ?? viewer.email} src={myPhoto(viewer.photo)} />
           <span>
             <b style={{ fontWeight: 600 }}>{viewer.name ?? viewer.email}</b>
             {viewer.name ? (

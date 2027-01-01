@@ -161,6 +161,8 @@ export interface Person {
   id: string;
   name: string;
   email: string;
+  /** Which photo they gave, or none (spec 119). */
+  photo: string | null;
 }
 export type { ViewKind };
 /** A collection the person's own calendar follows (spec 050). */

@@ -1195,3 +1195,12 @@ Pris le 01/01/2027 (spec 118).
 - **Une décision à la fois**, sur une pile ; « Suivant » passe sans décider. Un oui qui vient d'être appliqué s'annule depuis le message.
 - **Les gestes d'une chose apparaissent au survol ou au clavier** sur ordinateur, toujours sur téléphone ; la première chose à faire les montre toujours.
 - **Un sujet à plusieurs listes le dit** : une petite pile et un nombre dans la barre, sans ressembler à une notification ; les listes sont nommées avec leur nombre de fiches en haut du sujet.
+
+## D-111 — La photo d'une personne reste entre les membres
+
+Pris le 01/01/2027 (spec 119).
+
+- **Chacun donne la sienne**, personne ne la donne pour un autre. Elle est coupée et réduite sur l'appareil ; l'original n'en sort pas.
+- **Seuls les membres d'un espace commun la voient** ; son adresse n'ouvre rien à quelqu'un d'autre.
+- **Dans la base, avec le compte** : 150 ko au plus, effacée avec lui. Aucun service de plus.
+- **Montrer les visages à côté du nom d'un espace est un choix de chaque personne**, pas de l'espace.

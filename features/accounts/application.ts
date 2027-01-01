@@ -32,14 +32,17 @@ interface AccountRow {
   role: Role;
   locale: Locale;
   mascot: Mascot;
+  faces: boolean;
+  photo: string | null;
   terms_version: string;
   terms_accepted_at: Date;
 }
 
-const COLUMNS = 'id, email, name, role, locale, mascot, terms_version, terms_accepted_at';
-const PREFIXED = COLUMNS.split(', ')
+const COLUMNS = 'id, email, name, role, locale, mascot, faces, terms_version, terms_accepted_at';
+const PHOTO = '(select p.version from account_photos p where p.account_id = ';
+const PREFIXED = `${COLUMNS.split(', ')
   .map((column) => `a.${column}`)
-  .join(', ');
+  .join(', ')}, ${PHOTO}a.id) as photo`;
 
 function toAccount(row: AccountRow): Account {
   return {
@@ -49,6 +52,8 @@ function toAccount(row: AccountRow): Account {
     role: row.role,
     locale: row.locale,
     mascot: row.mascot,
+    faces: row.faces,
+    photo: row.photo ?? null,
     termsVersion: row.terms_version,
     termsAcceptedAt: row.terms_accepted_at,
   };
@@ -171,7 +176,7 @@ export async function signIn(
   const now = options.now ?? new Date();
   const found = await withSystem(db, (c) =>
     c.query<AccountRow & { password_hash: string }>(
-      `select ${COLUMNS}, password_hash from accounts where lower(email) = $1`,
+      `select ${PREFIXED}, a.password_hash from accounts a where lower(email) = $1`,
       [email],
     ),
   );

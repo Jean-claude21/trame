@@ -3915,5 +3915,14 @@
         "countPlural=other": "{count} lists"
       }
     }
-  ]
+  ],
+  "photo_title": "Your photo",
+  "photo_hint": "Seen by the members of your shared spaces, and by nobody else.",
+  "photo_choose": "Choose a photo",
+  "photo_change": "Change",
+  "photo_remove": "Remove",
+  "faces_title": "Show the faces of the space",
+  "faces_hint": "Beside the name of a shared space. Off, you see the first letter of the space.",
+  "error_invalid_photo": "This file is not a photo Trame can read. Try a JPEG, PNG or WebP picture.",
+  "error_photo_too_big": "This photo is too heavy."
 }

@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import type { InvitationResponse, MembersResponse, SpacesResponse } from '@trame/contracts';
 import type { Database } from '@trame/platform';
-import { requireSession, type AccountEnv } from '@trame/accounts';
+import { photoResponse, requireSession, type AccountEnv } from '@trame/accounts';
 import {
   acceptInvitation,
   cancelInvitation,
@@ -13,6 +13,7 @@ import {
   invite,
   listMembers,
   listSpaces,
+  memberPhoto,
   removeMember,
   renameSpace,
   setCapture,
@@ -59,6 +60,12 @@ export function spacesRoutes(options: SpacesRoutesOptions): Hono<AccountEnv> {
     await deleteSpace(db, c.get('account'), c.req.param('id'), (await body(c)).confirm);
     return c.body(null, 204);
   });
+
+  app.get('/v1/spaces/:id/people/:person/photo', member, async (c) =>
+    photoResponse(
+      await memberPhoto(db, c.get('account'), c.req.param('id'), c.req.param('person')),
+    ),
+  );
 
   app.get('/v1/spaces/:id/members', member, async (c) => {
     const { members, invitations } = await listMembers(db, c.get('account'), c.req.param('id'));

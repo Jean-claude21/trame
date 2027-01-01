@@ -103,6 +103,7 @@ export const legalFr: LegalPages = {
 <li><strong>Ton mot de passe</strong>, jamais en clair : seulement son empreinte (scrypt).</li>
 <li><strong>Ton compte Google</strong>, si tu choisis « Continuer avec Google » : son adresse, ton nom et l’identifiant que Google lui donne, pour t’ouvrir ton compte Trame. Trame ne reçoit ni ton mot de passe Google ni l’accès à tes données.</li>
 <li><strong>Ta langue</strong>, ta mascotte et ton rôle (membre ou administrateur).</li>
+<li><strong>Ta photo</strong>, si tu en donnes une : réduite sur ton appareil avant d’être envoyée, vue par les seuls membres de tes espaces partagés, effacée quand tu la retires ou que tu supprimes ton compte.</li>
 <li><strong>Tes achats :</strong> l’offre, le montant, la date et le numéro de la vente chez Chariow, la fin de ta période et tes minutes d’appel. Le nom, le téléphone et le pays demandés pour payer sont transmis à Chariow et ne sont pas gardés par Trame.</li>
 <li><strong>Ton acceptation des conditions :</strong> la version acceptée et sa date.</li>
 <li><strong>Tes sessions :</strong> une empreinte de chaque session ouverte et sa date de fin, jamais la session elle-même.</li>

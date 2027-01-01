@@ -480,6 +480,17 @@ export const ACTIONS: Record<string, TrameAction> = {
     input: '{locale:"fr"|"en"}',
     needs: { locale: ['fr', 'en'] },
   },
+  faces: {
+    does: 'shows or hides the photos of the members beside the name of a shared space',
+    route: 'POST /v1/me/faces',
+    input: '{on:true|false}',
+    needs: { on: null },
+  },
+  photo_remove: {
+    does: 'removes the photo they gave of themselves; they give one themselves, in the account settings',
+    route: 'POST /v1/me/photo',
+    input: '{photo:null}',
+  },
   mascot: {
     does: 'the face of Trame',
     route: 'POST /v1/me/mascot',
@@ -738,6 +749,8 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'DELETE /v1/me/ai': { why: 'which AI answers is their choice', page: 'my-ai' },
   'GET /v1/me/understanding': { why: 'what an AI may read by itself', page: 'my-ai' },
   'PUT /v1/me/understanding': { why: 'an AI never widens what it may read', page: 'my-ai' },
+  'GET /v1/me/photo': { why: 'a picture for their browser' },
+  'GET /v1/spaces/:/people/:/photo': { why: 'a picture for their browser' },
   'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },
   'GET /v1/admin/people': { why: 'the platform, not their life', page: 'administration' },
   'POST /v1/admin/people/:/plan': {

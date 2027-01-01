@@ -1,3 +1,4 @@
+import { MemberFace } from './Face.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
@@ -188,6 +189,7 @@ export function SettingsView({
                 <section className="blk">
                   {members.map((member) => (
                     <div className="it" key={member.accountId}>
+                      <MemberFace id={member.accountId} email={member.email} />
                       <span className="body">
                         <b>
                           {member.email}

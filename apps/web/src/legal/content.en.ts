@@ -103,6 +103,7 @@ export const legalEn: LegalPages = {
 <li><strong>Your password</strong>, never in clear: only its fingerprint (scrypt).</li>
 <li><strong>Your Google account</strong>, if you choose “Continue with Google”: its address, your name and the identifier Google gives it, to open your Trame account. Trame receives neither your Google password nor access to your data.</li>
 <li><strong>Your language</strong>, your mascot and your role (member or administrator).</li>
+<li><strong>Your photo</strong>, if you give one: made small on your device before it is sent, seen only by the members of your shared spaces, erased when you remove it or delete your account.</li>
 <li><strong>Your purchases:</strong> the offer, the amount, the date and the sale’s number at Chariow, the end of your period and your call minutes. The name, phone and country asked for to pay are passed to Chariow and not kept by Trame.</li>
 <li><strong>Your acceptance of the terms:</strong> the accepted version and its date.</li>
 <li><strong>Your sessions:</strong> a fingerprint of each open session and its end date, never the session itself.</li>

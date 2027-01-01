@@ -113,6 +113,8 @@ const MESSAGES: Record<string, () => string> = {
   shared_outside: m.error_shared_outside,
   last_owner: m.error_last_owner,
   member_not_found: m.error_member_not_found,
+  invalid_photo: m.error_invalid_photo,
+  photo_too_big: m.error_photo_too_big,
   invitation_not_found: m.error_invitation_not_found,
   type_taken: m.error_type_taken,
   type_close: m.error_type_close,

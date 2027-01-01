@@ -20,6 +20,7 @@ export {
   signUp,
   verifyPassword,
 } from './application.ts';
+export { photoOf, photoResponse, type Photo } from './photo.ts';
 export { localIdentity } from './local-identity.ts';
 export {
   accountsRoutes,

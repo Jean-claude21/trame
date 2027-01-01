@@ -14,6 +14,7 @@ import {
   signOut,
   signUp,
 } from './application.ts';
+import { photoOf, photoResponse, setFaces, setPhoto } from './photo.ts';
 import {
   LOCALES,
   MASCOTS,
@@ -189,6 +190,22 @@ export function accountsRoutes(options: AccountsRoutesOptions): Hono<Env> {
     return c.body(null, 204);
   });
 
+  app.get('/v1/me/photo', requireAccount, async (c) =>
+    photoResponse(await photoOf(db, c.get('account').id)),
+  );
+
+  app.post('/v1/me/photo', requireAccount, async (c) => {
+    await setPhoto(db, c.get('account'), (await body(c)).photo);
+    return c.body(null, 204);
+  });
+
+  app.post('/v1/me/faces', requireAccount, async (c) => {
+    const { on } = await body(c);
+    if (typeof on !== 'boolean') throw new AppError('invalid_value', 400);
+    await setFaces(db, c.get('account'), on);
+    return c.body(null, 204);
+  });
+
   return app;
 }
 
@@ -200,6 +217,8 @@ function toMe(account: Account): MeResponse {
     role: account.role,
     locale: account.locale,
     mascot: account.mascot,
+    faces: account.faces,
+    photo: account.photo,
     termsAccepted: !needsTerms(account),
     termsAcceptedAt: account.termsAcceptedAt.toISOString(),
   };

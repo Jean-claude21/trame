@@ -3915,5 +3915,14 @@
         "countPlural=other": "{count} listes"
       }
     }
-  ]
+  ],
+  "photo_title": "Ta photo",
+  "photo_hint": "Vue par les membres de tes espaces partagés, et par personne d’autre.",
+  "photo_choose": "Choisir une photo",
+  "photo_change": "Changer",
+  "photo_remove": "Retirer",
+  "faces_title": "Montrer les visages de l’espace",
+  "faces_hint": "À côté du nom d’un espace partagé. Coupé, tu vois la première lettre de l’espace.",
+  "error_invalid_photo": "Ce fichier n’est pas une photo que Trame sait lire. Essaie une image JPEG, PNG ou WebP.",
+  "error_photo_too_big": "Cette photo est trop lourde."
 }
