@@ -28,7 +28,8 @@ import {
   SKILLS_MIGRATIONS,
   takeNoticed,
 } from '@trame/skills';
-import { readTalk, talk, type AssistantDeps, type TalkEvent } from './application.ts';
+import { readTalk, talk, type AssistantDeps } from './application.ts';
+import type { TalkEvent } from './domain.ts';
 import { ASSISTANT_MIGRATIONS, weighOf } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
