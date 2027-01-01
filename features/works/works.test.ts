@@ -145,6 +145,8 @@ describe.skipIf(!adminUrl)('works, on a real database (spec 103)', () => {
     });
   });
   afterAll(async () => {
+    // The last one still writes its end.
+    await worksIdle();
     await db?.end();
     await test?.drop();
   });
