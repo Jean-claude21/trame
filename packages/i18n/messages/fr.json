@@ -847,7 +847,7 @@
   "drive_state_ok": "dossier Trame",
   "welcome_hello": "Bienvenue",
   "welcome_hello_name": "Bienvenue, {name}",
-  "welcome_steps_lead": "Trame garde tout ce que tu lui confies. Tu parles, ça se range, et tu peux tout annuler. Pour commencer :",
+  "welcome_steps_lead": "Trame garde tout ce que tu lui confies. Tu parles, ça se range, et tu peux tout annuler.",
   "welcome_step_ai": "Relier ton assistant",
   "welcome_step_ai_hint": "Claude, ChatGPT ou un autre : il écrit et cherche ici pour toi. Une minute.",
   "welcome_step_phone": "Relier Telegram (facultatif)",
@@ -2338,7 +2338,7 @@
   "idea_copy": "Copier la phrase",
   "idea_copied": "Phrase copiée. Colle-la dans ton assistant.",
   "idea_lead": "Dis-le comme ça te vient. Trame te montre ce qu’il propose avant de créer quoi que ce soit.",
-  "idea_or": "Ou construis-la toi-même",
+  "idea_or": "Ou construis-le toi-même",
   "welcome_step_app": "Créer ton premier sujet",
   "welcome_step_app_hint": "Un sujet, c’est un endroit pour une partie de ta vie : ton argent, ta santé, un projet. Tu le demandes, il se crée.",
   "identity_continue": "Continuer avec Google",
@@ -3793,7 +3793,7 @@
   "error_follow_tool_unknown": "Cet outil ne peut pas être relié.",
   "error_sync_settled": "C’est déjà réglé.",
   "via_sync": "depuis un outil relié",
-  "idea_ask_what": "Qu’est-ce que tu veux suivre ?",
+  "idea_ask_what": "Que veux-tu suivre ?",
   "buttons_title": "Boutons",
   "buttons_none": "Aucun bouton pour l’instant. Demande à Trame : « ajoute un bouton qui… ».",
   "buttons_set": "Régler les boutons",
@@ -3977,5 +3977,8 @@
   "settings_minutes_unit": "minutes",
   "settings_minutes": "Minutes d’appel",
   "settings_until": "jusqu’au {day}",
-  "settings_back": "Réglages"
+  "settings_back": "Réglages",
+  "idea_ask_how": "Dis-le avec tes mots",
+  "welcome_next": "Ensuite, quand tu veux",
+  "idea_ask_first": "Que veux-tu suivre en premier ?"
 }

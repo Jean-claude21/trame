@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearch } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { Icon, Mascot } from '@trame/design';
 import { call } from '@/console/api.ts';
 import { failure, useConsole } from '@/console/context.tsx';
 import { OnDevice } from '@/console/OnDevice.tsx';
@@ -24,7 +24,7 @@ type Tab = 'main' | 'tied' | 'sent';
 
 /** « Courrier » (spec 095): what matters across the person's mailboxes, never a whole mailbox. */
 export function MailPage({ mail }: Readonly<{ mail: Mail }>) {
-  const { space, refresh, toast, submit } = useConsole();
+  const { viewer, space, refresh, toast, submit } = useConsole();
   const open = useSheet();
   const shown = useSearch({ strict: false }) as { add?: string };
   const [tab, setTab] = useState<Tab>('main');
@@ -41,6 +41,7 @@ export function MailPage({ mail }: Readonly<{ mail: Mail }>) {
         <PageHead title={m.nav_mail()} />
         <div className="pb mail">
           <div className="mail-empty">
+            <Mascot kind={viewer.mascot} mood="listen" />
             <h2>{m.mail_none_title()}</h2>
             <p>{m.mail_none_lead()}</p>
           </div>

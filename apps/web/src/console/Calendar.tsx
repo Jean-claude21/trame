@@ -525,6 +525,8 @@ export function Calendar({
                 chip(item, 'cal-ev', {
                   top,
                   height,
+                  // Whole lines only: none is cut by the end of the event.
+                  ['--lines' as string]: Math.max(1, Math.floor((height - 8) / 17)),
                   left: `calc(${(lane / of) * 100}% + 2px)`,
                   width: `calc(${100 / of}% - 4px)`,
                 }),
@@ -537,6 +539,7 @@ export function Calendar({
     </div>
   );
 
+  const on = (day: string) => items.filter((i) => covers(i, day));
   const month = (
     <div className="mgrid">
       {days.slice(0, 7).map((d) => (
@@ -567,7 +570,22 @@ export function Calendar({
           >
             {label(d, { day: 'numeric' })}
           </button>
-          {items.filter((i) => covers(i, d)).map((i) => chip(i, 'mi'))}
+          {on(d)
+            .slice(0, DAY_FIRST)
+            .map((i) => chip(i, 'mi'))}
+          {on(d).length > DAY_FIRST ? (
+            <button
+              className="cal-rest"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAnchor(d);
+                choose('day');
+              }}
+            >
+              {m.cal_day_more({ count: on(d).length - DAY_FIRST })}
+            </button>
+          ) : null}
         </div>
       ))}
     </div>

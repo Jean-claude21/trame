@@ -1,21 +1,23 @@
-import { useId, useState } from 'react';
-import { Icon } from '@trame/design';
+import { useId, useRef, useState } from 'react';
+import { Icon, Mascot, type Mood } from '@trame/design';
 import { useConsole } from './context.tsx';
 import { useTalk } from './talk.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Sentences to begin from, each to be changed: a topic is asked for, not filled in (spec 059, 111). */
 const IDEAS = [
-  [m.idea_a, m.idea_a_say],
-  [m.idea_b, m.idea_b_say],
-  [m.idea_c, m.idea_c_say],
-  [m.idea_d, m.idea_d_say],
+  [m.idea_a, m.idea_a_say, 't-briefcase', 'peach'],
+  [m.idea_b, m.idea_b_say, 't-heart', 'butter'],
+  [m.idea_c, m.idea_c_say, 't-book', 'lav'],
+  [m.idea_d, m.idea_d_say, 't-car', 'sky'],
 ] as const;
 
-export function AskForApp() {
+/** The page that begins a topic: the bird, the question, the field and what others start with. */
+export function AskForApp({ hello, mood }: Readonly<{ hello?: string; mood: Mood }>) {
   const talk = useTalk();
-  const { toast } = useConsole();
+  const { toast, viewer } = useConsole();
   const field = useId();
+  const area = useRef<HTMLTextAreaElement>(null);
   const [said, setSaid] = useState('');
   const say = said.trim();
   async function copy() {
@@ -27,40 +29,61 @@ export function AskForApp() {
       className="askapp"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!say) return;
+        if (!say) return area.current?.focus();
         if (!talk.available) return void copy();
         talk.setOpen(true);
         void talk.send(say);
       }}
     >
-      <label htmlFor={field}>{m.idea_ask_what()}</label>
-      <textarea
-        id={field}
-        className="finp"
-        rows={2}
-        maxLength={1000}
-        value={said}
-        placeholder={m.idea_a_say()}
-        onChange={(e) => setSaid(e.target.value)}
-      />
+      <Mascot kind={viewer.mascot} mood={mood} />
+      <h1>
+        {hello ? <span>{hello}</span> : null}
+        <label htmlFor={field}>{hello ? m.idea_ask_first() : m.idea_ask_what()}</label>
+      </h1>
+      <div className="askapp-f">
+        <textarea
+          id={field}
+          ref={area}
+          rows={1}
+          maxLength={1000}
+          value={said}
+          placeholder={m.idea_ask_how()}
+          onChange={(e) => setSaid(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }}
+        />
+        {talk.available ? (
+          <button className="dock-go" type="submit" aria-label={m.idea_ask()} title={m.idea_ask()}>
+            <Icon name="i-back" />
+          </button>
+        ) : null}
+      </div>
       <div className="askapp-pick" role="group" aria-label={m.idea_choose()}>
-        {IDEAS.map(([name, words], i) => (
-          <button key={i} type="button" className="btn sm" onClick={() => setSaid(words())}>
+        {IDEAS.map(([name, words, icon, tint], i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => {
+              setSaid(words());
+              area.current?.focus();
+            }}
+          >
+            <i style={{ background: `var(--${tint})` }}>
+              <Icon name={icon} />
+            </i>
             {name()}
           </button>
         ))}
       </div>
-      <div className="acts">
-        {talk.available ? (
-          <button className="btn sm pri" type="submit" disabled={!say}>
-            {m.idea_ask()}
-          </button>
-        ) : null}
-        <button className="btn sm" type="button" disabled={!say} onClick={() => void copy()}>
+      {say ? (
+        <button className="btn sm ghost" type="button" onClick={() => void copy()}>
           <Icon name="i-copy" />
           {m.idea_copy()}
         </button>
-      </div>
+      ) : null}
     </form>
   );
 }

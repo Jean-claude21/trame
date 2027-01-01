@@ -4,6 +4,7 @@ import { assistantLogo, BRANDS, Icon } from '@trame/design';
 import { mapFindings, mapLinks, type Finding, type MapInput, type MapLink } from '@trame/contracts';
 import type { Routine, Type } from './api.ts';
 import { useConsole } from './context.tsx';
+import { holderById, HolderMark } from './holders.tsx';
 import { useTalk } from './talk.ts';
 import { layoutMap } from './mapLayout.ts';
 import type { Access } from './access.ts';
@@ -30,6 +31,13 @@ const KIND: Record<string, () => string> = {
   rollup: m.kind_rollup,
   formula: m.kind_formula,
 };
+
+/** The topic's own mark, the same as in the bar. */
+function AppMark({ id }: Readonly<{ id: string | null }>) {
+  const { structure } = useConsole();
+  const holder = id ? holderById(structure, id) : null;
+  return holder ? <HolderMark holder={holder} /> : null;
+}
 
 /** The dot of a finding: orange asks for an action, blue informs, gray is a plain fact. */
 const TONE: Record<Finding['code'], 'o' | 'b' | 'g'> = {
@@ -381,16 +389,17 @@ export function MapView({
   return (
     <main className="panel map">
       <div className="ph">
-        <h1>{m.map_title()}</h1>
-        <span className="count">
-          {[
-            m.map_apps({ count: apps.length }),
-            m.map_region_count({ count: types.length }),
-            m.map_links_n({ count: links.length }),
-            m.map_entries({ count: entries }),
-          ].join(' · ')}
-        </span>
-        <span className="sp" />
+        <div className="ph-t">
+          <h1>{m.map_title()}</h1>
+          <p className="sub">
+            {[
+              m.map_apps({ count: apps.length }),
+              m.map_region_count({ count: types.length }),
+              m.map_links_n({ count: links.length }),
+              m.map_entries({ count: entries }),
+            ].join(' · ')}
+          </p>
+        </div>
         <div className="seg mlayers" role="group" aria-label={m.map_layers()}>
           <button
             type="button"
@@ -443,7 +452,7 @@ export function MapView({
                     style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                   >
                     <div className="region-h">
-                      {r.app ? <span className="dotc" /> : null}
+                      <AppMark id={r.app} />
                       {r.app ? appName(r.app) : m.map_alone()}
                       <span className="n">
                         {m.map_region_count({
@@ -591,7 +600,7 @@ export function MapView({
             return (
               <section key={app ?? 'alone'} className="mlist-app">
                 <h2>
-                  {app ? <span className="dotc" /> : null}
+                  <AppMark id={app} />
                   {app ? appName(app) : m.map_alone()}
                 </h2>
                 {list.map((t) => (

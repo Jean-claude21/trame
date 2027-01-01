@@ -1240,3 +1240,12 @@ Pris le 01/01/2027 (spec 123).
 - **Rien n'a disparu** : chaque onglet garde sa page et son adresse.
 - **Ce qui se fait d'un geste se fait depuis la carte** : couper une routine, changer de langue.
 - **Un réglage se cherche par son nom**, sans savoir où il est rangé.
+
+## D-116 — Un sujet commence par une question
+
+Pris le 01/01/2027 (spec 124).
+
+- **Une seule page pour commencer**, le premier jour comme les suivants : l'oiseau, une question, un champ, quatre exemples. On dit, on ne remplit pas.
+- **Les sujets prêts viennent ensuite, le formulaire à la main en dernier**, replié. Il reste entier.
+- **Le premier jour garde toutes ses étapes** : la note, le rappel, l'assistant, le téléphone, sous « Ensuite, quand tu veux ».
+- **Un sujet a partout la même marque** : dans la barre, sur la carte et au téléphone.

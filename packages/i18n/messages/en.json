@@ -847,7 +847,7 @@
   "drive_state_ok": "Trame folder",
   "welcome_hello": "Welcome",
   "welcome_hello_name": "Welcome, {name}",
-  "welcome_steps_lead": "Trame keeps everything you give it. You talk, it gets filed, and you can undo anything. To start:",
+  "welcome_steps_lead": "Trame keeps everything you give it. You talk, it gets filed, and you can undo anything.",
   "welcome_step_ai": "Connect your assistant",
   "welcome_step_ai_hint": "Claude, ChatGPT or another: it writes and searches here for you. One minute.",
   "welcome_step_phone": "Link Telegram (optional)",
@@ -3977,5 +3977,8 @@
   "settings_minutes_unit": "minutes",
   "settings_minutes": "Call minutes",
   "settings_until": "until {day}",
-  "settings_back": "Settings"
+  "settings_back": "Settings",
+  "idea_ask_how": "Say it in your own words",
+  "welcome_next": "Next, whenever you like",
+  "idea_ask_first": "What do you want to keep track of first?"
 }

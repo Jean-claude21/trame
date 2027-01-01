@@ -192,10 +192,6 @@ export function whoOf(change: Change, me: { email: string; name?: string | null 
   return change.actor === me.email || change.actor === me.name ? m.who_you() : change.actor;
 }
 
-/** The avatar letter of who made a Change: the access, or the person's address. */
-export const actorInitial = (change: Change): string =>
-  (change.access ?? change.actor).trim().charAt(0).toUpperCase() || '?';
-
 export const STATE_TEXT: Record<Change['state'], () => string> = {
   proposed: m.state_proposed,
   applied: m.state_applied,

@@ -37,9 +37,10 @@ export function PageHead({
 }: Readonly<{ title: ReactNode; sub?: string; children?: ReactNode }>) {
   return (
     <div className="ph">
-      <h1>{title}</h1>
-      {sub ? <span className="sub">{sub}</span> : null}
-      <div className="sp" />
+      <div className="ph-t">
+        <h1>{title}</h1>
+        {sub ? <p className="sub">{sub}</p> : null}
+      </div>
       {children}
     </div>
   );
