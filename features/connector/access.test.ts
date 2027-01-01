@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -537,6 +538,7 @@ describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', ()
       STRUCTURE_MIGRATIONS,
       FILES_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
       ACCESS_MIGRATIONS,

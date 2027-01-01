@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -65,6 +66,7 @@ describe.skipIf(!adminUrl)('an assistant sets a service at work (spec 092)', () 
       DEVICES_MIGRATIONS,
       TOOLS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
     ]);
     const password = 'un-mot-de-passe-long';
     ada = (

@@ -1013,3 +1013,14 @@ Pris le 29/12/2026, sur la demande « ajouter autant de mails que possible » (s
 - **Rien n'interroge une boîte en boucle** : elle est lue quand la personne ouvre le courrier ou l'accueil, ou par une routine.
 - **Une réponse part de la boîte qui a reçu.** Rien ne part sans la personne, même écrit par l'IA.
 - **Le menu montre Accueil, Courrier, Agenda et les apps.** Les autres pages sont sous « Plus » et s'épinglent.
+
+## D-094 — Trame dit ce qu'il a compris, et la personne a le dernier mot
+
+Pris le 01/01/2027 (spec 101).
+
+- **Un sens est à la personne, pas à la collection** : une phrase et des rôles, même dans un espace partagé. Rien de l'espace ne change.
+- **Six rôles génériques** : à atteindre, à faire, à une date, chiffre suivi, gardé, concerne quelqu'un. Jamais un usage.
+- **La forme d'abord, les fiches ensuite** : aucune fiche n'est lue avant de savoir si le sujet est intime. S'il l'est, Trame attend un oui.
+- **Lire seul est permis au départ**, et s'arrête d'un geste ; ce qui était deviné est alors oublié.
+- **Rien n'interroge la base** : la lecture suit une écriture, et seul ce qui a changé est relu.
+- **Aucune mémoire d'IA ajoutée** (Mem0, Graphiti) : la personne ne pourrait ni la voir ni la corriger.

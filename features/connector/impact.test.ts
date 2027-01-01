@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mapFindings } from '@trame/contracts';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import { createDatabase, PLATFORM_MIGRATIONS, runMigrations, type Database } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, signUp, type Account } from '@trame/accounts';
@@ -50,6 +51,7 @@ describe.skipIf(!adminUrl)('what a write changes elsewhere (spec 070)', () => {
       ACCESS_MIGRATIONS,
       DEVICES_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
     ]);
     dir = await mkdtemp(join(tmpdir(), 'trame-impact-'));
     const joined = await signUp(

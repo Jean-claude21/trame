@@ -58,11 +58,13 @@ import {
 import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
 import { mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
+import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
   hearNote,
   lookAlone,
+  readAlone,
   seeFile,
   tidyAlone,
   workAlone,
@@ -445,6 +447,16 @@ const ideas: IdeasDeps | null = assistant?.brain
     }
   : null;
 
+// What each collection means to who wrote in it, learned a little after the write.
+const learning = assistant?.brain
+  ? startLearning({
+      db: assistant.db,
+      read: (ask) => readAlone(assistant, ask),
+      onError: (error) => log.error('understanding failed', { error }),
+    })
+  : null;
+if (learning) onWrite(learning.wrote);
+
 const services: ServicesDeps | null = db ? { db, tools, originals } : null;
 
 const routineDeps: RoutineDeps = {
@@ -589,6 +601,7 @@ const features = db
       routinesRoutes({ db, deps: routineDeps }),
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
+      understandingRoutes({ db, wrote: learning?.wrote }),
       servicesRoutes(services!),
       mailRoutes({
         db,

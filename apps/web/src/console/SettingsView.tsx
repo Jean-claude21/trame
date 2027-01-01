@@ -15,6 +15,7 @@ import { PlanSection } from './PlanSection.tsx';
 import { InviteForm, PendingInvitation } from './Invite.tsx';
 import { DriveCopy } from './DriveCopy.tsx';
 import { Habits } from './Habits.tsx';
+import { Meanings } from './Meanings.tsx';
 import { Tidy } from './Tidy.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
@@ -304,7 +305,12 @@ export function SettingsView({
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
         {tab === 'services' ? <ServicesSection /> : null}
-        {tab === 'my-ai' ? <OwnAiSection /> : null}
+        {tab === 'my-ai' ? (
+          <>
+            <Meanings />
+            <OwnAiSection />
+          </>
+        ) : null}
 
         {tab === 'space' && shared ? (
           <>

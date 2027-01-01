@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -69,6 +70,7 @@ describe.skipIf(!adminUrl)('filing habits (spec 072)', () => {
       ACCESS_MIGRATIONS,
       TOOLS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     const join = async (email: string) =>

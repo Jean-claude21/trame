@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -101,6 +102,7 @@ describe.skipIf(!adminUrl)('reading what is filed, searching outside (spec 071)'
       ROUTINES_MIGRATIONS,
       ACCESS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     ada = (

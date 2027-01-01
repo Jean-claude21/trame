@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -121,6 +122,7 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
       ROUTINES_MIGRATIONS,
       ACCESS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       CALENDAR_MIGRATIONS,
       TOOLS_MIGRATIONS,
       DEVICES_MIGRATIONS,

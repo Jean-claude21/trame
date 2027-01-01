@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@trame/accounts": "workspace:*",
     "@trame/access": "workspace:*",
+    "@trame/accounts": "workspace:*",
     "@trame/contracts": "workspace:*",
     "@trame/devices": "workspace:*",
     "@trame/entries": "workspace:*",
@@ -24,6 +24,7 @@
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",
+    "@trame/understanding": "workspace:*",
     "hono": "^4.13.12",
     "zod": "^4.6.6"
   },

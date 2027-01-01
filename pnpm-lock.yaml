@@ -173,6 +173,9 @@ importers:
       '@trame/tools':
         specifier: workspace:*
         version: link:../../features/tools
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../../features/understanding
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -409,6 +412,9 @@ importers:
       '@trame/tools':
         specifier: workspace:*
         version: link:../tools
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../understanding
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -504,6 +510,9 @@ importers:
       '@trame/tools':
         specifier: workspace:*
         version: link:../tools
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../understanding
       hono:
         specifier: ^4.13.12
         version: 4.13.27
@@ -1067,6 +1076,46 @@ importers:
       '@trame/spaces':
         specifier: workspace:*
         version: link:../spaces
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/understanding:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/access':
+        specifier: workspace:*
+        version: link:../access
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
