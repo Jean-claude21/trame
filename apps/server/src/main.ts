@@ -50,21 +50,26 @@ import { copySpace, dataRoutes } from '@trame/data';
 import {
   onlyOne,
   routinesRoutes,
+  onRoutineEnded,
   startRoutineClock,
+  tellByRoutine,
   tidiedAt,
   type Answer,
   type RoutineDeps,
 } from '@trame/routines';
 import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
-import { mailRoutes } from '@trame/mail';
+import { onMail, mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
 import { abilitiesRoutes } from '@trame/abilities';
+import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
 import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
   handsOf,
+  judgeOf,
+  wordsOf,
   hearNote,
   lookAlone,
   readAlone,
@@ -466,7 +471,10 @@ const works: WorksDeps | null = assistant
   ? {
       db: assistant.db,
       hands: handsOf(assistant),
-      told: (work, account) => tellWork(assistant, work, account),
+      told: async (work, account) => {
+        await tellWork(assistant, work, account);
+        await rules?.worked(work, account);
+      },
       onError: (error) => log.error('a work failed', { error }),
     }
   : null;
@@ -475,6 +483,21 @@ if (assistant && works)
     start: (account, spaceId, input, talk) =>
       startWork(works, account, spaceId, input, { origin: 'chat', originId: talk }),
   };
+
+// Routines made of rules: what happens wakes them, never a loop (spec 104).
+let rules: Rules | null = null;
+const rulesDeps: RulesDeps | null =
+  db && works && assistant
+    ? {
+        db,
+        works,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        judge: judgeOf(assistant),
+        tell: (routine, { locale }, said) =>
+          tellByRoutine(db, routineDeps, routine, wordsOf(said, locale)),
+        onError: (error) => log.error('a rule failed', { error }),
+      }
+    : null;
 
 const services: ServicesDeps | null = db ? { db, tools, originals } : null;
 
@@ -508,6 +531,9 @@ const routineDeps: RoutineDeps = {
         tidy: (work) => tidyAlone(assistant, work),
         ideas: (work) => seekIdeas(ideas!, work),
       }
+    : {}),
+  ...(rulesDeps
+    ? { rule: async (id) => rules?.hour(id) ?? { state: 'nothing' as const, detail: null } }
     : {}),
   ...(services ? { serve: (work) => atService(services, work) } : {}),
   // Ten minutes at night are enough for a large space; what is left waits for the next one.
@@ -628,6 +654,7 @@ const features = db
       }),
       understandingRoutes({ db, wrote: learning?.wrote }),
       worksRoutes(works!),
+      rulesRoutes(rulesDeps!),
       servicesRoutes(services!),
       mailRoutes({
         db,
@@ -664,6 +691,13 @@ const features = db
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');
+
+if (rulesDeps) {
+  rules = await startRules(rulesDeps);
+  onWrite(rules.wrote);
+  onMail(rules.mailed);
+  onRoutineEnded(rules.ended);
+}
 
 // Routines: a clock on the hour that wakes the database only when one is due (REGLES §2).
 if (db)

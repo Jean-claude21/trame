@@ -29,6 +29,7 @@
   "devDependencies": {
     "@trame/access": "workspace:*",
     "@trame/routines": "workspace:*",
+    "@trame/rules": "workspace:*",
     "@trame/testing": "workspace:*"
   }
 }

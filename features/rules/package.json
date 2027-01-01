@@ -1,0 +1,30 @@
+{
+  "name": "@trame/rules",
+  "private": true,
+  "type": "module",
+  "description": "Routines made of rules: what wakes them, their conditions, their trial, and the trust they earn.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/works": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/files": "workspace:*",
+    "@trame/mail": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "@trame/testing": "workspace:*",
+    "@trame/tools": "workspace:*"
+  }
+}

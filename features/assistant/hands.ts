@@ -81,7 +81,7 @@ export const handsOf = (deps: AssistantDeps): Hands => ({
       throw new AppError('tool_action_refused', 403, { action: step.action });
     return { reads: action.reads };
   },
-  async act({ account, spaceId, timeZone, step, input, before, unit }) {
+  async act({ account, spaceId, timeZone, step, input, before, unit, routine }) {
     if (step.use === 'think') return think(deps, account, step, String(input.ask), before);
     if (step.use === 'tool') {
       const answer = await callTool(
@@ -89,7 +89,14 @@ export const handsOf = (deps: AssistantDeps): Hands => ({
         deps.tools,
         account,
         { tool: step.tool, action: step.action, input, why: step.name },
-        { via: 'routine', spaceId, whole: true, unit },
+        {
+          via: 'routine',
+          spaceId,
+          whole: true,
+          unit,
+          ask: step.shown,
+          ...(routine ? { routine: { id: routine } } : {}),
+        },
       );
       return answer.state === 'done'
         ? { state: 'done', result: answer.text }
@@ -102,6 +109,7 @@ export const handsOf = (deps: AssistantDeps): Hands => ({
       space: await spaceFor(deps.db, account, spaceId),
       via: 'routine' as const,
       timeZone,
+      unit,
     };
     const { text, failed } = await doTool(deps, turn, step.gesture, input);
     return failed ? { state: 'failed', detail: text } : { state: 'done', result: text };

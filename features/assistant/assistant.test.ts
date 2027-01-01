@@ -816,6 +816,8 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     await say({ talk, text: 'Et ça ?', drawing: shown[0].id });
     const heard = asked.at(-1)!.items.at(-1) as { text: string };
     expect(heard.text).toContain('"to":"Enfant"');
+    // What waits is brought back, so a yes in words is enough; not in another conversation.
+    expect(asked.at(-1)!.instructions).toContain(`change ${shown[1].id}`);
 
     const at = `/v1/spaces/${space}/changes/${shown[1].id}`;
     expect((await call('POST', `${at}/accept`)).status).toBe(200);

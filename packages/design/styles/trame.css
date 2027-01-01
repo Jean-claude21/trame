@@ -2396,3 +2396,21 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .workc .dc{margin-top:10px;padding-inline:0;border-top:1px solid var(--b1)}
 @media (max-width:760px){.workc .btn{min-height:44px}.workc li{min-height:32px}}
 @media (prefers-reduced-motion:reduce){.workc [data-state=running] .workc-m i{animation:none}}
+/* A routine made of rules (spec 104): when, if, do, how far; its trial; what it holds. */
+.tg.rt:has(.rule){align-items:flex-start}.tg.rt:has(.rule)>.sw{margin-top:3px}
+.rule{display:grid;gap:12px;margin-top:8px;justify-items:start}.rule>*{max-width:100%}
+.rule-t{display:inline-flex;align-items:center;gap:4px;color:var(--text-2);font-size:12.5px;font-weight:550}.rule-t:hover{color:var(--text)}.rule-t .ico{width:14px;height:14px;transition:transform .16s var(--ease-standard)}.rule-t[aria-expanded=true] .ico{transform:rotate(180deg)}
+.rule dl{display:grid;gap:10px;margin:0;width:100%}.rule dl>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.rule dt{color:var(--text-3);font-size:12.5px;line-height:22px}.rule dd{margin:0;min-width:0}
+.rule :is(dd,.trial) :is(ul,ol),.held ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rule li,.held li{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;line-height:22px}.rule li>span,.held li>span{overflow-wrap:anywhere}
+.rule ol{counter-reset:rs}.rule ol li{counter-increment:rs}.rule ol li::before{content:counter(rs);min-width:12px;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
+.rule em{font-style:normal;font-size:12px;color:var(--text-3)}.rule em:is([data-does=sends],[data-verdict=unsure]){color:var(--acc-ink)}.rule em[data-verdict=yes]{color:var(--green)}
+.rule-seg{display:inline-flex;max-width:100%}.rule dd small{text-wrap:pretty;margin-top:6px}
+.trial,.held,.rule-offer{width:100%;padding:12px 14px;border-radius:var(--r2);background:var(--section)}.trial ul{margin-top:8px}.rule .more,.held .more{color:var(--text-3);font-size:12.5px}
+.rule-a,.held-a,.rule-offer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.rule-a small{margin:0}.rule-offer p{flex:1 1 200px;margin:0;text-wrap:pretty}
+.held{display:grid;gap:10px}.held header b{display:block;font-weight:550}.held header small{color:var(--text-2)}.held li{justify-content:space-between;flex-wrap:nowrap;align-items:center}
+@media (max-width:760px){.rule .btn,.held .btn,.rule-t{min-height:44px}.rule dl>div{grid-template-columns:1fr;gap:2px}.rule-seg{display:flex}.rule-seg button{flex:1;padding-inline:6px}}
+
+.home .held,.held:has(+.held),.held:has(+.sec-h){margin-top:14px}
+.trial>ul{margin-top:10px}
+@media (max-width:760px){.rule-seg button{text-align:center;justify-content:center}}

@@ -992,7 +992,7 @@ export async function submitChange(
   spaceId: string,
   input: unknown,
   /** `guest`: not a member, and already checked to write only the part shared with them (spec 086). */
-  options: { internal?: boolean; guest?: boolean } = {},
+  options: { internal?: boolean; guest?: boolean; unit?: string | undefined } = {},
 ): Promise<Change> {
   const role = options.guest ? 'edit' : await requireRole(db, account.id, spaceId, 'propose');
   const parsed = ChangeInput.safeParse(input);
@@ -1013,7 +1013,13 @@ export async function submitChange(
     !change.propose &&
     (change.via === 'console' || !(await usesServices(db, spaceId, change.ops)));
   return told(
-    await withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow)),
+    await withSystem(db, async (c) => {
+      const made = await writeChange(c, account, spaceId, change, applyNow);
+      // The step of a work that wrote it (spec 104).
+      if (options.unit)
+        await c.query('update changes set unit_id = $2 where id = $1', [made.id, options.unit]);
+      return made;
+    }),
     spaceId,
     account.id,
   );
@@ -1021,21 +1027,27 @@ export async function submitChange(
 
 /** Whether an operation sets, or changes, a routine that uses the person's services. */
 async function usesServices(db: Database, spaceId: string, ops: Operation[]): Promise<boolean> {
-  if (ops.some((op) => op.op === 'routine.create' && byService(op.routine.what))) return true;
+  // One made of rules does nothing when made: it is its start that waits for a yes (spec 104).
+  const acts = (what: { kind: string }) => byService(what) && what.kind !== 'rule';
+  if (ops.some((op) => op.op === 'routine.create' && acts(op.routine.what))) return true;
   const changed = ops.flatMap((op) =>
     // Stopping one is never held back.
     op.op === 'routine.update' && Object.keys(op.values).some((key) => key !== 'paused')
       ? [op.routine]
       : [],
   );
-  if (!changed.length) return false;
-  if (ops.some((op) => op.op === 'routine.update' && op.values.what && byService(op.values.what)))
+  const started = ops.flatMap((op) =>
+    op.op === 'routine.update' && op.values.paused !== true ? [op.routine] : [],
+  );
+  if (!changed.length && !started.length) return false;
+  if (ops.some((op) => op.op === 'routine.update' && op.values.what && acts(op.values.what)))
     return true;
   const rows = await withSystem(db, (c) =>
     c.query(
-      `select 1 from routines where space_id = $1 and id = any($2::uuid[])
-         and action->>'kind' in ('bring', 'act')`,
-      [spaceId, changed],
+      `select 1 from routines where space_id = $1
+         and ((id = any($2::uuid[]) and action->>'kind' in ('bring', 'act'))
+           or (id = any($3::uuid[]) and action->>'kind' = 'rule'))`,
+      [spaceId, changed, started],
     ),
   );
   return Boolean(rows.rowCount);

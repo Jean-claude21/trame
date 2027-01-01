@@ -101,6 +101,13 @@ export const routineSentence = (r: RoutineInput, structure: Structure): string =
 
 function whenOf(r: RoutineInput, structure: Structure): string {
   if (r.when.kind === 'moments') return momentsSentence(r.when, structure);
+  if (r.when.kind === 'event') {
+    const { on, only, type: id } = r.when;
+    if (on === 'mail') return m.routine_s_on_mail();
+    if (on === 'routine') return m.routine_s_on_end();
+    const type = structure.types.find((t) => t.id === id)?.name ?? '?';
+    return { added: m.routine_s_on_added, changed: m.routine_s_on_changed, both: m.routine_s_on_entry }[only ?? 'both']({ type }); // prettier-ignore
+  }
   const hour = clocksOf(r.when).join(', ');
   let when: string;
   if (r.when.kind === 'daily') when = m.routine_s_daily({ hour });
@@ -156,7 +163,8 @@ export function routineWhat(r: RoutineInput, structure: Structure): string {
   if (r.what.kind === 'copy') return m.routine_s_copy();
   if (r.what.kind === 'morning') return m.routine_s_morning();
   if (r.what.kind === 'ideas') return m.routine_s_ideas();
-  if (r.what.kind === 'act') return m.routine_s_act({ name: r.what.name });
+  if (r.what.kind === 'act' || r.what.kind === 'rule')
+    return m.routine_s_act({ name: r.what.name });
   if (r.what.kind === 'bring') {
     const { type: id, name } = r.what;
     const type = id
@@ -211,6 +219,8 @@ export function previewNext(when: RoutineInput['when'], from = new Date()): Date
     const next = momentsBetween(when, null, nowClock(from))[0];
     return next ? new Date(next.clock) : from;
   }
+  // What happens has no hour known ahead.
+  if (when.kind === 'event') return from;
   for (let ahead = 0; ahead <= 367; ahead += 1) {
     const at = new Date(from);
     at.setDate(from.getDate() + ahead);
@@ -229,8 +239,8 @@ export function previewNext(when: RoutineInput['when'], from = new Date()): Date
  * A deadline routine runs where an entry's date falls the number of days ahead it watches.
  */
 export function routineTimes(routine: Routine, days: string[], entries: Entry[]): string[] {
-  if (routine.paused) return [];
   const w = routine.when;
+  if (routine.paused || w.kind === 'event') return [];
   if (w.kind === 'moments') {
     const about =
       w.entry || w.type ? entries.filter((e) => e.id === w.entry || e.typeId === w.type) : [null];

@@ -1,4 +1,11 @@
-import { clocksOf, Condition, settleWays, wakesOn } from '@trame/contracts';
+import {
+  clocksOf,
+  Condition,
+  settleWays,
+  wakesOn,
+  Where as Conditions,
+  type TableField,
+} from '@trame/contracts';
 import { z } from 'zod';
 
 /** Days of the week, Monday first (0) as in the console. */
@@ -81,6 +88,18 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
     again: z
       .object({ every: z.int().min(1).max(400), unit: z.enum(['hour', 'day', 'week']) })
       .optional(),
+  }),
+  /**
+   * When something happens (spec 104): an entry of a collection is added or changed into what the
+   * conditions say, a mail is received, another routine comes to its end.
+   */
+  z.object({
+    kind: z.literal('event'),
+    on: z.enum(['entry', 'mail', 'routine']),
+    type: z.uuid().optional(),
+    /** Only when added, or only when changed; both when left out. */
+    only: z.enum(['added', 'changed']).optional(),
+    routine: z.uuid().optional(),
   }),
 ]);
 export type RoutineWhen = z.infer<typeof RoutineWhen>;
@@ -172,9 +191,33 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
       .object({ entry: z.uuid(), values: z.record(z.string().max(60), z.unknown()) })
       .optional(),
   }),
+  /**
+   * Rules (spec 104): conditions, then steps done as a work (spec 103), as far as the person lets it go.
+   * Its steps read what woke it as `{0.part}`.
+   */
+  z.object({
+    kind: z.literal('rule'),
+    name: z.string().trim().min(1).max(120),
+    /** At an hour: the collection whose entries are looked at; each that meets the conditions, once. */
+    of: z.uuid().optional(),
+    if: z
+      .object({
+        /** As a table is filtered; a date may be counted from today: `{today-7}`. */
+        where: Conditions.optional(),
+        /** What no field says, in words: answered yes, no or unsure by Trame's AI. */
+        judged: z.string().trim().min(3).max(600).optional(),
+      })
+      .default({}),
+    steps: z.array(z.record(z.string(), z.unknown())).min(1).max(20),
+    /** Proposes all it does; asks before anything leaves; does it alone. */
+    level: z.enum(['propose', 'ask', 'alone']).default('ask'),
+    /** The most it does in a day; what is over waits for the person. */
+    perDay: z.int().min(1).max(200).default(20),
+  }),
 ]);
 /** It uses the person's own services: theirs alone to set, change and run. */
-export const byService = (what: { kind: string }) => what.kind === 'bring' || what.kind === 'act';
+export const byService = (what: { kind: string }) =>
+  what.kind === 'bring' || what.kind === 'act' || what.kind === 'rule';
 
 /**
  * A skill alone is followed by the person's assistant (their chat), never sent as an e-mail or a
@@ -184,11 +227,11 @@ export const skillNeedsAssistant = (what: RoutineWhat, where: Where) =>
   what.kind === 'skill' && where !== 'chat';
 /** The chat holds what an assistant must follow: a reminder left there would reach nobody (038). */
 export const reminderInChat = (what: RoutineWhat, where: Where) =>
-  ['remind', 'ask', 'tidy', 'morning', 'ideas', 'bring', 'act'].includes(what.kind) &&
+  ['remind', 'ask', 'tidy', 'morning', 'ideas', 'bring', 'act', 'rule'].includes(what.kind) &&
   where === 'chat';
 /** Work that takes a while (Trame's AI, a copy, the calendar read afar): it runs outside the transaction that woke it. */
 export const byTrame = (what: RoutineWhat) =>
-  ['ask', 'tidy', 'copy', 'morning', 'ideas', 'bring', 'act'].includes(what.kind);
+  ['ask', 'tidy', 'copy', 'morning', 'ideas', 'bring', 'act', 'rule'].includes(what.kind);
 export type RoutineWhat = z.infer<typeof RoutineWhat>;
 
 /**
@@ -310,7 +353,7 @@ export const isoDate = (date: { year: number; month: number; day: number }) =>
   `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 
 /** A schedule of days and hours; moments are computed from the dates they follow. */
-export type DayWhen = Exclude<RoutineWhenInput, { kind: 'moments' }>;
+export type DayWhen = Exclude<RoutineWhenInput, { kind: 'moments' | 'event' }>;
 export type MomentsWhen = Extract<RoutineWhen, { kind: 'moments' }>;
 
 /** The clock of `instant` in `timeZone`, to the minute: `YYYY-MM-DDTHH:MM`. */
@@ -349,3 +392,52 @@ export function deadlineDates(
 ): string[] {
   return [...new Set(when.days)].sort((a, b) => a - b).map((d) => isoDate(addDays(today, d)));
 }
+
+const field = (key: string, kind: string, more: Partial<TableField> = {}): TableField => ({
+  key,
+  label: key,
+  kind,
+  ...more,
+});
+/** What the conditions of a rule may read of a mail. */
+export const MAIL_FIELDS: TableField[] = [
+  field('from', 'text'),
+  field('name', 'text'),
+  field('subject', 'text'),
+  field('summary', 'text'),
+  field('date', 'date'),
+  field('waits', 'checkbox'),
+];
+/** The days an entry was added and last changed, for « nothing for a week ». */
+export const WHEN_FIELDS: TableField[] = [field('added_on', 'date'), field('changed_on', 'date')];
+
+/** The moving days of conditions put in: `{today}`, `{today-7}`, `{today+30}`. */
+export function dated(where: Conditions, today: string): Conditions {
+  const day = (text: string) =>
+    text.replace(/\{today(?:([+-])(\d{1,4}))?\}/g, (_, sign?: string, n?: string) => {
+      const at = new Date(`${today}T00:00:00Z`);
+      at.setUTCDate(at.getUTCDate() + Number(n ?? 0) * (sign === '-' ? -1 : 1));
+      return at.toISOString().slice(0, 10);
+    });
+  return JSON.parse(day(JSON.stringify(where))) as Conditions;
+}
+
+/** What may be changed without a new trial: how far it goes, how often, where it speaks. */
+export const sameRule = (
+  a: { when: RoutineWhen; what: RoutineWhat },
+  b: { when: RoutineWhen; what: RoutineWhat },
+): boolean => {
+  const core = ({ when, what }: typeof a) =>
+    JSON.stringify(sorted({ when, what: { ...what, level: 0, perDay: 0, name: '' } }));
+  return core(a) === core(b);
+};
+const sorted = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(sorted)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.entries(value)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([k, v]) => [k, sorted(v)]),
+        )
+      : value;

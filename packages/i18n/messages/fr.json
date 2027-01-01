@@ -3346,5 +3346,137 @@
       }
     }
   ],
-  "work_why_partly": "Une partie n’est pas passée. Réessayer ne refait que ce qui manque."
+  "work_why_partly": "Une partie n’est pas passée. Réessayer ne refait que ce qui manque.",
+  "rule_level_propose": "Propose",
+  "rule_level_propose_says": "Montre tout ce qu’elle veut faire et attend ton accord.",
+  "rule_level_ask": "Demande",
+  "rule_level_ask_says": "Prépare seule, et te demande avant que quelque chose parte.",
+  "rule_level_alone": "Fait seule",
+  "rule_level_alone_says": "Agit sans te demander. Une erreur ou une annulation la ramène à demander.",
+  "rule_per_day": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Une fois par jour au plus.",
+        "countPlural=other": "{count} fois par jour au plus."
+      }
+    }
+  ],
+  "rule_does_reads": "lit",
+  "rule_does_writes": "écrit dans Trame",
+  "rule_does_sends": "envoie",
+  "rule_held": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un cas attend ton accord",
+        "countPlural=other": "{count} cas attendent ton accord"
+      }
+    }
+  ],
+  "rule_held_unsure": "Trame hésite.",
+  "rule_held_many": "Beaucoup d’un coup : rien n’a été fait.",
+  "rule_held_limit": "La limite du jour est atteinte.",
+  "rule_held_one": "Le faire",
+  "rule_held_all": "Faire les {count}",
+  "rule_held_leave": "Laisser",
+  "rule_held_going": "C’est lancé.",
+  "rule_held_gone": "Laissé de côté.",
+  "rule_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "et un autre",
+        "countPlural=other": "et {count} autres"
+      }
+    }
+  ],
+  "rule_verdict_yes": "oui",
+  "rule_verdict_no": "non",
+  "rule_verdict_unsure": "à te demander",
+  "rule_part_from": "Adresse de l’expéditeur",
+  "rule_part_name": "Expéditeur",
+  "rule_part_subject": "Objet",
+  "rule_part_summary": "Résumé",
+  "rule_part_date": "Date",
+  "rule_part_waits": "Attend une réponse",
+  "rule_part_added_on": "Ajouté",
+  "rule_part_changed_on": "Modifié",
+  "rule_days_ago": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "hier",
+        "countPlural=other": "il y a {count} jours"
+      }
+    }
+  ],
+  "rule_days_ahead": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "demain",
+        "countPlural=other": "dans {count} jours"
+      }
+    }
+  ],
+  "rule_or": "ou",
+  "rule_if": "Si",
+  "rule_do": "Faire",
+  "rule_level": "Accord",
+  "rule_exact": "exacte",
+  "rule_judged": "jugée par l’IA",
+  "rule_trial_found": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un cas en trente jours",
+        "countPlural=other": "{count} cas en trente jours"
+      }
+    }
+  ],
+  "rule_trial_now": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un cas en ce moment",
+        "countPlural=other": "{count} cas en ce moment"
+      }
+    }
+  ],
+  "rule_trial_seen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un élément regardé. Rien n’a été écrit ni envoyé.",
+        "countPlural=other": "{count} éléments regardés. Rien n’a été écrit ni envoyé."
+      }
+    }
+  ],
+  "rule_trusted": "Tu as dit oui dix fois de suite. Tu peux la laisser faire seule.",
+  "rule_trust": "Laisser faire",
+  "rule_hide": "Masquer les règles",
+  "rule_show": "Voir les règles",
+  "rule_turn_on": "Activer",
+  "rule_try": "Essayer sans rien envoyer",
+  "rule_try_again": "Réessayer",
+  "rule_trying": "Essai en cours…",
+  "rule_try_says": "Trame relit les trente derniers jours et te montre ce qu’elle aurait fait.",
+  "rule_last": "dernière fois : {when}",
+  "rule_waits": "attend que ça arrive",
+  "rule_untried": "à essayer avant de l’activer",
+  "routine_s_on_mail": "Quand un courrier arrive",
+  "routine_s_on_end": "À la fin d’une autre routine",
+  "routine_s_on_added": "Quand on ajoute dans « {type} »",
+  "routine_s_on_changed": "Quand on modifie dans « {type} »",
+  "routine_s_on_entry": "Quand on ajoute ou modifie dans « {type} »",
+  "error_rule_not_tried": "Essaie d’abord cette routine : tu verras ce qu’elle ferait."
 }

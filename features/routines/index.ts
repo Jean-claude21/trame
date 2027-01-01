@@ -7,21 +7,24 @@ export {
   listRoutines,
   onlyOne,
   restoreRoutineIn,
-  replanMomentsIn,
   routineIn,
   routineState,
+  tidiedAt,
+  updateRoutineIn,
+  type Routine,
+  type RoutineState,
+} from './saved.ts';
+export {
+  onRoutineEnded,
   runDue,
   runRoutineNow,
   startRoutineClock,
   takeChatMessages,
-  tidiedAt,
-  updateRoutineIn,
-  type Answer,
-  type Routine,
-  type RoutineDeps,
-  type RoutineState,
-  type Served,
-} from './application.ts';
+  tellByRoutine,
+} from './running.ts';
+export { replanMomentsIn } from './moments.ts';
+export { type Answer, type RoutineDeps, type RunResult, type Served } from './speaking.ts';
+export { fieldsOfRule, typeOfRule } from './rule.ts';
 export { routinesRoutes } from './server.ts';
 
 export const ROUTINES_MIGRATIONS: MigrationSource = {

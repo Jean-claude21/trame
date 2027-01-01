@@ -49,6 +49,8 @@ export const WorkInput = z.object({
 /** As it is kept: whether the step only reads was settled when it was checked. */
 export type KeptStep = Step & {
   reads: boolean;
+  /** Shown as it is before it leaves, whatever its rights are (spec 104). */
+  shown?: boolean;
   /** What the steps after it read in each item of its lists. */
   wanted?: Record<string, string[]>;
 };
@@ -134,7 +136,7 @@ function partsRead(step: Step): { from: string; path: string[] }[] {
  * The first step that could not be done, by its number, and why: it reads a step that is not before it, or a
  * part nobody gives. Said before anything starts, so that it can be put right.
  */
-export function wrongStep(steps: Step[]): { step: number; why: string } | null {
+export function wrongStep(steps: Step[], about = false): { step: number; why: string } | null {
   for (const [i, step] of steps.entries())
     for (const { from, path } of partsRead(step)) {
       const wrong = (why: string) => ({ step: i + 1, why });
@@ -142,6 +144,7 @@ export function wrongStep(steps: Step[]): { step: number; why: string } | null {
         if (!step.each) return wrong('{item} without each');
         continue;
       }
+      if (from === '0' && about) continue;
       const source = steps[Number(from) - 1];
       if (!source || Number(from) > i) return wrong(`{${from}} is not before it`);
       if (!path.length || source.use === 'tool' || source.each) continue;
@@ -153,6 +156,29 @@ export function wrongStep(steps: Step[]): { step: number; why: string } | null {
     }
   return null;
 }
+
+/** The parts of what woke it that the steps read: `{0.title}` gives `title`. */
+export const aboutRead = (steps: Step[]): string[] => [
+  ...new Set(
+    steps.flatMap((s) => partsRead(s).flatMap((p) => (p.from === '0' ? p.path.slice(0, 1) : []))),
+  ),
+];
+
+/** How far a work may go by itself: it asks before all it does, before what leaves, or only as its services do. */
+export const LEVELS = ['propose', 'ask', 'alone'] as const;
+export type Level = (typeof LEVELS)[number];
+export const heldBy = (
+  level: Level,
+  step: Step,
+  reads: boolean,
+): { shown?: boolean; asks?: boolean } =>
+  reads || level === 'alone'
+    ? {}
+    : step.use === 'tool'
+      ? { shown: true }
+      : level === 'propose'
+        ? { asks: true }
+        : {};
 
 /** What the steps after one expect of each item of its lists: `{ideas: ['title', 'note']}`. */
 export function wantedOf(steps: Step[], index: number): Record<string, string[]> {

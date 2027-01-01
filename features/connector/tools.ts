@@ -240,6 +240,8 @@ export interface Person {
   timeZone?: string;
   /** Set when Trame's own AI works for a routine (spec 049): the history says so. */
   via?: 'routine';
+  /** The step of a work it writes for (spec 104). */
+  unit?: string;
 }
 
 /** Where rights are given for a collection: its app, or the collection itself when on its own. */
@@ -1249,7 +1251,17 @@ async function toolNamed(
   what: unknown,
   spaceId?: string,
 ): Promise<unknown> {
-  const said = what as { kind?: string; tool?: unknown; type?: unknown } | undefined;
+  const said = what as
+    { kind?: string; tool?: unknown; type?: unknown; of?: unknown; steps?: unknown } | undefined;
+  if (said?.kind === 'rule') {
+    // Each step keeps its tool by id: a tool renamed later is still the one the person agreed to.
+    const tools = Array.isArray(said.steps) ? await listTools(db, account) : [];
+    const steps = (Array.isArray(said.steps) ? said.steps : []).map((step: { tool?: unknown }) => {
+      const tool = tools.find((t) => [t.id, t.name.toLowerCase()].includes(String(step.tool).trim().toLowerCase())); // prettier-ignore
+      return tool ? { ...step, tool: tool.id } : step;
+    });
+    return { ...said, ...(said.steps ? { steps } : {}) };
+  }
   if (!said || !['bring', 'act'].includes(String(said.kind))) return what;
   const is = (one: { id: string; name: string }, called: unknown) =>
     [one.id, one.name.toLowerCase()].includes(String(called).trim().toLowerCase());
@@ -1306,6 +1318,13 @@ async function servicesProved(
         ),
         said,
       };
+    if (parsed.data.kind === 'rule') {
+      if (op.op === 'routine.create')
+        said.push(
+          'It is off. In this same answer: try it (manage routine_try), ask for it to be turned on with schedule {routine, values:{paused:false}}, which waits for their yes, and tell them in one or two sentences what it would have caught. Their one yes starts it: then decide.',
+        );
+      continue;
+    }
     const what = parsed.data as Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
     // Told as it is: an assistant that promised more sends it again whole.
     if (what.kind === 'act')
@@ -2521,13 +2540,19 @@ async function run(
             op.routine = await reaching(db, account, op.routine, true);
       const proved = await servicesProved(deps, account, person, space.id, ops);
       if (proved.refused) return proved.refused;
-      const change = await submitChange(db, account, space.id, {
-        ...signed(person),
-        said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        // Every structure change waits for a person's OK (D-012).
-        propose: name === 'shape',
-        ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
-      }).catch((error: unknown) => {
+      const change = await submitChange(
+        db,
+        account,
+        space.id,
+        {
+          ...signed(person),
+          said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
+          // Every structure change waits for a person's OK (D-012).
+          propose: name === 'shape',
+          ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
+        },
+        { unit: person.unit },
+      ).catch((error: unknown) => {
         // The list was put in order: what is refused is told by its name, not by a place.
         if (name !== 'shape' || !(error instanceof AppError)) throw error;
         const { op, path } = error.details ?? {};

@@ -511,6 +511,8 @@ interface Sending {
   quiet?: boolean;
   /** The routine it works for: what it costs is told by routine, and limited (spec 093). */
   routine?: { id: string; name?: string | undefined; monthly?: number | undefined };
+  /** Waits for the person's word even where its right is to go: the routine asks first (spec 104). */
+  ask?: boolean | undefined;
   /** The step of a work it is made for: looked up after a stop (spec 103). */
   unit?: string;
   /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
@@ -553,7 +555,10 @@ export async function callTool(
   if (action.right === 'no') throw new AppError('tool_action_refused', 403, { action: wanted });
   const sends = { ...input, ...action.fixed };
   const carrier = carrierOf(tools, tool.address, action.name);
-  let waits = action.right === 'ask' && from.via !== 'console' && !from.agreed;
+  let waits =
+    (action.right === 'ask' || (from.ask === true && !action.reads)) &&
+    from.via !== 'console' &&
+    !from.agreed;
   if (carrier && (waits || from.readsOnly)) {
     const reads = await carriedReads(db, tools, account, tool.id, carrier, sends);
     if (from.readsOnly && !reads) throw new AppError('tool_reads_only', 403, { action: wanted });

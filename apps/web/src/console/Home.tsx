@@ -15,6 +15,7 @@ import {
   whoOf,
 } from './format.ts';
 import { FirstSteps } from './FirstSteps.tsx';
+import { HeldCases, type Held } from './RuleCard.tsx';
 import { WorkCard, type Work } from './WorkCard.tsx';
 import { Ideas, type Idea } from './Ideas.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
@@ -55,10 +56,12 @@ export function Home({
   calls,
   ideas,
   works,
+  held,
 }: Readonly<{
   ideas: Idea[];
   /** What is being done in steps, or stopped short today (spec 103). */
   works: Work[];
+  held: Held[];
   /** What a connected tool would do, waiting for the person's word (spec 048). */
   calls: ToolCall[];
   proposed: Change[];
@@ -190,6 +193,18 @@ export function Home({
           reminder={plugged.routines.length > 0}
           assistant={plugged.accesses.some((a) => a.kind === 'assistant')}
         />
+
+        {[...new Set(held.map((h) => h.routineId))].map((id) => {
+          const rule = plugged.routines.find((r) => r.id === id);
+          return rule && 'name' in rule.what ? (
+            <HeldCases
+              key={id}
+              routine={id}
+              name={rule.what.name}
+              held={held.filter((h) => h.routineId === id)}
+            />
+          ) : null;
+        })}
 
         {works.length ? (
           <>

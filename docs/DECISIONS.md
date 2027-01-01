@@ -1045,3 +1045,15 @@ Pris le 01/01/2027 (spec 103).
 - **Aucun droit nouveau** : les accords donnés aux services s'appliquent, et au-delà de dix d'un coup Trame demande.
 - **Une étape impossible est refusée avant le départ**, pas au milieu.
 - **Aucun moteur ajouté** : DBOS et pg-boss interrogent la base sans cesse, ce qui l'empêcherait de dormir. Ici elle est lue au démarrage, puis quand quelque chose arrive.
+
+## D-097 — Une routine est faite de règles, essayée avant d'être activée
+
+Pris le 01/01/2027 (spec 104).
+
+- **Quand, si, faire, jusqu'où** : ce qui la réveille, des conditions exactes ou jugées par l'IA, un travail en étapes, un niveau d'accord. Aucun métier dans le code.
+- **L'exact d'abord** : l'IA ne juge que ce qui reste, une seule fois. Quand elle hésite, elle demande.
+- **Un essai obligatoire** sur les trente derniers jours, qui n'écrit et n'envoie rien.
+- **« Demande » au départ** : elle prépare seule et montre ce qui part. « Seule » se gagne par dix accords de suite, et se perd à la première erreur.
+- **Plus de dix d'un coup attendent**, et une limite par jour.
+- **Un « oui » écrit vaut un clic** pour tout ce qui a été proposé dans la même conversation.
+- **Aucun moteur de règles ajouté** : json-rules-engine n'apporte que les comparaisons, que les vues font déjà ; les licences de n8n et d'Activepieces ne conviennent pas.

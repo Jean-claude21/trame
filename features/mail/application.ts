@@ -501,6 +501,13 @@ async function sortedBy(
   return sorted;
 }
 
+/** Told once new messages of a person are sorted: what was set to begin with one does (spec 104). */
+const listeners = new Set<(accountId: string) => void>();
+export function onMail(then: (accountId: string) => void): () => void {
+  listeners.add(then);
+  return () => listeners.delete(then);
+}
+
 /** Keeps one message: who, when, its subject, and what the AI said of it; never its words. */
 async function keep(
   deps: MailDeps,
@@ -551,6 +558,7 @@ async function keep(
       ).rows[0]!.id,
   );
   await propose(deps, account, id);
+  for (const tell of listeners) tell(account.id);
   return id;
 }
 

@@ -3346,5 +3346,137 @@
       }
     }
   ],
-  "work_why_partly": "Some of it did not go through. Trying again does only what is missing."
+  "work_why_partly": "Some of it did not go through. Trying again does only what is missing.",
+  "rule_level_propose": "Proposes",
+  "rule_level_propose_says": "Shows all it wants to do and waits for your yes.",
+  "rule_level_ask": "Asks",
+  "rule_level_ask_says": "Prepares alone, and asks you before anything leaves.",
+  "rule_level_alone": "On its own",
+  "rule_level_alone_says": "Acts without asking you. An error or an undo takes it back to asking.",
+  "rule_per_day": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Once a day at most.",
+        "countPlural=other": "{count} times a day at most."
+      }
+    }
+  ],
+  "rule_does_reads": "reads",
+  "rule_does_writes": "writes in Trame",
+  "rule_does_sends": "sends",
+  "rule_held": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One case waits for your yes",
+        "countPlural=other": "{count} cases wait for your yes"
+      }
+    }
+  ],
+  "rule_held_unsure": "Trame is not sure.",
+  "rule_held_many": "Many at once: nothing was done.",
+  "rule_held_limit": "Today’s limit is reached.",
+  "rule_held_one": "Do it",
+  "rule_held_all": "Do all {count}",
+  "rule_held_leave": "Leave",
+  "rule_held_going": "Started.",
+  "rule_held_gone": "Left aside.",
+  "rule_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "and one more",
+        "countPlural=other": "and {count} more"
+      }
+    }
+  ],
+  "rule_verdict_yes": "yes",
+  "rule_verdict_no": "no",
+  "rule_verdict_unsure": "would ask you",
+  "rule_part_from": "Sender’s address",
+  "rule_part_name": "Sender",
+  "rule_part_subject": "Subject",
+  "rule_part_summary": "Summary",
+  "rule_part_date": "Date",
+  "rule_part_waits": "Waits for an answer",
+  "rule_part_added_on": "Added",
+  "rule_part_changed_on": "Changed",
+  "rule_days_ago": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "yesterday",
+        "countPlural=other": "{count} days ago"
+      }
+    }
+  ],
+  "rule_days_ahead": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "tomorrow",
+        "countPlural=other": "in {count} days"
+      }
+    }
+  ],
+  "rule_or": "or",
+  "rule_if": "If",
+  "rule_do": "Do",
+  "rule_level": "Your yes",
+  "rule_exact": "exact",
+  "rule_judged": "judged by the AI",
+  "rule_trial_found": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One case in thirty days",
+        "countPlural=other": "{count} cases in thirty days"
+      }
+    }
+  ],
+  "rule_trial_now": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One case right now",
+        "countPlural=other": "{count} cases right now"
+      }
+    }
+  ],
+  "rule_trial_seen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One item looked at. Nothing was written or sent.",
+        "countPlural=other": "{count} items looked at. Nothing was written or sent."
+      }
+    }
+  ],
+  "rule_trusted": "You said yes ten times in a row. You can let it act on its own.",
+  "rule_trust": "Let it",
+  "rule_hide": "Hide the rules",
+  "rule_show": "See the rules",
+  "rule_turn_on": "Turn on",
+  "rule_try": "Try, sending nothing",
+  "rule_try_again": "Try again",
+  "rule_trying": "Trying…",
+  "rule_try_says": "Trame goes over the last thirty days and shows you what it would have done.",
+  "rule_last": "last time: {when}",
+  "rule_waits": "waiting for it to happen",
+  "rule_untried": "to try before turning it on",
+  "routine_s_on_mail": "When a mail arrives",
+  "routine_s_on_end": "When another routine ends",
+  "routine_s_on_added": "When something is added to “{type}”",
+  "routine_s_on_changed": "When something changes in “{type}”",
+  "routine_s_on_entry": "When something is added or changed in “{type}”",
+  "error_rule_not_tried": "Try this routine first: you will see what it would do."
 }

@@ -448,6 +448,21 @@ export const ACTIONS: Record<string, TrameAction> = {
     // Going on after a question is the person's word, given on the screen.
     needs: { answer: ['stop'] },
   },
+  routine_try: {
+    does: 'tries a routine of kind rule: what it would have caught over the last month; writes and sends nothing',
+    route: 'POST /v1/spaces/:space/routines/:routine/try',
+    input: '{routine:<id>}',
+  },
+  held: {
+    does: 'the cases a rule holds for their word: many at once, one the AI is unsure of, or over the limit of the day',
+    route: 'GET /v1/me/held',
+  },
+  held_decide: {
+    does: 'their word on what a rule holds: go does them, leave forgets them; some only with events',
+    route: 'POST /v1/spaces/:space/routines/:routine/held',
+    input: '{routine:<id>, answer:"go"|"leave", events?:[ids given by held]}',
+    yes: true,
+  },
   need_note: {
     does: 'notes for the team, without their name, something Trame could not do; they are told once it can',
     route: 'POST /v1/me/needs',

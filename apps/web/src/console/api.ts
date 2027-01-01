@@ -595,7 +595,15 @@ export type RoutineWhen =
       minute?: number;
     }
   /** Exact moments, or times before a date: one entry's or each entry's (spec 047). */
-  | ({ kind: 'moments'; entry?: string; type?: string; field?: string } & MomentRule);
+  | ({ kind: 'moments'; entry?: string; type?: string; field?: string } & MomentRule)
+  /** When something happens (spec 104). */
+  | {
+      kind: 'event';
+      on: 'entry' | 'mail' | 'routine';
+      type?: string;
+      only?: 'added' | 'changed';
+      routine?: string;
+    };
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }
@@ -626,7 +634,17 @@ export type RoutineWhat =
   | (ServiceAsked & {
       kind: 'act';
       after?: { entry: string; values: Record<string, unknown> };
-    });
+    })
+  /** Conditions, then steps, as far as the person lets it go (spec 104). */
+  | {
+      kind: 'rule';
+      name: string;
+      of?: string;
+      if: { where?: Where; judged?: string };
+      steps: { name: string; use: string }[];
+      level: 'propose' | 'ask' | 'alone';
+      perDay: number;
+    };
 export interface ServiceAsked {
   /** The most it may cost in a month, in euros (spec 093). */
   monthly?: number;
@@ -656,6 +674,9 @@ export interface Routine extends RoutineInput {
   lastRunAt: string | null;
   lastState: 'sent' | 'nothing' | 'failed' | 'running' | null;
   lastDetail: string | null;
+  /** What its trial found, and the agreements in a row, when it is made of rules. */
+  tried?: unknown;
+  trust?: number;
 }
 
 /** What a screen of one space starts from; undefined when it is not the person's. */

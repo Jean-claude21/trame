@@ -167,6 +167,8 @@ export interface Turn {
   id?: string;
   /** The conversation it is in: what is started there is told there. */
   talk?: string;
+  /** The step of a work it is made for. */
+  unit?: string;
   /** The drawings one may take up again, by id. */
   drawn?: (id: string) => Visual | undefined;
   /** What this conversation already shows, the last first; `now` in the answer being made. */
@@ -618,6 +620,7 @@ async function gesture(
             timeZone: turn.timeZone,
             ...(turn.id ? { turn: turn.id } : {}),
             ...(turn.via === 'routine' ? { via: 'routine' as const } : {}),
+            ...(turn.unit ? { unit: turn.unit } : {}),
           },
           name,
           {
@@ -1247,6 +1250,23 @@ async function accepted(
 const ALOUD_NOTE =
   '\n[Said aloud. Your answer is written, then read to them: plain sentences first; what is only for the eyes, a table or a drawing, is not read.]';
 
+/** What was proposed in a conversation and still waits, the latest first: a yes in words is enough. */
+async function proposedIn(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  before: { shown: Shown[] }[],
+): Promise<string[]> {
+  const shown = before.flatMap((m) => m.shown.flatMap((s) => (s.kind === 'change' ? [s.id] : [])));
+  if (!shown.length) return [];
+  return (await listChanges(db, account, spaceId, { state: 'proposed', limit: 50 }))
+    .filter((c) => shown.includes(c.id))
+    .map(
+      (c) =>
+        `- change ${c.id}: ${c.ops.map((o) => o.op).join(', ')}${c.said ? ` (${c.said.slice(0, 200)})` : ''}`,
+    );
+}
+
 /** One message of the person and Trame's answer, told as it comes, kept at the end. */
 export async function talk(
   deps: AssistantDeps,
@@ -1293,6 +1313,7 @@ export async function talk(
   turn.given = new Set(
     [...before.flatMap((m) => m.shown), ...files].flatMap((s) => (s.kind === 'file' ? [s.id] : [])),
   );
+  const proposed = await proposedIn(db, account, turn.space.id, before);
   turn.said = [...before.filter((m) => m.who === 'person').map((m) => m.text), text].join('\n');
   const earlier = drawnIn(before.flatMap((m) => m.shown));
   turn.earlier = () => [...drawnIn(shown, true), ...earlier];
@@ -1307,6 +1328,12 @@ export async function talk(
           ? [
               'Asked in this conversation and still waiting for their yes. If this message agrees, confirm it with its code, never ask manage again; if it refuses, confirm with answer no:',
               ...waits,
+            ]
+          : []),
+        ...(proposed.length
+          ? [
+              'Proposed in this conversation and still waiting for their word. If this message clearly agrees to one, accept it with decide, never propose it again; if it refuses, refuse it; if it speaks of something else, leave it:',
+              ...proposed,
             ]
           : []),
       ].join('\n'),

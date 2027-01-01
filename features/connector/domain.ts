@@ -257,7 +257,7 @@ export const TOOLS = [
     name: 'schedule',
     title: 'Schedule',
     description:
-      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; daily, weekly and monthly may wake several times a day with more:[{hour, minute?}, up to 5]; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters; never to file what one connected service answers: that is bring, with no AI to pay, no doubles and a limit) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders) | {kind:"ideas", tools?:[ids of connected tools, all when left out], text?:<what counts for them>} (Trame’s own AI reads their apps, calendar and connected tools, and puts at most three ideas to them, each with its proof and an action they accept or not; nothing when nothing is worth it; daily, weekly or monthly, one a person; no need to write anything else) | {kind:"bring", name:<what it brings, in their words>, tool:<connected tool>, action, input:<exactly what use_tool takes>, type?:<collection id, the quick notes when left out>, map:{<field key>:<path in one row, e.g. "company.name">} (title is needed), set?:{<field key>:<fixed value for each new entry>}, list?:<path of the rows>, unique?:<path of what names a row>, follow?:[leave it out unless they say which fields must keep following the service, such as a price or a count: every field in it overwrites what they change by hand], same?:[field keys that, all equal, make a row look already there], tell?:{field:<field key>, op:"lt"|"lte"|"gt"|"gte"|"is"|"contains", value} (« tell me when it goes under 40 »: a message only for the rows that meet it, with where; the only way to be told on a condition, never an ask), monthly?:<as below>} (a connected service brings rows into a collection, without any AI and without doubles: call it once with use_tool first and read the paths in its real answer; in input and set, {today}, {today-7} and {last} become dates) | {kind:"act", name, tool, action, input:<frozen: written in full>, after?:{entry:<entry id>, values:{…}}, monthly?:<euros at most in a month, when it uses Trame’s own services: a limit is set by itself when left out>} (one action of a connected service at that time, often moments:[{at}]; a file of the space goes in input as "{file:<file id>:content}" (base 64), "{file:<file id>:name}", "{file:<file id>:type}"; after changes the entry only once it is done: « then mark it sent » goes there, never written now, with the collection’s date field for it when it has one, as "{today}": the day it is done); bring and act always wait for the person’s yes: say in full what will be sent, and to whom; where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), or a list of these to be told by each at once, and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
+      'Routines of a space. Without when nor routine: lists them. To create: when {kind:"daily", hour, minute?} | {kind:"weekly", day:0 Monday..6 Sunday, hour, minute?} | {kind:"monthly", day:1..31 (the last day of a shorter month), months?:[1..12] (some months only), hour, minute?} | {kind:"deadline", type:<type id>, field:<a date field key>, days:[days before, e.g. 30, 0], hour, minute?} | {kind:"moments", moments:[1 to 12 of {at:"YYYY-MM-DDTHH:MM"} (once, at that time) or {before:n, unit:"minute"|"hour"|"day"|"week", time?:"HH:MM"} (before a date), each with its own where? if it differs], entry?:<entry id> or type?:<type id> with field:<the date field key> when a moment counts from a date, again?:{every:n, unit:"hour"|"day"|"week"} (insists after the last one until paused)}: reminders follow the date when it changes; « later » adds an {at}, « done » is values {paused:true}; daily, weekly and monthly may wake several times a day with more:[{hour, minute?}, up to 5]; what {kind:"remind", text} | {kind:"skill", skill:<skill id>, text?} (only where "chat": read by the person’s assistant the next time they talk, not at the hour itself) | {kind:"create", type:<type id>, template:<template key>} (writes a new entry from that template by itself, undoable; no where, never with deadline) | {kind:"ask", text:<what to do, in full: it runs alone>, skill?:<skill id>} (Trame’s own AI works at that time: it reads the apps and the connected tools, files what is needed, then sends what matters; never to file what one connected service answers: that is bring, with no AI to pay, no doubles and a limit) | {kind:"tidy"} (Trame’s own AI files the quick notes that wait; one a space, daily by habit; where only to be told, otherwise silent) | {kind:"copy"} (a readable copy of the space in the person’s own Drive; silent, daily by habit) | {kind:"morning"} (one message with the person’s day across their spaces: calendar, what is due, what waits; daily, one a person; reminders of the same minute go in it: offer it rather than many morning reminders) | {kind:"ideas", tools?:[ids of connected tools, all when left out], text?:<what counts for them>} (Trame’s own AI reads their apps, calendar and connected tools, and puts at most three ideas to them, each with its proof and an action they accept or not; nothing when nothing is worth it; daily, weekly or monthly, one a person; no need to write anything else) | {kind:"bring", name:<what it brings, in their words>, tool:<connected tool>, action, input:<exactly what use_tool takes>, type?:<collection id, the quick notes when left out>, map:{<field key>:<path in one row, e.g. "company.name">} (title is needed), set?:{<field key>:<fixed value for each new entry>}, list?:<path of the rows>, unique?:<path of what names a row>, follow?:[leave it out unless they say which fields must keep following the service, such as a price or a count: every field in it overwrites what they change by hand], same?:[field keys that, all equal, make a row look already there], tell?:{field:<field key>, op:"lt"|"lte"|"gt"|"gte"|"is"|"contains", value} (« tell me when it goes under 40 »: a message only for the rows that meet it, with where; the only way to be told on a condition, never an ask), monthly?:<as below>} (a connected service brings rows into a collection, without any AI and without doubles: call it once with use_tool first and read the paths in its real answer; in input and set, {today}, {today-7} and {last} become dates) | {kind:"act", name, tool, action, input:<frozen: written in full>, after?:{entry:<entry id>, values:{…}}, monthly?:<euros at most in a month, when it uses Trame’s own services: a limit is set by itself when left out>} (one action of a connected service at that time, often moments:[{at}]; a file of the space goes in input as "{file:<file id>:content}" (base 64), "{file:<file id>:name}", "{file:<file id>:type}"; after changes the entry only once it is done: « then mark it sent » goes there, never written now, with the collection’s date field for it when it has one, as "{today}": the day it is done); {kind:"rule", name, of?:<collection id, at an hour: its entries are looked at, each that meets the conditions once>, if?:{where?:{match?:"all"|"any", rules:[{field, op, value}] as find takes them, a day as "{today-7}"}, judged?:<one question in words, only for what no field says: Trame’s AI answers yes, no or unsure, unsure asks them>}, steps:[as the steps of work take them: {name, use:"tool"|"trame"|"think", …}; {0.title}, {0.<field key>}, {0.link} read what woke it, a mail giving from, name, subject, summary, date, waits], level?:"propose" (waits for a yes each time, even to write here: only when they ask to see it first)|"ask" (when left out: writes here alone, shows what leaves before it leaves)|"alone" (only when they ask for it), perDay?} (« when this happens, if that, do this »: any chain of gestures begun by an event, or by an hour when several steps are needed. Extra fields for where: added_on, changed_on. It starts with when {kind:"event", on:"entry", type, only?:"added"|"changed"} (an entry comes to meet the conditions), {kind:"event", on:"mail"}, {kind:"event", on:"routine", routine:<id of one that has just ended>}, or daily, weekly, monthly. Made, it is off: in the same answer try it with manage routine_try, ask to turn it on with values {paused:false}, and say what it would have caught: one yes starts it); bring and act always wait for the person’s yes: say in full what will be sent, and to whom; where "email" | "device" (a notification on the person’s phones and computers) | "messenger" (the bot they linked), or a list of these to be told by each at once, and "chat" only for a skill; left out, it goes where the person receives things; timeZone (IANA, e.g. Europe/Paris). To change one: routine (id) with values (same keys, paused:true to pause); remove:true removes it. It speaks to the person; every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -474,8 +474,15 @@ export function routineLine(
       type?: string | undefined;
       field?: string | undefined;
       months?: number[] | undefined;
+      on?: string;
+      only?: string | undefined;
+      routine?: string | undefined;
     };
+    tried?: unknown;
     what: {
+      if?: { where?: unknown; judged?: string | undefined };
+      steps?: unknown[];
+      level?: string;
       kind: string;
       text?: string | undefined;
       skill?: string | undefined;
@@ -496,25 +503,31 @@ export function routineLine(
 ): string {
   const at = clocksOf({ ...r.when, hour: r.when.hour ?? 0 }).join(' and ');
   const when =
-    r.when.kind === 'moments'
-      ? `${(r.when.moments ?? [])
-          .map((m) =>
-            'at' in m
-              ? `at ${m.at}`
-              : `${m.before} ${m.unit}(s) before${m.time ? ` at ${m.time}` : ''}`,
-          )
-          .join(
-            ' and ',
-          )}${r.when.field ? ` (${r.when.field} of ${r.when.entry ? `entry ${r.when.entry}` : (typeName(r.when.type ?? '') ?? 'a type')})` : ''}${r.when.again ? `, then every ${r.when.again.every} ${r.when.again.unit}(s) until done` : ''}`
-      : r.when.kind === 'daily'
-        ? `every day at ${at}`
-        : r.when.kind === 'weekly'
-          ? `every ${DAYS[r.when.day ?? 0]} at ${at}`
-          : r.when.kind === 'monthly'
-            ? `on day ${r.when.day} of ${r.when.months ? `months ${r.when.months.join(', ')}` : 'every month'} at ${at}`
-            : `each day at ${at}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
-                r.when.days ?? []
-              ).join(' and ')} days ahead`;
+    r.when.kind === 'event'
+      ? r.when.on === 'entry'
+        ? `when an entry of ${typeName(r.when.type ?? '') ?? 'a type'} is ${r.when.only ?? 'added or changed'}`
+        : r.when.on === 'mail'
+          ? 'when a mail is received'
+          : `at the end of the routine ${r.when.routine}`
+      : r.when.kind === 'moments'
+        ? `${(r.when.moments ?? [])
+            .map((m) =>
+              'at' in m
+                ? `at ${m.at}`
+                : `${m.before} ${m.unit}(s) before${m.time ? ` at ${m.time}` : ''}`,
+            )
+            .join(
+              ' and ',
+            )}${r.when.field ? ` (${r.when.field} of ${r.when.entry ? `entry ${r.when.entry}` : (typeName(r.when.type ?? '') ?? 'a type')})` : ''}${r.when.again ? `, then every ${r.when.again.every} ${r.when.again.unit}(s) until done` : ''}`
+        : r.when.kind === 'daily'
+          ? `every day at ${at}`
+          : r.when.kind === 'weekly'
+            ? `every ${DAYS[r.when.day ?? 0]} at ${at}`
+            : r.when.kind === 'monthly'
+              ? `on day ${r.when.day} of ${r.when.months ? `months ${r.when.months.join(', ')}` : 'every month'} at ${at}`
+              : `each day at ${at}, ${typeName(r.when.type ?? '') ?? 'a type'}.${r.when.field} ${(
+                  r.when.days ?? []
+                ).join(' and ')} days ahead`;
   const what =
     r.what.kind === 'skill'
       ? `follow the skill ${r.what.skill}${r.what.text ? ` “${r.what.text}”` : ''}`
@@ -526,15 +539,17 @@ export function routineLine(
             ? 'send the day in one message'
             : r.what.kind === 'bring'
               ? `have ${r.what.action} bring rows into ${typeName(r.what.type ?? '') ?? 'the quick notes'} “${r.what.name ?? ''}”`
-              : r.what.kind === 'act'
-                ? `do ${r.what.action} “${r.what.name ?? ''}”`
-                : r.what.kind === 'ideas'
-                  ? `look for ideas${r.what.tools ? ` in ${r.what.tools.length} connected tool(s)` : ''}${r.what.text ? ` “${r.what.text}”` : ''}`
-                  : r.what.kind === 'ask'
-                    ? `ask Trame “${r.what.text ?? ''}”`
-                    : r.what.kind === 'create'
-                      ? `write an entry in ${typeName(r.what.type ?? '') ?? 'a type'} from the template ${r.what.template}`
-                      : `remind “${r.what.text ?? ''}”`;
+              : r.what.kind === 'rule'
+                ? `“${r.what.name ?? ''}”${r.what.if?.where || r.what.if?.judged ? ` if ${JSON.stringify(r.what.if)}` : ''}, ${r.what.steps?.length} step(s), level ${r.what.level}${r.tried ? '' : ', not tried yet'}`
+                : r.what.kind === 'act'
+                  ? `do ${r.what.action} “${r.what.name ?? ''}”`
+                  : r.what.kind === 'ideas'
+                    ? `look for ideas${r.what.tools ? ` in ${r.what.tools.length} connected tool(s)` : ''}${r.what.text ? ` “${r.what.text}”` : ''}`
+                    : r.what.kind === 'ask'
+                      ? `ask Trame “${r.what.text ?? ''}”`
+                      : r.what.kind === 'create'
+                        ? `write an entry in ${typeName(r.what.type ?? '') ?? 'a type'} from the template ${r.what.template}`
+                        : `remind “${r.what.text ?? ''}”`;
   const state = r.paused
     ? 'paused'
     : `next ${r.nextRunAt ? new Date(r.nextRunAt).toISOString().slice(0, 16).replace('T', ' ') : '—'} UTC`;

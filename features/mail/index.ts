@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
 export {
+  onMail,
   openMail,
   patchMail,
   readMail,
