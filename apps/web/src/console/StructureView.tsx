@@ -369,13 +369,13 @@ export function StructureView({
   return (
     <>
       <div className="apph">
-        <h1>
-          <HolderMark holder={holder} />
-          {holder.name}{' '}
-          <span className="muted" style={{ fontWeight: 500 }}>
-            · {m.structure()}
-          </span>
-        </h1>
+        <div className="apt">
+          <HolderMark holder={holder} big />
+          <div>
+            <h1>{holder.name}</h1>
+            <p className="apt-s">{m.structure()}</p>
+          </div>
+        </div>
         <div className="sp" />
         <HolderLink className="btn sm ghost" space={space.id} holder={holder}>
           <Icon name="i-x" />

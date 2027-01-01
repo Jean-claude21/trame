@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Space } from './api.ts';
-import { failure } from './context.tsx';
+import { failure, useConsole } from './context.tsx';
+import { Faces } from './Face.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
@@ -21,6 +22,9 @@ export function SpaceRows({
   onPick: (id: string) => void;
   onNew: () => void;
 }>) {
+  const { structure, viewer } = useConsole();
+  // The people of the space on screen are known; the others keep their letter.
+  const faces = viewer.faces && structure.people.length > 1;
   return (
     <>
       {spaces.map((sp) => (
@@ -30,7 +34,11 @@ export function SpaceRows({
           className={`${className}${sp.id === current ? ' on' : ''}`}
           onClick={() => onPick(sp.id)}
         >
-          <span className="spdot">{initial(sp.name)}</span>
+          {faces && sp.id === current && sp.kind === 'shared' ? (
+            <Faces space={sp.id} people={structure.people} />
+          ) : (
+            <span className="spdot">{initial(sp.name)}</span>
+          )}
           <span style={{ flex: 1, textAlign: 'left' }}>
             {sp.name}
             {sp.kind === 'personal' ? <small className="muted"> {m.space_private()}</small> : null}

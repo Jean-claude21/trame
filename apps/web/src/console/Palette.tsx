@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '@trame/design';
 import { useConsole } from './context.tsx';
-import { Marked, useFinding } from './finding.tsx';
+import { Marked, useFinding, RowMark } from './finding.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
@@ -84,7 +84,7 @@ export function Palette({ onClose }: Readonly<{ onClose: () => void }>) {
                     onMouseMove={() => setActive(at)}
                     onClick={row.run}
                   >
-                    <Icon name={row.icon} />
+                    <RowMark row={row} />
                     <b>
                       <Marked text={row.label} query={row.key.startsWith('go:') ? '' : query} />
                     </b>

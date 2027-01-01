@@ -4,7 +4,7 @@
 | --- | ------ | ---------------------------------------------------------------------------------------- |
 | S1  | Passed | With a trial account whose personal space is empty                                       |
 | S2  | Passed | Both gestures tried                                                                      |
-| S3  | Partly | Opened, refuses an empty name; no topic created by hand again, that code did not change  |
+| S3  | Passed | Refuses an empty name; a topic and its list made by hand, then undone                    |
 | S4  | Passed | Month looked at, the day opened                                                          |
 | S5  | Passed | Desktop and phone                                                                        |
 | S6  | Passed | No sideways scroll, no console error                                                     |

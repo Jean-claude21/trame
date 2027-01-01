@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon, Mascot } from '@trame/design';
 import { useConsole } from './context.tsx';
-import { Marked, useFinding, type Row } from './finding.tsx';
+import { Marked, useFinding, type Row, RowMark } from './finding.tsx';
 import { GiveButton } from './Giving.tsx';
 import { allHolders } from './holders.tsx';
 import { CallButton } from './Plus.tsx';
@@ -147,7 +147,7 @@ export function Dock({ path, mac }: Readonly<{ path: string; mac: boolean }>) {
                     onMouseMove={() => setActive(at)}
                     onClick={row.run}
                   >
-                    <Icon name={row.icon} />
+                    <RowMark row={row} />
                     <b>
                       <Marked text={row.label} query={/^[fe]:/.test(row.key) ? text : ''} />
                     </b>

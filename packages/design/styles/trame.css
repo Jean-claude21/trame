@@ -3072,3 +3072,7 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .by-hand>.form>.acts{margin-top:18px}.askaim.first label{font-family:var(--head)}
 .map .region-h .hmark{width:24px;height:24px}.map .mlist-app h2{display:flex;align-items:center;gap:10px}
 .asks-below{position:sticky;bottom:8px;z-index:2;display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;margin:10px auto 0;padding:0 16px 0 20px;border-radius:var(--pill);background:var(--butter);color:var(--text);font-weight:600;box-shadow:var(--sh-pop)}.asks-below .ico{transform:rotate(90deg)}
+.typesbar{gap:10px 14px;margin-bottom:24px;font-size:15px}.typesbar .field-inline{display:flex;align-items:center;gap:10px}.filterbar{padding-inline:36px}.po .hmark{width:28px;height:28px}
+@media (max-width:760px){.filterbar{padding-inline:14px}}
+.apt-s{margin:0;color:var(--text-2);font-size:16px}.typesbar .field-inline .muted{white-space:nowrap}
+@media (max-width:760px){.dash-g>.dash-b:is(.w-s,.w-m,.w-l){grid-column:1}}

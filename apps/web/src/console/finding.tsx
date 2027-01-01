@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import type { IconName } from '@trame/design';
+import { Icon, type IconName } from '@trame/design';
 import { call, canPropose, type Entry } from './api.ts';
 import { useConsole } from './context.tsx';
 import { quickValues, titleOf, typeById } from './format.ts';
-import { allHolders, holderOfType, type Holder } from './holders.tsx';
+import { allHolders, holderOfType, type Holder, HolderMark } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** A file found by search (server `FileHit`). */
@@ -19,11 +19,17 @@ interface FileHit {
 export interface Row {
   key: string;
   icon: IconName;
+  /** A topic wears its own mark. */
+  holder?: Holder;
   label: string;
   /** Text shown on the right: where it is, or the read text around the word. */
   hint: string;
   run: () => void;
 }
+
+/** What a row shows first: the topic's own mark, or a plain sign. */
+export const RowMark = ({ row }: Readonly<{ row: Row }>) =>
+  row.holder ? <HolderMark holder={row.holder} /> : <Icon name={row.icon} />;
 
 /** Folds one piece of text as the server does: lower case, no accents, œ/æ/ß spelled out. */
 function fold(text: string): string {
@@ -222,6 +228,7 @@ export function useFinding(query: string, onDone: () => void): { title: string; 
         ...allHolders(structure).map((holder): Row => ({
           key: `go:${holder.id}`,
           icon: holder.app ? 'i-apps' : 'i-inbox',
+          holder,
           label: holder.name,
           hint: holder.app ? m.palette_app() : m.collection_alone(),
           run: () => goTo(holder),
