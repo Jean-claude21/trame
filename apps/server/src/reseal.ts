@@ -11,6 +11,7 @@ export const SEALED = [
   { table: 'calendar_links', id: 'account_id', context: 'calendar' },
   { table: 'drive_links', id: 'account_id', context: 'drive' },
   { table: 'own_ai', id: 'account_id', context: 'ai' },
+  { table: 'follow_keys', id: "account_id || ':' || tool", context: 'follow-key' },
   { table: 'browsers', id: 'account_id', context: 'browser' },
 ] as const;
 

@@ -322,6 +322,47 @@ export async function patchTool(
   return key ? refreshTool(db, tools, account, id) : shown(await rowOf(db, account, id));
 }
 
+/** Living accesses, in memory only. */
+const livingAccess = new Map<string, { token: string; expiresAt: number }>();
+/**
+ * What opens the provider behind one of a person's services (spec 110), found by its address. A
+ * service paused, or not connected, opens nothing.
+ */
+export async function accessThrough(
+  db: Database,
+  tools: Tools,
+  accountId: string,
+  address: string,
+): Promise<string> {
+  const row = await withSystem(
+    db,
+    async (c) =>
+      (
+        await c.query<{ id: string }>(
+          `select id from tools where account_id = $1 and address = $2 and state = 'connected'
+             and not paused`,
+          [accountId, address],
+        )
+      ).rows[0],
+  );
+  if (!row || !tools.door.access) throw new AppError('follow_closed', 409);
+  const known = livingAccess.get(row.id);
+  if (known && known.expiresAt > Date.now() + 60_000) return known.token;
+  try {
+    const fresh = await inTurn(row.id, async () => {
+      const link = linkOf(db, tools, await rowOf(db, { id: accountId } as Account, row.id));
+      return tools.door.access!(link);
+    });
+    livingAccess.set(row.id, fresh);
+    return fresh.token;
+  } catch (error) {
+    throw new AppError(
+      doorReason(error) === 'unreachable' ? 'follow_unreachable' : 'follow_closed',
+      409,
+    );
+  }
+}
+
 /** When each tool last answered, by its id (spec 109). */
 export const lastUses = (db: Database, account: Account): Promise<Map<string, string>> =>
   withAccount(db, account.id, async (c) => {

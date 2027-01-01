@@ -84,6 +84,8 @@ export interface ToolDoor {
   finish(link: ToolLink, answer: URLSearchParams): Promise<void>;
   /** Opens another service of the same provider with the agreement `from` was given (spec 084). */
   share(from: ToolLink, to: ToolLink): Promise<void>;
+  /** A living access to the provider itself, where the agreement was given to Trame (spec 110). */
+  access?(link: ToolLink): Promise<{ token: string; expiresAt: number }>;
   /** Withdraws the agreement at the service itself, when it can be (spec 109). */
   end?(link: ToolLink): Promise<void>;
 }

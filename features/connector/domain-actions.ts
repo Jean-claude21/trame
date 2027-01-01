@@ -200,6 +200,47 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'DELETE /v1/me/calendar/syncs/:follow',
     input: `{follow:${ID}}`,
   },
+  sources: {
+    does: 'the outside tools whose lists can go with a collection, and whether each is open',
+    route: 'GET /v1/me/sources',
+  },
+  source_places: {
+    does: 'the places of one of them: lists, databases, folders',
+    route: 'GET /v1/me/sources/:tool/places',
+    input: '{tool:<id from sources>}',
+  },
+  source_look: {
+    does: 'what one place holds now, read there and kept nowhere',
+    route: 'GET /v1/me/sources/:tool/look',
+    input: '{tool, place:<id from source_places>}',
+  },
+  follows: {
+    does: 'the collections that go with a place of an outside tool, when each last succeeded and what is wrong',
+    route: 'GET /v1/me/follows',
+  },
+  follow_clashes: {
+    does: 'the details changed on both sides, with both versions: only the person chooses, on the page of the services',
+    route: 'GET /v1/me/follows/clashes',
+  },
+  follow_start: {
+    does: 'makes a place of an outside tool and a collection go together; a new collection unless type is given',
+    route: 'POST /v1/me/follows',
+    input:
+      '{tool, place, way:"reference" (title, date, link)|"copy" (once)|"follow", sends?: what changes here is written there too, type?:<collection id>, name?, timeZone}',
+    yesWith: ['sends'],
+    spaceInBody: true,
+  },
+  follow_run: {
+    does: 'brings one of them up to date now',
+    route: 'POST /v1/me/follows/:follow/run',
+    input: `{follow:${ID}}`,
+  },
+  follow_stop: {
+    does: 'they stop going together; what was copied stays, or its untouched entries go to the trash',
+    route: 'DELETE /v1/me/follows/:follow',
+    input: `{follow:${ID}, copies:"keep"|"trash"}`,
+    yes: true,
+  },
   space_create: { does: 'a new shared space', route: 'POST /v1/spaces', input: '{name}' },
   space_rename: { does: 'renames a space', route: 'PATCH /v1/spaces/:space', input: '{name}' },
   space_delete: {
@@ -634,6 +675,11 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'PATCH /v1/me/browser/sites/:': { why: 'an AI never widens what it may open', page: 'accounts' },
   'DELETE /v1/me/browser/sites/:': { why: 'their sign-ins are theirs', page: 'accounts' },
   'DELETE /v1/me/browser': { why: 'their sign-ins are theirs', page: 'accounts' },
+  'PUT /v1/me/sources/:/key': { why: 'a key is a secret', page: 'services' },
+  'DELETE /v1/me/sources/:/key': { why: 'their keys are theirs', page: 'services' },
+  'POST /v1/me/follows/:/settle': { why: 'only the person chooses a version', page: 'services' },
+  'POST /v1/me/follows/opened/:': { why: 'only tells that a screen was opened' },
+  'GET /v1/me/origins/:': { why: 'only shows on an entry where it comes from' },
   'GET /v1/me/linked': {
     why: 'the page of every account; tools lists the services',
     page: 'accounts',

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { BRANDS, Icon } from '@trame/design';
 import {
   call,
   canApply,
@@ -18,6 +18,8 @@ import { FileBox, useDrop } from './FilesView.tsx';
 import { LongText } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
 import { Reminders } from './Reminders.tsx';
+import { Clashes } from './Clashes.tsx';
+import { useOrigin } from './follows.ts';
 import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
@@ -100,6 +102,7 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
   const [modelling, setModelling] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [version, setVersion] = useState(0);
+  const [found, again] = useOrigin(id, revision);
 
   useEffect(() => {
     setEditing(false);
@@ -198,6 +201,22 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
           {type ? `${app ? `${app.name} · ` : ''}${type.name}` : ''}
           {deleted ? ` · ${m.entry_deleted()}` : ''}
         </p>
+        {found?.origins.map((o) => (
+          <p className="origin" key={`${o.tool} ${o.place}`}>
+            <Icon name={BRANDS[o.tool]?.icon ?? 'i-plug'} />
+            <span>
+              {o.gone
+                ? m.origin_gone({ tool: o.name })
+                : m.origin_from({ tool: o.name, place: o.place })}
+            </span>
+            {o.link && !o.gone ? (
+              <a className="lk" href={o.link} target="_blank" rel="noreferrer">
+                {m.origin_open()}
+              </a>
+            ) : null}
+          </p>
+        ))}
+        {found ? <Clashes clashes={found.clashes} titled={false} onSettled={again} /> : null}
         {editing ? (
           <EntryForm
             fields={fields}

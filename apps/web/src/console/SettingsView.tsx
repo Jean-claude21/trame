@@ -19,6 +19,7 @@ import { Habits } from './Habits.tsx';
 import { Meanings } from './Meanings.tsx';
 import { Tidy } from './Tidy.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
+import { FollowsSection } from './FollowsSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
 import { SETTINGS_TABS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -290,7 +291,12 @@ export function SettingsView({
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
         {tab === 'accounts' ? <AccountsSection /> : null}
-        {tab === 'services' ? <ServicesSection /> : null}
+        {tab === 'services' ? (
+          <>
+            <ServicesSection />
+            <FollowsSection />
+          </>
+        ) : null}
         {tab === 'my-ai' ? (
           <>
             <Meanings />

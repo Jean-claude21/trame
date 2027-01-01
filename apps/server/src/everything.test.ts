@@ -15,6 +15,7 @@ import {
 } from '@trame/platform';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import { SPACES_MIGRATIONS, spacesRoutes } from '@trame/spaces';
+import { SYNC_MIGRATIONS } from '@trame/sync';
 import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes, submitChange } from '@trame/entries';
 import { FILES_MIGRATIONS, filesRoutes, type LocalStore } from '@trame/files';
@@ -124,6 +125,7 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
       ACCESS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
       UNDERSTANDING_MIGRATIONS,
+      SYNC_MIGRATIONS,
       CALENDAR_MIGRATIONS,
       TOOLS_MIGRATIONS,
       DEVICES_MIGRATIONS,

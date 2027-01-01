@@ -438,7 +438,7 @@ export interface Change {
   actor: string;
   /** The assistant or program that acted for the person, by its name. */
   access: string | null;
-  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine' | 'calendar';
+  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine' | 'calendar' | 'sync';
   said: string;
   ops: Operation[];
   effects: Effect[];

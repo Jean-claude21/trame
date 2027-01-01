@@ -1,4 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -12,8 +15,9 @@ import {
   withSystem,
   type Database,
 } from '@trame/platform';
-import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
+import { ACCOUNTS_MIGRATIONS, accountsRoutes, signUp } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { SYNC_MIGRATIONS } from '@trame/sync';
 import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
@@ -22,7 +26,6 @@ import {
   calendarRoutes,
   forgetCalendarAccess,
   localCalendar,
-  moveOf,
   spanOfWhen,
   whenOfSpan,
   type Calendar,
@@ -59,15 +62,6 @@ describe('an entry’s date and an event say the same thing (spec 050)', () => {
   it('fits an event to a field that only holds a day', () => {
     const span = { start: '2027-01-12T09:00', end: '2027-01-12T09:30', allDay: false };
     expect(whenOfSpan(span, {})).toBe('2027-01-12');
-  });
-  it('lets the side that changed speak; the last one when both did', () => {
-    const before = { entry: 'a', event: 'x' };
-    const at = { entryAt: 1, eventAt: 2 };
-    expect(moveOf(before, { entry: 'a', event: 'x', ...at })).toBe('none');
-    expect(moveOf(before, { entry: 'b', event: 'x', ...at })).toBe('write');
-    expect(moveOf(before, { entry: 'a', event: 'y', ...at })).toBe('read');
-    expect(moveOf(before, { entry: 'b', event: 'y', ...at })).toBe('read');
-    expect(moveOf(before, { entry: 'b', event: 'y', entryAt: 3, eventAt: 2 })).toBe('write');
   });
 });
 
@@ -143,6 +137,7 @@ describe.skipIf(!adminUrl)('a collection and a calendar follow each other (spec 
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      SYNC_MIGRATIONS,
       CALENDAR_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
@@ -298,7 +293,7 @@ describe.skipIf(!adminUrl)('a collection and a calendar follow each other (spec 
     const seal = (id: string) =>
       (calendar as { vault: { seal: (a: string, b: string) => string } }).vault.seal(
         id,
-        'calendar-hook',
+        'follow-hook',
       );
     local.touch({ id: event('Dentiste')!.id, title: 'Dentiste, contrôle' });
     await req('POST', '/v1/calendar/hook', undefined, '-', { 'x-local-hook': 'forged' });
@@ -321,5 +316,86 @@ describe.skipIf(!adminUrl)('a collection and a calendar follow each other (spec 
     expect((await req('DELETE', `/v1/me/calendar/syncs/${sync}`)).status).toBe(204);
     expect((await entries()).length).toBe(count);
     expect(event('Dentiste, contrôle')!.cancelled).toBe(false);
+  });
+});
+
+describe.skipIf(!adminUrl)('what was followed before the common engine still is (spec 110)', () => {
+  it('Y1: takes back each follow, what both sides agreed on, and where the last read left off', async () => {
+    const test = await createTestDatabase(adminUrl!);
+    const db = createDatabase(test.url);
+    const before = mkdtempSync(join(tmpdir(), 'trame-calendar-'));
+    try {
+      cpSync(CALENDAR_MIGRATIONS.dir, before, {
+        recursive: true,
+        filter: (path) => !path.includes('0005_'),
+      });
+      const base = [
+        PLATFORM_MIGRATIONS,
+        ACCOUNTS_MIGRATIONS,
+        SPACES_MIGRATIONS,
+        STRUCTURE_MIGRATIONS,
+      ];
+      await runMigrations(db, [...base, { scope: 'calendar', dir: before }]);
+      await signUp(
+        db,
+        {
+          email: 'ada@example.com',
+          password: PASSWORD,
+          confirm: PASSWORD,
+          terms: true,
+          locale: 'fr',
+        },
+        { mailer: { send: async () => {} }, publicUrl: PUBLIC } as never,
+      );
+      const entry = '6f1f5b1e-1111-4111-8111-111111111111';
+      const sync = await withSystem(db, async (c) => {
+        const one = async (sql: string, values: unknown[] = []) =>
+          (await c.query<{ id: string }>(`${sql} returning id`, values)).rows[0]!.id;
+        const account = (await c.query<{ id: string }>('select id from accounts')).rows[0]!.id;
+        const space = await one(
+          "insert into spaces (name, kind, created_by) values ('Maison', 'shared', $1)",
+          [account],
+        );
+        const type = await one(
+          "insert into types (space_id, name, fields) values ($1, 'Moment', '[]')",
+          [space],
+        );
+        const id = await one(
+          `insert into calendar_syncs (account_id, space_id, type_id, field, imports, time_zone, cursor)
+           values ($1, $2, $3, 'when', true, 'Europe/Paris', 'mark-7')`,
+          [account, space, type],
+        );
+        await c.query(
+          `insert into calendar_mirrors (sync_id, entry_id, event_id, entry_stamp, event_stamp, imported)
+           values ($1, $2, 'ev1', '2027-01-12T09:00|Dentiste | contrôle', 'x', true)`,
+          [id, entry],
+        );
+        return id;
+      });
+      await runMigrations(db, [...base, SYNC_MIGRATIONS, CALENDAR_MIGRATIONS]);
+      const [follow, original] = await withSystem(db, async (c) => [
+        (await c.query<Json>('select * from follows')).rows[0]!,
+        (await c.query<Json>('select * from originals')).rows[0]!,
+      ]);
+      expect(follow).toMatchObject({
+        id: sync,
+        tool: 'calendar',
+        sends: true,
+        brings: true,
+        cursor: 'mark-7',
+        fields: { title: 'title', when: 'when' },
+      });
+      expect(original).toMatchObject({
+        follow_id: sync,
+        entry_id: entry,
+        item: 'ev1',
+        born: 'there',
+        here: { when: '2027-01-12T09:00', title: 'Dentiste | contrôle' },
+      });
+    } finally {
+      await db.end();
+      await test.drop();
+      rmSync(before, { recursive: true, force: true });
+    }
   });
 });

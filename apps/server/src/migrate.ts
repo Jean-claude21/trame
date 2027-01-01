@@ -4,6 +4,7 @@ import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { SHARES_MIGRATIONS } from '@trame/shares';
 import { PREVIEWS_MIGRATIONS } from '@trame/previews';
+import { SYNC_MIGRATIONS } from '@trame/sync';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
@@ -50,6 +51,7 @@ try {
     SPACES_MIGRATIONS,
     STRUCTURE_MIGRATIONS,
     FILES_MIGRATIONS,
+    SYNC_MIGRATIONS,
     CALENDAR_MIGRATIONS,
     TOOLS_MIGRATIONS,
     ASSISTANT_MIGRATIONS,

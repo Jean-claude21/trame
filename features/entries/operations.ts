@@ -132,7 +132,7 @@ export const Operation = z.discriminatedUnion('op', [
 ]);
 export type Operation = z.infer<typeof Operation>;
 
-export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine', 'calendar'] as const;
+export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine', 'calendar', 'sync'] as const;
 
 export const ChangeInput = z.object({
   ops: z.array(Operation).min(1).max(200),

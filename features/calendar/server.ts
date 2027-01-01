@@ -13,15 +13,14 @@ import {
   writeEvent,
   type Calendar,
 } from './application.ts';
+import { followOfHook, runFollow, stopFollow, type SyncDeps } from '@trame/sync';
 import {
-  closeDoors,
+  calendarTool,
+  CALENDAR_TOOL,
   listSyncs,
   mirroredEvents,
-  runSync,
   startSync,
-  stopSync,
-  syncOfHook,
-  type SyncDeps,
+  stopAll,
 } from './sync.ts';
 
 export interface CalendarRoutesOptions {
@@ -37,7 +36,13 @@ export interface CalendarRoutesOptions {
  */
 export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv> {
   const { db, calendar, publicUrl } = options;
-  const deps: SyncDeps = { db, calendar, publicUrl, onError: options.onError };
+  const deps: SyncDeps = {
+    db,
+    tools: calendarTool(db, calendar),
+    vault: calendar.kind === 'none' ? null : calendar.vault,
+    publicUrl,
+    onError: options.onError,
+  };
   const app = new Hono<AccountEnv>();
   const member = requireSession(db, { terms: true });
 
@@ -52,7 +57,7 @@ export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv>
   });
 
   app.delete('/v1/me/calendar', member, async (c) => {
-    await closeDoors(deps, c.get('account'));
+    await stopAll(deps, c.get('account'));
     await calendarDisconnect(db, calendar, c.get('account'));
     return c.body(null, 204);
   });
@@ -108,23 +113,28 @@ export function calendarRoutes(options: CalendarRoutesOptions): Hono<AccountEnv>
   app.get('/v1/me/calendar/syncs', member, async (c) =>
     c.json({ syncs: await listSyncs(db, c.get('account')) }),
   );
-  app.post('/v1/me/calendar/syncs', member, async (c) =>
-    c.json(await startSync(deps, c.get('account'), await c.req.json().catch(() => ({}))), 201),
-  );
+  app.post('/v1/me/calendar/syncs', member, async (c) => {
+    const id = await startSync(deps, c.get('account'), await c.req.json().catch(() => ({})));
+    await runFollow(deps, id);
+    return c.json(
+      (await listSyncs(db, c.get('account'))).find((s) => s.id === id),
+      201,
+    );
+  });
   app.post('/v1/me/calendar/syncs/:id{[0-9a-f-]{36}}/run', member, async (c) => {
     const mine = await listSyncs(db, c.get('account'));
     if (!mine.some((s) => s.id === c.req.param('id'))) throw new AppError('sync_not_found', 404);
-    await runSync(deps, c.req.param('id'));
+    await runFollow(deps, c.req.param('id'));
     return c.json({ syncs: await listSyncs(db, c.get('account')) });
   });
   app.delete('/v1/me/calendar/syncs/:id{[0-9a-f-]{36}}', member, async (c) => {
-    await stopSync(deps, c.get('account'), c.req.param('id'));
+    await stopFollow(deps, c.get('account'), c.req.param('id'));
     return c.body(null, 204);
   });
   // The calendar's service knocks here when something changed; it says what to read, never what is in it.
   app.post('/v1/calendar/hook', (c) => {
-    const id = syncOfHook(calendar, c.req.raw.headers);
-    if (id) runSync(deps, id).catch((error: unknown) => options.onError?.(error));
+    const id = followOfHook(deps, CALENDAR_TOOL, c.req.raw.headers);
+    if (id) runFollow(deps, id).catch((error: unknown) => options.onError?.(error));
     return c.body(null, 204);
   });
 

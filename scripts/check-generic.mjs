@@ -35,6 +35,8 @@ const SKIP_DIRS = new Set(['node_modules', 'paraglide', 'messages', 'dist']);
 const COPY = ['apps/web/src/landing/', 'apps/web/src/legal/'];
 /** Where the services one can connect are listed: their proper names are not Trame's words. */
 const NAMES = ['packages/adapters/tool-presets/index.ts', 'packages/design/icons/brands.ts'];
+/** These speak a service's own words (its addresses, its calls) and give back Trame's. */
+const TRANSLATIONS = 'packages/adapters/follow-';
 const CODE = /\.(ts|tsx|mjs|sql)$/;
 
 function files(directory) {
@@ -63,6 +65,7 @@ export function checkGeneric(root, debts = {}) {
   for (const file of SOURCES.flatMap((s) => files(join(root, s)))) {
     const path = relative(root, file).split(sep).join('/');
     if (COPY.some((c) => path.startsWith(c)) || NAMES.includes(path)) continue;
+    if (path.startsWith(TRANSLATIONS)) continue;
     // A logo is named after its service.
     const code = fold(
       withoutComments(readFileSync(file, 'utf8')).replace(/\/logos\/[\w-]+/g, '/logos/'),

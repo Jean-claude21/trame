@@ -25,6 +25,7 @@ import {
 } from './api.ts';
 import { AskHow } from './AskHow.tsx';
 import { useConsole } from './context.tsx';
+import { useOpened } from './follows.ts';
 import { formatValue } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
 import { filterEntries, linkedIn, viewEntries } from './views.ts';
@@ -189,6 +190,7 @@ export function AppView({
   // A view made for some collections shows those, unless one is picked.
   const kept = holder.types.filter((t) => view.filter.types?.includes(t.id));
   const types = chosen ? [chosen] : kept.length ? kept : holder.types;
+  useOpened(types.map((t) => t.id));
   const names = {
     ...read.names,
     ...Object.fromEntries(structure.people.map((p) => [p.id, p.name])),

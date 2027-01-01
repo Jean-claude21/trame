@@ -2613,3 +2613,35 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
   .linked .crow{flex-wrap:wrap}.linked .crow .body{flex-basis:calc(100% - 46px)}.linked .crow-acts{width:100%;padding-left:46px;justify-content:space-between}
   .linked .crow-acts .btn{min-height:44px}.linked .check{min-height:44px;margin:0}.linked .crow-acts{margin-top:-6px}
 }
+
+/* 110 lists that go with a place of another tool */
+.follows{margin-top:28px}
+.follows .sec-h .btn{margin-left:auto}
+.follow-new{max-width:560px;padding:16px;margin:0 0 14px}
+.follow-new fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}
+.follow-new legend{padding:0;margin-bottom:8px;font-size:12.5px;font-weight:600}
+.follow-new small{display:block;margin-top:4px;color:var(--text-2);font-size:12px;font-weight:400}
+.follow-new small.err{color:var(--red)}
+.follow-new input[type=radio],.follow-new input[type=checkbox]{accent-color:var(--acc-fill);margin:0;flex:none}
+.follow-new .tools{display:flex;flex-wrap:wrap;gap:8px}
+.follow-new .tools label{display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--b1);border-radius:var(--r2);cursor:pointer}
+.follow-new .tools label:has(:checked){border-color:var(--acc-fill)}
+.follow-new .tools svg{width:18px;height:18px}
+.follow-new .ways label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+.follow-new .ways input,.follow-new .check input{margin-top:3px}
+.follow-new .ways small,.follow-new .check small{margin-top:1px}
+.follow-new .check{margin:0 0 16px}
+.follow-new .acts,.follow-key .acts,.stopping .acts{display:flex;flex-wrap:wrap;gap:8px}
+.follow-key{margin-bottom:14px}.follow-key>p{margin:0 0 12px;font-size:12.5px;color:var(--text-2)}
+.stopping{margin-top:4px;padding-top:12px;border-top:1px solid var(--b1)}.stopping p{margin:4px 0 12px;max-width:65ch}
+.clashes{margin:0 0 16px;padding:14px 16px;border:1px solid var(--b2);border-radius:var(--r2);background:var(--panel)}
+.clashes h3{font-size:13.5px;font-weight:600}.clashes>p{margin:2px 0 0;font-size:12.5px;color:var(--text-2)}
+.clashes ul{list-style:none;margin:0;padding:0}.clashes li{margin-top:12px}.clashes li>b{font-weight:600;font-size:13px}
+.clash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.clash button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--bg);color:var(--text);min-width:0;cursor:pointer}
+.clash button:hover{border-color:var(--acc-fill)}.clash button:disabled{opacity:.6;cursor:default}
+.clash small{color:var(--text-2);font-size:12px}.clash span{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.clash em{font-style:normal;font-size:12px;font-weight:600;margin-top:4px;text-decoration:underline;text-underline-offset:3px}
+.origin{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:12.5px;color:var(--text-2)}
+.origin svg{width:16px;height:16px;flex:none}.origin span{min-width:0}
+@media (max-width:760px){.follow-new .tools label,.follow-new .ways label,.follow-new .btn,.follows .btn,.clash button{min-height:44px}.follow-new .btn,.follows .btn{width:auto}.origin .lk{min-height:44px;display:inline-flex;align-items:center}}

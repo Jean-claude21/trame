@@ -26,9 +26,11 @@ import {
   calendarRoutes,
   localCalendar,
   mirroredEvents,
-  startCalendarSync,
+  calendarTool,
   type Calendar,
 } from '@trame/calendar';
+import { startSync, syncRoutes } from '@trame/sync';
+import { followedTools } from './syncing.ts';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
 import {
@@ -227,18 +229,6 @@ const calendar: Calendar =
           vault: sealing(config.TRAME_SECRETS_KEY),
         }
       : { kind: 'none' };
-// A collection and the person's calendar follow each other: after each write, and when Google says so.
-const following =
-  db && calendar.kind !== 'none'
-    ? startCalendarSync({
-        db,
-        calendar,
-        publicUrl: config.TRAME_PUBLIC_URL,
-        onError: (error) => log.error('calendar sync failed', { error }),
-      })
-    : null;
-if (following) onWrite(following.wrote);
-
 // Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
 // database sleeps); it is (re)registered at start when the public address is https.
 let messenger: Messenger | null = null;
@@ -292,6 +282,7 @@ const door = toolDoor({
     ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
         address: p.address,
         ...googleClient,
+        tokenAt: 'https://oauth2.googleapis.com/token',
         ...(p.scope ? { scope: p.scope } : {}),
       }))
     : [],
@@ -340,6 +331,23 @@ const tools: Tools = {
     },
   ],
 };
+// A list and a place of a tool go together (spec 110): after each write, at an opening, on the hour, or
+// when the service says so.
+const syncVault = config.TRAME_SECRETS_KEY ? sealing(config.TRAME_SECRETS_KEY) : null;
+const syncDeps = db
+  ? {
+      db,
+      vault: syncVault,
+      publicUrl: config.TRAME_PUBLIC_URL,
+      tools: [
+        ...calendarTool(db, calendar, 'Google Agenda'),
+        ...followedTools(db, tools, syncVault, !googleClient && config.NODE_ENV !== 'production'),
+      ],
+      onError: (error: unknown) => log.error('sync failed', { error }),
+    }
+  : null;
+const syncing = syncDeps ? startSync(syncDeps) : null;
+if (syncing) onWrite(syncing.wrote);
 
 // Trame's own services (spec 093): the workshop, and the catalogue with Trame's own key when there is
 // one. Every account has them as a tool; what they cost is taken from its credit.
@@ -672,6 +680,7 @@ const features = db
           submitChange(db, account, space, input, { internal: true }),
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      syncRoutes(syncDeps!, syncing?.opened),
       calendarRoutes({
         db,
         calendar,

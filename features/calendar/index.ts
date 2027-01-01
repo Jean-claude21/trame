@@ -12,7 +12,13 @@ export {
   type Calendar,
 } from './application.ts';
 export * from './mirror.ts';
-export { listSyncs, runSync, startCalendarSync, type CalendarSync, type SyncDeps } from './sync.ts';
+export {
+  calendarTool,
+  CALENDAR_TOOL,
+  listSyncs,
+  mirroredEvents,
+  type CalendarSync,
+} from './sync.ts';
 export { calendarRoutes, type CalendarRoutesOptions } from './server.ts';
 export { localCalendar } from './local.ts';
 
@@ -20,4 +26,3 @@ export const CALENDAR_MIGRATIONS: MigrationSource = {
   scope: 'calendar',
   dir: join(import.meta.dirname, 'migrations'),
 };
-export { mirroredEvents } from './sync.ts';

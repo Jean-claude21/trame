@@ -52,8 +52,17 @@ describe.skipIf(!adminUrl)('the master key is changed (spec 109)', { timeout: 60
     const aad = `browser:${account.id}`;
     await withSystem(db, async (c) => {
       // The tables of the features not installed here, empty.
-      for (const { table, id } of SEALED.filter((s) => !['tools', 'browsers'].includes(s.table)))
+      for (const { table, id } of SEALED.filter(
+        (s) => !['tools', 'browsers', 'follow_keys'].includes(s.table),
+      ))
         await c.query(`create table ${table} (${id} uuid, sealed text)`).catch(() => undefined);
+      // A key has two owners' words: the account and the tool (spec 110).
+      await c.query('create table follow_keys (account_id uuid, tool text, sealed text)');
+      await c.query('insert into follow_keys values ($1, $2, $3)', [
+        account.id,
+        'sample',
+        createVault(former).seal('its key', `follow-key:${account.id}:sample`),
+      ]);
       await c.query('insert into browsers (account_id, machine, sealed) values ($1, $2, $3)', [
         account.id,
         'm',
@@ -68,9 +77,9 @@ describe.skipIf(!adminUrl)('the master key is changed (spec 109)', { timeout: 60
     // While one replaces the other, both open.
     expect(createVault(now, former).open(await kept(), aad)).toBe('secret');
     expect(() => createVault(now).open('v1:AAAA', aad)).toThrow();
-    expect(await reseal(db, now, former)).toBe(1);
+    expect(await reseal(db, now, former)).toBe(2);
     expect(createVault(now).open(await kept(), aad)).toBe('secret');
     expect(() => createVault(former).open('v1:AAAA', aad)).toThrow();
-    expect(SEALED).toHaveLength(5);
+    expect(SEALED).toHaveLength(6);
   });
 });
