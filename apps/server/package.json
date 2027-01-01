@@ -43,6 +43,8 @@
     "@trame/administration": "workspace:*",
     "@trame/assistant": "workspace:*",
     "@trame/remote-browser": "workspace:*",
+    "@trame/remote-computer": "workspace:*",
+    "@trame/computer": "workspace:*",
     "@trame/browser": "workspace:*",
     "@trame/calendar": "workspace:*",
     "@trame/connector": "workspace:*",

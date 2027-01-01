@@ -1146,3 +1146,15 @@ Pris le 01/01/2027 (spec 112).
 - Trame lit les listes de lui-même dès le départ : **une phrase sur l'accueil le dit**, avec « Continuer » et « Réduire ».
 - Elle s'adresse aussi aux personnes déjà inscrites, une seule fois, sur tous leurs appareils.
 - « Réduire » ouvre le réglage ; seule une réponse fait disparaître la phrase.
+
+## D-106 — Un ordinateur par personne, sans internet, à part du navigateur
+
+Pris le 01/01/2027 (spec 113).
+
+- **Deux machines.** Le navigateur tient les connexions de la personne ; un programme écrit par une IA n'en approche jamais.
+- **Pas d'internet pour un programme.** Il reçoit des fichiers et en rend. Une consigne cachée dans un fichier ne peut rien faire sortir.
+- **Rien n'est montré sans avoir été ouvert.** Le fichier est relu, ses formules recalculées ; absent, vide ou en erreur, le programme a échoué.
+- **Dans un travail, l'étape dit ce qu'elle veut, jamais comment** : le programme s'écrit au moment de l'étape, avec ce que les précédentes ont donné, et une seconde fois s'il échoue.
+- **Un programme à la fois** par personne. Après 90 secondes, la conversation continue, et la fin y est dite.
+- **Trame endort la machine** une minute après le dernier usage ; seul le temps éveillé compte, dans le même crédit.
+- **Des outils existants** : pandas, openpyxl, python-docx, LibreOffice, bubblewrap. E2B, Daytona et Jupyter Kernel Gateway ne sont pas retenus (raisons dans la spec).

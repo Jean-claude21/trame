@@ -24,7 +24,8 @@ export { handsOf, tellWork } from './hands.ts';
 export { weighOf } from './checking.ts';
 export { judgeOf, wordsOf } from './rules.ts';
 export { forgetOwnAi, readOwnAi } from './own.ts';
-export { seeFile } from './give.ts';
+export { givenFile, seeFile } from './give.ts';
+export { tellRun } from './computing.ts';
 export { assistantRoutes } from './server.ts';
 
 export const ASSISTANT_MIGRATIONS: MigrationSource = {

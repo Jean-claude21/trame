@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@trame/remote-browser": "workspace:*"
+    "@trame/remote-browser": "workspace:*",
+    "@trame/remote-computer": "workspace:*"
   },
   "devDependencies": {
     "@types/ws": "^8.5.0",

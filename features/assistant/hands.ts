@@ -3,6 +3,7 @@ import { AppError, withAccount } from '@trame/platform';
 import { accountById, type Account } from '@trame/accounts';
 import { callTool, listTools } from '@trame/tools';
 import { type Hands, type Outcome, type KeptStep, type WorkView } from '@trame/works';
+import { computeStep } from './computing.ts';
 import { doTool, keepIn, readAlone, spaceFor, type AssistantDeps } from './application.ts';
 
 const KIND = {
@@ -68,6 +69,15 @@ async function think(
 export const handsOf = (deps: AssistantDeps): Hands => ({
   async check(account, step) {
     if (step.use === 'think') return { reads: true };
+    if (step.use === 'trame' && step.gesture === 'compute') {
+      if (!deps.computer) throw new AppError('computer_none', 409);
+      // Written here, its braces would be taken for what other steps gave.
+      if (typeof step.input.ask !== 'string' || 'code' in step.input)
+        throw new AppError('invalid_work', 400, {
+          step: step.name,
+          why: 'compute takes {ask: in words, files?, data?}, never code',
+        });
+    }
     if (step.use === 'trame') return { reads: step.gesture !== 'remember' };
     const named = step.tool.trim().toLowerCase();
     const tool = (await listTools(deps.db, account)).find(
@@ -96,7 +106,17 @@ export const handsOf = (deps: AssistantDeps): Hands => ({
 
 async function act(
   deps: AssistantDeps,
-  { account, spaceId, timeZone, step, input, before, unit, routine }: Parameters<Hands['act']>[0],
+  {
+    account,
+    spaceId,
+    timeZone,
+    step,
+    input,
+    before,
+    unit,
+    routine,
+    work,
+  }: Parameters<Hands['act']>[0],
 ): Promise<Outcome> {
   if (step.use === 'think') return think(deps, account, step, String(input.ask), before);
   if (step.use === 'tool') {
@@ -120,6 +140,8 @@ async function act(
         ? { state: 'waiting', callId: answer.id }
         : { state: 'failed', detail: answer.text };
   }
+  if (step.gesture === 'compute')
+    return computeStep(deps, account, spaceId, { name: step.name, input, before, work: work.id });
   const turn = {
     account,
     space: await spaceFor(deps.db, account, spaceId),

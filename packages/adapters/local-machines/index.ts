@@ -1,3 +1,4 @@
+export { localComputers, localPython } from './computers.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

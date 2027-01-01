@@ -4,16 +4,20 @@ const API = 'https://api.agent37.com/v1';
 /** The port the program of the machine listens on. */
 const PORT = 8000;
 
-/** What a person's browser runs on (implements the browser feature's Machines). */
+/** What a person's browser, or their computer, runs on (the browser's Machines, the computer's Computers). */
 export function machines(options: {
   key: string;
   /** The image registered for it: see image.ts. */
   template?: string | undefined;
+  /** What it is for, said on the machine itself. */
+  name?: string;
+  disk?: number;
   region?: string | undefined;
   /** The most one machine may cost in a month, in millionths of a dollar: a last resort. */
   monthlyCapMicros?: number | undefined;
   fetch?: Fetch;
 }) {
+  const name = options.name ?? 'trame-browser';
   const http = options.fetch ?? ((input, init) => fetch(input, init));
   async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const r = await http(`${API}${path}`, {
@@ -35,11 +39,11 @@ export function machines(options: {
   return {
     async make(ask: { secret: string; idleSeconds: number }): Promise<string> {
       const { id } = await call<{ id: string }>('/instances', 'POST', {
-        template: options.template ?? 'trame-browser',
+        template: options.template ?? name,
         type: 'vm',
         region: options.region ?? 'eu',
-        resources: { cpu: 2, memory: 4, disk: 4 },
-        name: 'trame-browser',
+        resources: { cpu: 2, memory: 4, disk: options.disk ?? 4 },
+        name,
         metadata: { app: 'trame' },
         env: { BOX_SECRET: ask.secret },
         mount_path: '/data',

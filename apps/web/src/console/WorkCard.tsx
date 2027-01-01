@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@trame/design';
 import { call } from './api.ts';
+import { ComputerCard } from './ComputerCard.tsx';
 import { failure, useConsole } from './context.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import { useTalk } from './talk.ts';
@@ -91,6 +92,7 @@ export function WorkCard({
   const { refresh, toast } = useConsole();
   const [work, setWork] = useState<Work | null>(first ?? null);
   const [calls, setCalls] = useState<ToolCall[]>([]);
+  const [made, setMade] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ended = useRef(onOver);
@@ -128,6 +130,20 @@ export function WorkCard({
     })();
     return () => gone.abort();
   }, [id, busy]);
+
+  // What its programs made is taken from its card (spec 113); nothing on an installation without.
+  const done = work?.state === 'done';
+  useEffect(() => {
+    if (!done) return;
+    let here = true;
+    void call<{ runs: string[] }>('GET', `/v1/me/computer/works/${id}`).then(
+      (r) => here && setMade(r.runs),
+      () => undefined,
+    );
+    return () => {
+      here = false;
+    };
+  }, [id, done]);
 
   const asked = work?.steps.flatMap((s) => s.calls).join() ?? '';
   useEffect(() => {
@@ -204,6 +220,9 @@ export function WorkCard({
       ) : null}
       {calls.map((c) => (
         <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
+      ))}
+      {made.map((run) => (
+        <ComputerCard key={run} id={run} />
       ))}
       {work.state === 'waiting' && work.detail !== 'call' ? (
         <div className="workc-a">

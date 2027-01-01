@@ -500,7 +500,7 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'starts a work in steps in a space; each step keeps the rights the person gave',
     route: 'POST /v1/spaces/:space/works',
     input:
-      '{name, timeZone, steps:[{name, use:"tool", tool, action, input} | {name, use:"trame", gesture:"find"|"count"|"show"|"remember"|"search_web", input} | {name, use:"think", ask, gives?:{part:"text"|"number"|"yes_no"|"list"}, hard?:true (only for comparing or planning under several constraints: a stronger AI, which costs more)}]}; {1.part} reads what step 1 gave, each:"{1.part}" does a step for each of a list as {item}, asks:true waits for their word',
+      '{name, timeZone, steps:[{name, use:"tool", tool, action, input} | {name, use:"trame", gesture:"find"|"count"|"show"|"remember"|"search_web"|"compute", input (compute: {ask: what a program must do and the files it must make, in words, files?:[ids], data?})} | {name, use:"think", ask, gives?:{part:"text"|"number"|"yes_no"|"list"}, hard?:true (only for comparing or planning under several constraints: a stronger AI, which costs more)}]}; {1.part} reads what step 1 gave, each:"{1.part}" does a step for each of a list as {item}, asks:true waits for their word',
   },
   work_stop: {
     does: 'stops a work in steps: nothing more starts',
@@ -716,6 +716,13 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/me/browser/hand': { why: 'the person takes the hand, or gives it back' },
   'PATCH /v1/me/browser/sites/:': { why: 'an AI never widens what it may open', page: 'accounts' },
   'DELETE /v1/me/browser/sites/:': { why: 'their sign-ins are theirs', page: 'accounts' },
+  'GET /v1/me/computer': { why: 'their own computer; a work uses it by a step', page: 'accounts' },
+  'DELETE /v1/me/computer': { why: 'the files it keeps are theirs', page: 'accounts' },
+  'GET /v1/me/computer/runs/:': { why: 'the card of a program, for the person’s own screen' },
+  'GET /v1/me/computer/works/:': { why: 'the files of a work, for the person’s own screen' },
+  'POST /v1/me/computer/runs/:/stop': { why: 'the person stops what runs for them' },
+  'GET /v1/me/computer/files/:': { why: 'a file for their browser' },
+  'POST /v1/computer/told/:': { why: 'their computer itself, when a program ends' },
   'DELETE /v1/me/browser': { why: 'their sign-ins are theirs', page: 'accounts' },
   'PUT /v1/me/sources/:/key': { why: 'a key is a secret', page: 'services' },
   'DELETE /v1/me/sources/:/key': { why: 'their keys are theirs', page: 'services' },

@@ -1,6 +1,7 @@
 /**
- * Builds the browser's image where the machines run, and registers it: run by hand when apps/browser
- * changes. TRAME_MACHINES_KEY=… node packages/adapters/machines/image.ts
+ * Builds the image of the browser, or of the computer, where the machines run, and registers it: run by hand
+ * when apps/browser or apps/computer changes.
+ * TRAME_MACHINES_KEY=… node packages/adapters/machines/image.ts browser|computer
  */
 import { execFileSync } from 'node:child_process';
 
@@ -16,14 +17,15 @@ const call = async (path: string, body?: unknown) => {
   if (!r.ok) throw new Error(`${path}: ${r.status} ${(await r.text()).slice(0, 400)}`);
   return (await r.json()) as Record<string, string>;
 };
-const folder = new URL('../../../apps/browser/', import.meta.url);
+const what = process.argv[2] === 'computer' ? 'computer' : 'browser';
+const folder = new URL(`../../../apps/${what}/`, import.meta.url);
 const packed = execFileSync(
   'tar',
   ['--exclude=*.test.ts', '-czf', '-', 'Dockerfile', 'package.json', 'src'],
   { cwd: folder, maxBuffer: 50_000_000 },
 );
 const build = await call('/template-builds', {
-  name: process.env.TRAME_MACHINES_TEMPLATE ?? 'trame-browser',
+  name: process.env.TRAME_IMAGE ?? `trame-${what}`,
   size_bytes: packed.length,
   default_port: 8000,
 });

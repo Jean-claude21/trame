@@ -13,6 +13,7 @@ import { ACCOUNTS_MIGRATIONS, signUp } from '@trame/accounts';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { BROWSER_MIGRATIONS } from '@trame/browser';
+import { COMPUTER_MIGRATIONS } from '@trame/computer';
 import { reseal, SEALED } from './reseal.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -29,6 +30,7 @@ describe.skipIf(!adminUrl)('the master key is changed (spec 109)', { timeout: 60
       SPACES_MIGRATIONS,
       TOOLS_MIGRATIONS,
       BROWSER_MIGRATIONS,
+      COMPUTER_MIGRATIONS,
     ]);
   });
   afterAll(async () => {
@@ -53,7 +55,7 @@ describe.skipIf(!adminUrl)('the master key is changed (spec 109)', { timeout: 60
     await withSystem(db, async (c) => {
       // The tables of the features not installed here, empty.
       for (const { table, id } of SEALED.filter(
-        (s) => !['tools', 'browsers', 'follow_keys'].includes(s.table),
+        (s) => !['tools', 'browsers', 'computers', 'follow_keys'].includes(s.table),
       ))
         await c.query(`create table ${table} (${id} uuid, sealed text)`).catch(() => undefined);
       // A key has two owners' words: the account and the tool (spec 110).
@@ -80,6 +82,6 @@ describe.skipIf(!adminUrl)('the master key is changed (spec 109)', { timeout: 60
     expect(await reseal(db, now, former)).toBe(2);
     expect(createVault(now).open(await kept(), aad)).toBe('secret');
     expect(() => createVault(former).open('v1:AAAA', aad)).toThrow();
-    expect(SEALED).toHaveLength(6);
+    expect(SEALED).toHaveLength(7);
   });
 });

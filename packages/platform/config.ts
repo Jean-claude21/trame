@@ -29,6 +29,8 @@ const Env = z.object({
   // The machines where people's browsers run (spec 109): without the key, Trame holds none.
   TRAME_MACHINES_KEY: optional,
   TRAME_MACHINES_TEMPLATE: optional,
+  // The image of their computers (spec 113).
+  TRAME_COMPUTER_TEMPLATE: optional,
   TRAME_MACHINES_REGION: optional,
   /** What an hour of a machine awake costs, in dollars. */
   TRAME_MACHINES_HOURLY: z.coerce.number().min(0).max(10).default(0.0155),

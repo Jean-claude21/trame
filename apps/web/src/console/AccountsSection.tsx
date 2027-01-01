@@ -48,7 +48,8 @@ export function AccountsSection() {
   const { space, revision, refresh, toast } = useConsole();
   const [all, setAll] = useState<{ linked: Linked[]; silent: string[] } | null>();
   const [made, setMade] = useState(false);
-  const [leaving, setLeaving] = useState<Linked | 'browser' | null>(null);
+  const [computer, setComputer] = useState(false);
+  const [leaving, setLeaving] = useState<Linked | 'browser' | 'computer' | null>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let here = true;
@@ -59,6 +60,10 @@ export function AccountsSection() {
     // No browser on this installation: nothing to say of it.
     void call<{ made: boolean }>('GET', '/v1/me/browser').then(
       (r) => here && setMade(r.made),
+      () => undefined,
+    );
+    void call<{ made: boolean }>('GET', '/v1/me/computer').then(
+      (r) => here && setComputer(r.made),
       () => undefined,
     );
     return () => {
@@ -225,7 +230,31 @@ export function AccountsSection() {
           </button>
         </p>
       ) : null}
-      {leaving ? (
+      {computer ? (
+        <p className="fnote">
+          {m.computer_here()}{' '}
+          <button className="btn sm ghost" type="button" onClick={() => setLeaving('computer')}>
+            {m.computer_erase()}
+          </button>
+        </p>
+      ) : null}
+      {leaving === 'computer' ? (
+        <Sure
+          title={m.computer_erase_sure()}
+          stops={[m.computer_erase_stops()]}
+          stays={[m.computer_erase_stays()]}
+          action={m.computer_erase()}
+          onYes={async () => {
+            await act(async () => {
+              await call('DELETE', '/v1/me/computer');
+              setComputer(false);
+              return m.computer_gone();
+            });
+            setLeaving(null);
+          }}
+          onClose={() => setLeaving(null)}
+        />
+      ) : leaving ? (
         <Sure
           title={
             leaving === 'browser'

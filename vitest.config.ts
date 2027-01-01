@@ -9,6 +9,7 @@ export default defineConfig({
       'apps/server/**/*.test.ts',
       'apps/workshop/**/*.test.ts',
       'apps/browser/**/*.test.ts',
+      'apps/computer/**/*.test.ts',
       'apps/web/src/**/*.test.{ts,tsx}',
       'features/**/*.test.ts',
       'packages/**/*.test.ts',

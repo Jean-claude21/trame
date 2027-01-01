@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** What Trame does by itself that a step may use; what is final stays with the person. */
-export const GESTURES = ['find', 'count', 'show', 'remember', 'search_web'] as const;
+export const GESTURES = ['find', 'count', 'show', 'remember', 'search_web', 'compute'] as const;
 
 const Common = {
   /** What it does, in the person's words: its line on the screen. */
@@ -76,8 +76,9 @@ export const MANY = 10;
 export const MOST_MICRO = 250_000;
 /** The most one step may do, even after a yes. */
 export const MOST = 100;
-/** What reads is tried again; what acts never is, by itself. */
-export const triesOf = (step: { reads: boolean }) => (step.reads ? 3 : 1);
+/** What reads is tried again; what acts never is, by itself. A program is put right within its own step. */
+export const triesOf = (step: { reads: boolean; gesture?: string }) =>
+  step.reads && step.gesture !== 'compute' ? 3 : 1;
 
 /** What a step gave, to be read by the next ones: its structure when it has one. */
 export function valueOf(text: string | null): unknown {

@@ -176,6 +176,8 @@ export type Shown =
   | { kind: 'work'; id: string }
   /** The person's browser at work: where it is, and why it waits for their hand (spec 109). */
   | { kind: 'browser'; id: string; at: string; title: string; wait: BrowserWait | null }
+  /** A program run on the person's computer: followed, stopped, its files taken from there (spec 113). */
+  | { kind: 'computer'; id: string; failed: boolean }
   /** The pages an answer comes from: always seen, whatever the words cite (spec 071). */
   | { kind: 'sources'; id: string; pages: Source[] }
   /** A connected service that worked for this answer, and what it did (spec 085). */
@@ -593,11 +595,13 @@ export function recall(shown: Shown[]): string {
               ? `sources shown: ${s.pages.map((p) => p.url).join(', ')}`
               : s.kind === 'connect'
                 ? `offered to connect ${s.name}`
-                : s.kind === 'work'
-                  ? `started the work ${s.id}`
-                  : s.kind === 'followed'
-                    ? `followed the skill ${s.name}; a correction of it is learnt there`
-                    : `asked the person’s word on call ${s.id}`,
+                : s.kind === 'computer'
+                  ? `ran a program on their computer; compute {run:"${s.id}"} reads what it gave`
+                  : s.kind === 'work'
+                    ? `started the work ${s.id}`
+                    : s.kind === 'followed'
+                      ? `followed the skill ${s.name}; a correction of it is learnt there`
+                      : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

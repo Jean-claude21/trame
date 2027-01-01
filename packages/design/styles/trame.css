@@ -2591,6 +2591,16 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .brow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .brow-t b{font-weight:550;overflow-wrap:anywhere}.brow-t small{font-size:12.5px;line-height:18px;color:var(--text-2);overflow-wrap:anywhere}
 .brow .btn{flex:none}
+.prog{width:100%;margin-top:10px;padding:10px 12px}.prog header{display:flex;align-items:center;gap:12px}
+.prog .lg{flex:none;color:var(--text-2)}.prog .lg svg{width:18px;height:18px;display:block}.prog header .btn{flex:none}
+.prog-l{font-variant-numeric:tabular-nums;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.prog ul{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--b1)}
+.prog li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--b1)}
+.prog-f{flex:1;min-width:0;display:flex;flex-direction:column}.prog-f b{font-weight:550;overflow-wrap:anywhere}.prog-f small{font-size:12.5px;line-height:18px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.prog-a{display:flex;gap:6px;flex:none}
+.prog details{margin-top:8px}.prog summary{cursor:pointer;font-size:12.5px;line-height:24px;color:var(--text-2);width:fit-content}.prog summary:hover{color:var(--text)}
+.prog pre{margin:6px 0 0;max-height:320px;overflow:auto;padding:10px 12px;background:var(--section);border-radius:var(--r2);font-size:12.5px;line-height:19px}
+@media (max-width:760px){.prog li{flex-wrap:wrap}.prog-f{flex-basis:100%}.prog-a{flex:1}.prog-a .btn{flex:1;justify-content:center}.prog .btn{min-height:44px}.prog summary{line-height:44px}}
 .browin{width:min(1180px,calc(100vw - 48px));height:min(860px,calc(100dvh - 48px));max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--b2);border-radius:var(--r3);background:var(--popover);color:var(--text);overflow:hidden}
 .browin[open]{display:flex;flex-direction:column}.browin::backdrop{background:rgb(0 0 0/.32)}
 .browin header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b1)}

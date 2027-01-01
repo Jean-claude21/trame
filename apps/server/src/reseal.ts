@@ -13,6 +13,7 @@ export const SEALED = [
   { table: 'own_ai', id: 'account_id', context: 'ai' },
   { table: 'follow_keys', id: "account_id || ':' || tool", context: 'follow-key' },
   { table: 'browsers', id: 'account_id', context: 'browser' },
+  { table: 'computers', id: 'account_id', context: 'computer' },
 ] as const;
 
 type Db = Parameters<typeof withSystem>[0];

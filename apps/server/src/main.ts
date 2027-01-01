@@ -18,7 +18,7 @@ import {
   submitChange,
 } from '@trame/entries';
 import { accessRoutes } from '@trame/access';
-import { driveEmail, filesRoutes, type Originals } from '@trame/files';
+import { driveEmail, fileContent, filesRoutes, type Originals } from '@trame/files';
 import {
   calendarDisconnect,
   calendarEmail,
@@ -77,6 +77,7 @@ import {
   checkLimit,
   spend,
   assistantRoutes,
+  givenFile,
   handsOf,
   judgeOf,
   wordsOf,
@@ -84,6 +85,7 @@ import {
   lookAlone,
   readAlone,
   seeFile,
+  tellRun,
   tellWork,
   tidyAlone,
   weighOf,
@@ -139,6 +141,14 @@ import {
   startSweep,
   type BrowserDeps,
 } from '@trame/browser';
+import {
+  compute,
+  computerRoutes,
+  eraseComputer,
+  startRuns,
+  takeFile,
+  type ComputerDeps,
+} from '@trame/computer';
 import { linkedRoutes } from '@trame/linked';
 import { createApp } from './app.ts';
 import { linkedDeps } from './linked.ts';
@@ -539,6 +549,47 @@ if (assistant && browser) {
   startSweep(browser);
 }
 
+// The computer of each person (spec 113): apart from their browser, it runs programs and keeps no sign-in.
+async function computerMachines(): Promise<ComputerDeps['machines'] | null> {
+  if (config.TRAME_MACHINES_KEY)
+    return machines({
+      key: config.TRAME_MACHINES_KEY,
+      name: 'trame-computer',
+      template: config.TRAME_COMPUTER_TEMPLATE,
+      region: config.TRAME_MACHINES_REGION,
+      disk: 10,
+    });
+  if (config.NODE_ENV === 'production') return null;
+  const { localComputers, localPython } = await import('@trame/adapter-local-machines');
+  const python = localPython();
+  return python ? localComputers({ dir: `${config.TRAME_FILES_DIR}/computers`, python }) : null;
+}
+const programs = assistant && config.TRAME_SECRETS_KEY ? await computerMachines() : null;
+const computer: ComputerDeps | null =
+  assistant && programs && config.TRAME_SECRETS_KEY
+    ? {
+        db: assistant.db,
+        machines: programs,
+        vault: sealing(config.TRAME_SECRETS_KEY),
+        hourly: Math.round(config.TRAME_MACHINES_HOURLY * 1_000_000),
+        publicUrl: config.TRAME_PUBLIC_URL,
+        check: (accountId) => checkLimit(assistant, accountId),
+        spend: (accountId, cost) => spend(assistant.db, accountId, cost),
+        file: async (account, spaceId, id) =>
+          givenFile(account, id) ??
+          (await fileContent(assistant.db, originals, account, spaceId, id)),
+        told: (run, talk, account) => tellRun(assistant, run, talk, account),
+        onError: (error) => log.error('a computer failed', { error }),
+      }
+    : null;
+if (assistant && computer) {
+  assistant.computer = {
+    run: (account, input, where) => compute(computer, account, input, where),
+    file: (account, id) => takeFile(computer, account, id),
+  };
+  await startRuns(computer);
+}
+
 // Works in steps: each step with the person's own rights, its end told in the conversation it came from.
 const works: WorksDeps | null = assistant
   ? {
@@ -720,10 +771,12 @@ const features = db
           await calendarDisconnect(db, calendar, account);
           // Their machine goes with them, and every sign-in it kept.
           if (browser) await eraseBrowser(browser, account.id);
+          if (computer) await eraseComputer(computer, account.id, true);
         },
       }),
       routinesRoutes({ db, deps: routineDeps }),
       ...(browser ? [browserRoutes(browser)] : []),
+      ...(computer ? [computerRoutes(computer)] : []),
       linkedRoutes(
         db,
         linkedDeps({

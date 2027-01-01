@@ -10,6 +10,8 @@ export type Shown =
   /** A service to connect, to go on (spec 102). */
   | { kind: 'connect'; id: string; name: string }
   | { kind: 'work'; id: string }
+  /** A program on the person's computer (spec 113). */
+  | { kind: 'computer'; id: string; failed: boolean }
   /** Trame in the person's browser, and what it waits for there (spec 109). */
   | {
       kind: 'browser';

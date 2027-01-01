@@ -415,6 +415,17 @@ export async function giveFile(space: string, file: File): Promise<GivenFile> {
   form.set('file', file);
   return (await post(`/v1/spaces/${space}/talk/files`, form)).json() as Promise<GivenFile>;
 }
+/** A file a program made on the person's computer (spec 113). */
+export async function takeMade(file: { id: string; name: string }): Promise<File> {
+  const response = await fetch(`/v1/me/computer/files/${file.id}`, { credentials: 'same-origin' });
+  if (!response.ok) {
+    const json = (await response.json().catch(() => null)) as { error?: { code: string } } | null;
+    throw new ApiError(json?.error?.code ?? 'internal', response.status);
+  }
+  return new File([await response.blob()], file.name, {
+    type: response.headers.get('content-type') ?? '',
+  });
+}
 /** A drawing made a file, its rows read again. */
 export async function makeFile(space: string, visual: Visual, format: FileFormat): Promise<File> {
   const response = await post(

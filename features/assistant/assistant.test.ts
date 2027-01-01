@@ -1,6 +1,6 @@
 import { PLANS_MIGRATIONS } from '@trame/plans';
 import { pictureId, placed } from '@trame/render';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SKILLS_MIGRATIONS } from '@trame/skills';
 import { Hono } from 'hono';
@@ -16,7 +16,12 @@ import {
   withSystem,
   type Database,
 } from '@trame/platform';
-import { ACCOUNTS_MIGRATIONS, accountsRoutes, type OutgoingMail } from '@trame/accounts';
+import {
+  accountById,
+  ACCOUNTS_MIGRATIONS,
+  accountsRoutes,
+  type OutgoingMail,
+} from '@trame/accounts';
 import { SPACES_MIGRATIONS, spacesRoutes } from '@trame/spaces';
 import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
@@ -31,6 +36,7 @@ import {
   assistantRoutes,
   handsOf,
   hearNote,
+  tellRun,
   tellWork,
   tidyAlone,
   workAlone,
@@ -1081,5 +1087,91 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(await run()).toMatchObject({ lastState: 'nothing' });
     expect(outbox).toHaveLength(1);
     expect(ada).toBeTruthy();
+  });
+  it('113: a program shows at once, its failed try gives way, and its file is put away by its id', async () => {
+    const [one, two, made] = [randomUUID(), randomUUID(), randomUUID()];
+    const ran = [one, two];
+    const wheres: Json[] = [];
+    deps.computer = {
+      run: async (_who, _input, { started, ...where }) => {
+        wheres.push(where);
+        const id = ran[wheres.length - 1]!;
+        started?.(id);
+        return { run: { id, state: id === one ? 'failed' : 'done' }, text: `ran ${id}` };
+      },
+      file: async (who, id) =>
+        who.id === ada && id === made
+          ? { name: 'total.csv', mime: 'text/csv', bytes: new TextEncoder().encode('total,42') }
+          : null,
+    };
+    const ask = { name: 'Réunir', code: 'print(1)' };
+    steps = [
+      { calls: [['compute', ask]] },
+      { calls: [['compute', ask]] },
+      { calls: [['keep_file', { file: made }]] },
+      { text: 'Prêt.' },
+    ];
+    const events = await say({ text: 'Réunis ces tableaux et range le total' });
+    expect(asked[0]!.tools.map((t) => t.name)).toContain('compute');
+    const cards = events.filter((e) => e.type === 'shown' && e.shown.kind === 'computer');
+    // Shown when it starts, then as it ended.
+    expect(cards.map((e) => [e.shown.id, e.shown.failed])).toEqual([
+      [one, false],
+      [one, true],
+      [two, false],
+      [two, false],
+    ]);
+    const { id: talk } = events.find((e) => e.type === 'talk')!;
+    expect(wheres[0]).toMatchObject({ spaceId: space, talk, patienceMs: 90_000 });
+    expect(stored.at(-1)).toBe('total.csv');
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    const kept = messages.at(-1).shown.filter((s: Json) => s.kind === 'computer');
+    expect(kept).toEqual([{ kind: 'computer', id: two, failed: false }]);
+    // Its end, told once the conversation has gone on.
+    const account = (await accountById(db, ada))!;
+    await tellRun(deps, { id: one, name: 'Réunir', state: 'done' } as never, talk, account);
+    const after = (await json('GET', `/v1/me/talks/${talk}`)).messages.at(-1);
+    expect(after).toMatchObject({ text: 'C’est prêt : Réunir.', shown: [{ kind: 'computer', id: one }] }); // prettier-ignore
+    delete deps.computer;
+    steps = [{ text: 'Non.' }];
+    asked.length = 0;
+    await say({ text: 'Et maintenant ?' });
+    expect(asked[0]!.tools.map((t) => t.name)).not.toContain('compute');
+  });
+  it('113: a step of a work is asked in words, and its program written again once', async () => {
+    const codes: Json[] = [];
+    let good = 2;
+    deps.computer = {
+      run: async (_who, input, where) => {
+        codes.push({ ...(input as Json), where });
+        const done = codes.length >= good;
+        return { run: { id: randomUUID(), state: done ? 'done' : 'failed' }, text: done ? 'total 42' : 'FAILED: no column' }; // prettier-ignore
+      },
+      file: async () => null,
+    };
+    const start = (input: Json) =>
+      json('POST', `/v1/spaces/${space}/works`, {
+        name: 'Total',
+        steps: [{ name: 'Calculer', use: 'trame', gesture: 'compute', input }],
+      });
+    expect((await start({ code: 'print(1)' })).error.code).toBe('invalid_work');
+    const ends = async (id: string) => {
+      await worksIdle();
+      return json('GET', `/v1/me/works/${id}`);
+    };
+    const program = (code: string) =>
+      ({ calls: [['program', { code, gives: ['t.csv'] }]] }) as never;
+    steps = [program('a'), program('b')];
+    const work = await start({ ask: 'Additionne', data: [20, 22] });
+    expect((await ends(work.id)).state).toBe('done');
+    expect(codes.map((c) => c.code)).toEqual(['a', 'b']);
+    expect(codes[1]).toMatchObject({ data: [20, 22], where: { spaceId: space, work: work.id } });
+    expect(JSON.stringify(asked.at(-1)!.items)).toContain('no column');
+    // Wrong twice: said, and not tried for ever.
+    [codes.length, good] = [0, 9];
+    steps = [program('c'), program('d'), program('e')];
+    expect((await ends((await start({ ask: 'Additionne' })).id)).state).toBe('failed');
+    expect(codes).toHaveLength(2);
+    delete deps.computer;
   });
 });
