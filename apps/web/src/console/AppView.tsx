@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -15,7 +15,6 @@ import {
   canApply,
   canAddIn,
   canPropose,
-  canShape,
   MAX_ENTRIES,
   type EntriesRead,
   type Entry,
@@ -23,11 +22,12 @@ import {
   type Type,
   type View,
 } from './api.ts';
+import { AppHead } from './AppHead.tsx';
 import { AskHow } from './AskHow.tsx';
 import { useConsole } from './context.tsx';
 import { useOpened } from './follows.ts';
 import { formatValue } from './format.ts';
-import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
+import { viewScope, viewsOf, type Holder } from './holders.tsx';
 import { filterEntries, linkedIn, viewEntries } from './views.ts';
 import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './Dashboard.tsx';
@@ -37,18 +37,14 @@ import { TimelineView } from './TimelineView.tsx';
 import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { KanbanView } from './KanbanView.tsx';
-import { KIND_ICON } from './kinds.ts';
 import { columnsOf, isNamed, linkText, omit } from './table.ts';
 import { csvOf, saveText } from './csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from './Calendar.tsx';
 import { TypeTable } from './Grid.tsx';
-import { TypeOptions } from './TypeOptions.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { OnDevice } from './OnDevice.tsx';
-import { ShareButton } from '@/shares/ShareButton.tsx';
-import { SharedLink } from '@/shares/SharedLink.tsx';
 
 /** The views that read today's date. */
 const CLOCKED = new Set<string>(['calendar', 'timeline', 'tracker', 'chart', 'overview']);
@@ -162,13 +158,6 @@ export function AppView({
   const { viewer, space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const [filterOpen, setFilterOpen] = useState(Boolean(query));
-  const tabsRef = useRef<HTMLDivElement>(null);
-  // When the tabs overflow, the chosen one is scrolled into sight.
-  useEffect(() => {
-    tabsRef.current
-      ?.querySelector('.vt.on')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [viewId]);
   const chosen = holder.types.find((t) => t.id === only);
   const saved = viewsOf(structure, holder);
   // The table is always there: saved views come after it, unless one of them is a table.
@@ -235,8 +224,7 @@ export function AppView({
     search({ set: Object.keys(all).length ? all : undefined });
   };
   const [saving, setSaving] = useState(false);
-  // On a phone: the tools in words, and choosing several entries.
-  const [more, setMore] = useState(false);
+  // On a phone: choosing several entries.
   const [picking, setPicking] = useState(false);
   async function save() {
     setSaving(true);
@@ -431,139 +419,22 @@ export function AppView({
   };
   return (
     <>
-      <div className="apph">
-        <h1>
-          <HolderMark holder={holder} />
-          {holder.name}
-        </h1>
-        <div className="vts" ref={tabsRef} role="tablist" aria-label={m.views_label()}>
-          {tabs.map((v) => (
-            <Link
-              key={v.id || 'table'}
-              role="tab"
-              aria-selected={v === tab}
-              className={`vt${v === tab ? ' on' : ''}`}
-              to="."
-              search={(p: Record<string, unknown>) => ({
-                ...p,
-                v: v.id || undefined,
-                add: undefined,
-                set: undefined,
-              })}
-            >
-              <Icon name={KIND_ICON[v.kind]} />
-              {v.name}
-            </Link>
-          ))}
-        </div>
-        <button
-          className="iconbtn ph-only"
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={more}
-          aria-label={m.more_tools()}
-          onClick={() => setMore(true)}
-        >
-          <Icon name="i-more" />
-        </button>
-        {more ? <div className="drop-catch" onClick={() => setMore(false)} /> : null}
-        <div
-          className={`apph-more${more ? ' on' : ''}`}
-          // Each tool closes it; picking in the list of lists does too, once picked.
-          onClick={(e) => (e.target as HTMLElement).closest('a,button') && setMore(false)}
-          onChange={() => setMore(false)}
-          onKeyDown={(e) => e.key === 'Escape' && setMore(false)}
-        >
-          {view.id && canShape(space) ? (
-            <Link
-              className="iconbtn"
-              to="."
-              search={(p: Record<string, unknown>) => ({
-                ...p,
-                add: `view:${view.id}`,
-                e: undefined,
-              })}
-              aria-label={m.view_edit({ name: view.name })}
-              title={m.view_edit({ name: view.name })}
-            >
-              <Icon name="i-pen" />
-            </Link>
-          ) : null}
-          {types.length && canPropose(space.role) && !space.shared ? (
-            <Link
-              className="iconbtn"
-              to="."
-              search={(p: Record<string, unknown>) => ({ ...p, add: 'view', e: undefined })}
-              aria-label={m.view_new()}
-              title={m.view_new()}
-            >
-              <Icon name="i-plus" />
-            </Link>
-          ) : null}
-          <div className="sp" />
-          {holder.types.length > 1 ? (
-            <select
-              className="finp sm only-pick"
-              aria-label={m.only_label()}
-              value={chosen?.id ?? ''}
-              onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
-            >
-              <option value="">{m.only_all({ count: holder.types.length })}</option>
-              <TypeOptions structure={structure} types={holder.types} />
-            </select>
-          ) : null}
-          {tab.id === DASH ? null : (
-            <button
-              className={`btn sm ghost${barOpen ? ' open' : ''}`}
-              type="button"
-              aria-label={m.filter()}
-              aria-expanded={barOpen}
-              title={m.filter()}
-              onClick={() => setFilterOpen(!filterOpen)}
-            >
-              <Icon name="i-filter" />
-              <span className="hm-l">{m.filter()}</span>
-            </button>
-          )}
-          {space.role === 'owner' && (view.id || !holder.whole) ? (
-            <ShareButton holder={holder} view={view} />
-          ) : null}
-          {holder.whole || space.shared ? null : (
-            <HolderLink
-              className="btn sm ghost"
-              space={space.id}
-              holder={holder}
-              structure
-              aria-label={m.structure()}
-            >
-              <Icon name="i-layers" />
-              <span className="hm-l">{m.structure()}</span>
-            </HolderLink>
-          )}
-          {kind === 'table' && canApply(space.role) ? (
-            <button
-              className="btn sm ghost ph-only"
-              type="button"
-              aria-pressed={picking}
-              onClick={() => setPicking(!picking)}
-            >
-              <Icon name="i-check" />
-              <span className="hm-l">{picking ? m.pick_end() : m.pick_several()}</span>
-            </button>
-          ) : null}
-        </div>
-        {first ? (
-          <Link
-            className="btn sm pri"
-            to="."
-            search={(p: Record<string, unknown>) => ({ ...p, add: first.id, e: undefined })}
-            aria-label={m.add()}
-          >
-            <Icon name="i-plus" />
-            <span className="hm-l">{m.add()}</span>
-          </Link>
-        ) : null}
-      </div>
+      <AppHead
+        holder={holder}
+        types={types}
+        tabs={tabs}
+        tab={tab}
+        view={view}
+        picked={chosen?.id}
+        onPicked={(t) => search({ t, e: undefined })}
+        filter={
+          tab.id === DASH ? undefined : { open: barOpen, toggle: () => setFilterOpen(!filterOpen) }
+        }
+        picking={
+          kind === 'table' && canApply(space.role) ? { on: picking, set: setPicking } : undefined
+        }
+        addTo={first?.id}
+      />
       {barOpen ? (
         <div className="filterbar">
           <span className="fb-q">
@@ -649,78 +520,6 @@ export function AppView({
         ) : (
           body()
         )}
-      </div>
-    </>
-  );
-}
-
-/** The phone's list of apps (mockup `V.apps`). */
-export function AppsList() {
-  const { space, structure, shared } = useConsole();
-  const holders = allHolders(structure);
-  return (
-    <>
-      <div className="ph">
-        <h1>{m.nav_apps()}</h1>
-        <div className="sp" />
-        <Link className="btn sm ghost" to="/s/$space/all" params={{ space: space.id }}>
-          <Icon name="i-layers" />
-          {m.nav_views()}
-        </Link>
-        <Link className="btn sm ghost" to="/s/$space/map" params={{ space: space.id }}>
-          <Icon name="i-merge" />
-          {m.nav_map()}
-        </Link>
-        <Link className="btn sm ghost" to="/s/$space/files" params={{ space: space.id }}>
-          <Icon name="i-file" />
-          {m.nav_files()}
-        </Link>
-        <Link className="btn sm ghost" to="/s/$space/skills" params={{ space: space.id }}>
-          <Icon name="i-book" />
-          {m.nav_skills()}
-        </Link>
-        {canApply(space.role) ? (
-          <Link className="btn sm" to="/s/$space/new-app" params={{ space: space.id }}>
-            <Icon name="i-plus" />
-            {m.app_new()}
-          </Link>
-        ) : null}
-      </div>
-      <div className="pb">
-        {holders.length ? (
-          <section className="blk" style={{ maxWidth: 560 }}>
-            {holders.map((holder) => (
-              <HolderLink key={holder.id} className="it click" space={space.id} holder={holder}>
-                <span className="body">
-                  <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <HolderMark holder={holder} />
-                    {holder.name}
-                  </b>
-                  <small>
-                    {holder.app ? holder.types.map((t) => t.name).join(', ') : m.collection_alone()}
-                  </small>
-                </span>
-                <span className="end">
-                  <Icon name="i-chev" />
-                </span>
-              </HolderLink>
-            ))}
-          </section>
-        ) : (
-          <div className="empty">{m.nav_no_apps()}</div>
-        )}
-        {shared.length ? (
-          <>
-            <div className="sec-h">
-              <h3>{m.shared_with_you()}</h3>
-            </div>
-            <section className="blk" style={{ maxWidth: 560 }}>
-              {shared.map((s) => (
-                <SharedLink key={s.id} shared={s} className="it click" tall />
-              ))}
-            </section>
-          </>
-        ) : null}
       </div>
     </>
   );

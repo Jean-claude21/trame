@@ -6,34 +6,23 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { OnDevice } from './OnDevice.tsx';
-import { call, canApply, type Change, type Entry, type View } from './api.ts';
-import { failure, useConsole } from './context.tsx';
-import {
-  daysUntil,
-  formatDate,
-  formatDay,
-  summaryOf,
-  titleOf,
-  typeById,
-  VIA_TEXT,
-  whoOf,
-} from './format.ts';
+import { canApply, type Change, type Entry, type View } from './api.ts';
+import { useConsole } from './context.tsx';
+import { daysUntil, formatDate, formatDay, titleOf, typeById } from './format.ts';
 import { FirstSteps } from './FirstSteps.tsx';
 import { HeldCases, type Held } from './RuleCard.tsx';
 import { WorkCard, type Work } from './WorkCard.tsx';
 import { Ideas, type Idea } from './Ideas.tsx';
 import { ReadingTold } from './ReadingTold.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
-import { WaitingCall } from './ToolSheet.tsx';
+import { Decisions } from './Decisions.tsx';
 import type { ToolCall } from './tools.ts';
 import { CallCard } from './Calling.tsx';
 import { RemindHere } from './RemindHere.tsx';
 import { Plugged } from './Plugged.tsx';
-import { ActorAvatar } from './ActorAvatar.tsx';
 import { holderOfType, holderOfView, HolderLink } from './holders.tsx';
 import { toCheck } from './views.ts';
 import { useViewEntries, ViewBlock } from './ViewBlock.tsx';
-import { ServicesAsked } from './ServiceWork.tsx';
 import { HomeMail } from '@/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -74,7 +63,7 @@ export function Home({
   today: number;
   plugged: Parameters<typeof Plugged>[0];
 }>) {
-  const { viewer, space, structure, files, refresh, toast } = useConsole();
+  const { viewer, space, structure } = useConsole();
   const pinned = structure.views.filter((v) => v.pinned);
   // What waits in the collection that receives quick notes, to be sorted (spec 021).
   const capture = typeById(structure, space.captureTypeId);
@@ -93,65 +82,7 @@ export function Home({
   const { day, failed, read } = useDay();
   const [tab, setTab] = useState<'today' | 'aims'>('today');
 
-  async function decide(change: Change, verb: 'accept' | 'refuse') {
-    try {
-      const decided = await call<Change>(
-        'POST',
-        `/v1/spaces/${space.id}/changes/${change.id}/${verb}`,
-      );
-      await refresh();
-      toast(verb === 'accept' ? m.toast_accepted() : m.toast_refused(), {
-        impact: decided.impact ?? [],
-      });
-    } catch (error) {
-      toast(failure(error), { refused: true });
-    }
-  }
-
-  const decisions = (
-    <>
-      {calls.map((c) => (
-        <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
-      ))}
-      {proposed.map((change) => (
-        <div className="dc" key={change.id}>
-          <ActorAvatar change={change} />
-          <div className="body">
-            <b>
-              {whoOf(change, viewer)} · {summaryOf(change, structure, files)}
-            </b>
-            <small>
-              {VIA_TEXT[change.via]()}
-              {change.said ? ` · « ${change.said} »` : ''}
-            </small>
-            <ServicesAsked change={change} />
-          </div>
-          <div className="acts">
-            {decides ? (
-              <>
-                <button
-                  className="btn sm pri"
-                  type="button"
-                  onClick={() => decide(change, 'accept')}
-                >
-                  {m.accept()}
-                </button>
-                <button
-                  className="btn sm ghost"
-                  type="button"
-                  onClick={() => decide(change, 'refuse')}
-                >
-                  {m.refuse()}
-                </button>
-              </>
-            ) : (
-              <span className="chip">{m.waiting_owner()}</span>
-            )}
-          </div>
-        </div>
-      ))}
-    </>
-  );
+  const decisions = <Decisions proposed={proposed} calls={calls} />;
 
   if (first)
     return (

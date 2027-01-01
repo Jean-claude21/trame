@@ -54,7 +54,7 @@ export function PhoneBar() {
   return (
     <nav className="bnav" aria-label={m.nav_label()}>
       <Link className={on('')} to="/s/$space" params={params}>
-        <Icon name="i-sun" />
+        <Icon name="i-home" />
         <span>{m.nav_home()}</span>
       </Link>
       <Link className={on('/apps', '/app', '/c', '/shared')} to="/s/$space/apps" params={params}>

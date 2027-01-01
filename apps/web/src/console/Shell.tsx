@@ -9,13 +9,14 @@ import { Palette } from './Palette.tsx';
 import { PhoneBar, PhoneTitle } from './Phone.tsx';
 import { initial, NewSpace, SpaceRows } from './Spaces.tsx';
 import { CallButton, Plus } from './Plus.tsx';
-import { BarPages } from './Bar.tsx';
+import { BarPages, BarTopics } from './Bar.tsx';
+import { Dock, DOCK } from './Dock.tsx';
+import { Yes } from './Yes.tsx';
 import { Waiting } from './Outbox.tsx';
 import { appColor } from './format.ts';
 import { InviteModal } from './Invite.tsx';
 import { ROLE_NAME } from './roles.ts';
 import { outbox } from './outbox.ts';
-import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { silenceHere } from './push.ts';
 import { getLocale } from '@/paraglide/runtime.js';
@@ -43,6 +44,27 @@ export function PageHead({
   );
 }
 
+/** The person's letter: the account menu, in the bar or on the phone's top line. */
+function AccountButton({
+  name,
+  open,
+  onOpen,
+}: Readonly<{ name: string; open: boolean; onOpen: (open: boolean) => void }>) {
+  return (
+    <button
+      className="avatar"
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-label={m.account_menu()}
+      title={m.account_menu()}
+      onClick={() => onOpen(!open)}
+    >
+      {initial(name)}
+    </button>
+  );
+}
+
 export function setTheme() {
   const now = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   document.cookie = `trame_theme=${now}; path=/; max-age=34560000; samesite=lax`;
@@ -51,7 +73,7 @@ export function setTheme() {
 
 /** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
 export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {
-  const { viewer, spaces, space, structure, shared } = useConsole();
+  const { viewer, spaces, space, shared } = useConsole();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [switcher, setSwitcher] = useState(false);
@@ -127,25 +149,30 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     return () => window.removeEventListener('keydown', toggle);
   }, [talking, setTalking, onTalk]);
 
-  // Ctrl K, or ⌘ K on a Mac, opens and closes the palette from anywhere in the console.
+  // Ctrl K, or ⌘ K on a Mac, goes to the field of the page; the palette stands in where there is none.
+  const docked = !talking && !onTalk;
   useEffect(() => {
+    const write = () => {
+      if (docked && matchMedia('(min-width:761px)').matches) window.dispatchEvent(new Event(DOCK));
+      else setPalette((on) => !on);
+    };
     setMac(/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent));
     const open = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setMenu(false);
-        setPalette((on) => !on);
+        write();
       }
     };
     // A page's own « Noter » button (the welcome steps) opens it too.
-    const asked = () => setPalette(true);
+    const asked = write;
     window.addEventListener('keydown', open);
     window.addEventListener('trame:palette', asked);
     return () => {
       window.removeEventListener('keydown', open);
       window.removeEventListener('trame:palette', asked);
     };
-  }, []);
+  }, [docked]);
   const top = path === base || path === `${base}/` || path === `${base}/apps`;
 
   useEffect(() => {
@@ -171,7 +198,6 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
     window.location.href = '/';
   }
   const on = (to: string) => (path === to || path === `${to}/` ? ' on' : '');
-  const holders = allHolders(structure);
   const help = `/${getLocale()}/help`;
 
   return (
@@ -207,18 +233,22 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                     onPick={pick}
                     onNew={openNew}
                   />
+                  {invites ? (
+                    <button
+                      className="ni inv-open"
+                      type="button"
+                      onClick={() => setInviting('more')}
+                    >
+                      <Icon name="i-users" />
+                      <span>{m.invite_open()}</span>
+                    </button>
+                  ) : null}
                 </div>
-              ) : null}
-              {invites ? (
-                <button className="ni inv-open" type="button" onClick={() => setInviting('more')}>
-                  <Icon name="i-users" />
-                  <span>{m.invite_open()}</span>
-                </button>
               ) : null}
             </div>
             <BarPages path={path} />
             <div className="side-sec">
-              <span>{m.nav_apps()}</span>
+              <span>{m.nav_apps_bar()}</span>
               {space.role === 'edit' || space.role === 'owner' ? (
                 <Link
                   to="/s/$space/new-app"
@@ -230,28 +260,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 </Link>
               ) : null}
             </div>
-            <nav className="nav">
-              {holders.length ? (
-                holders.map((holder) => (
-                  <HolderLink
-                    key={holder.id}
-                    className={`ni${on(`${base}/${holder.app ? 'app' : 'c'}/${holder.id}`)}`}
-                    space={space.id}
-                    holder={holder}
-                  >
-                    <HolderMark holder={holder} />
-                    <span>{holder.name}</span>
-                    {holder.id === space.captureTypeId ? (
-                      <span className="cnt" title={m.capture_here()}>
-                        {m.capture_short()}
-                      </span>
-                    ) : null}
-                  </HolderLink>
-                ))
-              ) : (
-                <p className="side-hint">{m.nav_no_apps()}</p>
-              )}
-            </nav>
+            <BarTopics path={path} />
             {shared.length ? (
               <>
                 <div className="side-sec">
@@ -269,27 +278,26 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
               </>
             ) : null}
           </div>
-          <nav className="nav">
-            <Link
-              className={`ni${on(`${base}/settings`)}`}
-              to="/s/$space/settings"
-              params={{ space: space.id }}
-            >
-              <Icon name="i-gear" />
-              <span>{m.nav_settings()}</span>
-            </Link>
+          <div className="side-end">
+            <Waiting />
+            {path.replace(/\/$/, '') === base ? null : <Yes key={space.id} />}
             {viewer.role === 'admin' ? (
               <Link className="ni" to="/admin">
                 <Icon name="i-users" />
                 <span>{m.nav_admin()}</span>
               </Link>
             ) : null}
-          </nav>
-          <div className="side-foot">
-            <span className="live" />
-            <span>
-              <b>{space.name}</b> · {ROLE_NAME[space.role]()}
-            </span>
+            <div className="side-me">
+              <Link
+                className={`ni${on(`${base}/settings`)}`}
+                to="/s/$space/settings"
+                params={{ space: space.id }}
+              >
+                <Icon name="i-gear" />
+                <span>{m.nav_settings()}</span>
+              </Link>
+              <AccountButton name={viewer.name ?? viewer.email} open={menu} onOpen={setMenu} />
+            </div>
           </div>
         </aside>
         <div className="frame">
@@ -342,22 +350,15 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span>{m.talk_open()}</span>
               </button>
             )}
-            <button
-              className="avatar"
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              aria-label={m.account_menu()}
-              title={m.account_menu()}
-              onClick={() => setMenu(!menu)}
-            >
-              {initial(viewer.name ?? viewer.email)}
-            </button>
+            <AccountButton name={viewer.name ?? viewer.email} open={menu} onOpen={setMenu} />
           </header>
           <div className="cards">
-            <main className="panel" id="view" tabIndex={-1}>
-              {children}
-            </main>
+            <div className="page">
+              <main className="panel" id="view" tabIndex={-1}>
+                {children}
+              </main>
+              {docked ? <Dock path={path} mac={mac} /> : null}
+            </div>
             {sheet}
             {talking && !onTalk ? (
               <aside className="talkbox" aria-label={m.talk_title()}>
@@ -380,6 +381,10 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <small className="muted">{viewer.email}</small>
               </>
             ) : null}
+            <br />
+            <small className="muted">
+              {space.name} · {ROLE_NAME[space.role]()}
+            </small>
           </span>
         </div>
         <hr />
@@ -390,7 +395,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
         </div>
         {invites ? (
           <button
-            className="mrow inv-phone"
+            className="mrow"
             type="button"
             role="menuitem"
             onClick={() => {

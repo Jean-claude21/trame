@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { typesOfApp } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import type { App, Structure, Type, View } from './api.ts';
 import { useConsole } from './context.tsx';
-import { Dot } from './Shell.tsx';
 
 /**
  * What a screen of collections shows: an app with its collections, or one collection on its own
@@ -85,10 +84,22 @@ export const viewScope = (holder: Holder): Pick<View, 'appId' | 'typeId'> =>
       ? { appId: holder.id, typeId: null }
       : { appId: null, typeId: holder.id };
 
-/** A holder's mark: the app's colour, or the sign of a collection on its own. */
-export function HolderMark({ holder }: Readonly<{ holder: Holder }>) {
-  if (holder.whole) return <Icon name="i-layers" />;
-  return holder.app ? <Dot hue={holder.app.hue} /> : <Icon name="i-inbox" />;
+/** A holder's mark: its first letter on the topic's colour, or the sign of a list on its own. */
+export function HolderMark({ holder, big }: Readonly<{ holder: Holder; big?: boolean }>) {
+  const hue = holder.app?.hue;
+  return (
+    <span
+      className={`hmark${big ? ' big' : ''}${hue === undefined ? '' : ' tinted'}`}
+      style={hue === undefined ? undefined : ({ '--hue': hue } as CSSProperties)}
+      aria-hidden="true"
+    >
+      {hue === undefined ? (
+        <Icon name={holder.whole ? 'i-layers' : 'i-inbox'} />
+      ) : (
+        [...holder.name.trim()][0]?.toUpperCase()
+      )}
+    </span>
+  );
 }
 
 /** A link to a holder's screen, or its structure; `search` opens an entry or a sheet there. */

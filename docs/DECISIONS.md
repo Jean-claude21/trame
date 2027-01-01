@@ -1176,3 +1176,13 @@ Pris le 01/01/2027 (spec 115).
 - **Arrêté, rien ne part**, et la routine redemande l'accord ensuite.
 - Pas d'attente quand la personne a demandé, quand elle a pressé un bouton, ou quand le service demande déjà.
 - L'heure est écrite dans la base, le réveil est en mémoire : aucune interrogation en boucle.
+
+## D-109 — Un nouvel aspect, changé à la source
+
+Pris le 01/01/2027 (spec 117).
+
+- **La maquette validée fait foi** : fond lavande, page blanche, tuiles douces, titres en Gabarito, aucun contour et aucune ombre sauf pour ce qui flotte. Cela remplace les coins de 2 à 4 px.
+- **Un seul champ, en bas de chaque page** : demander, noter, chercher, ouvrir, joindre, appeler. La barre du haut disparaît sur ordinateur.
+- **La barre de gauche ne montre que ce qu'on épingle** ; « Tout le reste » garde tout à un clic. Aucune fonction n'est retirée : le tableau de la spec dit où chacune est passée.
+- **En haut d'un sujet, une seule action** ; les outils sont écrits en toutes lettres derrière « ⋯ ».
+- **Le contraste AA est vérifié par un test**, dans les deux thèmes.

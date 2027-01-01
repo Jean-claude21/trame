@@ -37,7 +37,7 @@ import {
 import { Listen, NoteBar, NoteButton } from './VoiceNote.tsx';
 import { ServicesList } from './ServicesSection.tsx';
 import { useSheet } from './ToolRows.tsx';
-import { Marked } from './Palette.tsx';
+import { Marked } from './finding.tsx';
 import { formatMoment } from './routines.ts';
 import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';

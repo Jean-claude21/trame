@@ -3875,5 +3875,22 @@
   "computer_gone": "Your computer is erased",
   "error_computer_silent": "The computer does not answer. Try again in a moment.",
   "error_computer_file_gone": "This file is no longer on your Trame computer. Ask Trame to make it again.",
-  "error_computer_at_work": "A program is running. Stop it first."
+  "error_computer_at_work": "A program is running. Stop it first.",
+  "nav_apps_bar": "Topics",
+  "nav_rest": "Everything else",
+  "nav_rest_hint": "Your topics, your lists and your tools. Pin what you want to keep in the bar.",
+  "nav_tools": "Your tools",
+  "nav_pin_short": "Pin",
+  "nav_pinned_short": "Pinned",
+  "nav_views_hint": "The views you kept",
+  "nav_map_hint": "How everything connects",
+  "nav_files_hint": "Your originals and what is read in them",
+  "nav_skills_hint": "What Trame knows how to do well",
+  "yes_waits": "Waits for your yes",
+  "yes_proposed": "Waiting",
+  "dock_field": "Ask, note or find",
+  "dock_field_in": "Ask something about {name}",
+  "dock_ask": "Ask Trame: “{text}”",
+  "dock_ask_group": "Ask",
+  "dock_open": "Open the conversation"
 }

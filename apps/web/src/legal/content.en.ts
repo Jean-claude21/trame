@@ -177,6 +177,7 @@ export const legalEn: LegalPages = {
 <li><code>trame_locale</code>: remembers your language, 400 days. Set when you open a public page in a language, or when you choose one.</li>
 <li><code>trame_theme</code>: remembers the light or dark theme, 400 days. Set when you change the theme.</li>
 <li><code>trame_bar</code>: remembers the pages you pin in the menu, 400 days. Set when you pin one.</li>
+<li><code>trame_pins_…</code>: remembers, for each space, the topics you pin in the menu, 400 days. Set when you pin or unpin one.</li>
 </ul>
 <p>These cookies only make the service work: no consent is asked for them.</p>`,
       },

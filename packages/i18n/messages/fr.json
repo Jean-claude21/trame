@@ -3875,5 +3875,22 @@
   "computer_gone": "Ton ordinateur est effacé",
   "error_computer_silent": "L’ordinateur ne répond pas. Réessaie dans un instant.",
   "error_computer_file_gone": "Ce fichier n’est plus sur ton ordinateur Trame. Demande à Trame de le refaire.",
-  "error_computer_at_work": "Un programme est en cours. Arrête-le d’abord."
+  "error_computer_at_work": "Un programme est en cours. Arrête-le d’abord.",
+  "nav_apps_bar": "Sujets",
+  "nav_rest": "Tout le reste",
+  "nav_rest_hint": "Tes sujets, tes listes et tes outils. Épingle ce que tu veux garder dans la barre.",
+  "nav_tools": "Tes outils",
+  "nav_pin_short": "Épingler",
+  "nav_pinned_short": "Épinglé",
+  "nav_views_hint": "Tes affichages gardés",
+  "nav_map_hint": "Comment tout se relie",
+  "nav_files_hint": "Tes originaux et ce qui y est lu",
+  "nav_skills_hint": "Ce que Trame sait bien faire",
+  "yes_waits": "Attend ton oui",
+  "yes_proposed": "En attente",
+  "dock_field": "Demande, note ou cherche",
+  "dock_field_in": "Demande quelque chose sur {name}",
+  "dock_ask": "Demander à Trame : « {text} »",
+  "dock_ask_group": "Demander",
+  "dock_open": "Ouvrir la conversation"
 }

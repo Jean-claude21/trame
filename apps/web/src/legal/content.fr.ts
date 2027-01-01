@@ -177,6 +177,7 @@ export const legalFr: LegalPages = {
 <li><code>trame_locale</code> : retient ta langue, 400 jours. Déposé quand tu ouvres une page publique dans une langue, ou quand tu en choisis une.</li>
 <li><code>trame_theme</code> : retient le thème clair ou sombre, 400 jours. Déposé quand tu changes de thème.</li>
 <li><code>trame_bar</code> : retient les pages que tu épingles dans le menu, 400 jours. Déposé quand tu en épingles une.</li>
+<li><code>trame_pins_…</code> : retient, pour chaque espace, les sujets que tu épingles dans le menu, 400 jours. Déposé quand tu en épingles ou en retires un.</li>
 </ul>
 <p>Ces cookies servent seulement à faire marcher le service : aucun consentement n’est demandé pour eux.</p>`,
       },
