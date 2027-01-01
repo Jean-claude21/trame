@@ -20,6 +20,7 @@ import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
 import { IDEAS_MIGRATIONS } from '@trame/ideas';
 import { SERVICES_MIGRATIONS } from '@trame/services';
 import { MAIL_MIGRATIONS } from '@trame/mail';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import {
   createDatabase,
   createLogger,
@@ -60,6 +61,7 @@ try {
     SHARES_MIGRATIONS,
     PREVIEWS_MIGRATIONS,
     MAIL_MIGRATIONS,
+    UNDERSTANDING_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

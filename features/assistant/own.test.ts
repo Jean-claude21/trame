@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -76,6 +77,7 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
       ACCESS_MIGRATIONS,
       TOOLS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     const join = async (email: string) =>

@@ -59,6 +59,7 @@ import {
 } from '@trame/contracts';
 import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
+import { listMeanings, meaningLines } from '@trame/understanding';
 import {
   changeHabit,
   dropHabit,
@@ -1738,6 +1739,13 @@ async function mapOf(
     }
     // How they like it, read by every assistant of theirs, never by a program.
     if (!person.key) lines.push(...habitLines(await listHabits(deps.db, account, space.id)));
+    // What each collection is to them (spec 101), only those this door may read.
+    if (!person.key)
+      lines.push(
+        ...meaningLines(await listMeanings(deps.db, account, space.id), (id) =>
+          readsType(person, structure, id) ? nameOf(id) : undefined,
+        ),
+      );
     // Skills say how to do one thing; read one with the skill tool before doing that thing.
     if (structure.skills.length || !person.key)
       lines.push(

@@ -1,0 +1,26 @@
+import { join } from 'node:path';
+import type { MigrationSource } from '@trame/platform';
+export {
+  meaningLines,
+  ROLES,
+  TELL_MEANING,
+  type Meaning,
+  type MeaningState,
+  type Role,
+} from './domain.ts';
+export {
+  answerMeaning,
+  learn,
+  listMeanings,
+  readRights,
+  setRights,
+  startLearning,
+  type LearnDeps,
+  type Reader,
+} from './application.ts';
+export { understandingRoutes } from './server.ts';
+
+export const UNDERSTANDING_MIGRATIONS: MigrationSource = {
+  scope: 'understanding',
+  dir: join(import.meta.dirname, 'migrations'),
+};

@@ -970,14 +970,15 @@ async function lockedChange(
   return row;
 }
 
-/** Told once a write is kept, with its space (spec 050: the agenda follows). */
-const listeners = new Set<(space: string) => void>();
-export function onWrite(then: (space: string) => void): () => void {
+/** Told once a write is kept, with its space and who wrote (spec 050: the agenda follows). */
+type Follower = (space: string, accountId: string) => void;
+const listeners = new Set<Follower>();
+export function onWrite(then: Follower): () => void {
   listeners.add(then);
   return () => listeners.delete(then);
 }
-function told(change: Change, space: string): Change {
-  if (change.state !== 'proposed') for (const tell of listeners) tell(space);
+function told(change: Change, space: string, accountId: string): Change {
+  if (change.state !== 'proposed') for (const tell of listeners) tell(space, accountId);
   return change;
 }
 
@@ -1014,6 +1015,7 @@ export async function submitChange(
   return told(
     await withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow)),
     spaceId,
+    account.id,
   );
 }
 
@@ -1060,7 +1062,7 @@ export async function createByRoutineIn(
     ops: [{ op: 'entry.create', type, template, today, values: {} }],
   });
   // Whoever follows waits a moment, long after this transaction ends.
-  told(await writeChange(c, account, ask.spaceId, change, true), ask.spaceId);
+  told(await writeChange(c, account, ask.spaceId, change, true), ask.spaceId, account.id);
 }
 
 /** Writes a checked Change inside the caller's transaction: applied, or kept as a proposal. */
@@ -1165,7 +1167,7 @@ export async function acceptChange(
     await journal(c, account, 'change.accepted', changeId, { space: spaceId });
     return { ...toChange(updated), impact };
   });
-  return told(change, spaceId);
+  return told(change, spaceId, account.id);
 }
 
 /** Refuses a proposal: someone who can apply, or its author withdrawing it. */
@@ -1217,7 +1219,7 @@ export async function undoChange(
     await journal(c, account, 'change.undone', changeId, { space: spaceId });
     return { ...toChange(updated), impact };
   });
-  return told(change, spaceId);
+  return told(change, spaceId, account.id);
 }
 
 /** The Changes of a space, newest first: proposed ones are « À valider », all are the history. */

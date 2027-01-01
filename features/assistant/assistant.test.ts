@@ -2,6 +2,7 @@ import { pictureId, placed } from '@trame/render';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
   createDatabase,
@@ -117,6 +118,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       ROUTINES_MIGRATIONS,
       ACCESS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       TOOLS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);

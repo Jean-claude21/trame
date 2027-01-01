@@ -25,6 +25,7 @@ import { accountById, type Account } from '@trame/accounts';
 import { listChanges, listEntries, searchWords } from '@trame/entries';
 import { listSpaces } from '@trame/spaces';
 import { listHabits, readStructure } from '@trame/structure';
+import { listMeanings, meaningLines } from '@trame/understanding';
 import { fileContent, type Readers } from '@trame/files';
 import {
   callTool as callTrame,
@@ -658,8 +659,14 @@ export async function instructionsOf(
     now = new Date().toISOString();
   }
   const habits = habitLines(await listHabits(deps.db, turn.account, turn.space.id));
+  // A call is given the whole map with it; here it stands alone.
+  const meanings = mode === 'voice' ? [] : await listMeanings(deps.db, turn.account, turn.space.id);
+  const names = meanings.length
+    ? (await readStructure(deps.db, turn.account, turn.space.id)).types
+    : [];
+  const meant = meaningLines(meanings, (id) => names.find((t) => t.id === id)?.name);
   return instructionsFor({
-    base: [INSTRUCTIONS, ...habits].join('\n'),
+    base: [INSTRUCTIONS, ...habits, ...meant].join('\n'),
     mode,
     name: turn.account.name ?? turn.account.email,
     locale: turn.account.locale,
@@ -1313,6 +1320,24 @@ export async function workAlone(
     { who: 'trame', text: silent ? '' : text, shown },
   ]);
   return silent ? null : { text, talk: talkId };
+}
+
+/** One reading with one gesture to answer by (spec 101): no tool of Trame, and its words are not kept. */
+export async function readAlone(
+  deps: AssistantDeps,
+  ask: { accountId: string; instructions: string; text: string; tool: ToolDef },
+): Promise<Record<string, unknown> | null> {
+  const ai = await aiOf(deps, ask.accountId);
+  if (!ai.brain) throw new AppError('assistant_unavailable', 409);
+  await ai.check();
+  const thought = await ai.brain.think({
+    instructions: ask.instructions,
+    items: [{ kind: 'said', who: 'person', text: ask.text }],
+    tools: [ask.tool],
+    cacheKey: `trame-read-${ask.tool.name}`,
+  });
+  await ai.pay(thought.cost);
+  return thought.calls.find((c) => c.name === ask.tool.name)?.args ?? null;
 }
 
 /** Work that only looks and hands over what it found (spec 083); its words are not kept. */

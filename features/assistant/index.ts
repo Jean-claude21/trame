@@ -10,6 +10,7 @@ export {
   usageOf,
   hearNote,
   lookAlone,
+  readAlone,
   sayAloud,
   tidyAlone,
   workAlone,
