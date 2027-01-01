@@ -3892,5 +3892,28 @@
   "dock_field_in": "Demande quelque chose sur {name}",
   "dock_ask": "Demander à Trame : « {text} »",
   "dock_ask_group": "Demander",
-  "dock_open": "Ouvrir la conversation"
+  "dock_open": "Ouvrir la conversation",
+  "home_aims": "Tes objectifs",
+  "home_to_check": "À regarder",
+  "home_deck_next": "Suivant",
+  "home_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} rendez-vous.",
+        "countPlural=other": "{count} rendez-vous."
+      }
+    }
+  ],
+  "topic_lists": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} liste",
+        "countPlural=other": "{count} listes"
+      }
+    }
+  ]
 }

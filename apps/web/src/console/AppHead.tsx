@@ -24,7 +24,10 @@ export function AppHead({
   filter,
   picking,
   addTo,
+  counts,
 }: Readonly<{
+  /** How many entries each list holds. */
+  counts: Record<string, number>;
   holder: Holder;
   /** The lists on screen, out of those the holder has. */
   types: Type[];
@@ -80,10 +83,29 @@ export function AppHead({
     ) : null;
   return (
     <div className="apph">
-      <h1>
+      <div className="apt">
         <HolderMark holder={holder} big />
-        <span>{holder.name}</span>
-      </h1>
+        <div>
+          <h1>{holder.name}</h1>
+          {holder.types.length > 1 && !holder.whole ? (
+            <p className="lists" role="group" aria-label={m.only_label()}>
+              <button type="button" aria-pressed={!picked} onClick={() => onPicked(undefined)}>
+                {m.topic_lists({ count: holder.types.length })}
+              </button>
+              {holder.types.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={picked === t.id}
+                  onClick={() => onPicked(picked === t.id ? undefined : t.id)}
+                >
+                  {t.name} <span className="num">{counts[t.id] ?? 0}</span>
+                </button>
+              ))}
+            </p>
+          ) : null}
+        </div>
+      </div>
       <div className="sp" />
       {filterButton('dk-only')}
       <button
@@ -190,7 +212,7 @@ export function AppHead({
             </Link>
           ))}
         </div>
-        {lists('dk-only')}
+        {holder.whole ? lists('dk-only') : null}
       </div>
     </div>
   );

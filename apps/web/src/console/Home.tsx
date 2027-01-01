@@ -1,14 +1,14 @@
 import { CreditNearEnd } from './ServicesUsed.tsx';
-import { useDay } from './day.ts';
+import { spanText, useDay } from './day.ts';
 import { Today } from './DayView.tsx';
 import { AskAim, Aims } from './AimsView.tsx';
-import { useState } from 'react';
+import { HomeChecks, HomeDeck } from './HomeDeck.tsx';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { OnDevice } from './OnDevice.tsx';
 import { canApply, type Change, type Entry, type View } from './api.ts';
 import { useConsole } from './context.tsx';
-import { daysUntil, formatDate, formatDay, titleOf, typeById } from './format.ts';
+import { daysUntil, formatDateShown, formatDay, titleOf, typeById } from './format.ts';
 import { FirstSteps } from './FirstSteps.tsx';
 import { HeldCases, type Held } from './RuleCard.tsx';
 import { WorkCard, type Work } from './WorkCard.tsx';
@@ -71,7 +71,6 @@ export function Home({
   const soon = comingUp(entries, structure);
   // What an AI or a program read or deduced, not yet seen by a person (spec 039).
   const checks = toCheck(entries, structure);
-  const [allChecks, setAllChecks] = useState(false);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
   const waiting = proposed.length + calls.length;
@@ -80,9 +79,6 @@ export function Home({
   const decides = canApply(space.role);
   const first = useWelcome(entries);
   const { day, failed, read } = useDay();
-  const [tab, setTab] = useState<'today' | 'aims'>('today');
-
-  const decisions = <Decisions proposed={proposed} calls={calls} />;
 
   if (first)
     return (
@@ -95,11 +91,46 @@ export function Home({
               <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
               <span className="n">{waiting}</span>
             </div>
-            <section className="blk">{decisions}</section>
+            <section className="blk">
+              <Decisions proposed={proposed} calls={calls} />
+            </section>
           </>
         ) : null}
       </Welcome>
     );
+
+  // Today's are on the thread, or folded under it.
+  const ahead = soon.filter((row) => row.days > 0);
+  const coming = (
+    <section className="soon">
+      <div className="sec-h">
+        <h3>{m.home_soon()}</h3>
+      </div>
+      <OnDevice>
+        {ahead.length ? (
+          <ul>
+            {ahead.slice(0, 6).map((row) => (
+              <li key={`${row.entry.id}-${row.label}`}>
+                <HolderLink
+                  space={space.id}
+                  holder={holderOfType(structure, typeById(structure, row.entry.typeId)!)}
+                  search={{ e: row.entry.id }}
+                >
+                  <b>{formatDateShown(row.date, 'relative')}</b>
+                  <span>
+                    {titleOf(row.entry)}
+                    <small>{typeById(structure, row.entry.typeId)?.name}</small>
+                  </span>
+                </HolderLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">{m.home_nothing_soon()}</p>
+        )}
+      </OnDevice>
+    </section>
+  );
 
   const rest = (
     <>
@@ -107,7 +138,6 @@ export function Home({
       <CallCard />
       <RemindHere />
       <CreditNearEnd />
-      <Plugged {...plugged} />
       <FirstSteps
         kept={entries.length > 0}
         reminder={plugged.routines.length > 0}
@@ -142,116 +172,15 @@ export function Home({
 
       <Ideas ideas={mine} />
 
-      <div className="sec-h" id="waiting">
-        <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
-        <span className="n">{waiting + checks.length}</span>
-      </div>
-      <section className="blk">
-        {decisions}
-        {checks.slice(0, allChecks ? undefined : 5).map(({ entry, fields }) => (
-          <div className="dc" key={entry.id}>
-            <span className="av">
-              <Icon name="i-eye" />
-            </span>
-            <div className="body">
-              <b>{titleOf(entry)}</b>
-              <small>
-                {typeById(structure, entry.typeId)?.name} ·{' '}
-                {m.home_check({ fields: fields.map((f) => f.label).join(', ') })}
-              </small>
-            </div>
-            <div className="acts">
-              <Link
-                className="btn sm"
-                to="."
-                search={(prev: Record<string, unknown>) => ({ ...prev, e: entry.id })}
-              >
-                {m.home_check_open()}
-              </Link>
-            </div>
-          </div>
-        ))}
-        {!allChecks && checks.length > 5 ? (
-          <button className="btn sm ghost more" type="button" onClick={() => setAllChecks(true)}>
-            {m.home_check_more({ count: checks.length - 5 })}
-          </button>
-        ) : null}
-        {notes.length ? (
-          <div className="dc">
-            <span className="av">
-              <Icon name="i-inbox" />
-            </span>
-            <div className="body">
-              <b>{m.home_capture({ count: notes.length, name: capture!.name })}</b>
-              <small>
-                {notes
-                  .slice(0, 2)
-                  .map((n) => `« ${titleOf(n)} »`)
-                  .join(', ')}
-              </small>
-            </div>
-            <div className="acts">
-              <HolderLink
-                className="btn sm"
-                space={space.id}
-                holder={holderOfType(structure, capture!)}
-              >
-                {m.see()}
-              </HolderLink>
-            </div>
-          </div>
-        ) : null}
-        {!waiting && !notes.length && !checks.length ? (
-          <div className="empty">{m.home_all_filed()}</div>
-        ) : null}
-      </section>
+      <HomeChecks checks={checks} notes={notes} />
 
       <HomeMail />
-
-      <div className="sec-h">
-        <h3>{m.home_soon()}</h3>
-        <span className="n">{m.home_14_days()}</span>
-      </div>
-      <section className="blk">
-        <OnDevice>
-          {soon.length ? (
-            soon.map((row) => {
-              const type = typeById(structure, row.entry.typeId);
-              return (
-                <HolderLink
-                  key={`${row.entry.id}-${row.label}`}
-                  className="it click"
-                  space={space.id}
-                  holder={holderOfType(structure, type!)}
-                  search={{ e: row.entry.id }}
-                >
-                  <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
-                  <span className="lead-ic warnc">
-                    <Icon name="i-bell" />
-                  </span>
-                  <span className="body">
-                    <b className="warnc">{titleOf(row.entry)}</b>
-                    <small>
-                      {row.label} · {type?.name} ·{' '}
-                      {row.days === 0 ? m.today() : m.in_days({ count: row.days })}
-                    </small>
-                  </span>
-                  <span className="end">
-                    <Icon name="i-chev" />
-                  </span>
-                </HolderLink>
-              );
-            })
-          ) : (
-            <div className="empty">{m.home_nothing_soon()}</div>
-          )}
-        </OnDevice>
-      </section>
 
       {pinned.map((view) => (
         <Pinned key={view.id} view={view} entries={entries} />
       ))}
 
+      <Plugged {...plugged} />
       <p className="foot-line">
         {today ? m.home_changes_today({ count: today }) : m.home_no_changes()}{' '}
         <Link to="/s/$space/history" params={{ space: space.id }}>
@@ -275,54 +204,47 @@ export function Home({
         ) : null}
         <p className="lede">
           <OnDevice>{formatDay(new Date().toISOString())}. </OnDevice>
+          {day?.events.length ? `${m.home_events({ count: day.events.length })} ` : null}
+          {day && day.free !== null ? m.day_free({ span: spanText(day.free) }) : null}
           {waiting ? (
-            <a href="#waiting" onClick={() => setTab('today')}>
+            <a className="ph-only" href="#waiting">
               {decides
                 ? m.home_waiting({ count: waiting })
                 : m.home_proposals_waiting({ count: waiting })}
             </a>
-          ) : checks.length ? (
-            m.home_checks({ count: checks.length })
-          ) : mine.length ? (
-            m.home_ideas()
-          ) : (
-            m.home_nothing_waiting()
-          )}
+          ) : null}
         </p>
-        <div className="htabs" role="tablist" aria-label={m.day_tabs()}>
-          {(['today', 'aims'] as const).map((id) => (
-            <button
-              key={id}
-              role="tab"
-              type="button"
-              id={`home-${id}`}
-              aria-selected={tab === id}
-              aria-controls="home-panel"
-              onClick={() => setTab(id)}
-            >
-              {id === 'today' ? m.day_tab_today() : m.day_tab_aims()}
-            </button>
-          ))}
+        <div className="hgrid">
+          <div>
+            <section aria-label={m.day_tab_today()} aria-busy={!day}>
+              {day ? (
+                <Today day={day} />
+              ) : failed ? (
+                <p className="dcalm">
+                  {m.day_failed()}{' '}
+                  <button className="lk" type="button" onClick={() => void read()}>
+                    {m.day_retry()}
+                  </button>
+                </p>
+              ) : (
+                <div className="dwait" />
+              )}
+            </section>
+            {day ? (
+              <section className="haims">
+                <div className="sec-h">
+                  <h3>{m.home_aims()}</h3>
+                </div>
+                <Aims day={day} />
+              </section>
+            ) : null}
+          </div>
+          <aside>
+            <HomeDeck proposed={proposed} calls={calls} />
+            {coming}
+          </aside>
         </div>
-        <section id="home-panel" role="tabpanel" aria-labelledby={`home-${tab}`} aria-busy={!day}>
-          {day ? (
-            tab === 'today' ? (
-              <Today day={day} />
-            ) : (
-              <Aims day={day} />
-            )
-          ) : failed ? (
-            <p className="dcalm">
-              {m.day_failed()}{' '}
-              <button className="lk" type="button" onClick={() => void read()}>
-                {m.day_retry()}
-              </button>
-            </p>
-          ) : (
-            <div className="dwait" />
-          )}
-        </section>
-        {tab === 'aims' ? null : rest}
+        {rest}
       </div>
     </div>
   );

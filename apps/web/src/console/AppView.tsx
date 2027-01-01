@@ -62,6 +62,12 @@ const tableView = (holder: Holder): View => ({
   pinned: false,
 });
 
+const countBy = (entries: Entry[]) => {
+  const counts: Record<string, number> = {};
+  for (const e of entries) counts[e.typeId] = (counts[e.typeId] ?? 0) + 1;
+  return counts;
+};
+
 /** A dashboard one tab away, proposed and kept only once saved (spec 088). */
 const DASH = 'dashboard';
 const dashView = (holder: Holder): View => ({
@@ -434,6 +440,7 @@ export function AppView({
           kind === 'table' && canApply(space.role) ? { on: picking, set: setPicking } : undefined
         }
         addTo={first?.id}
+        counts={countBy(read.entries)}
       />
       {barOpen ? (
         <div className="filterbar">

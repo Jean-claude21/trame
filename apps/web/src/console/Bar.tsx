@@ -105,6 +105,15 @@ export function BarTopics({ path }: Readonly<{ path: string }>) {
           >
             <HolderMark holder={holder} />
             <span>{holder.name}</span>
+            {holder.types.length > 1 ? (
+              <small
+                title={`${m.topic_lists({ count: holder.types.length })} : ${holder.types.map((t) => t.name).join(', ')}`}
+              >
+                <Icon name="i-layers" />
+                <span aria-hidden="true">{holder.types.length}</span>
+                <span className="sr">{m.topic_lists({ count: holder.types.length })}</span>
+              </small>
+            ) : null}
           </HolderLink>
         ))}
       <Link

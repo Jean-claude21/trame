@@ -1186,3 +1186,12 @@ Pris le 01/01/2027 (spec 117).
 - **La barre de gauche ne montre que ce qu'on épingle** ; « Tout le reste » garde tout à un clic. Aucune fonction n'est retirée : le tableau de la spec dit où chacune est passée.
 - **En haut d'un sujet, une seule action** ; les outils sont écrits en toutes lettres derrière « ⋯ ».
 - **Le contraste AA est vérifié par un test**, dans les deux thèmes.
+
+## D-110 — L'accueil montre la journée sur un fil
+
+Pris le 01/01/2027 (spec 118).
+
+- **Une seule page, sans onglets** : la journée, ce qui attend un oui, les objectifs, puis le reste.
+- **Une décision à la fois**, sur une pile ; « Suivant » passe sans décider. Un oui qui vient d'être appliqué s'annule depuis le message.
+- **Les gestes d'une chose apparaissent au survol ou au clavier** sur ordinateur, toujours sur téléphone ; la première chose à faire les montre toujours.
+- **Un sujet à plusieurs listes le dit** : une petite pile et un nombre dans la barre, sans ressembler à une notification ; les listes sont nommées avec leur nombre de fiches en haut du sujet.

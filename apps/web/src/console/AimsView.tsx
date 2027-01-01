@@ -5,7 +5,8 @@ import { Icon } from '@trame/design';
 import { call, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { dayIn, progressText, type Day } from './day.ts';
-import { formatDateShown } from './format.ts';
+import { formatDateShown, formatNumber } from './format.ts';
+import { Ring } from './Ring.tsx';
 import { useTalk } from './talk.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -61,72 +62,78 @@ export function AskAim({ first }: Readonly<{ first?: boolean }>) {
   );
 }
 
+const formatShare = (share: number) => formatNumber(Math.round(share * 100), { unit: '%' });
+
 function AimRow({ of }: Readonly<{ of: AimedAt }>) {
   const talk = useTalk();
   const { progress, next } = of;
+  // Every step so far is done: that does not say it is reached.
+  const share =
+    progress && progress.share !== null && (progress.by === 'figure' || progress.share < 1)
+      ? progress.share
+      : null;
   const say = (text: string) => {
     talk.setOpen(true);
     void talk.send(text);
   };
   return (
     <li className="aim">
-      <div className="aim-h">
-        <b>
-          <Link to="/s/$space" params={{ space: of.spaceId }} search={{ e: of.id }}>
-            {of.title}
-          </Link>
-        </b>
-        {of.on ? (
-          <span>
-            {of.days! < 0
-              ? m.aim_passed({ when: formatDateShown(of.on, 'relative') })
-              : formatDateShown(of.on, 'relative')}
-          </span>
-        ) : null}
-      </div>
-      {progress ? (
-        <div className="aim-p">
-          {/* Every step so far is done: that does not say it is reached. */}
-          {progress.share !== null && (progress.by === 'figure' || progress.share < 1) ? (
-            <progress max={1} value={progress.share} aria-label={of.title} />
+      <Ring share={share} label={progress ? progressText(progress) : m.aim_no_measure()}>
+        {share === null ? <Icon name={progress ? 'i-check' : 'i-pen'} /> : formatShare(share)}
+      </Ring>
+      <div className="body">
+        <div className="aim-h">
+          <b>
+            <Link to="/s/$space" params={{ space: of.spaceId }} search={{ e: of.id }}>
+              {of.title}
+            </Link>
+          </b>
+          {of.on ? (
+            <span>
+              {of.days! < 0
+                ? m.aim_passed({ when: formatDateShown(of.on, 'relative') })
+                : formatDateShown(of.on, 'relative')}
+            </span>
           ) : null}
-          <span>
+        </div>
+        {progress ? (
+          <p className="aim-p">
             {progressText(progress)}
             {progress.by === 'figure' && progress.reached ? ` · ${m.aim_reached()}` : ''}
-          </span>
-        </div>
-      ) : (
-        <p className="aim-n">
-          {m.aim_no_measure()}{' '}
-          {talk.available ? (
+          </p>
+        ) : (
+          <p className="aim-n">
+            {m.aim_no_measure()}{' '}
+            {talk.available ? (
+              <button
+                className="lk"
+                type="button"
+                onClick={() => say(m.aim_measure_say({ title: of.title }))}
+              >
+                {m.aim_measure()}
+              </button>
+            ) : null}
+          </p>
+        )}
+        <p className="aim-s">
+          {next ? (
+            <>
+              {m.aim_next()}{' '}
+              <Link to="/s/$space" params={{ space: of.spaceId }} search={{ e: next.id }}>
+                {next.title}
+              </Link>
+            </>
+          ) : talk.available ? (
             <button
               className="lk"
               type="button"
-              onClick={() => say(m.aim_measure_say({ title: of.title }))}
+              onClick={() => say(m.aim_step_say({ title: of.title }))}
             >
-              {m.aim_measure()}
+              {m.aim_step()}
             </button>
           ) : null}
         </p>
-      )}
-      <p className="aim-s">
-        {next ? (
-          <>
-            {m.aim_next()}{' '}
-            <Link to="/s/$space" params={{ space: of.spaceId }} search={{ e: next.id }}>
-              {next.title}
-            </Link>
-          </>
-        ) : talk.available ? (
-          <button
-            className="lk"
-            type="button"
-            onClick={() => say(m.aim_step_say({ title: of.title }))}
-          >
-            {m.aim_step()}
-          </button>
-        ) : null}
-      </p>
+      </div>
     </li>
   );
 }

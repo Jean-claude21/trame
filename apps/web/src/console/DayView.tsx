@@ -4,7 +4,7 @@ import type { Doable } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { call, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { dayIn, reasonText, spanText, type Day, type First } from './day.ts';
+import { dayIn, reasonText, type Day, type First } from './day.ts';
 import { formatDateShown } from './format.ts';
 import { useTalk } from './talk.ts';
 import * as m from '@/paraglide/messages.js';
@@ -121,59 +121,59 @@ function Priority({ of, first }: Readonly<{ of: First; first: boolean }>) {
   const stuck = of.reasons.some((r) => r.code === 'pushed');
   const helps = talk.available && of.who && of.who !== 'you';
   return (
-    <li className={`prio${first ? ' first' : ''}`}>
-      <Tick of={of} big />
-      <div className="body">
-        <b>
-          <Name of={of} />
-        </b>
-        <p>
-          {of.at ? <span className="num">{of.at} · </span> : null}
-          {of.reasons.map(reasonText).join(' · ')}
-        </p>
-        {helps ? (
-          <p className="phow">
-            <Icon name="i-bot" />
-            {of.who === 'trame' ? m.day_trame({ how: of.how }) : m.day_both({ how: of.how })}
-          </p>
-        ) : null}
-        {stuck ? <p>{m.day_stuck()}</p> : null}
-        <div className="acts">
+    <li className="dat">
+      <time className="num">{of.at ?? ''}</time>
+      <div className={`dth${first ? ' first' : ''}`}>
+        <Tick of={of} big />
+        <div className="body">
+          <b>
+            <Name of={of} />
+          </b>
+          <p>{of.reasons.map(reasonText).join(' · ')}</p>
           {helps ? (
-            <button
-              className="btn sm pri"
-              type="button"
-              onClick={() =>
-                say(
-                  of.who === 'trame'
-                    ? m.day_trame_say({ title: of.title })
-                    : m.day_both_say({ title: of.title }),
-                )
-              }
-            >
-              {of.who === 'trame' ? m.day_trame_go() : m.day_both_go()}
-            </button>
+            <p className="phow">
+              <Icon name="i-bot" />
+              {of.who === 'trame' ? m.day_trame({ how: of.how }) : m.day_both({ how: of.how })}
+            </p>
           ) : null}
-          {stuck && talk.available ? (
-            <button
-              className="btn sm"
-              type="button"
-              onClick={() => say(m.day_cut_say({ title: of.title }))}
-            >
-              {m.day_cut()}
-            </button>
-          ) : null}
-          <Later of={of} />
-          {stuck ? (
-            <button
-              className="btn sm ghost"
-              type="button"
-              disabled={busy}
-              onClick={() => void drop(of)}
-            >
-              {m.day_drop()}
-            </button>
-          ) : null}
+          {stuck ? <p>{m.day_stuck()}</p> : null}
+          <div className="acts">
+            {helps ? (
+              <button
+                className="btn sm pri"
+                type="button"
+                onClick={() =>
+                  say(
+                    of.who === 'trame'
+                      ? m.day_trame_say({ title: of.title })
+                      : m.day_both_say({ title: of.title }),
+                  )
+                }
+              >
+                {of.who === 'trame' ? m.day_trame_go() : m.day_both_go()}
+              </button>
+            ) : null}
+            {stuck && talk.available ? (
+              <button
+                className="btn sm"
+                type="button"
+                onClick={() => say(m.day_cut_say({ title: of.title }))}
+              >
+                {m.day_cut()}
+              </button>
+            ) : null}
+            <Later of={of} />
+            {stuck ? (
+              <button
+                className="btn sm ghost"
+                type="button"
+                disabled={busy}
+                onClick={() => void drop(of)}
+              >
+                {m.day_drop()}
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
     </li>
@@ -218,37 +218,57 @@ function Rest({ title, things }: Readonly<{ title: string; things: Doable[] }>) 
   );
 }
 
-/** What matters today (spec 106): three things at most, the calendar, the rest folded. */
+/** What matters today (specs 106, 118): on one thread, the clock first, then what has no hour. */
 export function Today({ day }: Readonly<{ day: Day }>) {
-  const { priorities, later, someday, events, free } = day;
+  const { priorities, later, someday, events } = day;
+  const timed = [
+    ...events.flatMap((e, i) => (e.at ? [{ key: `e${i}`, at: e.at, event: e }] : [])),
+    ...priorities.flatMap((t) => (t.at ? [{ key: t.id, at: t.at, thing: t }] : [])),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const whole = events.filter((e) => !e.at);
+  const open = priorities.filter((t) => !t.at);
+  const first = priorities[0]?.id;
   return (
     <>
-      {priorities.length ? (
-        <ol className="prios" aria-label={m.day_first()}>
-          {priorities.map((t, i) => (
-            <Priority key={t.id} of={t} first={i === 0} />
+      {timed.length || whole.length || open.length ? (
+        <ol className="dthread" aria-label={m.day_first()}>
+          {whole.map((e, i) => (
+            <Event key={`w${i}`} of={e} />
+          ))}
+          {timed.map((row) =>
+            'event' in row ? (
+              <Event key={row.key} of={row.event} />
+            ) : (
+              <Priority key={row.key} of={row.thing} first={row.key === first} />
+            ),
+          )}
+          {open.map((t) => (
+            <Priority key={t.id} of={t} first={t.id === first} />
           ))}
         </ol>
-      ) : (
+      ) : null}
+      {priorities.length ? null : (
         <p className="dcalm">{later.length || someday.length ? m.day_calm() : m.day_nothing()}</p>
       )}
-      {events.length || free !== null ? (
-        <section className="devents" aria-label={m.nav_agenda()}>
-          {events.length ? (
-            <ul>
-              {events.map((e, i) => (
-                <li key={i}>
-                  <span className="num">{e.at ?? m.day_all_day()}</span>
-                  {e.title}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {free !== null ? <p>{m.day_free({ span: spanText(free) })}</p> : null}
-        </section>
-      ) : null}
       <Rest title={m.day_dated()} things={later} />
       <Rest title={m.day_undated()} things={someday} />
     </>
+  );
+}
+
+function Event({ of }: Readonly<{ of: Day['events'][number] }>) {
+  return (
+    <li className="dat">
+      <time className="num">{of.at ?? ''}</time>
+      <div className="dth ev">
+        <span className="dic" aria-hidden="true">
+          <Icon name="i-cal" />
+        </span>
+        <div className="body">
+          <b>{of.title}</b>
+          <p>{of.at ? (of.to ? `${of.at} · ${of.to}` : m.nav_agenda()) : m.day_all_day()}</p>
+        </div>
+      </div>
+    </li>
   );
 }

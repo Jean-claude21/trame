@@ -3892,5 +3892,28 @@
   "dock_field_in": "Ask something about {name}",
   "dock_ask": "Ask Trame: “{text}”",
   "dock_ask_group": "Ask",
-  "dock_open": "Open the conversation"
+  "dock_open": "Open the conversation",
+  "home_aims": "Your goals",
+  "home_to_check": "To look at",
+  "home_deck_next": "Next",
+  "home_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} appointment.",
+        "countPlural=other": "{count} appointments."
+      }
+    }
+  ],
+  "topic_lists": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} list",
+        "countPlural=other": "{count} lists"
+      }
+    }
+  ]
 }

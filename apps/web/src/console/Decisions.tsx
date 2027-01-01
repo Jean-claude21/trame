@@ -7,6 +7,9 @@ import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
 import * as m from '@/paraglide/messages.js';
 
+/** French quotes keep to their words at the end of a line. */
+const held = (text: string) => text.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
+
 /** What waits for the person's word: on the home page, and from the bar on any other (spec 117). */
 export function Decisions({
   proposed,
@@ -25,6 +28,7 @@ export function Decisions({
       await refresh();
       toast(verb === 'accept' ? m.toast_accepted() : m.toast_refused(), {
         impact: decided.impact ?? [],
+        ...(decided.state === 'applied' ? { undo: change.id } : {}),
       });
     } catch (error) {
       toast(failure(error), { refused: true });
@@ -41,7 +45,7 @@ export function Decisions({
           <ActorAvatar change={change} />
           <div className="body">
             <b>
-              {whoOf(change, viewer)} · {summaryOf(change, structure, files)}
+              {whoOf(change, viewer)} · {held(summaryOf(change, structure, files))}
             </b>
             <small>
               {VIA_TEXT[change.via]()}
