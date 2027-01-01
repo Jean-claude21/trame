@@ -3486,5 +3486,100 @@
   "credit_chat": "Conversation and filing",
   "credit_by_ai": "AI",
   "credit_routine_gone": "A deleted routine",
-  "error_credit_spent": "Your credit for the month is used. It comes back on the 1st, or you add some in Settings › Plan. Everything that does not use the AI works."
+  "error_credit_spent": "Your credit for the month is used. It comes back on the 1st, or you add some in Settings › Plan. Everything that does not use the AI works.",
+  "day_tab_today": "Today",
+  "day_tab_aims": "Goals",
+  "day_tabs": "Your day and your goals",
+  "day_first": "To do first",
+  "day_due_today": "Due today",
+  "day_for_aim": "For “{title}”",
+  "day_trame": "Trame can do it: {how}.",
+  "day_both": "Trame prepares, you decide: {how}.",
+  "day_trame_go": "Let Trame do it",
+  "day_both_go": "Prepare with Trame",
+  "day_trame_say": "Take care of “{title}”. First tell me what you are going to do.",
+  "day_both_say": "Help me with “{title}”: prepare what you can, and tell me what is left for me.",
+  "day_stuck": "It may not fit in this form.",
+  "day_cut": "Cut it up",
+  "day_cut_say": "“{title}” keeps coming back. Cut it into two or three small things to do, and propose them to me.",
+  "day_drop": "Drop it",
+  "day_drop_said": "Dropped.",
+  "day_tomorrow": "Tomorrow",
+  "day_other": "Another day",
+  "day_which": "Which day?",
+  "day_tick": "Mark “{title}” as done",
+  "day_done_said": "Done.",
+  "day_later_said": "Moved: {when}.",
+  "day_since": "planned {when}",
+  "day_calm": "Nothing is pressing today.",
+  "day_nothing": "Nothing to do for now. Tell Trame about your day and it will appear here.",
+  "day_all_day": "All day",
+  "day_free": "{span} free before 9 pm.",
+  "day_minutes": "{count} min",
+  "day_hours": "{hours} h",
+  "day_hours_minutes": "{hours} h {minutes}",
+  "day_dated": "With a date",
+  "day_undated": "Without a date",
+  "day_more": "Show {count} more",
+  "day_failed": "Your day could not be read.",
+  "day_retry": "Try again",
+  "aim_question": "What do you want to achieve at the moment?",
+  "aim_question_hint": "One sentence is enough. Trame creates the goal and a first step, which you can change or undo.",
+  "aim_another": "Another goal",
+  "aim_example": "Save €1,200 before June",
+  "aim_start": "Begin",
+  "aim_making": "One moment…",
+  "aim_made": "Goal created, with a first step.",
+  "aim_figure": "{now} of {target}",
+  "aim_reached": "reached",
+  "aim_passed": "date passed {when}",
+  "aim_no_measure": "No figure to follow this goal.",
+  "aim_measure": "Choose one",
+  "aim_measure_say": "How can “{title}” be measured? Suggest one simple figure to follow, and add it if I say yes.",
+  "aim_next": "Next step:",
+  "aim_step": "Find a first step",
+  "aim_step_say": "What is the very first step for “{title}”? Suggest one, and add it to my things to do if I say yes.",
+  "error_day_nowhere": "This list has no date to write it in. Add one, or ask Trame.",
+  "error_day_no_end": "Nothing in this list says when a thing is done. Add a “Done” box.",
+  "aim_done_of": "{done} of {of} done",
+  "day_late": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Late since yesterday",
+        "countPlural=other": "{count} days late"
+      }
+    }
+  ],
+  "day_soon": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Due tomorrow",
+        "countPlural=other": "In {count} days"
+      }
+    }
+  ],
+  "day_pushed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Put off once",
+        "countPlural=other": "Put off {count} times"
+      }
+    }
+  ],
+  "aim_reached_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} goal already reached",
+        "countPlural=other": "{count} goals already reached"
+      }
+    }
+  ]
 }

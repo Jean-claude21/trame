@@ -57,6 +57,8 @@ const MESSAGES: Record<string, () => string> = {
   tool_call_not_waiting: m.error_tool_call_not_waiting,
   work_over: m.error_work_over,
   service_credit: m.error_credit_spent,
+  day_nowhere: m.error_day_nowhere,
+  day_no_end: m.error_day_no_end,
   rule_not_tried: m.error_rule_not_tried,
   work_not_found: m.error_work_not_found,
   invalid_work: m.error_invalid_work,

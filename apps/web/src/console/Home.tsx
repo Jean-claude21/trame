@@ -1,4 +1,7 @@
 import { CreditNearEnd } from './ServicesUsed.tsx';
+import { useDay } from './day.ts';
+import { Today } from './DayView.tsx';
+import { AskAim, Aims } from './AimsView.tsx';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
@@ -86,6 +89,8 @@ export function Home({
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
   const first = useWelcome(entries);
+  const { day, failed, read } = useDay();
+  const [tab, setTab] = useState<'today' | 'aims'>('today');
 
   async function decide(change: Change, verb: 'accept' | 'refuse') {
     try {
@@ -150,6 +155,7 @@ export function Home({
   if (first)
     return (
       <Welcome notes={notes} reminder={plugged.routines.length > 0}>
+        <AskAim first />
         {waiting ? (
           <>
             <div className="sec-h">
@@ -161,6 +167,165 @@ export function Home({
         ) : null}
       </Welcome>
     );
+
+  const rest = (
+    <>
+      <CallCard />
+      <RemindHere />
+      <CreditNearEnd />
+      <Plugged {...plugged} />
+      <FirstSteps
+        kept={entries.length > 0}
+        reminder={plugged.routines.length > 0}
+        assistant={plugged.accesses.some((a) => a.kind === 'assistant')}
+      />
+
+      {[...new Set(held.map((h) => h.routineId))].map((id) => {
+        const rule = plugged.routines.find((r) => r.id === id);
+        return rule && 'name' in rule.what ? (
+          <HeldCases
+            key={id}
+            routine={id}
+            name={rule.what.name}
+            held={held.filter((h) => h.routineId === id)}
+          />
+        ) : null;
+      })}
+
+      {works.length ? (
+        <>
+          <div className="sec-h">
+            <h3>{m.home_works()}</h3>
+            <span className="n">{works.length}</span>
+          </div>
+          <div className="workcs">
+            {works.map((w) => (
+              <WorkCard key={w.id} id={w.id} first={w} />
+            ))}
+          </div>
+        </>
+      ) : null}
+
+      <Ideas ideas={mine} />
+
+      <div className="sec-h">
+        <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
+        <span className="n">{waiting + checks.length}</span>
+      </div>
+      <section className="blk">
+        {decisions}
+        {checks.slice(0, allChecks ? undefined : 5).map(({ entry, fields }) => (
+          <div className="dc" key={entry.id}>
+            <span className="av">
+              <Icon name="i-eye" />
+            </span>
+            <div className="body">
+              <b>{titleOf(entry)}</b>
+              <small>
+                {typeById(structure, entry.typeId)?.name} ·{' '}
+                {m.home_check({ fields: fields.map((f) => f.label).join(', ') })}
+              </small>
+            </div>
+            <div className="acts">
+              <Link
+                className="btn sm"
+                to="."
+                search={(prev: Record<string, unknown>) => ({ ...prev, e: entry.id })}
+              >
+                {m.home_check_open()}
+              </Link>
+            </div>
+          </div>
+        ))}
+        {!allChecks && checks.length > 5 ? (
+          <button className="btn sm ghost more" type="button" onClick={() => setAllChecks(true)}>
+            {m.home_check_more({ count: checks.length - 5 })}
+          </button>
+        ) : null}
+        {notes.length ? (
+          <div className="dc">
+            <span className="av">
+              <Icon name="i-inbox" />
+            </span>
+            <div className="body">
+              <b>{m.home_capture({ count: notes.length, name: capture!.name })}</b>
+              <small>
+                {notes
+                  .slice(0, 2)
+                  .map((n) => `« ${titleOf(n)} »`)
+                  .join(', ')}
+              </small>
+            </div>
+            <div className="acts">
+              <HolderLink
+                className="btn sm"
+                space={space.id}
+                holder={holderOfType(structure, capture!)}
+              >
+                {m.see()}
+              </HolderLink>
+            </div>
+          </div>
+        ) : null}
+        {!waiting && !notes.length && !checks.length ? (
+          <div className="empty">{m.home_all_filed()}</div>
+        ) : null}
+      </section>
+
+      <HomeMail />
+
+      <div className="sec-h">
+        <h3>{m.home_soon()}</h3>
+        <span className="n">{m.home_14_days()}</span>
+      </div>
+      <section className="blk">
+        <OnDevice>
+          {soon.length ? (
+            soon.map((row) => {
+              const type = typeById(structure, row.entry.typeId);
+              return (
+                <HolderLink
+                  key={`${row.entry.id}-${row.label}`}
+                  className="it click"
+                  space={space.id}
+                  holder={holderOfType(structure, type!)}
+                  search={{ e: row.entry.id }}
+                >
+                  <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
+                  <span className="lead-ic warnc">
+                    <Icon name="i-bell" />
+                  </span>
+                  <span className="body">
+                    <b className="warnc">{titleOf(row.entry)}</b>
+                    <small>
+                      {row.label} · {type?.name} ·{' '}
+                      {row.days === 0 ? m.today() : m.in_days({ count: row.days })}
+                    </small>
+                  </span>
+                  <span className="end">
+                    <Icon name="i-chev" />
+                  </span>
+                </HolderLink>
+              );
+            })
+          ) : (
+            <div className="empty">{m.home_nothing_soon()}</div>
+          )}
+        </OnDevice>
+      </section>
+
+      {pinned.map((view) => (
+        <Pinned key={view.id} view={view} entries={entries} />
+      ))}
+
+      <p className="foot-line">
+        {today ? m.home_changes_today({ count: today }) : m.home_no_changes()}{' '}
+        <Link to="/s/$space/history" params={{ space: space.id }}>
+          {m.home_see_history()}
+        </Link>
+      </p>
+    </>
+  );
 
   return (
     <div className="pb">
@@ -186,160 +351,40 @@ export function Home({
                 ? m.home_ideas()
                 : m.home_nothing_waiting()}
         </p>
-        <CallCard />
-        <RemindHere />
-        <CreditNearEnd />
-        <Plugged {...plugged} />
-        <FirstSteps
-          kept={entries.length > 0}
-          reminder={plugged.routines.length > 0}
-          assistant={plugged.accesses.some((a) => a.kind === 'assistant')}
-        />
-
-        {[...new Set(held.map((h) => h.routineId))].map((id) => {
-          const rule = plugged.routines.find((r) => r.id === id);
-          return rule && 'name' in rule.what ? (
-            <HeldCases
+        <div className="htabs" role="tablist" aria-label={m.day_tabs()}>
+          {(['today', 'aims'] as const).map((id) => (
+            <button
               key={id}
-              routine={id}
-              name={rule.what.name}
-              held={held.filter((h) => h.routineId === id)}
-            />
-          ) : null;
-        })}
-
-        {works.length ? (
-          <>
-            <div className="sec-h">
-              <h3>{m.home_works()}</h3>
-              <span className="n">{works.length}</span>
-            </div>
-            <div className="workcs">
-              {works.map((w) => (
-                <WorkCard key={w.id} id={w.id} first={w} />
-              ))}
-            </div>
-          </>
-        ) : null}
-
-        <Ideas ideas={mine} />
-
-        <div className="sec-h">
-          <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
-          <span className="n">{waiting + checks.length}</span>
-        </div>
-        <section className="blk">
-          {decisions}
-          {checks.slice(0, allChecks ? undefined : 5).map(({ entry, fields }) => (
-            <div className="dc" key={entry.id}>
-              <span className="av">
-                <Icon name="i-eye" />
-              </span>
-              <div className="body">
-                <b>{titleOf(entry)}</b>
-                <small>
-                  {typeById(structure, entry.typeId)?.name} ·{' '}
-                  {m.home_check({ fields: fields.map((f) => f.label).join(', ') })}
-                </small>
-              </div>
-              <div className="acts">
-                <Link
-                  className="btn sm"
-                  to="."
-                  search={(prev: Record<string, unknown>) => ({ ...prev, e: entry.id })}
-                >
-                  {m.home_check_open()}
-                </Link>
-              </div>
-            </div>
-          ))}
-          {!allChecks && checks.length > 5 ? (
-            <button className="btn sm ghost more" type="button" onClick={() => setAllChecks(true)}>
-              {m.home_check_more({ count: checks.length - 5 })}
+              role="tab"
+              type="button"
+              id={`home-${id}`}
+              aria-selected={tab === id}
+              aria-controls="home-panel"
+              onClick={() => setTab(id)}
+            >
+              {id === 'today' ? m.day_tab_today() : m.day_tab_aims()}
             </button>
-          ) : null}
-          {notes.length ? (
-            <div className="dc">
-              <span className="av">
-                <Icon name="i-inbox" />
-              </span>
-              <div className="body">
-                <b>{m.home_capture({ count: notes.length, name: capture!.name })}</b>
-                <small>
-                  {notes
-                    .slice(0, 2)
-                    .map((n) => `« ${titleOf(n)} »`)
-                    .join(', ')}
-                </small>
-              </div>
-              <div className="acts">
-                <HolderLink
-                  className="btn sm"
-                  space={space.id}
-                  holder={holderOfType(structure, capture!)}
-                >
-                  {m.see()}
-                </HolderLink>
-              </div>
-            </div>
-          ) : null}
-          {!waiting && !notes.length && !checks.length ? (
-            <div className="empty">{m.home_all_filed()}</div>
-          ) : null}
-        </section>
-
-        <HomeMail />
-
-        <div className="sec-h">
-          <h3>{m.home_soon()}</h3>
-          <span className="n">{m.home_14_days()}</span>
+          ))}
         </div>
-        <section className="blk">
-          <OnDevice>
-            {soon.length ? (
-              soon.map((row) => {
-                const type = typeById(structure, row.entry.typeId);
-                return (
-                  <HolderLink
-                    key={`${row.entry.id}-${row.label}`}
-                    className="it click"
-                    space={space.id}
-                    holder={holderOfType(structure, type!)}
-                    search={{ e: row.entry.id }}
-                  >
-                    <span className="t warnc num">{formatDate(row.date).slice(0, 5)}</span>
-                    <span className="lead-ic warnc">
-                      <Icon name="i-bell" />
-                    </span>
-                    <span className="body">
-                      <b className="warnc">{titleOf(row.entry)}</b>
-                      <small>
-                        {row.label} · {type?.name} ·{' '}
-                        {row.days === 0 ? m.today() : m.in_days({ count: row.days })}
-                      </small>
-                    </span>
-                    <span className="end">
-                      <Icon name="i-chev" />
-                    </span>
-                  </HolderLink>
-                );
-              })
+        <section id="home-panel" role="tabpanel" aria-labelledby={`home-${tab}`} aria-busy={!day}>
+          {day ? (
+            tab === 'today' ? (
+              <Today day={day} />
             ) : (
-              <div className="empty">{m.home_nothing_soon()}</div>
-            )}
-          </OnDevice>
+              <Aims day={day} />
+            )
+          ) : failed ? (
+            <p className="dcalm">
+              {m.day_failed()}{' '}
+              <button className="lk" type="button" onClick={() => void read()}>
+                {m.day_retry()}
+              </button>
+            </p>
+          ) : (
+            <div className="dwait" />
+          )}
         </section>
-
-        {pinned.map((view) => (
-          <Pinned key={view.id} view={view} entries={entries} />
-        ))}
-
-        <p className="foot-line">
-          {today ? m.home_changes_today({ count: today }) : m.home_no_changes()}{' '}
-          <Link to="/s/$space/history" params={{ space: space.id }}>
-            {m.home_see_history()}
-          </Link>
-        </p>
+        {tab === 'aims' ? null : rest}
       </div>
     </div>
   );

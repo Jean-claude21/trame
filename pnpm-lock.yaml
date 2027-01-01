@@ -128,6 +128,9 @@ importers:
       '@trame/data':
         specifier: workspace:*
         version: link:../../features/data
+      '@trame/day':
+        specifier: workspace:*
+        version: link:../../features/day
       '@trame/devices':
         specifier: workspace:*
         version: link:../../features/devices
@@ -641,6 +644,52 @@ importers:
         specifier: workspace:*
         version: link:../tools
 
+  features/day:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/structure':
+        specifier: workspace:*
+        version: link:../structure
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../understanding
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@trame/tools':
+        specifier: workspace:*
+        version: link:../tools
+
   features/devices:
     dependencies:
       '@trame/accounts':
@@ -717,6 +766,9 @@ importers:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../understanding
 
   features/files:
     dependencies:

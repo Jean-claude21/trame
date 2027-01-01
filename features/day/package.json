@@ -1,0 +1,30 @@
+{
+  "name": "@trame/day",
+  "private": true,
+  "type": "module",
+  "description": "The day and the goals of a person, read from their lists across their spaces.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "@trame/understanding": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/testing": "workspace:*",
+    "@trame/tools": "workspace:*"
+  }
+}

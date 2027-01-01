@@ -35,6 +35,8 @@ const TOAST_MS = 8000;
 interface Toast {
   text: string;
   undo?: string;
+  /** The space of that Change, when it is not the one on screen (spec 106). */
+  undoIn?: string;
   /** What the write changed elsewhere (spec 070). */
   impact?: Impact[];
   refused?: boolean;
@@ -187,9 +189,9 @@ export function ConsoleProvider({
     [viewer.id, space, refresh, show],
   );
 
-  async function undo(id: string) {
+  async function undo(id: string, where = space.id) {
     try {
-      const change = await call<Change>('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      const change = await call<Change>('POST', `/v1/spaces/${where}/changes/${id}/undo`);
       await refresh();
       show(m.toast_undone(), { impact: change.impact ?? [] });
     } catch (error) {

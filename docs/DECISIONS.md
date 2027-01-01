@@ -1068,3 +1068,13 @@ Pris le 01/01/2027 (spec 105).
 - **Les mots relus se comptent à leur vrai prix**, dix à vingt fois moins cher : avant, Trame les comptait au prix plein.
 - **L'IA rapide par défaut, la forte en secours** : mesurées sur treize tâches, trois fois chacune, la rapide en réussit 33 sur 39 et ne se trompe que sur les plans à plusieurs contraintes ; la forte réussit tout, treize fois plus cher. Une réponse qui ne convient pas monte une fois, pas deux. `scripts/measure-ai.ts` refait la mesure.
 - **Aucun module de facturation ajouté** : LiteLLM, Lago et OpenMeter demandent un second serveur pour compter ce qu'une table compte déjà.
+
+## D-099 — L'accueil montre ce qui compte, sans nouvelle liste
+
+Pris le 01/01/2027 (spec 106).
+
+- **Une façon de regarder, pas un endroit de plus** : les choses à faire et ce qui est visé restent dans les listes de la personne. Fait, demain, un autre jour s'écrivent dans la vraie fiche et s'annulent.
+- **Le code choisit, pas l'IA** : trois choses au plus, chacune avec sa raison (en retard, pour aujourd'hui, pour un but, repoussée).
+- **Un but se suit** par un chiffre, une date ou des choses faites. Sans rien de cela, Trame le dit ; elle n'invente jamais un pourcentage.
+- **« Trame peut le faire »** seulement si un de ses vrais moyens le permet, et jamais pour seulement le noter.
+- **Aucun module ajouté** : les gestionnaires de tâches existants apportent leur propre liste, ce qu'on veut justement éviter.

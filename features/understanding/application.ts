@@ -18,6 +18,7 @@ import {
   type Meaning,
   type MeaningState,
   type Read,
+  type Role,
 } from './domain.ts';
 
 /** Trame's AI, reading only: it answers with the one gesture it is given, or not at all. */
@@ -89,6 +90,26 @@ const keptOf = (db: Database, accountId: string, spaceId: string) =>
         )
       ).rows,
   );
+
+/** The roles understood in every space of a person; what they left out or keep private is not there. */
+export async function rolesOf(
+  db: Database,
+  account: Pick<Account, 'id'>,
+): Promise<Map<string, { roles: Role[]; sure: boolean }>> {
+  const rows = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<{ id: string; roles: Role[]; sure: boolean }>(
+          `select type_id as id, roles, state = 'corrected' as sure from meanings
+            where account_id = $1 and phrase <> '' and state not in ('private', 'left_out')`,
+          [account.id],
+        )
+      ).rows,
+  );
+  return new Map(rows.map(({ id, ...r }) => [id, r]));
+}
 
 /** What Trame understood of a space, for this person alone. */
 export async function listMeanings(

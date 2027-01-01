@@ -64,7 +64,8 @@ import {
 import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
 import { onMail, mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
-import { abilitiesRoutes } from '@trame/abilities';
+import { abilitiesRoutes, inventory } from '@trame/abilities';
+import { dayRoutes } from '@trame/day';
 import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
 import { startLearning, understandingRoutes } from '@trame/understanding';
@@ -664,6 +665,26 @@ const features = db
         admins: config.TRAME_ADMINS,
       }),
       understandingRoutes({ db, wrote: learning?.wrote }),
+      dayRoutes({
+        db,
+        events: async ({ accountId, day, timeZone }) => {
+          const range = { from: day, to: day, tz: timeZone };
+          const { state, events } = await calendarEvents(db, calendar, { id: accountId }, range);
+          if (state !== 'connected') return null;
+          const ours = await mirroredEvents(db, accountId);
+          return events.filter((e) => !ours.has(e.id));
+        },
+        ...(assistant?.brain
+          ? {
+              read: (ask) => readAlone(assistant, ask),
+              abilities: async (account) =>
+                (await inventory(db, account, tools.offered))
+                  .filter((a) => a.way === 'ready' && a.consent !== 'no')
+                  .slice(0, 80)
+                  .map((a) => ({ name: a.name, does: a.description })),
+            }
+          : {}),
+      }),
       worksRoutes(works!),
       rulesRoutes(rulesDeps!),
       servicesRoutes(services!),

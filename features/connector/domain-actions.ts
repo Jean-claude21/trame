@@ -448,6 +448,23 @@ export const ACTIONS: Record<string, TrameAction> = {
     // Going on after a question is the person's word, given on the screen.
     needs: { answer: ['stop'] },
   },
+  my_day: {
+    does: 'their day across every space: the calendar, the time left, the first things to do with the reason of each, the rest, and their aims with how far each is and its next step',
+    route: 'GET /v1/me/day',
+    input: '{today:"YYYY-MM-DD", now:"HH:MM", timeZone}',
+  },
+  day_done: {
+    does: 'ticks one thing to do in its own list: « it is done », once my_day or find gave which one; undone like any change',
+    route: 'POST /v1/me/day/:entry',
+    input: '{entry:<entry id>, answer:"done", said?:<their words>}',
+    needs: { answer: ['done'] },
+  },
+  day_later: {
+    does: 'puts one thing to do off to another day, its hour kept',
+    route: 'POST /v1/me/day/:entry',
+    input: '{entry:<entry id>, answer:"later", on:"YYYY-MM-DD", said?:<their words>}',
+    needs: { answer: ['later'] },
+  },
   routine_try: {
     does: 'tries a routine of kind rule: what it would have caught over the last month; writes and sends nothing',
     route: 'POST /v1/spaces/:space/routines/:routine/try',
@@ -589,6 +606,8 @@ export const BY_GESTURE: Record<string, string> = {
 
 /** What an assistant never does, and why; `page` when the person does it there. */
 export const RESERVED: Record<string, { why: string; page?: Page }> = {
+  'POST /v1/me/day/hands': { why: 'only tells the screen who can do a thing' },
+  'POST /v1/me/day/start': { why: 'the first screen; an AI does it with remember and create_app' },
   'DELETE /v1/me': { why: 'closing the account is theirs alone', page: 'account' },
   'GET /v1/me/export': { why: 'a file for their browser', page: 'data' },
   'POST /v1/me/terms': { why: 'terms are accepted by the person, reading them' },

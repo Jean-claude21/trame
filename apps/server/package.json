@@ -41,6 +41,7 @@
     "@trame/contracts": "workspace:*",
     "@trame/copies": "workspace:*",
     "@trame/data": "workspace:*",
+    "@trame/day": "workspace:*",
     "@trame/devices": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",

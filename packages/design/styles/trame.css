@@ -2420,3 +2420,66 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 /* Little credit left, on the home page (spec 105). */
 .credit-near{flex-wrap:wrap;margin:0 0 14px}.credit-near span{flex:1 1 220px;text-wrap:pretty}.credit-near a{font-weight:550}
 @media (max-width:760px){.credit-near a{display:inline-flex;align-items:center;min-height:44px}}
+/* The day and what is aimed at, on the home page (spec 106). */
+.htabs{display:flex;gap:20px;margin:18px 0 0;border-bottom:1px solid var(--b1)}
+.htabs button{height:40px;color:var(--text-3);font-size:14px;font-weight:550;margin-bottom:-1px}
+.htabs button:hover{color:var(--text)}
+.htabs button[aria-selected=true]{color:var(--text);box-shadow:inset 0 -2px 0 var(--acc-fill)}
+.dwait{min-height:180px}
+.dcalm{padding:24px 0 20px;color:var(--text-2);text-wrap:pretty}
+.prios{list-style:none;margin:0;padding:6px 0}
+.prio{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--b1)}
+.prio:last-child{border-bottom:0}
+.prio .body{flex:1;min-width:0}
+.prio b{display:block;font-size:15px;line-height:24px;font-weight:600;overflow-wrap:anywhere}
+.prio.first b{font-size:19px;line-height:26px;letter-spacing:-.015em}
+.prio p{color:var(--text-2);font-size:13px;line-height:19px;text-wrap:pretty}
+.prio .phow{display:flex;gap:7px;margin-top:5px;color:var(--text)}
+.prio .phow .ico{width:15px;height:15px;flex:none;margin-top:2px;color:var(--acc)}
+.prio .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.prio a,.drest a,.aim a{color:inherit;text-decoration:none}
+.prio a:hover,.drest a:hover,.aim a:hover{text-decoration:underline;text-underline-offset:3px}
+.dtick{flex:none;width:20px;height:20px;border:1.5px solid var(--text-3);border-radius:50%;display:grid;place-items:center;color:transparent;position:relative;transition:background var(--dur-fast),border-color var(--dur-fast),color var(--dur-fast)}
+.dtick::after{content:'';position:absolute;inset:-12px}
+.dtick.big{width:24px;height:24px}
+.dtick .ico{width:13px;height:13px}
+.dtick:hover,.dtick:focus-visible,.dtick:disabled{background:var(--acc-fill);border-color:var(--acc-fill);color:var(--on-acc)}
+.dpick input{height:28px;padding:0 8px;border:1px solid var(--b2);border-radius:var(--r2);background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.devents{padding:14px 0;border-top:1px solid var(--b1);color:var(--text-2);font-size:13px}
+.devents ul{list-style:none;margin:0 0 6px;padding:0}
+.devents li{display:flex;gap:12px;padding:3px 0;color:var(--text)}
+.devents li .num{flex:none;min-width:52px;color:var(--text-3)}
+.drest{border-top:1px solid var(--b1)}
+.drest summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:13px;font-weight:550;list-style:none}
+.drest summary::before{display:none}
+.drest summary .n{color:var(--text-3);font-weight:400}
+.drest summary .ico{width:14px;height:14px;margin-left:auto;color:var(--text-3);transition:transform var(--dur-fast)}
+.drest[open] summary .ico{transform:rotate(90deg)}
+.drest ul{list-style:none;margin:0;padding:0 0 10px}
+.drest li{display:flex;align-items:flex-start;gap:12px;padding:8px 0}
+.drest .body{min-width:0}.drest b{display:block;font-size:13.5px;font-weight:500;line-height:20px;overflow-wrap:anywhere}
+.drest small{color:var(--text-3);font-size:12px}
+.askaim{padding:22px 0;display:grid;gap:8px}
+.askaim label{font-size:13px;font-weight:550}
+.askaim.first label{font-size:19px;line-height:26px;font-weight:600;letter-spacing:-.015em}
+.askaim div{display:flex;gap:8px}
+.askaim input{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--b2);border-radius:var(--r2);background:var(--card);color:var(--text);font:inherit;font-size:15px}
+.askaim .btn{height:40px}
+.askaim small{color:var(--text-2);font-size:12.5px;line-height:18px;text-wrap:pretty}
+.aims{list-style:none;margin:0;padding:0}
+.aim{padding:16px 0;border-bottom:1px solid var(--b1);display:grid;gap:6px}
+.aim-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.aim-h b{flex:1 1 200px;font-size:16px;line-height:23px;font-weight:600;overflow-wrap:anywhere}
+.aim-h span,.aim-p span{color:var(--text-2);font-size:12.5px}
+.aim-p{display:flex;align-items:center;gap:12px}
+.aim-p progress{flex:1;min-width:60px;height:6px;appearance:none;border:0;border-radius:var(--r1);overflow:hidden;background:var(--b2)}
+.aim-p progress::-webkit-progress-bar{background:var(--b2)}
+.aim-p progress::-webkit-progress-value{background:var(--acc-fill)}
+.aim-p progress::-moz-progress-bar{background:var(--acc-fill)}
+.aim-s,.aim-n{color:var(--text-2);font-size:13px;line-height:19px}
+.aim-s a{color:var(--text)}
+@media (max-width:760px){
+  .htabs{gap:0}.htabs button{flex:1;height:46px;font-size:15px}
+  .dpick input,.askaim input,.askaim .btn{height:44px;font-size:16px}
+  .askaim .btn{font-size:14px}.aim-s a{display:inline-block;padding:6px 0}
+}

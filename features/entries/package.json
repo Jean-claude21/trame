@@ -23,7 +23,8 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@trame/adapter-local-files": "workspace:*",
     "@trame/testing": "workspace:*",
-    "@trame/adapter-local-files": "workspace:*"
+    "@trame/understanding": "workspace:*"
   }
 }

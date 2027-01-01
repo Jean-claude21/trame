@@ -59,6 +59,8 @@ const bounds = {
   atMost: z.number().optional(),
 };
 
+const Toward = z.object({ field: z.string().min(1).max(60), down: z.boolean().optional() });
+
 /**
  * Each kind with its settings. `default` (spec 035) is the value a new entry starts with when none
  * is given.
@@ -88,6 +90,8 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('money'),
+    /** The figure of the same entry this one must reach (spec 106); `down`: by going under it. */
+    toward: Toward.optional(),
     currency: z
       .string()
       .regex(/^[A-Z]{3}$/)
@@ -103,6 +107,8 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('number'),
+    /** The figure of the same entry this one must reach (spec 106); `down`: by going under it. */
+    toward: Toward.optional(),
     unit: shown.unit,
     decimals: shown.decimals,
     style: shown.style,
@@ -144,6 +150,8 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('rollup'),
+    /** The figure of the same entry this one must reach (spec 106); `down`: by going under it. */
+    toward: Toward.optional(),
     from: z.object({
       link: Key,
       type: z.uuid().optional(),

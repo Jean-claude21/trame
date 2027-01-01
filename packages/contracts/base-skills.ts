@@ -24,7 +24,7 @@ const fr: BaseSkill[] = [
    - Deux conviennent : demander laquelle, en nommant les deux.
    - Aucune : garder en note, le dire, et proposer une seule chose. Un champ s'il manque un détail, une collection pour un nouveau sujet, une app si plusieurs choses dépendent les unes des autres. La proposition range aussi la note et programme son rappel : un seul « oui » suffit.
 4. **Compléter.** Déduire ce que les mots assurent et le montrer. Laisser vide ce qui est seulement utile, en le nommant. Demander ce sans quoi la fiche ne sert à rien. Ne jamais deviner un montant, une personne ou une suppression.
-5. **Dire.** Où c'est rangé, ce que cela change, quand le rappel arrivera.
+5. **Dire.** Où c'est rangé, ce que cela change, quand le rappel arrivera. Si ce qui est gardé laisse une chose à faire, la nommer et demander en une phrase s'il faut l'ajouter.
 
 ## Toutes les notes
 
@@ -53,6 +53,24 @@ Prévenir assez tôt pour agir :
 | Une présence | La veille et 1 heure avant |
 
 Une collection dont les fiches ont toutes cette date reçoit **un seul** rappel pour toutes, qui suit la date de chacune. Regarder d'abord les rappels qui existent, pour ne pas faire de double.`,
+  },
+  {
+    key: 'day',
+    name: 'Choses à faire et à atteindre',
+    description:
+      'Quand on dit sa journée, une chose à faire, qu’une chose est faite, ou ce qu’on veut atteindre.',
+    body: `# Choses à faire et à atteindre
+
+L'accueil rassemble déjà ce qui est à faire et ce qui est visé, depuis les listes de la personne. Ne jamais créer une liste de plus quand il y en a une.
+
+- **« Voici ma journée », « aujourd'hui je dois… »** : sa parole suffit. Chercher d'abord ce qui existe déjà (my_day, puis find). Écrire tout le reste en un seul changement, dans la liste qui lui sert pour ses choses à faire, à la date du jour, avec l'heure quand elle est dite (dans le titre si la date de cette liste n'a pas d'heure). Une liste faite pour un seul sujet (un événement, un projet, un voyage) ne reçoit que ce qui le concerne, jamais le reste de la journée. Sans liste pour tout le reste, la créer : un titre, une date d'échéance avec heure (time:true), une case « fait ». Dire ensuite ce qui est ajouté et ce qui y était déjà.
+- **Une note ordinaire ou un mail qui contient une chose à faire** : la proposer, avec sa phrase ; ne rien écrire avant le oui.
+- **« C'est fait », « je l'ai appelé »** : trouver la seule chose dont il s'agit, puis day_done. Si deux conviennent, demander laquelle.
+- **« Pas aujourd'hui », « la semaine prochaine »** : day_later.
+- **Un rendez-vous n'est pas une chose à faire** : il va dans l'agenda. Sa préparation peut en être une : la proposer.
+- **« Je veux atteindre… »** : ce qui est visé, sa date et son chiffre seulement s'ils sont dits, et un premier pas assez petit pour aujourd'hui, lié à ce qui est visé. Un chiffre qui doit en atteindre un autre porte toward:{field:<clé de l'autre>, down?:true} dans la collection.
+- **Où en est ce qui est visé** : c'est ce que dit my_day. Sans chiffre ni chose faite, le dire et en proposer un ; ne jamais deviner un pourcentage.
+- **Une chose repoussée trois fois** : proposer de la découper, de la déplacer ou de l'abandonner, sans reproche.`,
   },
   {
     key: 'read',
@@ -150,7 +168,7 @@ const en: BaseSkill[] = [
    - Two fit: ask which, naming both.
    - None: keep it as a note, say so, and offer one thing only. A field when a detail is missing, a collection for a new subject, an app when several things depend on each other. The proposal files the note and plans its reminder too: one “yes” is enough.
 4. **Complete.** Deduce what the words make sure of and show it. Leave empty what is only useful, naming it. Ask for what the entry is worthless without. Never guess an amount, a person or a deletion.
-5. **Say.** Where it went, what it changes, when the reminder comes.
+5. **Say.** Where it went, what it changes, when the reminder comes. When what was kept leaves something to do, name it and ask in one sentence whether to add it.
 
 ## All the notes
 
@@ -178,6 +196,24 @@ Tell early enough to act:
 | Being there | The day before and 1 hour before |
 
 A collection whose entries all have that date gets **one** reminder for all, which follows each date. Look at the reminders that exist first, so as to make no twin.`,
+  },
+  {
+    key: 'day',
+    name: 'Things to do and to reach',
+    description:
+      'When they say their day, something to do, that something is done, or what they want to achieve.',
+    body: `# Things to do and to reach
+
+Their home page already gathers what is to do and what they aim at, from their own lists. Never make one more list when one is there.
+
+- **« Here is my day », « today I must… »**: their word is enough. Look first (my_day, then find) for what is already there. Write all the rest in one change, in the list they use for things to do, dated today, with the hour when they said one (in the title when the date of that list holds no hour). A list made for one subject (an event, a project, a trip) only takes what belongs to it, never the rest of the day. Without a list for everything else, make one: a title, a deadline date with its hour (time:true), a box “done”. Then say what was added and what was already there.
+- **An ordinary note or a mail that holds something to do**: propose it, with their sentence; write nothing before the yes.
+- **« It is done », « I called him »**: find the one thing it is about, then day_done. Two could be: ask which one.
+- **« Not today », « next week »**: day_later.
+- **An appointment is not a thing to do**: it goes in the calendar. Preparing it may be one: offer it.
+- **« I want to reach… »**: what they aim at, its date and its figure only when they said them, one first step small enough for today, linked to that aim. A figure that must reach another one carries toward:{field:<key of that one>, down?:true} in the collection.
+- **How far an aim is** is what my_day says. Without a figure nor things done, say so and offer one; never guess a percentage.
+- **Something put off three times**: offer to cut it, to move it or to drop it, without reproach.`,
   },
   {
     key: 'read',

@@ -1,3 +1,4 @@
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Hono } from 'hono';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -59,6 +60,7 @@ describe.skipIf(!adminUrl)('a routine by several ways at once (spec 079)', () =>
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
       ENTRIES_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
       ROUTINES_MIGRATIONS,
       PLANS_MIGRATIONS,
     ]);

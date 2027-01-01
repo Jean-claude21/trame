@@ -3486,5 +3486,100 @@
   "credit_chat": "Conversation et rangement",
   "credit_by_ai": "IA",
   "credit_routine_gone": "Une routine supprimée",
-  "error_credit_spent": "Ton crédit du mois est utilisé. Il revient le 1er, ou tu en ajoutes dans Réglages › Forfait. Tout ce qui n’utilise pas l’IA marche."
+  "error_credit_spent": "Ton crédit du mois est utilisé. Il revient le 1er, ou tu en ajoutes dans Réglages › Forfait. Tout ce qui n’utilise pas l’IA marche.",
+  "day_tab_today": "Aujourd’hui",
+  "day_tab_aims": "Objectifs",
+  "day_tabs": "Ta journée et tes objectifs",
+  "day_first": "À faire d’abord",
+  "day_due_today": "Pour aujourd’hui",
+  "day_for_aim": "Pour « {title} »",
+  "day_trame": "Trame peut le faire : {how}.",
+  "day_both": "Trame prépare, tu décides : {how}.",
+  "day_trame_go": "Laisser faire Trame",
+  "day_both_go": "Préparer avec Trame",
+  "day_trame_say": "Occupe-toi de « {title} ». Dis-moi d’abord ce que tu vas faire.",
+  "day_both_say": "Aide-moi à avancer sur « {title} » : prépare ce que tu peux, et dis-moi ce qui me reste à faire.",
+  "day_stuck": "Ça ne passe peut-être pas sous cette forme.",
+  "day_cut": "Découper",
+  "day_cut_say": "« {title} » revient sans cesse. Découpe-la en deux ou trois petites choses à faire, et propose-les-moi.",
+  "day_drop": "Abandonner",
+  "day_drop_said": "Abandonné.",
+  "day_tomorrow": "Demain",
+  "day_other": "Un autre jour",
+  "day_which": "Quel jour ?",
+  "day_tick": "Marquer « {title} » comme fait",
+  "day_done_said": "C’est fait.",
+  "day_later_said": "Déplacé : {when}.",
+  "day_since": "prévu {when}",
+  "day_calm": "Rien ne presse aujourd’hui.",
+  "day_nothing": "Rien à faire pour l’instant. Dis ta journée à Trame, elle la range ici.",
+  "day_all_day": "Journée",
+  "day_free": "{span} libres avant 21 h.",
+  "day_minutes": "{count} min",
+  "day_hours": "{hours} h",
+  "day_hours_minutes": "{hours} h {minutes}",
+  "day_dated": "Avec une date",
+  "day_undated": "Sans date",
+  "day_more": "En voir {count} de plus",
+  "day_failed": "Ta journée n’a pas pu être lue.",
+  "day_retry": "Réessayer",
+  "aim_question": "Qu’est-ce que tu veux réussir en ce moment ?",
+  "aim_question_hint": "Une phrase suffit. Trame crée l’objectif et un premier pas, que tu peux changer ou annuler.",
+  "aim_another": "Un autre objectif",
+  "aim_example": "Mettre 1 200 € de côté avant juin",
+  "aim_start": "Commencer",
+  "aim_making": "Un instant…",
+  "aim_made": "Objectif créé, avec un premier pas.",
+  "aim_figure": "{now} sur {target}",
+  "aim_reached": "atteint",
+  "aim_passed": "date passée {when}",
+  "aim_no_measure": "Aucun chiffre pour suivre cet objectif.",
+  "aim_measure": "En choisir un",
+  "aim_measure_say": "Comment mesurer « {title} » ? Propose-moi un chiffre simple à suivre, et ajoute-le si je dis oui.",
+  "aim_next": "Prochain pas :",
+  "aim_step": "Trouver un premier pas",
+  "aim_step_say": "Quel est le tout premier pas pour « {title} » ? Propose-m’en un, et ajoute-le à mes choses à faire si je dis oui.",
+  "error_day_nowhere": "Cette liste n’a pas de date où l’écrire. Ajoutes-en une, ou demande-le à Trame.",
+  "error_day_no_end": "Rien dans cette liste ne dit qu’une chose est faite. Ajoute une case « Fait ».",
+  "aim_done_of": "{done} sur {of} faites",
+  "day_late": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "En retard depuis hier",
+        "countPlural=other": "En retard de {count} jours"
+      }
+    }
+  ],
+  "day_soon": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Pour demain",
+        "countPlural=other": "Dans {count} jours"
+      }
+    }
+  ],
+  "day_pushed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Repoussé {count} fois",
+        "countPlural=other": "Repoussé {count} fois"
+      }
+    }
+  ],
+  "aim_reached_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} objectif déjà atteint",
+        "countPlural=other": "{count} objectifs déjà atteints"
+      }
+    }
+  ]
 }

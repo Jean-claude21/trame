@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export * from './day.ts';
+
 /** `GET /health`: the process is up. Never touches the database. */
 /** `GET /health`: the server answers (never the database), with the version it runs. */
 export const HealthResponse = z.object({ status: z.literal('ok'), version: z.string().optional() });
