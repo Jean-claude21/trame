@@ -2917,3 +2917,69 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .dash-b.w-s,.dash-b.w-m{grid-column:span 3}.dash-b:has(.f-progress),.dash-b:has(.ch-bars),.dash-b:has(.ch-plot),.dash-b:has(.ahead){grid-column:1/-1}
 .vrow{flex-wrap:wrap}.vrow .vts{flex:1 1 100%}.vtools{width:100%}.vtools .dash-top{justify-content:flex-start;margin-left:-12px}.vtools .dash-top .sp{display:none}
 }
+
+/* 122 talk: one reading column, the bird beside what it says, cards without lines, the same field as the dock */
+.talk{--col:750px;--in:62px;--side:max(18px,calc((100% - var(--col))/2))}
+.talk-h{height:auto;min-height:58px;gap:8px;padding:10px 10px 6px 18px;border-bottom:0}
+.page.talk>.talk-h{padding:26px var(--side) 10px}.talk.shows{--side:28px}
+.talk-none-yet{flex:1;min-width:0;font:600 18px/1.3 var(--head)}
+.talk-name{height:38px;margin-left:-8px;padding:0 8px;border-radius:12px;font:600 18px/1.3 var(--head)}
+.page.talk .talk-name{color:var(--text-2);font-size:16px}
+.talk-b{min-height:38px;padding:0 16px;font-size:15px;flex:none}.talk-b:disabled{opacity:.45}
+.talk-past{top:calc(100% - 2px);right:max(10px,calc(var(--side) - 0px));width:min(380px,calc(100% - 20px));max-height:min(480px,60vh);padding:10px;border:0;border-radius:26px}
+.talk-find{border:0;background:var(--popover);box-shadow:inset 0 0 0 40px var(--section);border-radius:var(--pill);padding:0 14px}.talk-find:focus-within{outline:2px solid var(--focus)}
+.talk-past li{border-radius:16px}
+.talk-bird{display:block;flex:none}.talk-bird svg{display:block;width:100%;height:100%}
+.words{scrollbar-gutter:stable both-edges;padding:14px max(8px,calc(var(--side) - 10px)) 34px;mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+.wlist{gap:28px}
+.words .me{max-width:min(78%,560px);padding:12px 20px;border-radius:24px 24px 8px;background:var(--acc-fill);color:var(--on-acc);font-size:16.5px;line-height:1.45}
+.words .me .gave{color:inherit}
+.itsays:not(.alone){position:relative;gap:16px;padding-left:var(--in)}
+.itsays>.talk-bird{position:absolute;left:-4px;top:-12px;width:52px;height:52px}
+.itsays+.itsays{margin-top:-10px}
+.itsays .mdown{font-size:17px;line-height:1.6}
+.words .job{gap:12px;margin-top:22px;font-size:16px;color:var(--text-2)}.words .job .talk-bird{width:52px;height:52px;margin:-8px 2px -8px -4px}
+.drawn{width:100%;border:0;border-radius:var(--r4);background:var(--section)}.drawn-in{padding:22px 24px}
+.drawn .vis h3{font:600 18px/1.35 var(--head);letter-spacing:0}
+.drawn .acts-d{border-top:0;padding:0 18px 14px}
+.did{min-height:60px;gap:12px;padding:12px 14px 12px 22px;border-radius:26px;background:var(--mint);font-size:16px;line-height:1.45;font-weight:550}
+.did>.ico{color:inherit}.did>span small{font-weight:400;font-size:14.5px;color:var(--text-2)}
+.did.asks{background:var(--butter);flex-wrap:wrap}.did.asks>.ico{color:inherit}.did.asks>span{flex:1 1 240px}
+.did .btn.ghost{background:color-mix(in oklab,var(--panel) 72%,transparent);color:var(--text)}.did .btn.ghost:hover{background:var(--panel)}
+.drew{min-height:42px;padding:6px 16px;border:0;border-radius:var(--pill);background:var(--section);font-size:15px}
+.itsays>.blk{width:100%;border:0;border-radius:26px;background:var(--section)}
+/* the services an answer went through, on a thread */
+.itsays .used{gap:0;width:100%;font-size:14.5px;color:var(--text-2)}
+.itsays .used li{position:relative;flex:1 1 0;min-width:76px;max-width:184px;display:grid;gap:8px;justify-items:start;align-content:start;padding-right:12px}
+.itsays .used li>.ico{width:44px;height:44px;padding:11px;border-radius:50%;background:var(--lav)}
+.itsays .used li:not(:last-child)::after{content:"";position:absolute;left:50px;right:6px;top:21px;height:3px;border-radius:3px;background:var(--acc-fill)}
+.itsays .used b{display:block;color:var(--text)}.itsays .used i{display:none}
+.did>span::first-letter,.itsays .used li>span::first-letter{text-transform:uppercase}
+.sources{gap:8px;font-size:14.5px}.sources a{min-height:38px;padding:4px 15px;border:0;border-radius:var(--pill);background:var(--section)}.sources a:hover{background:var(--sec)}
+.ans-acts{flex-wrap:wrap;gap:2px;margin:-4px 0 0 -12px}.ans-acts .btn{padding:0 12px;color:var(--text-2);font-weight:450}.ans-acts .ico{width:16px;height:16px}
+.followed{margin-top:0}.followed-wrong{padding:16px 20px;border-radius:var(--r3);background:var(--butter)}
+.talk-start{min-height:100%;align-items:center;justify-content:center;text-align:center;gap:10px;padding-bottom:20px}
+.talk-start .talk-bird{width:112px;height:112px}
+.talk-start h1{font:600 30px/1.2 var(--head);letter-spacing:-.01em;margin:0}
+.talk-start p{font-size:16.5px;letter-spacing:0;color:var(--text-2);margin:0 0 12px}
+.talk-start button{border:0;border-radius:var(--pill);padding:12px 20px;background:var(--section);color:var(--text);font-size:15.5px}.talk-start button:hover{background:var(--sec)}
+.words:has(.talk-start) .wlist{display:none}
+.tfield{align-items:center;gap:2px;margin:0 14px 14px;padding:8px 8px 8px 12px;border:0;border-radius:30px;background:var(--popover);box-shadow:var(--sh-pop)}
+.tfield:focus-within{outline:2px solid var(--focus);outline-offset:0}
+.tfield .talk-bird{width:38px;height:38px;margin-right:4px}
+.tfield textarea{font-size:16px;padding:8px 6px}
+.tfield .iconbtn[type=submit]{width:42px;height:42px;margin-left:4px}.tfield .iconbtn[type=submit] .ico{transform:rotate(180deg)}
+.page.talk .tfield,.talk:not(.shows).page .tfield{width:min(690px,calc(100% - 28px));margin:0 auto 24px}
+.talk-srv{bottom:84px;border:0;border-radius:26px}
+.talkbox{border:0;border-radius:var(--r4)}
+.talk-see{border-color:var(--line)}.trail{border-top:0}.trail button{height:36px;padding:0 14px;border-radius:var(--pill);font-size:14.5px}
+@container talk (min-width:860px){.talk:not(.shows) :is(.words){width:100%;margin:0}.shows .talk-see{border-color:var(--line)}}
+@container talk (max-width:620px){
+.talk-h,.page.talk>.talk-h{padding:10px 10px 6px 18px}.talk-b{width:40px;padding:0;min-height:40px;background:none}.talk-b span{display:none}.talk-h{gap:0}
+.words{padding-inline:8px}.itsays:not(.alone){padding-left:0}.itsays>.talk-bird{position:static;width:40px;height:40px;margin:-4px 0 -12px -4px}
+.words .me{max-width:88%;font-size:16px;padding:10px 17px}.itsays .mdown{font-size:16px}.drawn-in{padding:16px 18px}
+.talk-start .talk-bird{width:88px;height:88px}.talk-start h1{font-size:24px}
+.tfield .talk-bird{display:none}.tfield{padding-left:8px}.tfield textarea{flex:1 0 100%;order:-1;padding:6px 10px}.tfield .iconbtn:nth-of-type(2){margin-right:auto}
+}
+@media (max-width:760px){.talk.page{--side:16px}.page.talk .tfield{margin:0 auto 10px;width:calc(100% - 20px)}.talkbox{border-radius:0}.talk-b{width:44px;min-height:44px}.ans-acts .btn{min-height:44px}}
+.home .lines{grid-template-columns:minmax(0,1fr)}

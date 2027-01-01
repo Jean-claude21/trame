@@ -1222,3 +1222,12 @@ Pris le 01/01/2027 (spec 121).
 - **Où ça en est se voit en haut**, en étapes, quand une liste a un champ de deux à cinq choix dont un veut dire « fini ». Toucher une étape suffit.
 - **Un lien porte le nom de ce qu'il relie et s'ouvre.** Il disait seulement « 1 lien ».
 - **La fiche ne fait pas perdre la liste** : précédente et suivante suivent l'ordre affiché à côté ; « Ouvrir en grand » lui donne la page, et on revient.
+
+## D-114 — Ce que Trame dit se lit, ce que Trame fait se décide
+
+Pris le 01/01/2027 (spec 122).
+
+- **Une seule colonne de lecture.** La réponse, les services utilisés, les dessins et les changements se suivent sur la même largeur.
+- **Vert : c'est fait, et ça s'annule. Jaune : ça attend ton oui.** Les mêmes couleurs que sur l'accueil.
+- **« À corriger » commence le message suivant.** « C'est bon » n'apparaît que lorsqu'une compétence a servi, parce que là seulement le retour est gardé. Un bouton qui n'apprend rien à Trame serait un mensonge.
+- **Le fil dessiné ne s'affiche que pendant un appel**, quand il montre vraiment une voix.

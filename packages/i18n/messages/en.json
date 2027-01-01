@@ -3941,5 +3941,8 @@
   "record_field": "Edit: {name}",
   "record_way": "Where it stands",
   "record_tied": "Linked to",
-  "record_delete": "Delete"
+  "record_delete": "Delete",
+  "talk_past_short": "Conversations",
+  "talk_new_short": "New",
+  "talk_start": "What do you need?"
 }

@@ -8,7 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { Icon, Mascot } from '@trame/design';
 import { aloud, placedIn, unplaced } from '@trame/render';
 import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
@@ -139,33 +139,17 @@ function Head({ page, bar = false }: Readonly<{ page: boolean; bar?: boolean }>)
   const [past, setPast] = useState(false);
   return (
     <header className="talk-h">
-      <span className="mark" aria-hidden="true">
-        <svg>
-          <use href="#m-trame" />
-        </svg>
-      </span>
       {talk.call && bar ? (
         <CallBar call={talk.call} />
-      ) : talk.id && !talk.call && talk.work === null && (talk.title || talk.said.length) ? (
+      ) : talk.call ? (
+        <Strand who={talk.call.who()} level={talk.call.level} />
+      ) : talk.id && (talk.title || talk.said.length) ? (
         <Name key={talk.id} id={talk.id} title={talk.title} />
       ) : (
-        <Strand
-          who={talk.call?.who() ?? (talk.work === null ? null : 'trame')}
-          level={talk.call?.level}
-        />
+        <b className="talk-none-yet">{page ? null : m.talk_title()}</b>
       )}
       <button
-        className="iconbtn"
-        type="button"
-        aria-label={m.talk_new()}
-        title={m.talk_new()}
-        disabled={!talk.said.length}
-        onClick={talk.start}
-      >
-        <Icon name="i-plus" />
-      </button>
-      <button
-        className="iconbtn"
+        className="btn soft talk-b"
         type="button"
         aria-label={m.talk_past()}
         title={m.talk_past()}
@@ -173,6 +157,18 @@ function Head({ page, bar = false }: Readonly<{ page: boolean; bar?: boolean }>)
         onClick={() => setPast(!past)}
       >
         <Icon name="i-hist" />
+        <span>{m.talk_past_short()}</span>
+      </button>
+      <button
+        className="btn soft talk-b"
+        type="button"
+        aria-label={m.talk_new()}
+        title={m.talk_new()}
+        disabled={!talk.said.length}
+        onClick={talk.start}
+      >
+        <Icon name="i-plus" />
+        <span>{m.talk_new_short()}</span>
       </button>
       {page ? null : (
         <>
@@ -488,7 +484,7 @@ function Words() {
       </div>
       {talk.work !== null ? (
         <p className="job" role="status">
-          <i aria-hidden="true" />
+          <Bird mood="think" />
           <Working work={talk.work} service={talk.service} />
         </p>
       ) : talk.call ? (
@@ -517,6 +513,16 @@ export function toTheEnd(box: HTMLElement, aloud: boolean) {
   const me = [...box.querySelectorAll<HTMLElement>('.me')].at(-1);
   const top = me ? me.offsetTop - box.offsetTop - 12 : Infinity;
   box.scrollTop = aloud ? box.scrollHeight : Math.min(box.scrollHeight, top);
+}
+
+/** The person's bird, beside what Trame says. */
+function Bird({ mood }: Readonly<{ mood: 'rest' | 'think' | 'joy' }>) {
+  const { viewer } = useConsole();
+  return (
+    <span className="talk-bird" aria-hidden="true">
+      <Mascot kind={viewer.mascot} mood={mood} />
+    </span>
+  );
 }
 
 /** One turn of the conversation; `at` is its place in it, `whole` when it stands alone on a call. */
@@ -558,12 +564,17 @@ export function Turn({
   const browsed = said.shown.filter((s) => s.kind === 'browser').at(-1);
   // A program put right is one work: its last try is shown.
   const ran = said.shown.filter((s) => s.kind === 'computer').at(-1);
+  const followed = said.shown.some((s) => s.kind === 'followed');
+  // The bird stands where Trame starts to answer, not at each line of a same answer.
+  const starts = !whole && talk.said[at - 1]?.who !== 'trame';
   return (
-    <div className="itsays">
+    <div className={`itsays${whole ? ' alone' : ''}`}>
+      {starts ? <Bird mood="rest" /> : null}
       <Placing.Provider value={draw}>
         {text ? <Markdown text={text} onEntry={open} /> : null}
       </Placing.Provider>
       {said.cut ? <small className="muted">{m.talk_cut()}</small> : null}
+      <Used shown={said.shown} />
       {said.shown.map((s) =>
         // One browser, one card: where it is now.
         s.kind === 'used' ||
@@ -574,11 +585,21 @@ export function Turn({
           <Fragment key={s.id}>{draw(s.id)}</Fragment>
         ),
       )}
-      <Used shown={said.shown} />
       {coming || said.spoken || whole || !unplaced(text) ? null : (
         <div className="ans-acts">
-          {aloud(text) ? <Listen text={text} /> : null}
           <Take text={text} />
+          {aloud(text) ? <Listen text={text} /> : null}
+          {/* An answer that followed a skill has its own word on it, which teaches the skill. */}
+          {followed ? null : (
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={() => talk.write(m.followed_fix_start())}
+            >
+              <Icon name="i-pen" />
+              {m.followed_fix()}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -771,6 +792,8 @@ function Start() {
     : [m.talk_try_start(), m.talk_try_space()];
   return (
     <div className="talk-start">
+      <Bird mood="joy" />
+      <h1>{m.talk_start()}</h1>
       <p>{m.talk_empty()}</p>
       {tries.map((t) => (
         <button key={t} type="button" onClick={() => void talk.send(t)}>
@@ -862,6 +885,7 @@ function Field() {
       {services ? <ServicesPanel onClose={closeServices} /> : null}
       <form className="tfield" onSubmit={(e) => void send(e)}>
         <GivingRow />
+        <Bird mood="rest" />
         <GiveButton />
         <button
           type="button"
@@ -892,26 +916,29 @@ function Field() {
           <button className="btn" type="button" onClick={talk.stop}>
             {m.talk_stop()}
           </button>
-        ) : talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
-          <button
-            className="btn speak"
-            type="button"
-            title={m.voice_start_title()}
-            onClick={() => void talk.startCall()}
-          >
-            <Icon name="i-call" />
-            <span>{m.call_start_short()}</span>
-          </button>
         ) : (
-          <button
-            className="iconbtn"
-            type="submit"
-            aria-label={m.talk_send()}
-            title={m.talk_send()}
-            disabled={!full || reading}
-          >
-            <Icon name="i-back" />
-          </button>
+          <>
+            {talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
+              <button
+                className="iconbtn speak"
+                type="button"
+                aria-label={m.voice_start_title()}
+                title={m.voice_start_title()}
+                onClick={() => void talk.startCall()}
+              >
+                <Icon name="i-call" />
+              </button>
+            ) : null}
+            <button
+              className="iconbtn"
+              type="submit"
+              aria-label={m.talk_send()}
+              title={m.talk_send()}
+              disabled={!full || reading}
+            >
+              <Icon name="i-back" />
+            </button>
+          </>
         )}
       </form>
     </>

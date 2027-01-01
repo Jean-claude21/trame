@@ -44,7 +44,12 @@ export function Used({ shown }: Readonly<{ shown: Shown[] }>) {
           <Icon name={toolLogo(s.preset)} />
           <span>
             <b>{s.name}</b>
-            {s.all.length ? ` · ${after(s.all.at(-1)!)}` : ''}
+            {s.all.length ? (
+              <>
+                <i> · </i>
+                {after(s.all.at(-1)!)}
+              </>
+            ) : null}
             {s.all.length > 1 ? ` ${m.talk_used_more({ count: s.all.length - 1 })}` : ''}
           </span>
         </li>

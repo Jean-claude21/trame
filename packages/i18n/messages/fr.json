@@ -3941,5 +3941,8 @@
   "record_field": "Modifier : {name}",
   "record_way": "Où ça en est",
   "record_tied": "Relié à",
-  "record_delete": "Supprimer"
+  "record_delete": "Supprimer",
+  "talk_past_short": "Conversations",
+  "talk_new_short": "Nouvelle",
+  "talk_start": "De quoi as-tu besoin ?"
 }
