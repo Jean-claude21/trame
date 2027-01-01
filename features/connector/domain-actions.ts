@@ -452,7 +452,7 @@ export const ACTIONS: Record<string, TrameAction> = {
     needs: { title: null, why: null, proof: null, act: null },
   },
   idea_answer: {
-    does: 'keeps their answer to an idea, once they gave it; after a yes, do now what its act says',
+    does: 'keeps their answer to an idea, once they gave it; after a yes, do now what its act says; one that holds an aim is made by Trame itself: say so, and do nothing more',
     route: 'POST /v1/me/ideas/:idea/answer',
     input: `{idea:${ID}, answer:"yes"|"no" (never again)|"later" (in a week)}`,
     needs: { answer: ['yes', 'no', 'later'] },

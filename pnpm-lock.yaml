@@ -904,6 +904,9 @@ importers:
       '@trame/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@trame/day':
+        specifier: workspace:*
+        version: link:../day
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -923,9 +926,24 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
     devDependencies:
+      '@trame/entries':
+        specifier: workspace:*
+        version: link:../entries
+      '@trame/files':
+        specifier: workspace:*
+        version: link:../files
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@trame/understanding':
+        specifier: workspace:*
+        version: link:../understanding
 
   features/linked:
     dependencies:

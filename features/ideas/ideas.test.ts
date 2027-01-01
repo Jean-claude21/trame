@@ -13,6 +13,12 @@ import { ACCOUNTS_MIGRATIONS, signUp, type Account } from '@trame/accounts';
 import { listSpaces, SPACES_MIGRATIONS } from '@trame/spaces';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
+import { DAY_MIGRATIONS, myDay } from '@trame/day';
+import { ENTRIES_MIGRATIONS } from '@trame/entries';
+import { FILES_MIGRATIONS } from '@trame/files';
+import { PLANS_MIGRATIONS } from '@trame/plans';
+import { ROUTINES_MIGRATIONS } from '@trame/routines';
+import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import {
   addIdea,
   answerIdea,
@@ -82,7 +88,13 @@ describe.skipIf(!adminUrl)('ideas (spec 083)', () => {
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      FILES_MIGRATIONS,
       TOOLS_MIGRATIONS,
+      ENTRIES_MIGRATIONS,
+      ROUTINES_MIGRATIONS,
+      PLANS_MIGRATIONS,
+      UNDERSTANDING_MIGRATIONS,
+      DAY_MIGRATIONS,
       IDEAS_MIGRATIONS,
     ]);
     const password = 'un-mot-de-passe-long';
@@ -189,6 +201,58 @@ describe.skipIf(!adminUrl)('ideas (spec 083)', () => {
     expect((await answerTouched(deps, ada.id, `idea:${two.id}:no`))?.follow).toBeUndefined();
     expect(worked).toHaveLength(1);
     expect(await answerTouched(deps, ada.id, 'something else')).toBeNull();
+  });
+
+  it('G1 G2 G3: an aim when none is followed, one at a time, and none after a no', async () => {
+    const aim = (title: string) => ({
+      ...idea(title),
+      aim: { title, target: 2400, now: 300, unit: '€', on: '2099-06-01', step: 'Virer 50 €' },
+    });
+    // Nothing says whether they follow one: none is asked for, none is taken.
+    hands = [aim('Épargner 2 400 €')];
+    expect(await seek()).toBeNull();
+    expect(looked.at(-1)!.text).not.toMatch(/follow no aim/);
+    let followed = 0;
+    deps.aims = async () => followed;
+    hands = [aim('Épargner 2 400 €'), aim('Courir 10 km')];
+    expect((await seek())?.pieces).toHaveLength(1);
+    expect(looked.at(-1)!.text).toMatch(/follow no aim/);
+    expect(answers.at(-1)).toMatch(/one aim at a time/);
+    const [kept] = await listIdeas(db, ada);
+    expect(kept).toMatchObject({
+      title: 'Épargner 2 400 €',
+      act: 'Ajouter « Épargner 2 400 € » à ce que tu vises. À atteindre : 2 400 €. Aujourd’hui : 300 €. Pour le 1er juin 2099. Premier pas, dès aujourd’hui : Virer 50 €',
+    });
+    await answerIdea(db, ada, kept!.id, 'no');
+    hands = [aim('Lire douze livres')];
+    expect(await seek()).toBeNull();
+    // A month later it may look again; not when one is followed by then.
+    await withSystem(
+      db,
+      (c) =>
+      c.query(`update ideas set asked_at = now() - interval '31 days', answered_at = asked_at - interval '31 days'`), // prettier-ignore
+    );
+    followed = 1;
+    expect(await seek()).toBeNull();
+    followed = 0;
+    expect((await seek())?.pieces).toHaveLength(1);
+    // G4: a yes makes it, whole, and nobody is asked again.
+    const [next] = await listIdeas(db, ada);
+    await answerIdea(db, ada, next!.id, 'yes', 'Europe/Paris');
+    const day = await myDay({ db }, ada, { today: '2027-01-15', timeZone: 'Europe/Paris' });
+    expect(day.aims).toMatchObject([
+      { title: 'Lire douze livres', on: '2099-06-01', progress: { now: 300, target: 2400, unit: '€' }, next: { title: 'Virer 50 €' } }, // prettier-ignore
+    ]);
+    expect(worked).toHaveLength(0);
+    // G5: where they may only read, nothing is made, and it still waits for their word.
+    const other = await addIdea(db, ada, space, aim('Apprendre le portugais'));
+    const role = (to: string) =>
+      withSystem(db, (c) => c.query('update members set role = $1 where space_id = $2', [to, space])); // prettier-ignore
+    await role('read');
+    await expect(answerIdea(db, ada, other.id, 'yes')).rejects.toMatchObject({ code: 'forbidden' });
+    await role('owner');
+    expect((await listIdeas(db, ada)).map((i) => i.id)).toContain(other.id);
+    delete deps.aims;
   });
 
   it('belongs to one person: another neither sees, answers nor adds', async () => {

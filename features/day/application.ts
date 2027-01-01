@@ -8,6 +8,8 @@ import {
   type DayType,
   type AimedAt,
   type Doable,
+  Aim,
+  TELL_AIM,
 } from '@trame/contracts';
 import type { Account } from '@trame/accounts';
 import { readEntry, listEntries, submitChange, type Change } from '@trame/entries';
@@ -15,7 +17,6 @@ import { AppError, withAccount, type Database } from '@trame/platform';
 import { guardType, readStructure, type TypeInput } from '@trame/structure';
 import { answerMeaning, rolesOf } from '@trame/understanding';
 import {
-  Aim,
   aimFor,
   DayAsk,
   DayWord,
@@ -25,7 +26,6 @@ import {
   minutesOf,
   movedTo,
   StartInput,
-  TELL_AIM,
   TELL_HANDS,
   type Hand,
   type Who,

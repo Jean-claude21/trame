@@ -2827,6 +2827,7 @@
   "idea_later": "Later",
   "idea_no": "No",
   "idea_do": "Yes, do it: {title}\n\n{act}\n\nWhat you had read: {proof}",
+  "idea_aim_done": "“{title}” is in your goals",
   "idea_no_done": "Understood: I will not suggest it again",
   "idea_later_done": "I will bring it back in a week",
   "routine_s_ideas": "look for what is worth suggesting to me",

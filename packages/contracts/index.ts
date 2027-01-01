@@ -139,3 +139,4 @@ export {
   type PlacedNode,
 } from './visual.ts';
 export { baseSkills, type BaseSkill } from './base-skills.ts';
+export * from './aim.ts';

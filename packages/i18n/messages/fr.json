@@ -2827,6 +2827,7 @@
   "idea_later": "Plus tard",
   "idea_no": "Non",
   "idea_do": "Oui, fais-le : {title}\n\n{act}\n\nCe que tu avais lu : {proof}",
+  "idea_aim_done": "« {title} » est dans tes objectifs",
   "idea_no_done": "Compris : je ne la proposerai plus",
   "idea_later_done": "J’en reparle dans une semaine",
   "routine_s_ideas": "chercher ce qui vaut la peine de m’être proposé",

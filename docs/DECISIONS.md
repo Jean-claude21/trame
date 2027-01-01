@@ -1158,3 +1158,12 @@ Pris le 01/01/2027 (spec 113).
 - **Un programme à la fois** par personne. Après 90 secondes, la conversation continue, et la fin y est dite.
 - **Trame endort la machine** une minute après le dernier usage ; seul le temps éveillé compte, dans le même crédit.
 - **Des outils existants** : pandas, openpyxl, python-docx, LibreOffice, bubblewrap. E2B, Daytona et Jupyter Kernel Gateway ne sont pas retenus (raisons dans la spec).
+
+## D-107 — Un objectif se propose à partir des faits, et un seul oui suffit
+
+Pris le 01/01/2027 (spec 114).
+
+- **Un seul à la fois**, et seulement quand la personne n'en suit aucun ; après une réponse, rien pendant trente jours. C'est le code qui le garantit, pas la consigne.
+- **Le texte du oui est écrit à partir de l'objectif lui-même** : ce qui est lu est ce qui est créé.
+- **Le oui passe par la création de la spec 106**, sans IA et sans second accord.
+- **Chercher une idée, c'est lire le contenu des listes**, pas seulement leur nom.

@@ -67,7 +67,7 @@ import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from
 import { onMail, mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
 import { abilitiesRoutes, inventory } from '@trame/abilities';
-import { dayRoutes } from '@trame/day';
+import { dayRoutes, myDay } from '@trame/day';
 import { skillsRoutes } from '@trame/skills';
 import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
@@ -499,6 +499,10 @@ const ideas: IdeasDeps | null = assistant?.brain
   ? {
       db: assistant.db,
       look: (work) => lookAlone(assistant, work),
+      aims: async (account, timeZone) => {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone });
+        return (await myDay({ db: assistant.db }, account, { today, timeZone })).aims.length;
+      },
       work: (work) => workAlone(assistant, { ...work, also: ['shape', 'schedule'] }),
       zoneOf: async (account) => (await onlyOne(assistant.db, account, 'ideas'))?.timeZone ?? null,
     }
