@@ -1,3 +1,4 @@
+import { PLANS_MIGRATIONS } from '@trame/plans';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
@@ -78,6 +79,7 @@ describe.skipIf(!adminUrl)('a person’s own AI (spec 089)', () => {
       TOOLS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
       UNDERSTANDING_MIGRATIONS,
+      PLANS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     const join = async (email: string) =>

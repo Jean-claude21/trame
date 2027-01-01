@@ -1,3 +1,4 @@
+import { PLANS_MIGRATIONS } from '@trame/plans';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
@@ -126,6 +127,7 @@ describe.skipIf(!adminUrl)('all of Trame by talking (spec 081)', () => {
       CALENDAR_MIGRATIONS,
       TOOLS_MIGRATIONS,
       DEVICES_MIGRATIONS,
+      PLANS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     const mailer = { send: async (m: { text: string }) => void mails.push(m.text) };

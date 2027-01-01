@@ -9,7 +9,8 @@ export const euros = (micro: number) =>
   (micro / 1e6).toLocaleString(getLocale(), {
     style: 'currency',
     currency: 'EUR',
-    maximumFractionDigits: 3,
+    // A tenth of a cent is said only where it is most of the price.
+    maximumFractionDigits: micro < 100_000 ? 3 : 2,
   });
 
 /** A number as it is typed here: « 0,05 » in French. */

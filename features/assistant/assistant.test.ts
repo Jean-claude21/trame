@@ -1,3 +1,4 @@
+import { PLANS_MIGRATIONS } from '@trame/plans';
 import { pictureId, placed } from '@trame/render';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -123,6 +124,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       CONNECTOR_MIGRATIONS,
       UNDERSTANDING_MIGRATIONS,
       TOOLS_MIGRATIONS,
+      PLANS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
       WORKS_MIGRATIONS,
     ]);

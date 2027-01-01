@@ -1057,3 +1057,14 @@ Pris le 01/01/2027 (spec 104).
 - **Plus de dix d'un coup attendent**, et une limite par jour.
 - **Un « oui » écrit vaut un clic** pour tout ce qui a été proposé dans la même conversation.
 - **Aucun moteur de règles ajouté** : json-rules-engine n'apporte que les comparaisons, que les vues font déjà ; les licences de n8n et d'Activepieces ne conviennent pas.
+
+## D-098 — Un seul crédit, trois limites, une IA forte seulement quand il le faut
+
+Pris le 01/01/2027 (spec 105).
+
+- **Un crédit pour l'IA et les services** : 0,50 € par mois en Gratuit, 2,50 € en Plus. Les minutes d'appel restent à part, une clé d'IA personnelle ne compte rien.
+- **Trois limites** : le travail, la routine dans le mois, le mois. À la limite d'un travail, Trame demande ; rien n'est débité tout seul.
+- **Ce qui tourne seul s'arrête d'abord** ; la conversation garde une réserve d'un dixième.
+- **Les mots relus se comptent à leur vrai prix**, dix à vingt fois moins cher : avant, Trame les comptait au prix plein.
+- **L'IA rapide par défaut, la forte en secours** : mesurées sur treize tâches, trois fois chacune, la rapide en réussit 33 sur 39 et ne se trompe que sur les plans à plusieurs contraintes ; la forte réussit tout, treize fois plus cher. Une réponse qui ne convient pas monte une fois, pas deux. `scripts/measure-ai.ts` refait la mesure.
+- **Aucun module de facturation ajouté** : LiteLLM, Lago et OpenMeter demandent un second serveur pour compter ce qu'une table compte déjà.

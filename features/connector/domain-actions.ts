@@ -439,7 +439,7 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'starts a work in steps in a space; each step keeps the rights the person gave',
     route: 'POST /v1/spaces/:space/works',
     input:
-      '{name, timeZone, steps:[{name, use:"tool", tool, action, input} | {name, use:"trame", gesture:"find"|"count"|"show"|"remember"|"search_web", input} | {name, use:"think", ask, gives?:{part:"text"|"number"|"yes_no"|"list"}}]}; {1.part} reads what step 1 gave, each:"{1.part}" does a step for each of a list as {item}, asks:true waits for their word',
+      '{name, timeZone, steps:[{name, use:"tool", tool, action, input} | {name, use:"trame", gesture:"find"|"count"|"show"|"remember"|"search_web", input} | {name, use:"think", ask, gives?:{part:"text"|"number"|"yes_no"|"list"}, hard?:true (only for comparing or planning under several constraints: a stronger AI, which costs more)}]}; {1.part} reads what step 1 gave, each:"{1.part}" does a step for each of a list as {item}, asks:true waits for their word',
   },
   work_stop: {
     does: 'stops a work in steps: nothing more starts',

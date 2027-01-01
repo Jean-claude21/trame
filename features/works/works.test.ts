@@ -257,6 +257,28 @@ describe.skipIf(!adminUrl)('works, on a real database (spec 103)', () => {
     expect([asks.state, asks.detail, acted.length]).toEqual(['waiting', 'ask', 0]);
   });
 
+  it('L5: at its limit it waits before doing more; a yes goes on, nothing twice (spec 105)', async () => {
+    const most: number[] = [];
+    const costly: Hands = {
+      ...hands,
+      act: async (d) => {
+        most.push(d.work.most);
+        if (d.step.name === 'Écrire' && d.work.most < 500_000)
+          return { state: 'failed', detail: 'work_limit' };
+        return hands.act(d);
+      },
+    };
+    const { id } = await startWork({ ...deps(), hands: costly }, ada, space, { name: 'Cher', steps: [use('Lire', 'read_all'), use('Écrire', 'send_one')] }); // prettier-ignore
+    await worksIdle();
+    expect(await readWork(db, ada, id)).toMatchObject({ state: 'waiting', detail: 'limit' });
+    expect(names()).toEqual(['read_all']);
+    await decideWork({ ...deps(), hands: costly }, ada, id, { answer: 'go' });
+    await worksIdle();
+    expect((await readWork(db, ada, id)).state).toBe('done');
+    expect(names()).toEqual(['read_all', 'send_one']);
+    expect(most).toEqual([250_000, 250_000, 500_000]);
+  });
+
   it('W6, W7: stopped, nothing more starts; what reads is tried three times, what sends once', async () => {
     answers.read_all = () => new Error('fermé');
     expect((await go('Lecture', [use('Lire', 'read_all')])).state).toBe('failed');
