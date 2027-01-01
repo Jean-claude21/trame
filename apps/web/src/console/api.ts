@@ -6,6 +6,7 @@ import type {
   FileFormat,
   Names,
   TableSettings,
+  TopicIcon,
   ViewKind,
   ViewLayout,
   Where,
@@ -140,6 +141,7 @@ export interface App {
   name: string;
   description: string;
   hue: number;
+  icon: TopicIcon | null;
 }
 export interface Type {
   id: string;
@@ -258,7 +260,11 @@ export type Operation =
   | { op: 'entry.confirm'; entry: string; keys: string[] }
   | { op: 'app.create'; app: { name: string } }
   | { op: 'app.delete'; app: string }
-  | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
+  | {
+      op: 'app.update';
+      app: string;
+      values: { name?: string; hue?: number; icon?: TopicIcon | null };
+    }
   | {
       op: 'type.create';
       id?: string;

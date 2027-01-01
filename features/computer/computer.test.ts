@@ -234,7 +234,9 @@ describe.skipIf(!adminUrl)('a computer for each person (spec 113)', { timeout: 6
     const seen = await readRun(db, ada, run!.id);
     const watched = readRun(db, ada, run!.id, seen.version);
     expect(ends(id)).toBe(true);
-    expect((await watched).state).toBe('done');
+    // It tells the first thing that moves; the end may come just after.
+    expect((await watched).version).toBeGreaterThan(seen.version);
+    await expect.poll(async () => (await readRun(db, ada, run!.id)).state).toBe('done');
     await runsIdle();
     expect(told).toEqual([[talk, 'done']]);
     expect(ends(id)).toBe(false);

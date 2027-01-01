@@ -54,8 +54,14 @@ export async function exportArchive(
     const data = await withAccount(db, account.id, async (c) => {
       const q = <T extends object>(sql: string) => c.query<T>(sql, [space.id]).then((r) => r.rows);
       return {
-        apps: await q<{ id: string; name: string; description: string; hue: number | null }>(
-          'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
+        apps: await q<{
+          id: string;
+          name: string;
+          description: string;
+          hue: number | null;
+          icon: string | null;
+        }>(
+          'select id, name, description, hue, icon from apps where space_id = $1 order by position, created_at, id',
         ),
         types: await q<{
           id: string;

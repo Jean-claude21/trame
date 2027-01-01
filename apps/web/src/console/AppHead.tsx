@@ -3,11 +3,15 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { canPropose, canShape, type Type, type View } from './api.ts';
 import { useConsole } from './context.tsx';
-import { HolderLink, HolderMark, type Holder } from './holders.tsx';
+import { HolderLink, type Holder } from './holders.tsx';
 import { KIND_ICON } from './kinds.ts';
+import { TopicLook } from './TopicLook.tsx';
 import { TypeOptions } from './TypeOptions.tsx';
 import { ShareButton } from '@/shares/ShareButton.tsx';
 import * as m from '@/paraglide/messages.js';
+
+/** Where a view puts its own tools, at the end of the tabs (spec 120). */
+export const VIEW_TOOLS = 'view-tools';
 
 /**
  * The top of a topic (spec 117): its name and its one main action, then its views. Everything else
@@ -84,7 +88,7 @@ export function AppHead({
   return (
     <div className="apph">
       <div className="apt">
-        <HolderMark holder={holder} big />
+        <TopicLook holder={holder} />
         <div>
           <h1>{holder.name}</h1>
           {holder.types.length > 1 && !holder.whole ? (
@@ -213,6 +217,7 @@ export function AppHead({
           ))}
         </div>
         {holder.whole ? lists('dk-only') : null}
+        <div id={VIEW_TOOLS} className="vtools" />
       </div>
     </div>
   );

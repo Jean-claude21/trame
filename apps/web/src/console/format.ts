@@ -410,6 +410,25 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
   return parts.length > 3 ? m.summary_more({ text: shown, count: parts.length - 3 }) : shown;
 }
 
+/** A day as it is said: « Aujourd’hui », « Demain », « 9 janvier », with its hour when it has one. */
+export function spokenDay(value: string): string {
+  const days = daysUntil(value.slice(0, 10));
+  const day =
+    days === 0
+      ? m.today()
+      : days === 1
+        ? m.day_tomorrow()
+        : new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString(tag(), {
+            day: 'numeric',
+            month: 'long',
+            timeZone: 'UTC',
+            ...(Math.abs(days) > 300 ? { year: 'numeric' as const } : {}),
+          });
+  const said = day.charAt(0).toUpperCase() + day.slice(1);
+  const hour = value.split('/')[0]!.slice(11, 16);
+  return hour ? `${said}, ${hour}` : said;
+}
+
 /** Days from today to a calendar date (negative when past). */
 export function daysUntil(value: string, today = new Date()): number {
   const [y, mo, d] = value.slice(0, 10).split('-').map(Number);

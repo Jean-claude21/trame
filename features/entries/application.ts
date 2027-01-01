@@ -815,18 +815,24 @@ async function undoEffect(
     }
     case 'app.updated': {
       const now = (
-        await c.query('select id, name, description, hue from apps where id = $1 for update', [
-          effect.id,
-        ])
+        await c.query(
+          'select id, name, description, hue, icon from apps where id = $1 for update',
+          [effect.id],
+        )
       ).rows[0];
-      if (!now || stable(now) !== stable(effect.after)) throw changed('app', effect.id);
-      const before = effect.before as { name: string; description: string; hue: number };
-      await c.query('update apps set name = $2, description = $3, hue = $4 where id = $1', [
-        effect.id,
-        before.name,
-        before.description,
-        before.hue,
-      ]);
+      // A change kept from before topics had a picture says nothing of it.
+      const was = { icon: null, ...(effect.after as object) };
+      if (!now || stable(now) !== stable(was)) throw changed('app', effect.id);
+      const before = effect.before as {
+        name: string;
+        description: string;
+        hue: number;
+        icon?: string | null;
+      };
+      await c.query(
+        'update apps set name = $2, description = $3, hue = $4, icon = $5 where id = $1',
+        [effect.id, before.name, before.description, before.hue, before.icon ?? null],
+      );
       return;
     }
     case 'app.deleted': {

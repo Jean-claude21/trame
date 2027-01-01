@@ -84,9 +84,9 @@ export const viewScope = (holder: Holder): Pick<View, 'appId' | 'typeId'> =>
       ? { appId: holder.id, typeId: null }
       : { appId: null, typeId: holder.id };
 
-/** A holder's mark: its first letter on the topic's colour, or the sign of a list on its own. */
+/** A holder's mark: its picture or its first letter, on its colour, or the sign of a list alone. */
 export function HolderMark({ holder, big }: Readonly<{ holder: Holder; big?: boolean }>) {
-  const hue = holder.app?.hue;
+  const { hue, icon } = holder.app ?? {};
   return (
     <span
       className={`hmark${big ? ' big' : ''}${hue === undefined ? '' : ' tinted'}`}
@@ -95,6 +95,8 @@ export function HolderMark({ holder, big }: Readonly<{ holder: Holder; big?: boo
     >
       {hue === undefined ? (
         <Icon name={holder.whole ? 'i-layers' : 'i-inbox'} />
+      ) : icon ? (
+        <Icon name={`t-${icon}`} />
       ) : (
         [...holder.name.trim()][0]?.toUpperCase()
       )}

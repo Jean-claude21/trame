@@ -1204,3 +1204,12 @@ Pris le 01/01/2027 (spec 119).
 - **Seuls les membres d'un espace commun la voient** ; son adresse n'ouvre rien à quelqu'un d'autre.
 - **Dans la base, avec le compte** : 150 ko au plus, effacée avec lui. Aucun service de plus.
 - **Montrer les visages à côté du nom d'un espace est un choix de chaque personne**, pas de l'espace.
+
+## D-112 — Un sujet a une image, chaque liste a sa couleur
+
+Pris le 01/01/2027 (spec 120).
+
+- **46 images nommées par ce qu'elles montrent** (cœur, avion, caddie), jamais par un usage. Dessins de Lucide, licence ISC, gardée à côté du fichier.
+- **La personne choisit, Trame propose** : il en donne une à chaque sujet qu'il crée. Sans image, la première lettre.
+- **La couleur dit de quelle liste vient un chiffre.** Elle n'est jamais un décor : un sujet à une seule liste garde sa couleur pour ses chiffres, le reste est calme.
+- **Un chiffre avec un objectif est un anneau ; ce qui arrive est sur le fil.**

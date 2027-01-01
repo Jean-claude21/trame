@@ -17,7 +17,9 @@ import {
   spanProblem,
   tableProblem,
   trackProblem,
+  nextHue,
   treeProblem,
+  type TopicIcon,
   type ViewLayout,
 } from '@trame/contracts';
 import { listPeople, requireRole, type Person } from '@trame/spaces';
@@ -48,6 +50,7 @@ export interface App {
   name: string;
   description: string;
   hue: number;
+  icon: TopicIcon | null;
 }
 
 export interface Type {
@@ -150,7 +153,7 @@ export async function readStructure(
   const people = await listPeople(db, spaceId);
   return withAccount(db, account.id, async (c) => {
     const apps = await c.query<App>(
-      'select id, name, description, hue from apps where space_id = $1 order by position, created_at, id',
+      'select id, name, description, hue, icon from apps where space_id = $1 order by position, created_at, id',
       [spaceId],
     );
     const types = await typesOf(c, spaceId);
@@ -201,11 +204,18 @@ export async function createAppIn(
   id: string = randomUUID(),
 ): Promise<App> {
   const app = parseOrThrow(AppInput, input, 'invalid_app');
+  const hue =
+    app.hue ??
+    nextHue(
+      (
+        await c.query<{ hue: number }>('select hue from apps where space_id = $1', [spaceId])
+      ).rows.map((a) => a.hue),
+    );
   const row = (
     await c.query<App>(
-      `insert into apps (space_id, name, description, hue, id, position)
-       values ($1, $2, $3, $4, $5, (select count(*) from apps where space_id = $1)) returning id, name, description, hue`,
-      [spaceId, app.name, app.description, app.hue, id],
+      `insert into apps (space_id, name, description, hue, icon, id, position)
+       values ($1, $2, $3, $4, $5, $6, (select count(*) from apps where space_id = $1)) returning id, name, description, hue, icon`,
+      [spaceId, app.name, app.description, hue, app.icon, id],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.app_created', row.id, { space: spaceId, after: row });
@@ -232,7 +242,7 @@ export async function deleteAppIn(
 ): Promise<RemovedApp> {
   const found = (
     await c.query<App & { position: number }>(
-      'select id, name, description, hue, position from apps where id = $1 and space_id = $2 for update',
+      'select id, name, description, hue, icon, position from apps where id = $1 and space_id = $2 for update',
       [appId, spaceId],
     )
   ).rows[0];
@@ -261,8 +271,8 @@ export async function restoreAppIn(
 ): Promise<void> {
   const { app } = was;
   await c.query(
-    `insert into apps (id, space_id, name, description, hue, position) values ($1, $2, $3, $4, $5, $6)`,
-    [app.id, spaceId, app.name, app.description, app.hue, was.position],
+    `insert into apps (id, space_id, name, description, hue, icon, position) values ($1, $2, $3, $4, $5, $6, $7)`,
+    [app.id, spaceId, app.name, app.description, app.hue, app.icon ?? null, was.position],
   );
   await c.query(
     `update types set app_id = $1, updated_at = now() where id = any($2::uuid[]) and space_id = $3 and app_id is null`,
@@ -294,13 +304,13 @@ export async function updateAppIn(
   input: unknown,
 ): Promise<{ before: App; after: App }> {
   const before = await c.query<App>(
-    'select id, name, description, hue from apps where id = $1 and space_id = $2 for update',
+    'select id, name, description, hue, icon from apps where id = $1 and space_id = $2 for update',
     [appId, spaceId],
   );
   if (!before.rows[0]) throw new AppError('app_not_found', 404);
   // What the change leaves out stays as it is.
-  const { name, description, hue } = before.rows[0];
-  const kept = { name, description, hue };
+  const { name, description, hue, icon } = before.rows[0];
+  const kept = { name, description, hue, icon };
   const app = parseOrThrow(
     AppInput,
     { ...kept, ...(typeof input === 'object' && input ? input : {}) },
@@ -308,8 +318,8 @@ export async function updateAppIn(
   );
   const after = (
     await c.query<App>(
-      'update apps set name = $2, description = $3, hue = $4 where id = $1 returning id, name, description, hue',
-      [appId, app.name, app.description, app.hue],
+      'update apps set name = $2, description = $3, hue = $4, icon = $5 where id = $1 returning id, name, description, hue, icon',
+      [appId, app.name, app.description, app.hue, app.icon],
     )
   ).rows[0]!;
   await journal(c, account, 'structure.app_updated', appId, {

@@ -29,8 +29,6 @@ export function NewAppView() {
   const [app, setApp] = useState('');
   const [type, setType] = useState('');
   const [fields, setFields] = useState<FieldDraft[]>([EMPTY_DRAFT]);
-  const used = structure.apps.map((a) => a.hue);
-  const hue = [250, 150, 30, 320, 200, 90, 0].find((h) => !used.includes(h)) ?? 250;
 
   const set = (i: number, patch: Partial<FieldDraft>) =>
     setFields((list) => list.map((f, j) => (j === i ? { ...f, ...patch } : f)));
@@ -55,7 +53,7 @@ export function NewAppView() {
     const change = await submit(
       {
         ops: [
-          { op: 'app.create', app: { name: app, hue } },
+          { op: 'app.create', app: { name: app } },
           { op: 'type.create', appOp: 0, type: { name: type || app, fields: built } },
         ],
       },

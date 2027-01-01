@@ -3924,5 +3924,12 @@
   "faces_title": "Show the faces of the space",
   "faces_hint": "Beside the name of a shared space. Off, you see the first letter of the space.",
   "error_invalid_photo": "This file is not a photo Trame can read. Try a JPEG, PNG or WebP picture.",
-  "error_photo_too_big": "This photo is too heavy."
+  "error_photo_too_big": "This photo is too heavy.",
+  "topic_look": "Change the picture and the colour",
+  "topic_look_saved": "Changed.",
+  "topic_colour": "The colour",
+  "topic_colour_names": "yellow,violet,green,orange,pink,blue,turquoise,mauve",
+  "topic_picture": "The picture",
+  "topic_picture_names": "heart,plane,wallet,briefcase,pulse,paper,house,cutlery,cart,train,leaf,book,weights,car,paw,music,camera,graduation cap,key,gift,star,tools,people,baby,chart,calendar,globe,pencil,sun,code,phone,box,shield,light bulb,trophy,palette,shirt,bed,bike,flower,shop,film,game,map,cup,list",
+  "topic_letter": "The first letter"
 }

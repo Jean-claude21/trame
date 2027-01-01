@@ -3,6 +3,7 @@ import {
   DATE_STEPS,
   rollupWhereProblem,
   TableSettings,
+  TOPIC_ICONS,
   VIEW_KINDS,
   ViewLayout,
   Where,
@@ -310,7 +311,10 @@ export const ViewPatch = z.object({
 export const AppInput = z.object({
   name: Label,
   description: z.string().trim().max(400).default(''),
-  hue: z.number().int().min(0).max(359).default(250),
+  /** Left out, the next colour of the space's topics. */
+  hue: z.number().int().min(0).max(359).optional(),
+  /** Its picture; none: its first letter. */
+  icon: z.enum(TOPIC_ICONS).nullable().default(null),
 });
 export type AppInput = z.input<typeof AppInput>;
 
@@ -319,6 +323,7 @@ export const AppPatch = z.object({
   name: Label.optional(),
   description: z.string().trim().max(400).optional(),
   hue: z.number().int().min(0).max(359).optional(),
+  icon: z.enum(TOPIC_ICONS).nullable().optional(),
 });
 
 export type FieldProblem =

@@ -187,7 +187,7 @@ export function modelOf(structure: Structure, app: App, routines: Routine[]): Mo
     ops.push({ op, ...kept });
     return true;
   };
-  add('app.create', { id: app.id, app: { name: app.name, description: clear(app.description), hue: app.hue } }); // prettier-ignore
+  add('app.create', { id: app.id, app: { name: app.name, description: clear(app.description), hue: app.hue, icon: app.icon } }); // prettier-ignore
   // Collections first, then what they hold of each other: nothing names what is not there yet.
   const plain = (f: Field) => f.kind !== 'link' && f.kind !== 'rollup' && f.kind !== 'formula';
   for (const t of types)
