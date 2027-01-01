@@ -327,7 +327,12 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           name: op.values.name ?? structure.apps.find((a) => a.id === op.app)?.name ?? '',
         }),
       );
-    else if (op.op === 'type.copy') parts.push(m.summary_type_copy({ name: op.name }));
+    else if (op.op === 'app.delete') {
+      const before = change.effects.find((e) => e.id === op.app) as
+        { before?: { name?: string; app?: { name?: string } } } | undefined;
+      const name = structure.apps.find((a) => a.id === op.app)?.name ?? before?.before?.app?.name ?? before?.before?.name; // prettier-ignore
+      parts.push(name ? m.summary_app_delete({ name }) : m.summary_app_delete_unnamed());
+    } else if (op.op === 'type.copy') parts.push(m.summary_type_copy({ name: op.name }));
     else if (op.op === 'type.create') parts.push(m.summary_type_create({ name: op.type.name }));
     else if (op.op === 'type.update') {
       // Applied, the change keeps the type as it was; waiting, the type as it is now is the before.

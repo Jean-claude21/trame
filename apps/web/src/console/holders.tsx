@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { typesOfApp } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import type { App, Structure, Type, View } from './api.ts';
 import { useConsole } from './context.tsx';
@@ -31,7 +32,7 @@ export const holderOfApp = (structure: Structure, app: App): Holder => ({
   id: app.id,
   name: app.name,
   app,
-  types: structure.types.filter((t) => t.appId === app.id),
+  types: typesOfApp(app.id, structure.types, structure.views),
 });
 
 /** The app a collection belongs to, else the collection itself. */

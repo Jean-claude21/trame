@@ -707,6 +707,7 @@
   "screen_op_entry_delete": "supprimer",
   "screen_op_app_create": "créer le sujet",
   "screen_op_app_update": "modifier le sujet",
+  "screen_op_app_delete": "retirer le sujet, ses listes restent",
   "screen_op_type_create": "créer la liste",
   "screen_op_type_update": "modifier la liste",
   "screen_op_view_create": "créer l’affichage",
@@ -2320,7 +2321,7 @@
   "fence_coming": "Dessin en cours…",
   "fence_lost": "Ce dessin n’a pas pu être fait. Voici ce qu’il dit :",
   "talk_v_page": "Page interactive",
-  "idea_choose": "Choisis un exemple",
+  "idea_choose": "Partir d’un exemple",
   "idea_a": "Mes candidatures",
   "idea_a_say": "Suis mes candidatures, avec le poste, l’entreprise et où j’en suis.",
   "idea_b": "Un mariage",
@@ -2332,8 +2333,7 @@
   "idea_ask": "Demander à Trame",
   "idea_copy": "Copier la phrase",
   "idea_copied": "Phrase copiée. Colle-la dans ton assistant.",
-  "idea_quote": "« {text} »",
-  "idea_lead": "Le plus simple est de la demander. Choisis un exemple, ou dis la tienne à ton assistant.",
+  "idea_lead": "Dis-le comme ça te vient. Trame te montre ce qu’il propose avant de créer quoi que ce soit.",
   "idea_or": "Ou construis-la toi-même",
   "welcome_step_app": "Créer ton premier sujet",
   "welcome_step_app_hint": "Un sujet, c’est un endroit pour une partie de ta vie : ton argent, ta santé, un projet. Tu le demandes, il se crée.",
@@ -3784,5 +3784,62 @@
   "error_follow_key_wrong": "Cette clé n’ouvre rien. Vérifie qu’elle est copiée en entier.",
   "error_follow_tool_unknown": "Cet outil ne peut pas être relié.",
   "error_sync_settled": "C’est déjà réglé.",
-  "via_sync": "depuis un outil relié"
+  "via_sync": "depuis un outil relié",
+  "idea_ask_what": "Qu’est-ce que tu veux suivre ?",
+  "buttons_title": "Boutons",
+  "buttons_none": "Aucun bouton pour l’instant. Demande à Trame : « ajoute un bouton qui… ».",
+  "buttons_set": "Régler les boutons",
+  "button_on": "dans « {type} »",
+  "button_off_on": "dans « {type} », éteint",
+  "routine_s_on_press": "Un bouton dans « {type} »",
+  "talk_examples": "Exemples, rien n’est enregistré",
+  "summary_app_delete": "retire le sujet « {name} »",
+  "summary_app_delete_unnamed": "retire un sujet",
+  "toast_app_removed": "« {name} » est retiré, ses listes restent",
+  "app_remove": "Retirer ce sujet",
+  "app_remove_says": "Ses listes et tout ce qu’elles contiennent restent.",
+  "app_remove_goes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "« {name} » s’en va, avec {count} affichage.",
+        "countPlural=other": "« {name} » s’en va, avec {count} affichages."
+      }
+    }
+  ],
+  "app_remove_stays": "Restent, avec tout leur contenu : {names}. Tu peux annuler depuis l’historique.",
+  "app_remove_empty": "Il ne contient aucune liste. Tu peux annuler depuis l’historique.",
+  "model_title": "Donner ce sujet",
+  "model_says": "Crée un lien : la personne l’ajoute chez elle, vide, prêt à remplir.",
+  "model_see": "Voir ce que je donnerais",
+  "model_never": "Aucun de tes éléments n’y est, ni compte, ni personne, ni adresse.",
+  "model_left": "Reste chez toi : {names}.",
+  "model_make": "Créer le lien",
+  "model_copied": "Lien copié",
+  "model_copy": "Copier le lien",
+  "model_link_of": "Lien du {day}",
+  "model_taken": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "ajouté {count} fois",
+        "countPlural=other": "ajouté {count} fois"
+      }
+    }
+  ],
+  "model_stop": "Arrêter le lien",
+  "model_stopped": "Ce lien n’ouvre plus rien",
+  "model_does": "Ce qu’il fait",
+  "model_gone": "Ce sujet n’est plus donné. Demande un nouveau lien à la personne qui te l’a envoyé.",
+  "model_lead": "Un sujet prêt à remplir, à ajouter dans ton espace.",
+  "model_add": "L’ajouter à mon espace",
+  "model_add_says": "Il arrive vide. Ses boutons et ses routines sont éteints : tu allumes ceux que tu veux.",
+  "model_where": "Dans quel espace",
+  "model_finish": "Finir mon inscription",
+  "error_button_off": "Ce bouton est éteint.",
+  "error_button_not_here": "Ce bouton ne vaut plus pour cet élément.",
+  "error_button_limit": "Ce bouton a atteint sa limite pour aujourd’hui.",
+  "model_page": "Un sujet à ajouter"
 }

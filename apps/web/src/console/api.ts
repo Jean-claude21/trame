@@ -255,6 +255,7 @@ export type Operation =
   | { op: 'entry.delete'; entry: string }
   | { op: 'entry.confirm'; entry: string; keys: string[] }
   | { op: 'app.create'; app: { name: string } }
+  | { op: 'app.delete'; app: string }
   | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
   | {
       op: 'type.create';
@@ -599,7 +600,7 @@ export type RoutineWhen =
   /** When something happens (spec 104). */
   | {
       kind: 'event';
-      on: 'entry' | 'mail' | 'routine';
+      on: 'entry' | 'mail' | 'routine' | 'press';
       type?: string;
       only?: 'added' | 'changed';
       routine?: string;

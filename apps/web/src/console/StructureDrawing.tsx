@@ -145,6 +145,14 @@ export function StructureDrawing({ d }: Readonly<{ d: Drawn }>) {
           </li>
         ))}
       </ul>
+      {c.examples?.length ? (
+        <div className="erd-x">
+          <small>{m.talk_examples()}</small>
+          {c.examples.map((row, n) => (
+            <p key={n}>{row.filter(Boolean).join(' · ')}</p>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
   return (

@@ -240,10 +240,10 @@ describe.skipIf(!adminUrl)('works, on a real database (spec 103)', () => {
       for (let i = 0; i < 100; i++) {
         await worksIdle();
         const now = await readWork(db, ada, id);
-        if (now.state !== 'waiting') return now;
+        if (!['waiting', 'running'].includes(now.state)) return now;
         await new Promise((r) => setTimeout(r, 20));
       }
-      throw new Error('still waiting');
+      throw new Error('still not over');
     };
     await decideCall(db, tools, ada, waiting.steps[0]!.calls[0]!, true);
     expect((await until(waiting.id)).state).toBe('done');

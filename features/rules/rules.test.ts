@@ -45,9 +45,11 @@ import {
 } from '@trame/works';
 import {
   becomes,
+  buttonsOn,
   decideHeld,
   follows,
   heldFor,
+  press,
   startRules,
   tryRule,
   type Rules,
@@ -436,5 +438,41 @@ describe.skipIf(!adminUrl)('rules, on a real database (spec 104)', () => {
     await expect(make(when, { name: 'x', steps: [send('{0.nope}')] })).rejects.toMatchObject({ details: { expected: expect.arrayContaining(['title', 'added_on']) } }); // prettier-ignore
     await expect(make(when, { name: 'x', if: { where: { rules: [{ field: 'nope', op: 'is', value: 'x' }] } }, steps: [send('x')] })).rejects.toMatchObject({ code: 'invalid_routine' }); // prettier-ignore
     await expect(make({ kind: 'event', on: 'entry' }, { name: 'x', steps: [send('x')] })).rejects.toThrow(); // prettier-ignore
+  });
+
+  it('spec 111, C6, C7, C8: a button shows where it holds, works once, within its limit, and asks before it sends', async () => {
+    const type = await collection('Colis', [{ key: 'state', label: 'État', kind: 'choice', options: ['Ici', 'Parti'] }]); // prettier-ignore
+    const where = { rules: [{ field: 'state', op: 'any', value: ['Ici'] }] };
+    const at = { kind: 'event', on: 'press', type };
+    const move = { use: 'trame', name: 'Le noter', gesture: 'remember', input: { ops: [{ op: 'entry.update', entry: '{0.id}', values: { state: 'Parti' } }] } }; // prettier-ignore
+    const id = await make(at, { name: 'Expédié', if: { where }, perDay: 2, steps: [move, send('Parti : {0.title}')] }, false); // prettier-ignore
+    expect((await routine(id)).paused).toBe(false);
+    const [a, b, c] = [await entry(type, { title: 'Un', state: 'Ici' }), await entry(type, { title: 'Deux', state: 'Ici' }), await entry(type, { title: 'Trois', state: 'Ici' })]; // prettier-ignore
+    const gone = await entry(type, { title: 'Loin', state: 'Parti' });
+    expect(await buttonsOn(deps(), ada, space, a)).toEqual([{ id, name: 'Expédié' }]);
+    expect(await buttonsOn(deps(), ada, space, gone)).toEqual([]);
+    await expect(press(deps(), ada, space, id, { entry: gone })).rejects.toMatchObject({ code: 'button_not_here' }); // prettier-ignore
+    await expect(press(deps(), ben, space, id, { entry: a })).rejects.toMatchObject({
+      status: 404,
+    });
+    const both = await Promise.allSettled([
+      press(deps(), ada, space, id, { entry: a }),
+      press(deps(), ada, space, id, { entry: a }),
+    ]);
+    await calm();
+    const works = both.flatMap((r) => (r.status === 'fulfilled' ? [r.value.work] : []));
+    expect(new Set(works).size).toBe(1);
+    expect(texts()).toEqual(['Parti : Un']);
+    expect(await buttonsOn(deps(), ada, space, a)).toEqual([]);
+    // Its level as left out: what leaves is shown first.
+    await write([{ op: 'routine.update', routine: id, values: { what: { kind: 'rule', name: 'Expédié', if: { where }, perDay: 2, steps: [move, send('Parti : {0.title}')] } } }]); // prettier-ignore
+    expect((await routine(id)).paused).toBe(false);
+    await press(deps(), ada, space, id, { entry: b });
+    await calm();
+    expect(texts()).toEqual(['Parti : Un']);
+    expect((await listWorks(db, ada, {})).some((w) => w.state === 'waiting')).toBe(true);
+    await expect(press(deps(), ada, space, id, { entry: c })).rejects.toMatchObject({ code: 'button_limit' }); // prettier-ignore
+    const asked = await submitChange(db, ada, space, { via: 'chat', ops: [{ op: 'routine.create', routine: { when: at, what: { kind: 'rule', name: 'Autre', steps: [move] }, where: 'email', timeZone: 'Europe/Paris' } }] }); // prettier-ignore
+    expect(asked.state).toBe('proposed');
   });
 });

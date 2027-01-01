@@ -10,6 +10,8 @@ import * as m from '@/paraglide/messages.js';
 
 type Rule = Routine & { what: Extract<RoutineWhat, { kind: 'rule' }> };
 type Level = Rule['what']['level'];
+/** A button waits for a hand: nothing of the past to try it on (spec 111). */
+export const isPress = (r: Routine) => r.when.kind === 'event' && r.when.on === 'press';
 export const isRule = (r: Routine): r is Rule => r.what.kind === 'rule';
 
 export interface Trial {
@@ -178,6 +180,7 @@ export function RuleCard({
   const [trying, setTrying] = useState(false);
   const [open, setOpen] = useState(r.paused);
   const { where, judged } = r.what.if;
+  const press = isPress(r);
   const exact = conditions(where, fieldsFor(r, structure));
   const change = async (values: object, done: string) => {
     if (await submit({ ops: [{ op: 'routine.update', routine: r.id, values }] }, done))
@@ -281,18 +284,20 @@ export function RuleCard({
           {trial ? <Found trial={trial} /> : null}
           {mine ? (
             <div className="rule-a">
-              {trial && r.paused ? (
+              {(trial || press) && r.paused ? (
                 <button className="btn sm pri" type="button" onClick={() => void change({ paused: false }, m.toast_routine_resumed())}>{m.rule_turn_on()}</button> // prettier-ignore
               ) : null}
-              <button
-                className={`btn sm${trial || !r.paused ? '' : ' pri'}`}
-                type="button"
-                disabled={trying}
-                onClick={() => void attempt()}
-              >
-                {trying ? m.rule_trying() : trial ? m.rule_try_again() : m.rule_try()}
-              </button>
-              {trial ? null : <small>{m.rule_try_says()}</small>}
+              {press ? null : (
+                <button
+                  className={`btn sm${trial || !r.paused ? '' : ' pri'}`}
+                  type="button"
+                  disabled={trying}
+                  onClick={() => void attempt()}
+                >
+                  {trying ? m.rule_trying() : trial ? m.rule_try_again() : m.rule_try()}
+                </button>
+              )}
+              {trial || press ? null : <small>{m.rule_try_says()}</small>}
             </div>
           ) : null}
         </>

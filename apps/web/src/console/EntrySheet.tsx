@@ -21,6 +21,7 @@ import { Reminders } from './Reminders.tsx';
 import { Clashes } from './Clashes.tsx';
 import { useOrigin } from './follows.ts';
 import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
+import { EntryButtons } from './EntryButtons.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried, defaultsOf } from './FieldInput.tsx';
 import { filled, TemplateForm, templateFrom } from './templates.tsx';
@@ -201,6 +202,9 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
           {type ? `${app ? `${app.name} · ` : ''}${type.name}` : ''}
           {deleted ? ` · ${m.entry_deleted()}` : ''}
         </p>
+        {type && !deleted && !editing ? (
+          <EntryButtons id={entry.id} type={type} onDone={() => setVersion((v) => v + 1)} />
+        ) : null}
         {found?.origins.map((o) => (
           <p className="came" key={`${o.tool} ${o.place}`}>
             <Icon name={BRANDS[o.tool]?.icon ?? 'i-plug'} />

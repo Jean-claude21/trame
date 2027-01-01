@@ -1040,12 +1040,21 @@ importers:
       '@trame/accounts':
         specifier: workspace:*
         version: link:../accounts
+      '@trame/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@trame/entries':
         specifier: workspace:*
         version: link:../entries
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
+      '@trame/routines':
+        specifier: workspace:*
+        version: link:../routines
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
       '@trame/structure':
         specifier: workspace:*
         version: link:../structure
@@ -1065,12 +1074,6 @@ importers:
       '@trame/plans':
         specifier: workspace:*
         version: link:../plans
-      '@trame/routines':
-        specifier: workspace:*
-        version: link:../routines
-      '@trame/spaces':
-        specifier: workspace:*
-        version: link:../spaces
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing

@@ -1,9 +1,12 @@
 export * from './domain.ts';
 export {
+  buttonsOn,
   decideHeld,
   heldFor,
+  press,
   startRules,
   tryRule,
+  type Button,
   type HeldRow,
   type Rules,
   type RulesDeps,

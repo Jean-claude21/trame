@@ -1897,8 +1897,6 @@ form.tr-add{margin:4px 0 6px calc(var(--depth,0)*24px + 34px)}
 .wsteps .wstep.tall{align-items:flex-start}
 .askapp{margin-top:12px;display:grid;gap:12px;justify-items:start}
 .askapp-pick{display:flex;flex-wrap:wrap;gap:6px}
-.askapp-pick .btn.on{background:var(--acc-soft);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-fill)}
-.askapp-say{font-size:15px;font-weight:550;line-height:1.4;min-height:2.8em;max-width:46ch;text-wrap:balance;margin:0}
 .askapp .acts{display:flex;flex-wrap:wrap;gap:8px}
 .askapp-top{padding:14px 16px}.askapp-top .hint{margin:0}
 @media (max-width:760px){.wsteps .wstep.tall{flex-wrap:nowrap}.wstep .askapp .btn{margin-left:0}.askapp-pick .btn,.askapp .acts .btn{min-height:44px}}
@@ -2645,3 +2643,13 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .came{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:12.5px;color:var(--text-2)}
 .came svg{width:16px;height:16px;flex:none}.came span{min-width:0}
 @media (max-width:760px){.follow-new .tools label,.follow-new .ways label,.follow-new .btn,.follows .btn,.clash button{min-height:44px}.follow-new .btn,.follows .btn{width:auto}.came .lk{min-height:44px;display:inline-flex;align-items:center}}
+
+/* A topic's buttons, its model, its end (spec 111) */
+.presses{display:grid;gap:10px;margin-bottom:14px}.presses-b{display:flex;flex-wrap:wrap;gap:8px}
+.topic{display:grid;gap:22px;margin-top:30px;padding-top:22px;border-top:1px solid var(--b1)}.topic h2{font-size:14px;font-weight:600;margin-bottom:4px}.topic p{color:var(--text-2);font-size:13px;line-height:1.5;max-width:64ch;margin:0 0 10px;text-wrap:pretty}
+.topic .acts{display:flex;flex-wrap:wrap;gap:8px}.topic-l{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}.topic-l li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px}.topic-l b{font-weight:550}
+.model{display:grid;gap:14px;margin:12px 0}.model dl{display:grid;gap:6px;margin:0;font-size:13px}.model dl div{display:flex;flex-wrap:wrap;gap:2px 10px}.model dt{color:var(--text-3)}.model dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.model+.muted{margin-bottom:14px}
+.erd-x{padding:7px 12px 9px;border-top:1px solid var(--b1);font-size:12.5px;line-height:1.5}.erd-x small{color:var(--text-3);font-size:12px}.erd-x p{margin:0;color:var(--text-2);overflow-wrap:anywhere}
+.askapp>label{font-size:15px;font-weight:600}.askapp>.finp{width:100%;max-width:560px;min-height:64px;resize:vertical}
+@media (max-width:760px){.presses-b .btn,.topic .btn{min-height:44px}.topic-l .lk{padding:10px 0}}

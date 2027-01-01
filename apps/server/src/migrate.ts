@@ -1,6 +1,7 @@
 // Applies pending migrations, then exits. Run before each start in every environment.
 // It connects as the tables' owner (DATABASE_OWNER_URL), or as DATABASE_URL when only one is set.
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
+import { MODELS_MIGRATIONS } from '@trame/ready';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { SHARES_MIGRATIONS } from '@trame/shares';
 import { PREVIEWS_MIGRATIONS } from '@trame/previews';
@@ -66,6 +67,7 @@ try {
     DATA_MIGRATIONS,
     PLANS_MIGRATIONS,
     SHARES_MIGRATIONS,
+    MODELS_MIGRATIONS,
     PREVIEWS_MIGRATIONS,
     MAIL_MIGRATIONS,
     UNDERSTANDING_MIGRATIONS,

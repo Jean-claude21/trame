@@ -19,6 +19,9 @@ import { accountIn, type Account } from '@trame/accounts';
 import { can, memberRoleIn, peopleIn, requireRole } from '@trame/spaces';
 import {
   createAppIn,
+  deleteAppIn,
+  restoreAppIn,
+  type RemovedApp,
   copyTypeIn,
   createTypeIn,
   deleteTypeIn,
@@ -48,6 +51,8 @@ import {
 } from '@trame/structure';
 import {
   byService,
+  isPressed,
+  type RoutineState,
   createRoutineIn,
   deleteRoutineIn,
   restoreRoutineIn,
@@ -539,6 +544,12 @@ async function applyOp(
       const { before, after } = await updateAppIn(c, account, spaceId, op.app, op.values);
       return { kind: 'app.updated', id: op.app, before, after };
     }
+    case 'app.delete':
+      return {
+        kind: 'app.deleted',
+        id: op.app,
+        before: await deleteAppIn(c, account, spaceId, op.app),
+      };
     case 'type.create': {
       const before =
         op.decision && 'use' in op.decision ? await typeIn(c, spaceId, op.decision.use) : null;
@@ -818,6 +829,13 @@ async function undoEffect(
       ]);
       return;
     }
+    case 'app.deleted': {
+      const was = effect.before as RemovedApp;
+      const there = await c.query('select 1 from apps where id = $1', [effect.id]);
+      if (there.rowCount) throw changed('app', effect.id);
+      await restoreAppIn(c, account, spaceId, was);
+      return;
+    }
     case 'type.created': {
       const live = await c.query(
         'select 1 from entries where type_id = $1 and deleted_at is null limit 1',
@@ -1027,9 +1045,15 @@ export async function submitChange(
 
 /** Whether an operation sets, or changes, a routine that uses the person's services. */
 async function usesServices(db: Database, spaceId: string, ops: Operation[]): Promise<boolean> {
-  // One made of rules does nothing when made: it is its start that waits for a yes (spec 104).
+  // One made of rules does nothing when made: it is its start that waits for a yes (spec 104). A button
+  // works as soon as it is there (spec 111).
   const acts = (what: { kind: string }) => byService(what) && what.kind !== 'rule';
-  if (ops.some((op) => op.op === 'routine.create' && acts(op.routine.what))) return true;
+  const button = ({ when, what, paused }: RoutineState) =>
+    what.kind === 'rule' && isPressed(when) && !paused;
+  if (
+    ops.some((op) => op.op === 'routine.create' && (acts(op.routine.what) || button(op.routine as RoutineState))) // prettier-ignore
+  )
+    return true;
   const changed = ops.flatMap((op) =>
     // Stopping one is never held back.
     op.op === 'routine.update' && Object.keys(op.values).some((key) => key !== 'paused')

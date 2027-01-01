@@ -28,6 +28,7 @@ import {
   SAME_SPAN,
   type FieldDraft,
 } from './fieldDraft.tsx';
+import { TopicCare } from './TopicCare.tsx';
 import { Templates } from './templates.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -696,6 +697,7 @@ export function StructureView({
             ) : (
               <div className="empty">{m.app_no_types()}</div>
             )}
+            {holder.app ? <TopicCare key={holder.app.id} app={holder.app} types={types} /> : null}
           </div>
           <aside className="stack">
             <div className="note" id="impact" aria-live="polite">

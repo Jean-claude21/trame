@@ -18,6 +18,7 @@ import {
   channelOf,
   nextRun,
   reminderInChat,
+  isPressed,
   sameRule,
   skillNeedsAssistant,
   type Channel,
@@ -243,8 +244,9 @@ export async function createRoutineIn(
   const state = {
     ...parsed.data,
     where: channel(parsed.data.what, parsed.data.where),
-    // Made of rules, it does nothing before it was tried.
-    paused: parsed.data.paused || parsed.data.what.kind === 'rule',
+    // Made of rules, it does nothing before it was tried; a button waits for the person's hand.
+    paused:
+      parsed.data.paused || (parsed.data.what.kind === 'rule' && !isPressed(parsed.data.when)),
   };
   await checkWhen(c, spaceId, state.when);
   if (byService(state.what) && account.id !== personId)
@@ -328,7 +330,7 @@ export async function updateRoutineIn(
     throw new AppError('routine_not_yours', 403);
   if (parsed.data.what || parsed.data.where || parsed.data.when)
     await checkWhat(c, spaceId, after, current.accountId);
-  if (after.what.kind === 'rule') {
+  if (after.what.kind === 'rule' && !isPressed(after.when)) {
     // Changed, it is tried again first.
     if (!sameRule(before, after)) {
       after.paused = true;

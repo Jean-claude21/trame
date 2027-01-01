@@ -88,6 +88,11 @@ const Shape = z.discriminatedUnion('kind', [
               }),
             )
             .max(80),
+          /** Made-up rows that show it filled (spec 111), a text for each field: never kept as entries. */
+          examples: z
+            .array(z.array(z.string().max(120)).max(80))
+            .max(3)
+            .optional(),
         }),
       )
       .min(1)

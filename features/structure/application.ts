@@ -9,6 +9,7 @@ import {
 } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import {
+  typesOfApp,
   cardProblem,
   cardType,
   chartProblem,
@@ -209,6 +210,69 @@ export async function createAppIn(
   ).rows[0]!;
   await journal(c, account, 'structure.app_created', row.id, { space: spaceId, after: row });
   return row;
+}
+
+/** What an app was, kept to put it back: its place, the collections it held, its own views. */
+export interface RemovedApp {
+  app: App;
+  position: number;
+  types: string[];
+  views: (View & { position: number })[];
+}
+
+/**
+ * Removes an app inside a caller's transaction (spec 111): its page and its views go. Its collections
+ * stay, each on its own, with every entry: nothing the person wrote is lost.
+ */
+export async function deleteAppIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  appId: string,
+): Promise<RemovedApp> {
+  const found = (
+    await c.query<App & { position: number }>(
+      'select id, name, description, hue, position from apps where id = $1 and space_id = $2 for update',
+      [appId, spaceId],
+    )
+  ).rows[0];
+  if (!found) throw new AppError('app_not_found', 404);
+  const { position, ...app } = found;
+  const types = await c.query<{ id: string }>(
+    'select id from types where app_id = $1 order by created_at, id',
+    [appId],
+  );
+  const views = await c.query<View & { position: number }>(
+    `select ${VIEW_COLUMNS}, position from views where app_id = $1 order by position, id`,
+    [appId],
+  );
+  await c.query('update types set app_id = null, updated_at = now() where app_id = $1', [appId]);
+  await c.query('delete from apps where id = $1', [appId]);
+  await journal(c, account, 'structure.app_deleted', appId, { space: spaceId, before: app });
+  return { app, position, types: types.rows.map((t) => t.id), views: views.rows };
+}
+
+/** Puts a removed app back: a collection placed elsewhere since stays where it is. */
+export async function restoreAppIn(
+  c: Scoped,
+  account: Account,
+  spaceId: string,
+  was: RemovedApp,
+): Promise<void> {
+  const { app } = was;
+  await c.query(
+    `insert into apps (id, space_id, name, description, hue, position) values ($1, $2, $3, $4, $5, $6)`,
+    [app.id, spaceId, app.name, app.description, app.hue, was.position],
+  );
+  await c.query(
+    `update types set app_id = $1, updated_at = now() where id = any($2::uuid[]) and space_id = $3 and app_id is null`,
+    [app.id, was.types, spaceId],
+  );
+  for (const view of was.views) {
+    await restoreViewIn(c, account, spaceId, view);
+    await c.query('update views set position = $2 where id = $1', [view.id, view.position]);
+  }
+  await journal(c, account, 'structure.app_restored', app.id, { space: spaceId });
 }
 
 export async function createApp(
@@ -618,9 +682,13 @@ export async function viewIn(c: Scoped, spaceId: string, viewId: string): Promis
   return row.rows[0] ?? null;
 }
 
-type Scope = { appId: string | null; typeId: string | null };
+type Scope = {
+  appId: string | null;
+  typeId: string | null;
+  filter?: { types?: string[] | undefined };
+};
 
-/** The collections a view shows: its app's, or its one collection. */
+/** The collections a view shows: its app's with those it names elsewhere, or its one collection. */
 async function scopeTypes(c: Scoped, spaceId: string, scope: Scope): Promise<Type[]> {
   if (scope.appId && scope.typeId) throw new AppError('invalid_view', 400, { path: 'scope' });
   // Neither: the whole space, every collection.
@@ -631,7 +699,18 @@ async function scopeTypes(c: Scoped, spaceId: string, scope: Scope): Promise<Typ
       spaceId,
     ]);
     if (!app.rowCount) throw new AppError('app_not_found', 404);
-    return (await typesOf(c, spaceId)).filter((t) => t.appId === scope.appId);
+    const types = await typesOf(c, spaceId);
+    const views = await c.query<View>(
+      `select ${VIEW_COLUMNS} from views where app_id = $1 and space_id = $2`,
+      [scope.appId, spaceId],
+    );
+    const asked = scope.filter?.types ?? [];
+    if (asked.some((id) => !types.some((t) => t.id === id)))
+      throw new AppError('type_not_found', 404);
+    return typesOfApp(scope.appId, types, [
+      ...views.rows,
+      { appId: scope.appId, filter: { types: asked } },
+    ]);
   }
   const type = (await typesOf(c, spaceId)).find((t) => t.id === scope.typeId);
   if (!type) throw new AppError('type_not_found', 404);
@@ -801,11 +880,13 @@ export async function updateViewIn(
     },
     'invalid_view',
   );
-  if (next.kind !== before.kind) await checkViewKind(c, spaceId, before, next.kind);
   if (!exact) {
-    await checkTables(c, spaceId, before, given as ViewTables);
+    // The collections it names are of this space.
+    if (next.filter.types && next.appId) await scopeTypes(c, spaceId, next);
+    if (next.kind !== before.kind) await checkViewKind(c, spaceId, next, next.kind);
+    await checkTables(c, spaceId, next, given as ViewTables);
     if (layout || next.kind !== before.kind)
-      await checkLayout(c, spaceId, before, next.kind, next.layout);
+      await checkLayout(c, spaceId, next, next.kind, next.layout);
   }
   const after = (
     await c.query<View>(

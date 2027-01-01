@@ -91,11 +91,12 @@ export const RoutineWhen = z.discriminatedUnion('kind', [
   }),
   /**
    * When something happens (spec 104): an entry of a collection is added or changed into what the
-   * conditions say, a mail is received, another routine comes to its end.
+   * conditions say, a mail is received, another routine comes to its end. Or when the person presses
+   * it on an entry (spec 111): a button of the collection, shown where the conditions hold.
    */
   z.object({
     kind: z.literal('event'),
-    on: z.enum(['entry', 'mail', 'routine']),
+    on: z.enum(['entry', 'mail', 'routine', 'press']),
     type: z.uuid().optional(),
     /** Only when added, or only when changed; both when left out. */
     only: z.enum(['added', 'changed']).optional(),
@@ -425,6 +426,9 @@ export function dated(where: Conditions, today: string): Conditions {
     });
   return JSON.parse(day(JSON.stringify(where))) as Conditions;
 }
+
+/** A button: the person's own hand wakes it, so there is nothing to try first. */
+export const isPressed = (when: RoutineWhen) => when.kind === 'event' && when.on === 'press';
 
 /** What may be changed without a new trial: how far it goes, how often, where it speaks. */
 export const sameRule = (

@@ -4,6 +4,7 @@ Une routine faite de règles (spec 104) : **quand**, **si**, **faire**, avec que
 
 - Elle est gardée avec les autres routines (`features/routines`, action `rule`) et passe par le même Change.
 - Ce qui la réveille : une écriture, un courrier reçu, la fin d'une autre routine, son heure. Jamais une boucle.
+- Un bouton est une règle réveillée par une pression sur une entrée (spec 111) : mêmes étapes, même accord, mêmes limites.
 - Chaque cas a un nom unique (`routine_events`) : il n'est fait qu'une fois, même après un arrêt du serveur.
 - Les conditions exactes passent d'abord, puis l'IA juge, oui, non ou doute. Un doute demande à la personne.
 - Plus de dix cas à la fois, ou la limite du jour atteinte : ils attendent un oui.

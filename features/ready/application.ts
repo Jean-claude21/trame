@@ -36,6 +36,17 @@ export async function takeReady(
 ): Promise<Change> {
   const app = all().get(id)?.[locale];
   if (!app) throw new AppError('not_found', 404);
+  return addWhole(db, account, spaceId, app, timeZone);
+}
+
+/** A whole topic written by others, in one Change: its own ids, and names that are free there. */
+export async function addWhole(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  app: { name: string; ops: Ready['fr']['ops'] },
+  timeZone?: string,
+): Promise<Change> {
   const { apps, types } = await readStructure(db, account, spaceId);
   const written = withFreeNames(withIds(app.ops, randomUUID), (kind, name) =>
     kind === 'app'

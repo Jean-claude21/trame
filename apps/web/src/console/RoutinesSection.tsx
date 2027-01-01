@@ -16,7 +16,7 @@ import {
 import { Ways } from './Ways.tsx';
 import { CostSoFar } from './ServiceCost.tsx';
 import { isService, ServiceWork } from './ServiceWork.tsx';
-import { isRule, RuleCard, type Held } from './RuleCard.tsx';
+import { isPress, isRule, RuleCard, type Held } from './RuleCard.tsx';
 import { Morning } from './Morning.tsx';
 import { IdeasRoutine } from './IdeasRoutine.tsx';
 import { REASON } from './reasons.ts';
@@ -156,7 +156,7 @@ export function RoutinesSection({
                   {' · '}
                   {r.lastState === 'running' ? `${m.routine_running()} · ` : ''}
                   {r.paused ? (
-                    isRule(r) && !r.tried ? (
+                    isRule(r) && !r.tried && !isPress(r) ? (
                       m.rule_untried()
                     ) : (
                       m.routine_paused()
@@ -244,7 +244,10 @@ export function RoutinesSection({
                 role="switch"
                 aria-checked={!r.paused}
                 aria-label={m.routine_pause_label({ what: sentence })}
-                disabled={space.role === 'read' || (isRule(r) && (!mine || (r.paused && !r.tried)))}
+                disabled={
+                  space.role === 'read' ||
+                  (isRule(r) && (!mine || (r.paused && !r.tried && !isPress(r))))
+                }
                 onClick={() =>
                   void change(
                     {

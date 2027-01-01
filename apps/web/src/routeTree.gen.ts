@@ -31,6 +31,7 @@ import { Route as LangHowRouteImport } from './routes/$lang.how'
 import { Route as CompanionIndexRouteImport } from './routes/companion.index'
 import { Route as CompanionSpaceRouteImport } from './routes/companion.$space'
 import { Route as LegalPageRouteImport } from './routes/legal.$page'
+import { Route as ModelModelRouteImport } from './routes/model.$model'
 import { Route as SSpaceRouteImport } from './routes/s.$space'
 import { Route as SSpaceIndexRouteImport } from './routes/s.$space.index'
 import { Route as SSpaceAgendaRouteImport } from './routes/s.$space.agenda'
@@ -160,6 +161,11 @@ const LegalPageRoute = LegalPageRouteImport.update({
   path: '/legal/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModelModelRoute = ModelModelRouteImport.update({
+  id: '/model/$model',
+  path: '/model/$model',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SSpaceRoute = SSpaceRouteImport.update({
   id: '/s/$space',
   path: '/s/$space',
@@ -272,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/$lang/how': typeof LangHowRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/model/$model': typeof ModelModelRoute
   '/s/$space': typeof SSpaceRouteWithChildren
   '/$lang/': typeof LangIndexRoute
   '/companion/': typeof CompanionIndexRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/$lang/how': typeof LangHowRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/model/$model': typeof ModelModelRoute
   '/$lang': typeof LangIndexRoute
   '/companion': typeof CompanionIndexRoute
   '/s/$space/agenda': typeof SSpaceAgendaRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/$lang/how': typeof LangHowRoute
   '/companion/$space': typeof CompanionSpaceRoute
   '/legal/$page': typeof LegalPageRoute
+  '/model/$model': typeof ModelModelRoute
   '/s/$space': typeof SSpaceRouteWithChildren
   '/$lang/': typeof LangIndexRoute
   '/companion/': typeof CompanionIndexRoute
@@ -400,6 +409,7 @@ export interface FileRouteTypes {
     | '/$lang/how'
     | '/companion/$space'
     | '/legal/$page'
+    | '/model/$model'
     | '/s/$space'
     | '/$lang/'
     | '/companion/'
@@ -442,6 +452,7 @@ export interface FileRouteTypes {
     | '/$lang/how'
     | '/companion/$space'
     | '/legal/$page'
+    | '/model/$model'
     | '/$lang'
     | '/companion'
     | '/s/$space/agenda'
@@ -483,6 +494,7 @@ export interface FileRouteTypes {
     | '/$lang/how'
     | '/companion/$space'
     | '/legal/$page'
+    | '/model/$model'
     | '/s/$space'
     | '/$lang/'
     | '/companion/'
@@ -526,6 +538,7 @@ export interface RootRouteChildren {
   LangHowRoute: typeof LangHowRoute
   CompanionSpaceRoute: typeof CompanionSpaceRoute
   LegalPageRoute: typeof LegalPageRoute
+  ModelModelRoute: typeof ModelModelRoute
   SSpaceRoute: typeof SSpaceRouteWithChildren
   LangIndexRoute: typeof LangIndexRoute
   CompanionIndexRoute: typeof CompanionIndexRoute
@@ -685,6 +698,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/$page'
       fullPath: '/legal/$page'
       preLoaderRoute: typeof LegalPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/model/$model': {
+      id: '/model/$model'
+      path: '/model/$model'
+      fullPath: '/model/$model'
+      preLoaderRoute: typeof ModelModelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$space': {
@@ -880,6 +900,7 @@ const rootRouteChildren: RootRouteChildren = {
   LangHowRoute: LangHowRoute,
   CompanionSpaceRoute: CompanionSpaceRoute,
   LegalPageRoute: LegalPageRoute,
+  ModelModelRoute: ModelModelRoute,
   SSpaceRoute: SSpaceRouteWithChildren,
   LangIndexRoute: LangIndexRoute,
   CompanionIndexRoute: CompanionIndexRoute,

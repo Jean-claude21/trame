@@ -23,13 +23,15 @@ const KINDS = ['type', 'view', 'skill', 'routine'] as const;
 /** What a person reads of a ready app before adding it. */
 export function offered(id: string, app: Ready, locale: 'fr' | 'en'): OfferedApp {
   const { name, line, starts, ops } = app[locale];
-  const makes = ops.flatMap((op) => {
-    const kind = KINDS.find((k) => op.op === `${k}.create`);
-    const made = kind && (op[kind] as { name?: string; what?: { text?: string } });
-    return made ? [{ kind, name: made.name ?? made.what?.text ?? '' }] : [];
-  });
-  return { id, name, line, starts, makes };
+  return { id, name, line, starts, makes: madeBy(ops) };
 }
+
+export const madeBy = (ops: Ready['fr']['ops']): OfferedApp['makes'] =>
+  ops.flatMap((op) => {
+    const kind = KINDS.find((k) => op.op === `${k}.create`);
+    const made = kind && (op[kind] as { name?: string; what?: { name?: string; text?: string } });
+    return made ? [{ kind, name: made.name ?? made.what?.name ?? made.what?.text ?? '' }] : [];
+  });
 
 /** The operations with a real id for each `"$word"` they name: the same word, the same id. */
 export function withIds(ops: Ready['fr']['ops'], newId: () => string): Record<string, unknown>[] {

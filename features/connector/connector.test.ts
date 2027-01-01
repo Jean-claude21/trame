@@ -1060,7 +1060,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
   it('shows every kind of value in the chat, and views in their own order (spec 040)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const apply = async (ops: unknown[]) => {
-      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      const sent = await call(ada, 'shape', { space: 'Moi', large: true, ops });
       if (!/^Applied/.test(sent.text))
         await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
       return withSystem(
@@ -1078,12 +1078,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       types.find((t) => t.name === name)!.id;
     const title = { key: 'title', label: 'Nom', kind: 'text' };
     let types = await apply([
-      { op: 'type.create', type: { name: 'Chantier 040', fields: [title] } },
+      {
+        op: 'type.create',
+        type: { name: 'Chantier 040', fields: [title] },
+        decision: { keepBoth: 'essai' },
+      },
     ]);
     const site = named(types, 'Chantier 040');
     types = await apply([
       {
         op: 'type.create',
+        decision: { keepBoth: 'essai' },
         type: {
           name: 'Étape 040',
           fields: [

@@ -182,6 +182,28 @@ async function fromEnds(c: Scoped, rule: Rule, since: Date) {
   };
 }
 
+/** The entry a button is pressed on, as its steps read it; null where the button does not show. */
+export async function pressedOn(
+  db: Database,
+  account: Account,
+  rule: Rule,
+  entry: Entry,
+  now: Date,
+  url: string,
+): Promise<Omit<Woken, 'key'> | null> {
+  const fields = await withSystem(db, (c) => fieldsOfRule(c, rule.spaceId, rule.when, rule.what));
+  const today = clockAt(now, rule.timeZone).slice(0, 10);
+  const values = valuesOf(entry);
+  const { where } = rule.what.if;
+  if (!meets(values, fields, where && dated(where, today), today)) return null;
+  return {
+    title: titled(values),
+    about: aboutEntry(rule, entry.id, values, url),
+    chain: [],
+    at: now.toISOString(),
+  };
+}
+
 /** Everything that wakes a rule since a moment, or at this hour: the same reading for its trial and for real. */
 export async function wokenSince(
   db: Database,
@@ -191,7 +213,8 @@ export async function wokenSince(
   now: Date,
   url: string,
 ): Promise<{ seen: number; woken: Woken[] }> {
-  if (rule.when.kind !== 'event') return atHour(db, account, rule, now, url);
+  if (rule.when.kind !== 'event' || rule.when.on === 'press')
+    return atHour(db, account, rule, now, url);
   if (rule.when.on === 'mail') return fromMail(db, rule, since);
   if (rule.when.on === 'routine') return withSystem(db, (c) => fromEnds(c, rule, since));
   return fromEntries(db, account, rule, since, url);

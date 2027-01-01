@@ -671,7 +671,7 @@ const features = db
         page: pageOpener({ local: config.NODE_ENV !== 'production' }),
       }),
       structureRoutes({ db }),
-      readyRoutes({ db }),
+      readyRoutes({ db, publicUrl: config.TRAME_PUBLIC_URL }),
       skillsRoutes({ db, weigh: connector.weigh }),
       entriesRoutes({ db }),
       accessRoutes({

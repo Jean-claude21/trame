@@ -1126,3 +1126,15 @@ Pris le 01/01/2027 (spec 110).
 - **Pas d'interrogation en boucle** : l'outil prévient s'il sait le faire, sinon à l'ouverture de la liste et à l'heure pile.
 - **Les bibliothèques officielles** de Notion et de Doist (MIT), et des appels directs pour Google. Nango, n8n, Airbyte, Composio et Paragon ne sont pas retenus (raisons dans la spec).
 - **Une clé pour Notion et Todoist** : leur connexion actuelle ne vaut que pour leur accès IA. La clé est chiffrée, et suit le changement de clé maîtresse.
+
+## D-104 — Un sujet se demande en une phrase, et se donne sans rien de la personne
+
+Pris le 01/01/2027 (spec 111).
+
+- **Réutiliser d'abord.** Un sujet peut montrer une liste rangée ailleurs : mêmes éléments, rien de copié. Une liste neuve qui ressemble à une autre n'est pas proposée sans raison dite.
+- **Petit au début** : cinq informations à remplir au plus, sauf si la personne en a nommé davantage.
+- **Des exemples dans la proposition**, jamais écrits nulle part. Leur absence ne bloque pas.
+- **Un bouton est une règle** (spec 104) réveillée par une pression. Pas de second moteur : mêmes étapes, même accord avant d'envoyer, mêmes limites, même historique. Il n'a pas d'essai sur le passé : il marche dès le oui.
+- **Retirer un sujet ne supprime aucune liste** : sa page et ses affichages partent, le reste demeure.
+- **Un modèle est une structure seule.** Sont exclus : éléments, textes remplis d'avance, compétences, personnes, comptes, services, adresses, et toute étape qui se sert d'un service. Ce qui reste est montré avant de créer le lien.
+- **Aucune bibliothèque nouvelle.** NocoBase, Budibase, Appsmith, JSON Forms, Blockly et Node-RED ne sont pas retenus (raisons dans la spec).

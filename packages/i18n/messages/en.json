@@ -707,6 +707,7 @@
   "screen_op_entry_delete": "delete",
   "screen_op_app_create": "create the topic",
   "screen_op_app_update": "edit the topic",
+  "screen_op_app_delete": "remove the topic, its lists stay",
   "screen_op_type_create": "create the list",
   "screen_op_type_update": "edit the list",
   "screen_op_view_create": "create the view",
@@ -2320,7 +2321,7 @@
   "fence_coming": "Drawing…",
   "fence_lost": "This could not be drawn. Here is what it says:",
   "talk_v_page": "Interactive page",
-  "idea_choose": "Choose an example",
+  "idea_choose": "Start from an example",
   "idea_a": "My job hunt",
   "idea_a_say": "Track my job applications, with the role, the company and where I stand.",
   "idea_b": "A wedding",
@@ -2332,8 +2333,7 @@
   "idea_ask": "Ask Trame",
   "idea_copy": "Copy the sentence",
   "idea_copied": "Sentence copied. Paste it into your assistant.",
-  "idea_quote": "“{text}”",
-  "idea_lead": "The simplest way is to ask for it. Choose an example, or say your own to your assistant.",
+  "idea_lead": "Say it the way it comes to you. Trame shows you what it suggests before it creates anything.",
   "idea_or": "Or build it yourself",
   "welcome_step_app": "Create your first topic",
   "welcome_step_app_hint": "A topic is a place for one part of your life: your money, your health, a project. You ask for it, it gets created.",
@@ -3784,5 +3784,62 @@
   "error_follow_key_wrong": "This key opens nothing. Check that it was copied whole.",
   "error_follow_tool_unknown": "This tool cannot be linked.",
   "error_sync_settled": "Already settled.",
-  "via_sync": "from a linked tool"
+  "via_sync": "from a linked tool",
+  "idea_ask_what": "What do you want to keep track of?",
+  "buttons_title": "Buttons",
+  "buttons_none": "No button yet. Ask Trame: “add a button that…”.",
+  "buttons_set": "Change the buttons",
+  "button_on": "in “{type}”",
+  "button_off_on": "in “{type}”, off",
+  "routine_s_on_press": "A button in “{type}”",
+  "talk_examples": "Examples, nothing is saved",
+  "summary_app_delete": "removes the topic “{name}”",
+  "summary_app_delete_unnamed": "removes a topic",
+  "toast_app_removed": "“{name}” is removed, its lists stay",
+  "app_remove": "Remove this topic",
+  "app_remove_says": "Its lists and everything in them stay.",
+  "app_remove_goes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "“{name}” goes, with {count} view.",
+        "countPlural=other": "“{name}” goes, with {count} views."
+      }
+    }
+  ],
+  "app_remove_stays": "What stays, with everything inside: {names}. You can undo this from the history.",
+  "app_remove_empty": "It holds no list. You can undo this from the history.",
+  "model_title": "Give this topic",
+  "model_says": "Create a link: the person adds it to their own space, empty and ready to fill.",
+  "model_see": "See what I would give",
+  "model_never": "None of your entries are in it, and no account, person or address.",
+  "model_left": "Stays with you: {names}.",
+  "model_make": "Create the link",
+  "model_copied": "Link copied",
+  "model_copy": "Copy the link",
+  "model_link_of": "Link of {day}",
+  "model_taken": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "added once",
+        "countPlural=other": "added {count} times"
+      }
+    }
+  ],
+  "model_stop": "Stop the link",
+  "model_stopped": "This link no longer opens anything",
+  "model_does": "What it does",
+  "model_gone": "This topic is no longer given. Ask the person who sent it for a new link.",
+  "model_lead": "A topic ready to fill, to add to your space.",
+  "model_add": "Add it to my space",
+  "model_add_says": "It arrives empty. Its buttons and routines are off: turn on the ones you want.",
+  "model_where": "Which space",
+  "model_finish": "Finish signing up",
+  "error_button_off": "This button is off.",
+  "error_button_not_here": "This button no longer applies to this entry.",
+  "error_button_limit": "This button has reached its limit for today.",
+  "model_page": "A topic to add"
 }

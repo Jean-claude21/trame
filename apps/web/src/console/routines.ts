@@ -106,6 +106,7 @@ function whenOf(r: RoutineInput, structure: Structure): string {
     if (on === 'mail') return m.routine_s_on_mail();
     if (on === 'routine') return m.routine_s_on_end();
     const type = structure.types.find((t) => t.id === id)?.name ?? '?';
+    if (on === 'press') return m.routine_s_on_press({ type });
     return { added: m.routine_s_on_added, changed: m.routine_s_on_changed, both: m.routine_s_on_entry }[only ?? 'both']({ type }); // prettier-ignore
   }
   const hour = clocksOf(r.when).join(', ');

@@ -135,6 +135,25 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'the whole apps ready to add, what each makes and how to begin: look here before making a common app from nothing',
     route: 'GET /v1/ready',
   },
+  models: {
+    does: 'the topics they gave as a model, each with its link',
+    route: 'GET /v1/spaces/:space/models',
+  },
+  model_look: {
+    does: 'what a model makes (theirs, or one whose link they were given), before adding it',
+    route: 'GET /v1/models/:model',
+    input: '{model:<id, the end of its link>}',
+  },
+  model_preview: {
+    does: 'what giving a topic as a model would hold and what stays with them; say it before model_give',
+    route: 'GET /v1/spaces/:space/apps/:app/model',
+    input: '{app:<app id>}',
+  },
+  buttons: {
+    does: 'their buttons that show on an entry now',
+    route: 'GET /v1/spaces/:space/entries/:entry/buttons',
+    input: '{entry:<entry id>}',
+  },
   assistants: { does: 'the AIs they connected', route: 'GET /v1/assistants' },
   programs: { does: 'the programs with a key of a space', route: 'GET /v1/spaces/:space/keys' },
   morning: { does: 'their message of the morning', route: 'GET /v1/me/morning' },
@@ -512,6 +531,11 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'POST /v1/spaces/:space/routines/:routine/try',
     input: '{routine:<id>}',
   },
+  button_press: {
+    does: 'presses one of their buttons on an entry, when they ask for it: its steps begin, and what leaves waits for their yes as always',
+    route: 'POST /v1/spaces/:space/routines/:routine/press',
+    input: '{routine:<id given by buttons>, entry:<entry id>}',
+  },
   held: {
     does: 'the cases a rule holds for their word: many at once, one the AI is unsure of, or over the limit of the day',
     route: 'GET /v1/me/held',
@@ -526,6 +550,24 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'notes for the team, without their name, something Trame could not do; they are told once it can',
     route: 'POST /v1/me/needs',
     input: '{need:<in English, two to six words: no name, address, link nor figure>}',
+    yes: true,
+  },
+  model_give: {
+    does: 'gives a topic as a model: a link that anyone who has it can open and add, with its structure alone, no entry, account nor key',
+    route: 'POST /v1/spaces/:space/apps/:app/model',
+    input: '{app:<app id>}',
+    yes: true,
+  },
+  model_stop: {
+    does: 'stops the link of a model; what others already added stays theirs',
+    route: 'DELETE /v1/models/:model',
+    input: '{model:<id>}',
+    yes: true,
+  },
+  model_add: {
+    does: 'adds a model they were given to a space, its buttons and routines turned off; undone like any change',
+    route: 'POST /v1/spaces/:space/models/:model',
+    input: '{model:<id, the end of its link>, timeZone}',
     yes: true,
   },
   ready_add: {

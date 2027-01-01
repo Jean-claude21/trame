@@ -4,6 +4,7 @@ import { settledOps } from './settle.ts';
 import { mendIds } from './mend.ts';
 import { wholeOps } from './whole.ts';
 import {
+  typesOfApp,
   cardProblem,
   listOf,
   chartOf,
@@ -146,6 +147,7 @@ import {
 } from '@trame/tools';
 import { confirm, manage, type AskTrame } from './manage.ts';
 import { heldCall } from './confirm.ts';
+import { topicGap, withExamples } from './topics.ts';
 
 /** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
 /** The skill that files: what it learns is a habit. */
@@ -449,9 +451,9 @@ async function spaceOf(
 
 /** The collections a view shows: its app's, its own, or every one. */
 const viewTypes = (structure: Structure, view: Structure['views'][number]) =>
-  structure.types.filter((t) =>
-    view.appId ? t.appId === view.appId : view.typeId ? t.id === view.typeId : true,
-  );
+  view.appId
+    ? typesOfApp(view.appId, structure.types, structure.views)
+    : structure.types.filter((t) => (view.typeId ? t.id === view.typeId : true));
 
 /** A view's layout for the map, unless it reads a collection this door may not. */
 const layoutFor = (person: Person, structure: Structure, layout: ViewLayout) => {
@@ -1325,7 +1327,12 @@ async function servicesProved(
         said,
       };
     if (parsed.data.kind === 'rule') {
-      if (op.op === 'routine.create')
+      const on = (holder?.when as { on?: string } | undefined)?.on;
+      if (on === 'press')
+        said.push(
+          'Once they say yes, this button is on each entry its conditions meet: nothing to try, nothing to turn on. What it sends is shown to them each time before it leaves.',
+        );
+      else if (op.op === 'routine.create')
         said.push(
           'It is off. In this same answer: try it (manage routine_try), ask for it to be turned on with schedule {routine, values:{paused:false}}, which waits for their yes, and tell them in one or two sentences what it would have caught. Their one yes starts it: then decide.',
         );
@@ -2469,7 +2476,7 @@ async function run(
       const said = Array.isArray(args.ops) ? (args.ops as { op?: unknown }[]) : [];
       const known = said.length ? await readStructure(db, account, space.id) : null;
       const put = known ? lenientOps(known.types, said) : [...said];
-      const whole = name === 'shape' && known ? wholeOps(known, put) : put;
+      const whole = name === 'shape' && known ? wholeOps(known, withExamples(put)) : put;
       const ops = (
         known
           ? await settledOps(db, account, space.id, known, whole, (id) =>
@@ -2540,6 +2547,8 @@ async function run(
           person.own,
         );
       if (gap) return fail(gap);
+      const plain = name === 'shape' && known && topicGap(ops as Record<string, unknown>[], known, args.large === true); // prettier-ignore
+      if (plain) return fail(plain);
       if (name === 'shape')
         for (const op of ops as Record<string, unknown>[])
           if (op.op === 'routine.create')
