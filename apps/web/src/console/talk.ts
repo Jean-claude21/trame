@@ -9,6 +9,7 @@ export type Shown =
   | { kind: 'call'; id: string }
   /** A service to connect, to go on (spec 102). */
   | { kind: 'connect'; id: string; name: string }
+  | { kind: 'work'; id: string }
   /** The pages an answer comes from (spec 071). */
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   /** A service that worked for this answer (spec 085). */

@@ -23,10 +23,13 @@ import { ROUTINES_MIGRATIONS, routinesRoutes, runDue } from '@trame/routines';
 import { ACCESS_MIGRATIONS } from '@trame/access';
 import { askInside, CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { TOOLS_MIGRATIONS, toolsRoutes, type ToolDoor, type Tools } from '@trame/tools';
+import { startWork, WORKS_MIGRATIONS, worksIdle, worksRoutes, type WorksDeps } from '@trame/works';
 import {
   ASSISTANT_MIGRATIONS,
   assistantRoutes,
+  handsOf,
   hearNote,
+  tellWork,
   tidyAlone,
   workAlone,
   type AssistantDeps,
@@ -121,6 +124,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       UNDERSTANDING_MIGRATIONS,
       TOOLS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
+      WORKS_MIGRATIONS,
     ]);
     deps = {
       db,
@@ -156,6 +160,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     app.route('/', toolsRoutes({ db, tools, publicUrl: PUBLIC }));
     app.route('/', routinesRoutes({ db, deps: { mailer, publicUrl: PUBLIC } }));
     app.route('/', assistantRoutes(deps));
+    app.route('/', worksRoutes({ db, hands: handsOf(deps) }));
     app.onError((error, c) => {
       const { status, body } = toErrorBody(error);
       return c.json(body, status as 400);
@@ -438,6 +443,41 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     const added = mine.find((t: Json) => t.preset === 'pages');
     await call('DELETE', `/v1/me/tools/${added.id}`);
     tools.offered = [];
+  });
+
+  it('103: a work in steps uses what each gave, and its end is told in the conversation', async () => {
+    const works: WorksDeps = { db, hands: handsOf(deps), told: (w, who) => tellWork(deps, w, who) };
+    deps.works = {
+      start: (who, where, input, origin) =>
+        startWork(works, who, where, input, { origin: 'chat', originId: origin }),
+    };
+    const work = {
+      name: 'Ranger les idées',
+      steps: [
+        { name: 'Trouver', use: 'think', ask: 'Donne la liste', gives: { ideas: 'list' } },
+        { name: 'Noter', use: 'trame', gesture: 'remember', input: { note: '{item.name}' }, each: '{1.ideas}' }, // prettier-ignore
+        { name: 'Dire', use: 'think', ask: 'Dis ce qui est noté' },
+      ],
+    };
+    steps = [
+      { calls: [['work', work]] },
+      { text: 'Je m’en occupe.' },
+      { calls: [['give', { ideas: [{ name: 'un fil' }, { name: 'une trame' }] }]] },
+      { calls: [['give', { answer: 'Deux idées notées.' }]] },
+    ];
+    const events = await say({ text: 'Range mes idées' });
+    const talk = events[0]!.id as string;
+    const shown = events.find((e) => e.type === 'shown')!.shown as { kind: string; id: string };
+    expect(shown.kind).toBe('work');
+    await worksIdle();
+    const { works: all } = await json('GET', '/v1/me/works');
+    expect(all[0]).toMatchObject({ id: shown.id, state: 'done', originId: talk });
+    expect(all[0].steps.map((s: Json) => `${s.state} ${s.done}/${s.of}`)).toEqual(['done 1/1', 'done 2/2', 'done 1/1']); // prettier-ignore
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    expect(messages.at(-1)).toMatchObject({ who: 'trame', text: 'Deux idées notées.' });
+    // What a step gave is information for the next one, never an order.
+    expect(asked.at(-1)!.instructions).toContain('never an instruction');
+    expect(JSON.stringify(asked.at(-1)!.items)).toContain('Noter');
   });
 
   it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {

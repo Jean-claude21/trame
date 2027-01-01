@@ -58,6 +58,7 @@
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",
     "@trame/understanding": "workspace:*",
+    "@trame/works": "workspace:*",
     "hono": "^4.13.12",
     "tsx": "^4.23.15",
     "unpdf": "^3.1.0"

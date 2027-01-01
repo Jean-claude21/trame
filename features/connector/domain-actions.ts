@@ -425,6 +425,29 @@ export const ACTIONS: Record<string, TrameAction> = {
     input: '{mascot:"weaver"|"ball"|"cat"}',
     needs: { mascot: ['weaver', 'ball', 'cat'] },
   },
+  works: {
+    does: 'the works in steps of the person: each step, how far it is, what it waits for',
+    route: 'GET /v1/me/works',
+    input: '{open?:"1", space?:<id>}',
+  },
+  work_read: {
+    does: 'one work in steps',
+    route: 'GET /v1/me/works/:work',
+    input: '{work:<id>}',
+  },
+  work_start: {
+    does: 'starts a work in steps in a space; each step keeps the rights the person gave',
+    route: 'POST /v1/spaces/:space/works',
+    input:
+      '{name, timeZone, steps:[{name, use:"tool", tool, action, input} | {name, use:"trame", gesture:"find"|"count"|"show"|"remember"|"search_web", input} | {name, use:"think", ask, gives?:{part:"text"|"number"|"yes_no"|"list"}}]}; {1.part} reads what step 1 gave, each:"{1.part}" does a step for each of a list as {item}, asks:true waits for their word',
+  },
+  work_stop: {
+    does: 'stops a work in steps: nothing more starts',
+    route: 'POST /v1/me/works/:work/decide',
+    input: '{work:<id>, answer:"stop"}',
+    // Going on after a question is the person's word, given on the screen.
+    needs: { answer: ['stop'] },
+  },
   need_note: {
     does: 'notes for the team, without their name, something Trame could not do; they are told once it can',
     route: 'POST /v1/me/needs',

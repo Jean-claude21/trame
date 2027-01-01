@@ -261,7 +261,8 @@ export const TOOLS_TOOL = {
       tool: { type: 'string', description: 'A tool’s name.' },
       words: {
         type: 'string',
-        description: 'What you want to do, a few words, in English whatever language they speak.',
+        description:
+          'What you want to do, two to four words, the gesture and not the subject (« search the internet », « send an e-mail »), in English whatever language they speak.',
       },
       connect: { type: 'string', description: 'A tool that is offered and not connected.' },
     },

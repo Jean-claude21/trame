@@ -21,6 +21,7 @@ import { IDEAS_MIGRATIONS } from '@trame/ideas';
 import { SERVICES_MIGRATIONS } from '@trame/services';
 import { MAIL_MIGRATIONS } from '@trame/mail';
 import { ABILITIES_MIGRATIONS } from '@trame/abilities';
+import { WORKS_MIGRATIONS } from '@trame/works';
 import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import {
   createDatabase,
@@ -64,6 +65,7 @@ try {
     MAIL_MIGRATIONS,
     UNDERSTANDING_MIGRATIONS,
     ABILITIES_MIGRATIONS,
+    WORKS_MIGRATIONS,
   ]);
   log.info('migrations applied', { count: applied.length, applied });
 } catch (error) {

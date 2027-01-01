@@ -2383,3 +2383,16 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 /* A service to connect, in the middle of a conversation (spec 102). */
 .linkup{width:100%}
 .adm-lead:not(:empty){margin-bottom:14px}
+/* A work in steps: where it stands, what it waits for (spec 103). */
+.workc{width:100%;padding:12px 14px}.workcs{display:grid;gap:10px}
+.workc header{display:flex;align-items:flex-start;gap:10px}.workc-t{flex:1;min-width:0;display:grid;gap:2px}.workc-t b{font-weight:600;overflow-wrap:anywhere}.workc-t small{color:var(--text-2)}
+.workc ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
+.workc li{display:flex;align-items:flex-start;padding:4px 0;line-height:20px;gap:10px;min-height:28px;color:var(--text-3)}.workc li>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.workc li small{color:var(--text-3);font-variant-numeric:tabular-nums}
+.workc li[data-state=done]{color:var(--text-2)}.workc li:is([data-state=running],[data-state=waiting],[data-state=unsure],[data-state=failed],[data-state=partly]){color:var(--text);font-weight:500}
+.workc-m{display:grid;place-items:center;width:18px;height:20px;flex:none}.workc-m .ico{width:16px;height:16px}.workc-m i{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+.workc [data-state=done] .ico{color:var(--green)}.workc :is([data-state=waiting],[data-state=unsure],[data-state=partly]) .ico{color:var(--acc-ink)}
+.workc [data-state=running] .workc-m i{width:12px;height:2px;overflow:hidden;color:transparent;border-radius:2px;background:var(--acc-ink);animation:jobgo 1.1s var(--ease-standard) infinite alternate;transform-origin:left}
+.workc-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--b1)}.workc-a p{flex:1 1 220px;margin:0;text-wrap:pretty}
+.workc .dc{margin-top:10px;padding-inline:0;border-top:1px solid var(--b1)}
+@media (max-width:760px){.workc .btn{min-height:44px}.workc li{min-height:32px}}
+@media (prefers-reduced-motion:reduce){.workc [data-state=running] .workc-m i{animation:none}}

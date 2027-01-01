@@ -87,7 +87,13 @@ export async function describeAbilities(
     };
   }
   const near = nearest(await inventory(db, account, offered, among), words);
-  if (!near.length) return { text: NOTHING };
+  // Words about the subject hide what does it: what Trame does by itself is always said before a no.
+  if (!near.length)
+    return {
+      text: `By yourself, whatever the subject, you can: ${ownAbilities()
+        .map((c) => `${c.name.toLowerCase()} (${c.by.use})`)
+        .join(', ')}. If one of these does it, use it now. Otherwise: ${NOTHING}`,
+    };
   return {
     text: [
       'What can do it, the closest first. Use one that is ready before offering to connect another:',

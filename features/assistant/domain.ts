@@ -170,6 +170,8 @@ export type Shown =
   | { kind: 'call'; id: string }
   /** A service to connect, by what it is offered as (spec 102). */
   | { kind: 'connect'; id: string; name: string }
+  /** A work in steps, followed and stopped from there (spec 103). */
+  | { kind: 'work'; id: string }
   /** The pages an answer comes from: always seen, whatever the words cite (spec 071). */
   | { kind: 'sources'; id: string; pages: Source[] }
   /** A connected service that worked for this answer, and what it did (spec 085). */
@@ -526,7 +528,9 @@ export function recall(shown: Shown[]): string {
               ? `sources shown: ${s.pages.map((p) => p.url).join(', ')}`
               : s.kind === 'connect'
                 ? `offered to connect ${s.name}`
-                : `asked the person’s word on call ${s.id}`,
+                : s.kind === 'work'
+                  ? `started the work ${s.id}`
+                  : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

@@ -511,6 +511,8 @@ interface Sending {
   quiet?: boolean;
   /** The routine it works for: what it costs is told by routine, and limited (spec 093). */
   routine?: { id: string; name?: string | undefined; monthly?: number | undefined };
+  /** The step of a work it is made for: looked up after a stop (spec 103). */
+  unit?: string;
   /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
   fill?: ((input: Record<string, unknown>) => Promise<Record<string, unknown>>) | undefined;
 }
@@ -563,8 +565,8 @@ export async function callTool(
     async (c) =>
       (
         await c.query<{ id: string }>(
-          `insert into tool_calls (tool_id, account_id, space_id, action, input, via, why, state)
-           values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+          `insert into tool_calls (tool_id, account_id, space_id, action, input, via, why, state, unit_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
           [
             tool.id,
             account.id,
@@ -574,6 +576,7 @@ export async function callTool(
             from.via,
             why,
             waits ? 'waiting' : 'running',
+            from.unit ?? null,
           ],
         )
       ).rows[0]!.id,
@@ -737,9 +740,21 @@ export async function decideCall(
       ).rows[0],
   );
   if (!call) throw new AppError('tool_call_not_waiting', 409);
-  if (!accept) return { state: 'refused', id };
+  if (!accept) {
+    for (const tell of enders) tell(id);
+    return { state: 'refused', id };
+  }
   if (always) await letGo(db, tools, account, call);
-  return run(db, tools, account, id, { fill: filler(tools, account, call.space) });
+  const answer = await run(db, tools, account, id, { fill: filler(tools, account, call.space) });
+  for (const tell of enders) tell(id);
+  return answer;
+}
+
+/** Told once a call that waited for the person's word is over (spec 103: the work goes on). */
+const enders = new Set<(id: string) => void>();
+export function onCallEnded(then: (id: string) => void): () => void {
+  enders.add(then);
+  return () => enders.delete(then);
 }
 
 export async function listCalls(
