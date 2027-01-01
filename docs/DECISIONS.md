@@ -1138,3 +1138,11 @@ Pris le 01/01/2027 (spec 111).
 - **Retirer un sujet ne supprime aucune liste** : sa page et ses affichages partent, le reste demeure.
 - **Un modèle est une structure seule.** Sont exclus : éléments, textes remplis d'avance, compétences, personnes, comptes, services, adresses, et toute étape qui se sert d'un service. Ce qui reste est montré avant de créer le lien.
 - **Aucune bibliothèque nouvelle.** NocoBase, Budibase, Appsmith, JSON Forms, Blockly et Node-RED ne sont pas retenus (raisons dans la spec).
+
+## D-105 — La lecture par défaut se dit une fois à chacun
+
+Pris le 01/01/2027 (spec 112).
+
+- Trame lit les listes de lui-même dès le départ : **une phrase sur l'accueil le dit**, avec « Continuer » et « Réduire ».
+- Elle s'adresse aussi aux personnes déjà inscrites, une seule fois, sur tous leurs appareils.
+- « Réduire » ouvre le réglage ; seule une réponse fait disparaître la phrase.

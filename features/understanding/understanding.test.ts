@@ -23,6 +23,7 @@ import {
   learn,
   listMeanings,
   meaningLines,
+  readRights,
   setRights,
   understandingRoutes,
   UNDERSTANDING_MIGRATIONS,
@@ -222,6 +223,17 @@ describe.skipIf(!adminUrl)('what collections mean (spec 101)', () => {
     await go();
     expect(asked.join()).not.toContain(`${name}:`);
     expect(await ours()).toMatchObject({ phrase: '', state: 'left_out' });
+  });
+
+  it('spec 112: told once, by either answer, and each person for themselves', async () => {
+    await withSystem(db, (c) => c.query('delete from understanding_rights'));
+    expect(await readRights(db, ada)).toEqual({ alone: true, told: false });
+    await setRights(db, ada, { alone: true });
+    expect(await readRights(db, ada)).toEqual({ alone: true, told: true });
+    expect(await readRights(db, ben)).toEqual({ alone: true, told: false });
+    await setRights(db, ben, { alone: false });
+    expect(await readRights(db, ben)).toEqual({ alone: false, told: true });
+    await withSystem(db, (c) => c.query('delete from understanding_rights'));
   });
 
   it('M6: switched off while the AI was reading, its answer is not kept', async () => {

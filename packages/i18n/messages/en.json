@@ -3841,5 +3841,9 @@
   "error_button_off": "This button is off.",
   "error_button_not_here": "This button no longer applies to this entry.",
   "error_button_limit": "This button has reached its limit for today.",
-  "model_page": "A topic to add"
+  "model_page": "A topic to add",
+  "meanings_told_title": "Trame reads your lists to help you better",
+  "meanings_told_lead": "Its AI reads on its own what you file here, to know what it is for. A very personal list always waits for your yes, and you can limit this whenever you want.",
+  "meanings_told_go": "Continue",
+  "meanings_told_less": "Limit it"
 }

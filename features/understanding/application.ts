@@ -41,20 +41,20 @@ interface Kept extends Meaning {
   step: number;
 }
 
-/** Whether Trame reads by itself for this person: yes until they say no. */
+/** Whether Trame reads by itself for this person, yes until they say no, and whether they were told. */
 export async function readRights(db: Database, account: Pick<Account, 'id'>) {
   const row = await withAccount(
     db,
     account.id,
     async (c) =>
       (
-        await c.query<{ alone: boolean }>(
-          'select alone from understanding_rights where account_id = $1',
+        await c.query<{ alone: boolean; told: boolean }>(
+          'select alone, told_at is not null as told from understanding_rights where account_id = $1',
           [account.id],
         )
       ).rows[0],
   );
-  return { alone: row?.alone ?? true };
+  return { alone: row?.alone ?? true, told: row?.told ?? false };
 }
 
 /** Their switch. Off, what was guessed is forgotten at once; what they said themselves stays. */
@@ -63,8 +63,8 @@ export async function setRights(db: Database, account: Account, input: unknown) 
   if (typeof alone !== 'boolean') throw new AppError('invalid_input', 400, { path: 'alone' });
   await withAccount(db, account.id, async (c) => {
     await c.query(
-      `insert into understanding_rights (account_id, alone) values ($1, $2)
-       on conflict (account_id) do update set alone = excluded.alone`,
+      `insert into understanding_rights (account_id, alone, told_at) values ($1, $2, now())
+       on conflict (account_id) do update set alone = excluded.alone, told_at = now()`,
       [account.id, alone],
     );
     if (!alone)
@@ -74,7 +74,7 @@ export async function setRights(db: Database, account: Account, input: unknown) 
         [account.id],
       );
   });
-  return { alone };
+  return { alone, told: true };
 }
 
 const keptOf = (db: Database, accountId: string, spaceId: string) =>

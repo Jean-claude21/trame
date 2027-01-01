@@ -2653,3 +2653,7 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .erd-x{padding:7px 12px 9px;border-top:1px solid var(--b1);font-size:12.5px;line-height:1.5}.erd-x small{color:var(--text-3);font-size:12px}.erd-x p{margin:0;color:var(--text-2);overflow-wrap:anywhere}
 .askapp>label{font-size:15px;font-weight:600}.askapp>.finp{width:100%;max-width:560px;min-height:64px;resize:vertical}
 @media (max-width:760px){.presses-b .btn,.topic .btn{min-height:44px}.topic-l .lk{padding:10px 0}}
+
+/* Said once: Trame reads the lists by itself (spec 112) */
+.told-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.told small{max-width:62ch}
+@media (max-width:760px){.told-acts .btn{min-height:44px}}

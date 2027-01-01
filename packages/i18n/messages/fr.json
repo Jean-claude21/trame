@@ -3841,5 +3841,9 @@
   "error_button_off": "Ce bouton est éteint.",
   "error_button_not_here": "Ce bouton ne vaut plus pour cet élément.",
   "error_button_limit": "Ce bouton a atteint sa limite pour aujourd’hui.",
-  "model_page": "Un sujet à ajouter"
+  "model_page": "Un sujet à ajouter",
+  "meanings_told_title": "Trame lit tes listes pour mieux t’aider",
+  "meanings_told_lead": "Son IA lit d’elle-même ce que tu ranges ici, pour savoir à quoi cela te sert. Une liste très personnelle attend toujours ton accord, et tu peux réduire quand tu veux.",
+  "meanings_told_go": "Continuer",
+  "meanings_told_less": "Réduire"
 }

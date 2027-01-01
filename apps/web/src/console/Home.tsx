@@ -22,6 +22,7 @@ import { FirstSteps } from './FirstSteps.tsx';
 import { HeldCases, type Held } from './RuleCard.tsx';
 import { WorkCard, type Work } from './WorkCard.tsx';
 import { Ideas, type Idea } from './Ideas.tsx';
+import { ReadingTold } from './ReadingTold.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import type { ToolCall } from './tools.ts';
@@ -155,6 +156,7 @@ export function Home({
   if (first)
     return (
       <Welcome notes={notes} reminder={plugged.routines.length > 0}>
+        <ReadingTold />
         <AskAim first />
         {waiting ? (
           <>
@@ -170,6 +172,7 @@ export function Home({
 
   const rest = (
     <>
+      <ReadingTold />
       <CallCard />
       <RemindHere />
       <CreditNearEnd />
