@@ -105,7 +105,8 @@ export const FollowInput = z.object({
   space: z.uuid(),
   tool: Key,
   place: z.string().min(1).max(300),
-  way: z.enum(WAYS).default('follow'),
+  /** Always said: what Trame does with it is the person's choice, never a habit of ours. */
+  way: z.enum(WAYS),
   sends: z.boolean().default(false),
   /** The list that receives it; a new one without. */
   type: z.uuid().optional(),

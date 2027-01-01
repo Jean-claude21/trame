@@ -202,7 +202,7 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
           {deleted ? ` · ${m.entry_deleted()}` : ''}
         </p>
         {found?.origins.map((o) => (
-          <p className="origin" key={`${o.tool} ${o.place}`}>
+          <p className="came" key={`${o.tool} ${o.place}`}>
             <Icon name={BRANDS[o.tool]?.icon ?? 'i-plug'} />
             <span>
               {o.gone
@@ -782,7 +782,7 @@ function Origin({ history }: Readonly<{ history: Change[] }>) {
     .map((f) => ({ f, text: formatValue(f, values[f.key] as Value | undefined, structure.people) }))
     .filter((l) => l.text);
   return (
-    <section className="origin" aria-label={m.origin_title()}>
+    <section className="came" aria-label={m.origin_title()}>
       <div className="origin-h">
         <b>{m.origin_title()}</b>
         <small>{from ? m.origin_in({ name: from.name }) : null}</small>

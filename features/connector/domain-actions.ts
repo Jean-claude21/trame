@@ -223,11 +223,11 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'GET /v1/me/follows/clashes',
   },
   follow_start: {
-    does: 'makes a place of an outside tool and a collection go together; a new collection unless type is given',
+    does: 'takes in a place of an outside tool, as a collection of its own',
     route: 'POST /v1/me/follows',
     input:
-      '{tool, place, way:"reference" (title, date, link)|"copy" (once)|"follow", sends?: what changes here is written there too, type?:<collection id>, name?, timeZone}',
-    yesWith: ['sends'],
+      '{tool, place, way:"reference" (only the title, the date and the link of each) | "copy" (every detail, once) | "follow" (every detail, kept up to date), sends?:true only when they ask that their changes here be written there, name?:<of the new collection>, type?:<id, only when they named one of their collections to put it in>, timeZone}',
+    yesWith: ['sends', 'type'],
     spaceInBody: true,
   },
   follow_run: {

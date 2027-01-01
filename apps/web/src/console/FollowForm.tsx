@@ -71,6 +71,14 @@ export function FollowForm({ onDone }: Readonly<{ onDone: (made?: Follow) => Pro
     };
   }, [tool, place]);
 
+  async function forget(id: string) {
+    try {
+      await call('DELETE', `/v1/me/sources/${id}/key`);
+      setVersion((v) => v + 1);
+    } catch (error) {
+      toast(failure(error), { refused: true });
+    }
+  }
   async function start(event: FormEvent) {
     event.preventDefault();
     if (!source || !place) return;
@@ -199,6 +207,11 @@ export function FollowForm({ onDone }: Readonly<{ onDone: (made?: Follow) => Pro
         <button className="btn sm ghost" type="button" onClick={() => void onDone()}>
           {m.cancel()}
         </button>
+        {source?.open && source.keyAt ? (
+          <button className="btn sm ghost" type="button" onClick={() => void forget(source.id)}>
+            {m.follows_key_forget()}
+          </button>
+        ) : null}
       </div>
     </form>
   );

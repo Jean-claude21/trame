@@ -160,7 +160,14 @@ describe.skipIf(!adminUrl)('a list and a place of a tool go together (spec 110)'
   });
 
   const start = (more: object = {}) =>
-    startFollow(deps, ada, { space, tool: 'local', place: 'home', sends: true, ...more });
+    startFollow(deps, ada, {
+      space,
+      tool: 'local',
+      place: 'home',
+      way: 'follow',
+      sends: true,
+      ...more,
+    });
   const entries = (type: string) => listEntries(db, ada, space, { type, limit: 100 });
   const named = async (type: string, title: string) =>
     (await entries(type)).find((e) => e.values.title === title);
@@ -369,7 +376,7 @@ describe.skipIf(!adminUrl)('a list and a place of a tool go together (spec 110)'
     expect(await open(ada)).toEqual(['local', 'keyed']);
     expect(await open(leo)).toEqual([]);
     await expect(
-      startFollow(deps, leo, { space, tool: 'local', place: 'home' }),
+      startFollow(deps, leo, { space, tool: 'local', place: 'home', way: 'follow' }),
     ).rejects.toMatchObject({ code: 'space_not_found' });
   });
 

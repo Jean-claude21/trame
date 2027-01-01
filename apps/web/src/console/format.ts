@@ -50,6 +50,9 @@ export function formatDay(iso: string): string {
  * day « 21/12/2026 09:30–10:30 », or across days « 21/12/2026 → 24/12/2026 ».
  */
 export function formatWhen(value: string): string {
+  // An instant of the server is said at this clock; a date kept by the person already is.
+  if (value.endsWith('Z'))
+    return `${new Date(value).toLocaleDateString(tag())} ${formatTime(value)}`;
   const one = (v: string) => `${formatDate(v)}${v.length > 10 ? ` ${v.slice(11, 16)}` : ''}`;
   const [start = '', end] = value.split('/');
   if (!end) return one(start);

@@ -1113,3 +1113,16 @@ Pris le 01/01/2027 (spec 109).
 - **Un navigateur sert à une tâche à la fois.** Une demande directe de la personne passe devant une page qui l'attendait ; une routine, non.
 - **Tout ce qui est relié tient sur une page**, avec ce qui s'en sert. Déconnecter retire aussi l'accord donné au service.
 - **Inutilisé 30 jours, le navigateur est effacé** avec ses connexions. Le temps éveillé est pris sur le même crédit que l'IA.
+
+## D-103 — Un seul moteur de synchronisation, et chaque outil n'apporte que sa traduction
+
+Pris le 01/01/2027 (spec 110).
+
+- **Un moteur, des traductions.** L'agenda, Google Tasks, un dossier de Drive, Todoist et Notion passent par le même. En ajouter un, c'est écrire sa traduction, rien d'autre.
+- **Détail par détail.** Deux détails différents changés des deux côtés sont gardés ; le même détail attend le choix de la personne. Avant, pour l'agenda, le dernier qui avait touché gagnait.
+- **Jamais de suppression chez l'outil**, sauf ce que Trame avait écrit lui-même dans l'agenda. Supprimé là-bas : une copie intacte va à la corbeille, une entrée travaillée reste.
+- **La façon est toujours dite** (repère, copie, suivi) : une valeur par défaut choisissait à la place de la personne.
+- **Renvoyer là-bas, ou remplir une liste existante, attend le oui** quand c'est une IA qui le demande. Une IA ne choisit jamais entre deux versions.
+- **Pas d'interrogation en boucle** : l'outil prévient s'il sait le faire, sinon à l'ouverture de la liste et à l'heure pile.
+- **Les bibliothèques officielles** de Notion et de Doist (MIT), et des appels directs pour Google. Nango, n8n, Airbyte, Composio et Paragon ne sont pas retenus (raisons dans la spec).
+- **Une clé pour Notion et Todoist** : leur connexion actuelle ne vaut que pour leur accès IA. La clé est chiffrée, et suit le changement de clé maîtresse.

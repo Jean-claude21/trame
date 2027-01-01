@@ -258,7 +258,7 @@ export const REACH =
 export const TOOLS_TOOL = {
   name: 'tools',
   description:
-    'Everything that can be done for the person, by Trame or an outside tool. With words alone: what can do it, ready or one step away. Without anything: the tools they connected and what each covers. With tool and words: its closest actions, with what each takes. With connect: shows them the card that connects one not there yet. Look here before use_tool, and before saying something cannot be done.',
+    'Everything that can be done for the person, by Trame or an outside tool. With words alone: what can do it, ready or one step away. Without anything: the tools they connected and what each covers. With tool and words: its closest actions, with what each takes. With connect: shows them the card that connects one not there yet. Look here before use_tool, and before saying something cannot be done. Bringing in a list, a database or a folder they keep elsewhere, or keeping it up to date here, is not in this list: manage {action:"sources"}.',
   schema: {
     type: 'object',
     properties: {

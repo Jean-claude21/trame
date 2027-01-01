@@ -402,8 +402,11 @@ describe.skipIf(!adminUrl)('rules, on a real database (spec 104)', () => {
     expect(sent).toEqual([]);
     expect(await heldFor(db, ada)).toHaveLength(12);
     await decideHeld(deps(), ada, space, id, { answer: 'leave' });
-    for (const title of ['a', 'b', 'c']) await entry(type, { title });
-    await calm();
+    // One after the other: which of them is third is what the limit is about.
+    for (const title of ['a', 'b', 'c']) {
+      await entry(type, { title });
+      await calm();
+    }
     expect(texts()).toEqual(['a', 'b']);
     expect((await heldFor(db, ada)).map((h) => [h.title, h.why])).toEqual([['c', 'limit']]);
     // One’s own alone.
