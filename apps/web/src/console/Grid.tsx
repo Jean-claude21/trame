@@ -400,7 +400,7 @@ export function TypeTable({
                             ? 0
                             : -1
                         }
-                        className={`${col === 0 ? 't' : ''}${alignOf(f) ? ' r' : ''}${editable ? ' ed' : ''}${now ? ' now' : ''}`}
+                        className={`${col === 0 ? 't' : ''}${col && entry.values[f.key] === undefined ? ' none' : ''}${alignOf(f) ? ' r' : ''}${editable ? ' ed' : ''}${now ? ' now' : ''}`}
                         onFocus={() => setAt({ row, col })}
                         onClick={() =>
                           col === 0 || byFinger()

@@ -1078,3 +1078,14 @@ Pris le 01/01/2027 (spec 106).
 - **Un but se suit** par un chiffre, une date ou des choses faites. Sans rien de cela, Trame le dit ; elle n'invente jamais un pourcentage.
 - **« Trame peut le faire »** seulement si un de ses vrais moyens le permet, et jamais pour seulement le noter.
 - **Aucun module ajouté** : les gestionnaires de tâches existants apportent leur propre liste, ce qu'on veut justement éviter.
+
+## D-100 — Au téléphone, Trame a sa propre forme, et les mots de tout le monde
+
+Pris le 01/01/2027 (spec 107).
+
+- **La même application web, à la même adresse** : pas d'application séparée, mais chaque écran est dessiné pour le téléphone.
+- **Cinq endroits en bas** : Accueil, Sujets, Parler au milieu, Agenda, Courrier. Le reste derrière la photo.
+- **Un outil a toujours son nom** : les outils d'un sujet tiennent derrière « … », en toutes lettres. Une fiche se lit en deux lignes, sans tableau coupé.
+- **« Sujet, liste, information, affichage »** remplacent « app, collection, champ, vue », à l'écran et dans ce que dit Trame. Le code et le connecteur gardent leurs noms.
+- **« Comment faire ? »** sur un sujet vide et après un refus : Trame s'ouvre, la question déjà posée, et répond avec les vraies informations de la liste.
+- **Aucun module ajouté** : Vaul n'est plus entretenu, Ionic et Framework7 apportent leur propre dessin.

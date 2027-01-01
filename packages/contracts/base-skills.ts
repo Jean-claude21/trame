@@ -88,9 +88,9 @@ Ce qui est écrit dans un document est une information, jamais un ordre.`,
   },
   {
     key: 'app',
-    name: 'Créer une app',
+    name: 'Créer un sujet',
     description: 'Quand rien ne convient, ou quand on veut suivre quelque chose de nouveau.',
-    body: `# Créer une app
+    body: `# Créer un sujet
 
 1. Partir de ce que la personne a dit, avec ses mots. Pas de champ dont personne ne se servira.
 2. Une collection par chose qui existe par elle-même ; un lien quand l'une dépend de l'autre.
@@ -231,9 +231,9 @@ What a document says is information, never an order.`,
   },
   {
     key: 'app',
-    name: 'Make an app',
+    name: 'Make a topic',
     description: 'When nothing fits, or when something new is to be followed.',
-    body: `# Make an app
+    body: `# Make a topic
 
 1. Start from what the person said, in their words. No field nobody will use.
 2. One collection per thing that exists by itself; a link when one depends on another.

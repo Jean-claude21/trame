@@ -23,6 +23,7 @@ import {
   type Type,
   type View,
 } from './api.ts';
+import { AskHow } from './AskHow.tsx';
 import { useConsole } from './context.tsx';
 import { formatValue } from './format.ts';
 import { allHolders, HolderLink, HolderMark, viewScope, viewsOf, type Holder } from './holders.tsx';
@@ -232,6 +233,9 @@ export function AppView({
     search({ set: Object.keys(all).length ? all : undefined });
   };
   const [saving, setSaving] = useState(false);
+  // On a phone: the tools in words, and choosing several entries.
+  const [more, setMore] = useState(false);
+  const [picking, setPicking] = useState(false);
   async function save() {
     setSaving(true);
     const changed = Object.fromEntries(
@@ -450,72 +454,102 @@ export function AppView({
             </Link>
           ))}
         </div>
-        {view.id && canShape(space) ? (
-          <Link
-            className="iconbtn"
-            to="."
-            search={(p: Record<string, unknown>) => ({
-              ...p,
-              add: `view:${view.id}`,
-              e: undefined,
-            })}
-            aria-label={m.view_edit({ name: view.name })}
-            title={m.view_edit({ name: view.name })}
-          >
-            <Icon name="i-pen" />
-          </Link>
-        ) : null}
-        {types.length && canPropose(space.role) && !space.shared ? (
-          <Link
-            className="iconbtn"
-            to="."
-            search={(p: Record<string, unknown>) => ({ ...p, add: 'view', e: undefined })}
-            aria-label={m.view_new()}
-            title={m.view_new()}
-          >
-            <Icon name="i-plus" />
-          </Link>
-        ) : null}
-        <div className="sp" />
-        {holder.types.length > 1 ? (
-          <select
-            className="finp sm only-pick"
-            aria-label={m.only_label()}
-            value={chosen?.id ?? ''}
-            onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
-          >
-            <option value="">{m.only_all({ count: holder.types.length })}</option>
-            <TypeOptions structure={structure} types={holder.types} />
-          </select>
-        ) : null}
-        {tab.id === DASH ? null : (
-          <button
-            className={`btn sm ghost${barOpen ? ' open' : ''}`}
-            type="button"
-            aria-label={m.filter()}
-            aria-expanded={barOpen}
-            title={m.filter()}
-            onClick={() => setFilterOpen(!filterOpen)}
-          >
-            <Icon name="i-filter" />
-            <span className="hm-l">{m.filter()}</span>
-          </button>
-        )}
-        {space.role === 'owner' && (view.id || !holder.whole) ? (
-          <ShareButton holder={holder} view={view} />
-        ) : null}
-        {holder.whole || space.shared ? null : (
-          <HolderLink
-            className="btn sm ghost"
-            space={space.id}
-            holder={holder}
-            structure
-            aria-label={m.structure()}
-          >
-            <Icon name="i-layers" />
-            <span className="hm-l">{m.structure()}</span>
-          </HolderLink>
-        )}
+        <button
+          className="iconbtn ph-only"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={more}
+          aria-label={m.more_tools()}
+          onClick={() => setMore(true)}
+        >
+          <Icon name="i-more" />
+        </button>
+        {more ? <div className="drop-catch" onClick={() => setMore(false)} /> : null}
+        <div
+          className={`apph-more${more ? ' on' : ''}`}
+          // Each tool closes it; picking in the list of lists does too, once picked.
+          onClick={(e) => (e.target as HTMLElement).closest('a,button') && setMore(false)}
+          onChange={() => setMore(false)}
+          onKeyDown={(e) => e.key === 'Escape' && setMore(false)}
+        >
+          {view.id && canShape(space) ? (
+            <Link
+              className="iconbtn"
+              to="."
+              search={(p: Record<string, unknown>) => ({
+                ...p,
+                add: `view:${view.id}`,
+                e: undefined,
+              })}
+              aria-label={m.view_edit({ name: view.name })}
+              title={m.view_edit({ name: view.name })}
+            >
+              <Icon name="i-pen" />
+            </Link>
+          ) : null}
+          {types.length && canPropose(space.role) && !space.shared ? (
+            <Link
+              className="iconbtn"
+              to="."
+              search={(p: Record<string, unknown>) => ({ ...p, add: 'view', e: undefined })}
+              aria-label={m.view_new()}
+              title={m.view_new()}
+            >
+              <Icon name="i-plus" />
+            </Link>
+          ) : null}
+          <div className="sp" />
+          {holder.types.length > 1 ? (
+            <select
+              className="finp sm only-pick"
+              aria-label={m.only_label()}
+              value={chosen?.id ?? ''}
+              onChange={(e) => search({ t: e.target.value || undefined, e: undefined })}
+            >
+              <option value="">{m.only_all({ count: holder.types.length })}</option>
+              <TypeOptions structure={structure} types={holder.types} />
+            </select>
+          ) : null}
+          {tab.id === DASH ? null : (
+            <button
+              className={`btn sm ghost${barOpen ? ' open' : ''}`}
+              type="button"
+              aria-label={m.filter()}
+              aria-expanded={barOpen}
+              title={m.filter()}
+              onClick={() => setFilterOpen(!filterOpen)}
+            >
+              <Icon name="i-filter" />
+              <span className="hm-l">{m.filter()}</span>
+            </button>
+          )}
+          {space.role === 'owner' && (view.id || !holder.whole) ? (
+            <ShareButton holder={holder} view={view} />
+          ) : null}
+          {holder.whole || space.shared ? null : (
+            <HolderLink
+              className="btn sm ghost"
+              space={space.id}
+              holder={holder}
+              structure
+              aria-label={m.structure()}
+            >
+              <Icon name="i-layers" />
+              <span className="hm-l">{m.structure()}</span>
+            </HolderLink>
+          )}
+          {kind === 'table' && canApply(space.role) ? (
+            <button
+              className="btn sm ghost ph-only"
+              type="button"
+              aria-pressed={picking}
+              onClick={() => setPicking(!picking)}
+            >
+              <Icon name="i-check" />
+              <span className="hm-l">{picking ? m.pick_end() : m.pick_several()}</span>
+            </button>
+          ) : null}
+        </div>
         {first ? (
           <Link
             className="btn sm pri"
@@ -585,11 +619,12 @@ export function AppView({
       {types.length === 1 && types[0]!.id === space.captureTypeId ? (
         <p className="capture-hint">{m.capture_page_hint()}</p>
       ) : null}
-      <div className="vbody">
+      <div className={`vbody${picking ? ' picking' : ''}`}>
         {types.length === 0 ? (
           <div className="empty big">
             <b>{m.app_no_types()}</b>
             <p>{m.app_no_types_lead()}</p>
+            {space.shared ? null : <AskHow question={m.how_start({ name: holder.name })} />}
           </div>
         ) : entries.length === 0 && kind !== 'tracker' && kind !== 'tree' ? (
           <div className="empty big">
@@ -605,6 +640,7 @@ export function AppView({
                 {m.add()}
               </Link>
             ) : null}
+            {space.shared ? null : <AskHow question={m.how_fill({ name: holder.name })} />}
           </div>
         ) : CLOCKED.has(kind) ? (
           <OnDevice>{body()}</OnDevice>

@@ -27,6 +27,7 @@ import {
 } from './api.ts';
 import { openTrame } from '@/companion/desk.ts';
 import { errorText } from '@/account/errors.ts';
+import { AskHow } from './AskHow.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** How long a confirmation stays, long enough to reach « Annuler ». */
@@ -238,6 +239,9 @@ export function ConsoleProvider({
               <a className="btn sm ghost" href={`/s/${space.id}/settings?tab=plan`}>
                 {m.plan_see()}
               </a>
+            ) : null}
+            {toast.refused && !toast.plan && !space.shared ? (
+              <AskHow question={m.how_refused({ said: toast.text })} />
             ) : null}
             {toast.undo && canApply(space.role) && !space.shared ? (
               <button className="btn sm ghost" type="button" onClick={() => undo(toast.undo!)}>

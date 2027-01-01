@@ -19,36 +19,14 @@ import { Meanings } from './Meanings.tsx';
 import { Tidy } from './Tidy.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
+import { SETTINGS_TABS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
 import { TypeOptions } from './TypeOptions.tsx';
 import { SharesSection } from '@/shares/SharesSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
-/** The settings, one tab at a time (audit 028): each tab one question. */
-export const SETTINGS_TABS = [
-  'space',
-  'access',
-  'routines',
-  'services',
-  'my-ai',
-  'data',
-  'plan',
-  'account',
-] as const;
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
-const TAB_NAME: Record<SettingsTab, () => string> = {
-  space: m.settings_tab_space,
-  access: m.settings_tab_access,
-  routines: m.settings_tab_routines,
-  services: m.settings_tab_services,
-  'my-ai': m.settings_tab_ai,
-  data: m.settings_tab_data,
-  plan: m.settings_tab_plan,
-  account: m.settings_tab_account,
-};
-
 /** Settings of the space and of the account; members, roles and invitations (spec 003). */
 export function SettingsView({
-  tab,
+  tab: asked,
   paid,
   members,
   invitations,
@@ -56,7 +34,8 @@ export function SettingsView({
   accesses,
   url,
 }: Readonly<{
-  tab: SettingsTab;
+  /** None asked: the phone shows the list, the computer the first. */
+  tab?: SettingsTab | undefined;
   /** Back from the store: the offer paid there. */
   paid?: string | undefined;
   members: Member[];
@@ -65,6 +44,7 @@ export function SettingsView({
   accesses: Access[];
   url: string;
 }>) {
+  const tab = asked ?? 'space';
   const { viewer, space, structure, refresh, toast } = useConsole();
   const capture = structure.types.find((t) => t.id === space.captureTypeId);
   const navigate = useNavigate();
@@ -112,7 +92,11 @@ export function SettingsView({
   return (
     <>
       <PageHead title={m.nav_settings()} sub={space.name} />
-      <nav ref={tabs} className="vtabs settings-tabs" aria-label={m.nav_settings()}>
+      <nav
+        ref={tabs}
+        className={`vtabs settings-tabs${asked ? '' : ' all'}`}
+        aria-label={m.nav_settings()}
+      >
         {SETTINGS_TABS.map((t) => (
           <Link
             key={t}
@@ -126,7 +110,7 @@ export function SettingsView({
           </Link>
         ))}
       </nav>
-      <div className="pb settings">
+      <div className={`pb settings${asked ? '' : ' unasked'}`}>
         {error ? (
           <p className="err" role="alert">
             {error}

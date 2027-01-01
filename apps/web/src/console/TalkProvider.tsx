@@ -9,6 +9,7 @@ import {
 } from '@trame/adapter-voice/browser';
 import { aloudParts } from '@trame/render';
 import { ApiError, call, giveFile } from './api.ts';
+import { onAsked } from './AskHow.tsx';
 import { useConsole } from './context.tsx';
 import {
   inMind,
@@ -677,6 +678,16 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
     refresh,
     readAbout,
   ]);
+  const asked = useRef(talk);
+  asked.current = talk;
+  useEffect(
+    () =>
+      onAsked((text) => {
+        asked.current.setOpen(true);
+        void asked.current.send(text);
+      }),
+    [],
+  );
   restart.current = talk.startCall;
   sendNote.current = talk.sendNote;
 

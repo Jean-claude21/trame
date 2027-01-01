@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Space } from './api.ts';
-import { failure, useConsole } from './context.tsx';
+import { useConsole } from './context.tsx';
 import { LangSwitch } from '@/shell/Entry.tsx';
 import { useTalk } from './talk.ts';
 import { TalkView } from './TalkView.tsx';
 import { Palette } from './Palette.tsx';
+import { PhoneBar, PhoneTitle } from './Phone.tsx';
+import { initial, NewSpace, SpaceRows } from './Spaces.tsx';
 import { CallButton, Plus } from './Plus.tsx';
 import { BarPages } from './Bar.tsx';
 import { Waiting } from './Outbox.tsx';
@@ -39,102 +40,6 @@ export function PageHead({
       <div className="sp" />
       {children}
     </div>
-  );
-}
-
-const initial = (text: string) => (text.trim()[0] ?? '?').toUpperCase();
-
-function SpaceRows({
-  spaces,
-  current,
-  className,
-  onPick,
-  onNew,
-}: Readonly<{
-  spaces: Space[];
-  current: string;
-  className: string;
-  onPick: (id: string) => void;
-  onNew: () => void;
-}>) {
-  return (
-    <>
-      {spaces.map((sp) => (
-        <button
-          key={sp.id}
-          type="button"
-          className={`${className}${sp.id === current ? ' on' : ''}`}
-          onClick={() => onPick(sp.id)}
-        >
-          <span className="spdot">{initial(sp.name)}</span>
-          <span style={{ flex: 1, textAlign: 'left' }}>
-            {sp.name}
-            {sp.kind === 'personal' ? <small className="muted"> {m.space_private()}</small> : null}
-          </span>
-          {sp.id === current ? <Icon name="i-check" /> : null}
-        </button>
-      ))}
-      <button type="button" className={className} onClick={onNew}>
-        <Icon name="i-plus" />
-        <span style={{ flex: 1, textAlign: 'left' }}>{m.space_new()}</span>
-      </button>
-    </>
-  );
-}
-
-function NewSpace({ onClose }: Readonly<{ onClose: () => void }>) {
-  const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  async function create(event: React.FormEvent) {
-    event.preventDefault();
-    try {
-      const space = await call<Space>('POST', '/v1/spaces', { name });
-      onClose();
-      // The space is its own once people are in it: it opens on inviting them.
-      await navigate({ href: `/s/${space.id}?invite=1` });
-    } catch (e) {
-      setError(failure(e));
-    }
-  }
-  return (
-    <>
-      <div className="scrim on" onClick={onClose} />
-      <form
-        className="modal on form"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ns-title"
-        onSubmit={create}
-      >
-        <h3 id="ns-title">{m.space_new()}</h3>
-        <p className="muted">{m.space_new_lead()}</p>
-        <label className="field">
-          <span>{m.space_name()}</span>
-          <input
-            className="finp"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
-            required
-            autoFocus
-          />
-        </label>
-        {error ? (
-          <p className="err" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="acts">
-          <button className="btn pri" type="submit">
-            {m.space_create()}
-          </button>
-          <button className="btn ghost" type="button" onClick={onClose}>
-            {m.cancel()}
-          </button>
-        </div>
-      </form>
-    </>
   );
 }
 
@@ -406,12 +311,20 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <Icon name="i-back" />
               </button>
             )}
-            <button className="cap" type="button" onClick={() => setPalette(true)}>
+            <PhoneTitle />
+            <button
+              className="cap"
+              type="button"
+              aria-label={m.palette_cap()}
+              onClick={() => setPalette(true)}
+            >
               <Icon name="i-search" />
               <span>{m.palette_cap()}</span>
               <kbd>{mac ? m.palette_key_mac() : m.palette_key()}</kbd>
             </button>
             <div className="sp" />
+            {/* A topic has its own « + », which adds to it. */}
+            {/\/(app|c)\//.test(path) ? null : <Plus key={space.id} />}
             <Waiting />
             <CallButton />
             {onTalk ? null : (
@@ -515,16 +428,36 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
           onNew={openNew}
         />
         <hr />
-        {/* The phone has no side bar: the mail is here for it. */}
+        {/* The phone has no side bar: what it holds besides the five places. */}
         <Link
           className="mrow m-only"
           role="menuitem"
-          to="/s/$space/mail"
+          to="/s/$space/settings"
           params={{ space: space.id }}
           onClick={() => setMenu(false)}
         >
-          <Icon name="i-mail" />
-          {m.nav_mail()}
+          <Icon name="i-gear" />
+          {m.nav_settings()}
+        </Link>
+        <Link
+          className="mrow m-only"
+          role="menuitem"
+          to="/s/$space/files"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-file" />
+          {m.nav_files()}
+        </Link>
+        <Link
+          className="mrow m-only"
+          role="menuitem"
+          to="/s/$space/skills"
+          params={{ space: space.id }}
+          onClick={() => setMenu(false)}
+        >
+          <Icon name="i-book" />
+          {m.nav_skills()}
         </Link>
         <Link
           className="mrow"
@@ -552,37 +485,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
         </button>
       </div>
       {menu ? <div className="menu-catch" onClick={() => setMenu(false)} /> : null}
-      <nav className="bnav" aria-label={m.nav_label()}>
-        <Link className={on(base).trim()} to="/s/$space" params={{ space: space.id }}>
-          <Icon name="i-sun" />
-          <span>{m.nav_home()}</span>
-        </Link>
-        <Link
-          className={on(`${base}/agenda`).trim()}
-          to="/s/$space/agenda"
-          params={{ space: space.id }}
-        >
-          <Icon name="i-cal" />
-          <span>{m.nav_agenda()}</span>
-        </Link>
-        <Plus key={space.id} />
-        <Link
-          className={on(`${base}/apps`).trim()}
-          to="/s/$space/apps"
-          params={{ space: space.id }}
-        >
-          <Icon name="i-apps" />
-          <span>{m.nav_collections_short()}</span>
-        </Link>
-        <Link
-          className={on(`${base}/settings`).trim()}
-          to="/s/$space/settings"
-          params={{ space: space.id }}
-        >
-          <Icon name="i-gear" />
-          <span>{m.nav_settings()}</span>
-        </Link>
-      </nav>
+      <PhoneBar />
       {palette ? <Palette onClose={() => setPalette(false)} /> : null}
       {inviting ? (
         <InviteModal fresh={inviting === 'fresh'} onClose={() => setInviting(null)} />

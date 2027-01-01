@@ -208,7 +208,7 @@ export function Home({
 
       <Ideas ideas={mine} />
 
-      <div className="sec-h">
+      <div className="sec-h" id="waiting">
         <h3>{decides ? m.home_decide() : m.home_proposals()}</h3>
         <span className="n">{waiting + checks.length}</span>
       </div>
@@ -341,15 +341,19 @@ export function Home({
         ) : null}
         <p className="lede">
           <OnDevice>{formatDay(new Date().toISOString())}. </OnDevice>
-          {waiting
-            ? decides
-              ? m.home_waiting({ count: waiting })
-              : m.home_proposals_waiting({ count: waiting })
-            : checks.length
-              ? m.home_checks({ count: checks.length })
-              : mine.length
-                ? m.home_ideas()
-                : m.home_nothing_waiting()}
+          {waiting ? (
+            <a href="#waiting" onClick={() => setTab('today')}>
+              {decides
+                ? m.home_waiting({ count: waiting })
+                : m.home_proposals_waiting({ count: waiting })}
+            </a>
+          ) : checks.length ? (
+            m.home_checks({ count: checks.length })
+          ) : mine.length ? (
+            m.home_ideas()
+          ) : (
+            m.home_nothing_waiting()
+          )}
         </p>
         <div className="htabs" role="tablist" aria-label={m.day_tabs()}>
           {(['today', 'aims'] as const).map((id) => (
