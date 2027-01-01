@@ -33,6 +33,19 @@ importers:
         specifier: ^4.1.11
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
+  apps/browser:
+    dependencies:
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.0
+        version: 8.18.2
+
   apps/server:
     dependencies:
       '@hono/node-server':
@@ -74,6 +87,12 @@ importers:
       '@trame/adapter-local-files':
         specifier: workspace:*
         version: link:../../packages/adapters/local-files
+      '@trame/adapter-local-machines':
+        specifier: workspace:*
+        version: link:../../packages/adapters/local-machines
+      '@trame/adapter-machines':
+        specifier: workspace:*
+        version: link:../../packages/adapters/machines
       '@trame/adapter-mailbox':
         specifier: workspace:*
         version: link:../../packages/adapters/mailbox
@@ -113,6 +132,9 @@ importers:
       '@trame/assistant':
         specifier: workspace:*
         version: link:../../features/assistant
+      '@trame/browser':
+        specifier: workspace:*
+        version: link:../../features/browser
       '@trame/calendar':
         specifier: workspace:*
         version: link:../../features/calendar
@@ -143,6 +165,9 @@ importers:
       '@trame/ideas':
         specifier: workspace:*
         version: link:../../features/ideas
+      '@trame/linked':
+        specifier: workspace:*
+        version: link:../../features/linked
       '@trame/mail':
         specifier: workspace:*
         version: link:../../features/mail
@@ -161,6 +186,9 @@ importers:
       '@trame/ready':
         specifier: workspace:*
         version: link:../../features/ready
+      '@trame/remote-browser':
+        specifier: workspace:*
+        version: link:../browser
       '@trame/routines':
         specifier: workspace:*
         version: link:../../features/routines
@@ -483,6 +511,25 @@ importers:
       '@trame/rules':
         specifier: workspace:*
         version: link:../rules
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
+  features/browser:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -831,6 +878,21 @@ importers:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+
+  features/linked:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
 
   features/mail:
     dependencies:
@@ -1353,6 +1415,21 @@ importers:
   packages/adapters/google-sign-in: {}
 
   packages/adapters/local-files: {}
+
+  packages/adapters/local-machines:
+    dependencies:
+      '@trame/remote-browser':
+        specifier: workspace:*
+        version: link:../../../apps/browser
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.5.0
+        version: 8.18.2
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+
+  packages/adapters/machines: {}
 
   packages/adapters/mailbox:
     dependencies:
@@ -2675,6 +2752,9 @@ packages:
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
   '@typescript-eslint/eslint-plugin@8.76.0':
     resolution: {integrity: sha512-zZlTnZBaPtAuFcbFsFjUU5DcAj47rn4YH6I1gmIt9KqWYwsSjVDM6Sw/HlahpynfX/a2tTu3ybRCqUeuLMWS2g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -3492,6 +3572,11 @@ packages:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   png-js@3.2.0:
     resolution: {integrity: sha512-lIzLljIegb24uAu6BSvetgOpkzCRCi7P80R7CYQpdywbjR3/PDxi7mCode4+e5gLx4Bw1RxycMHNVAVHe9NmHQ==}
     engines: {node: '>=18'}
@@ -3935,6 +4020,18 @@ packages:
   word-wrap@1.2.5:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
+
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
 
   xmlbuilder2@4.1.0:
     resolution: {integrity: sha512-WnISm7eVpHIEssC9zcuY95mFCReeYARaT3Y0kvhyWaJXtTQzcQaOoCQeM4egqabkAPMWnxyCtiidMIaZubBLzQ==}
@@ -5077,6 +5174,10 @@ snapshots:
     dependencies:
       csstype: 3.2.4
 
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 22.20.8
+
   '@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.4
@@ -5937,6 +6038,8 @@ snapshots:
 
   pkce-challenge@5.0.2: {}
 
+  playwright-core@1.66.1: {}
+
   png-js@3.2.0:
     dependencies:
       fflate: 0.8.4
@@ -6243,6 +6346,8 @@ snapshots:
       stackback: 0.0.2
 
   word-wrap@1.2.5: {}
+
+  ws@8.23.4: {}
 
   xmlbuilder2@4.1.0:
     dependencies:

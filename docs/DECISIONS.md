@@ -1100,3 +1100,16 @@ Pris le 01/01/2027 (spec 108).
 - **Le rangement reste dans les habitudes** (spec 072), lues à chaque demande ; la façon de faire un travail est lue avec sa compétence.
 - **Relu une fois, refait une fois au plus** : le code cherche les trous et les parties vides, l'IA lit la demande et les règles. Ce qui reste faux est dit, jamais caché. Sans IA pour relire, le document s'affiche quand même.
 - **Seule la personne enseigne** : les mots d'un mail, d'une page ou d'un fichier ne deviennent jamais une règle, et aucune règle ne desserre un accord ou une limite.
+
+## D-102 — Un navigateur par personne, et jamais un mot de passe chez Trame
+
+Pris le 01/01/2027 (spec 109).
+
+- **La personne se connecte elle-même**, dans un navigateur gardé pour elle seule, vu en direct depuis Trame. Ce qu'elle tape va droit à cette machine : ni le serveur de Trame, ni ses journaux, ni l'IA ne le reçoivent. Garder des mots de passe, même chiffrés, est refusé.
+- **Une seule main à la fois**, tenue par le code. Quand la personne a la main, l'IA ne fait rien et ne lit rien.
+- **Le dernier geste est à la personne** : payer, commander, supprimer pour de bon. Trame cherche, compare, remplit le panier et dit le total ; la personne paie sur le vrai site.
+- **Les sommes sont faites par le code** : à l'essai, l'IA lisait bien les prix et se trompait souvent en ajoutant la livraison (trois fois sur les six premiers achats).
+- **Playwright et son image** (Apache 2.0) avec `ws` (MIT) ; Playwright MCP, Stagehand, browser-use, noVNC et Browserless ne sont pas retenus (raisons dans la spec).
+- **Un navigateur sert à une tâche à la fois.** Une demande directe de la personne passe devant une page qui l'attendait ; une routine, non.
+- **Tout ce qui est relié tient sur une page**, avec ce qui s'en sert. Déconnecter retire aussi l'accord donné au service.
+- **Inutilisé 30 jours, le navigateur est effacé** avec ses connexions. Le temps éveillé est pris sur le même crédit que l'IA.

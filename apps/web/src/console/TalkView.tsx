@@ -14,6 +14,7 @@ import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from './api.ts';
 import { Followed } from './Followed.tsx';
+import { BrowserCard } from './BrowserCard.tsx';
 import { ConnectCard } from './ConnectCard.tsx';
 import { WorkShown } from './WorkCard.tsx';
 import { failure, KeptFile, useConsole } from './context.tsx';
@@ -553,6 +554,7 @@ export function Turn({
       </div>
     );
   };
+  const browsed = said.shown.filter((s) => s.kind === 'browser').at(-1);
   return (
     <div className="itsays">
       <Placing.Provider value={draw}>
@@ -560,7 +562,9 @@ export function Turn({
       </Placing.Provider>
       {said.cut ? <small className="muted">{m.talk_cut()}</small> : null}
       {said.shown.map((s) =>
-        s.kind === 'used' ? null : s.kind !== 'visual' ? (
+        // One browser, one card: where it is now.
+        s.kind === 'used' || (s.kind === 'browser' && s !== browsed) ? null : s.kind !==
+          'visual' ? (
           <Beside key={`${s.kind}-${s.id}`} shown={s} />
         ) : inside.has(s.id) ? null : (
           <Fragment key={s.id}>{draw(s.id)}</Fragment>
@@ -627,6 +631,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
     );
   if (shown.kind === 'followed') return <Followed use={shown} />;
   if (shown.kind === 'work') return <WorkShown id={shown.id} />;
+  if (shown.kind === 'browser') return <BrowserCard shown={shown} />;
   if (shown.kind === 'connect') return <ConnectCard id={shown.id} name={shown.name} />;
   return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;
 }

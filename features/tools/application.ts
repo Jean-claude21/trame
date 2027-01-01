@@ -322,9 +322,29 @@ export async function patchTool(
   return key ? refreshTool(db, tools, account, id) : shown(await rowOf(db, account, id));
 }
 
-export async function removeTool(db: Database, account: Account, id: string): Promise<void> {
+/** When each tool last answered, by its id (spec 109). */
+export const lastUses = (db: Database, account: Account): Promise<Map<string, string>> =>
+  withAccount(db, account.id, async (c) => {
+    const rows = await c.query<{ id: string; at: Date }>(
+      `select tool_id as id, max(created_at) as at from tool_calls
+       where account_id = $1 and state = 'done' group by tool_id`,
+      [account.id],
+    );
+    return new Map(rows.rows.map((r) => [r.id, r.at.toISOString()]));
+  });
+
+export async function removeTool(
+  db: Database,
+  tools: Tools,
+  account: Account,
+  id: string,
+): Promise<void> {
+  const row = await rowOf(db, account, id);
   // Trame's own services come with the account: they are paused, not removed.
-  if ((await rowOf(db, account, id)).address === HOUSE) throw new AppError('tool_of_trame', 409);
+  if (row.address === HOUSE) throw new AppError('tool_of_trame', 409);
+  // Withdrawn there first; a service that does not answer never keeps it connected here.
+  if (row.auth === 'oauth' && row.sealed)
+    await tools.door.end?.(linkOf(db, tools, row)).catch(() => undefined);
   await withSystem(db, async (c) => {
     const gone = await c.query<{ name: string }>(
       'delete from tools where id = $1 and account_id = $2 returning name',

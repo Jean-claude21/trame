@@ -10,6 +10,14 @@ export type Shown =
   /** A service to connect, to go on (spec 102). */
   | { kind: 'connect'; id: string; name: string }
   | { kind: 'work'; id: string }
+  /** Trame in the person's browser, and what it waits for there (spec 109). */
+  | {
+      kind: 'browser';
+      id: string;
+      at: string;
+      title: string;
+      wait: 'hand' | 'secret' | 'final' | 'asked' | null;
+    }
   /** The pages an answer comes from (spec 071). */
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   /** A service that worked for this answer (spec 085). */
@@ -240,7 +248,7 @@ export interface TalkRow {
 }
 
 export interface After {
-  kind: 'call' | 'change' | 'connect';
+  kind: 'call' | 'change' | 'connect' | 'browser';
   id: string;
 }
 /** The spoken conversation, when there is one (spec 051). */

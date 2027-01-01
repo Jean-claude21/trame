@@ -72,6 +72,8 @@ import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works
 import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
+  checkLimit,
+  spend,
   assistantRoutes,
   handsOf,
   judgeOf,
@@ -125,7 +127,19 @@ import {
   loadConfig,
   pingDatabase,
 } from '@trame/platform';
+import { machines } from '@trame/adapter-machines';
+import { writePass } from '@trame/remote-browser';
+import {
+  browse,
+  browserRoutes,
+  eraseBrowser,
+  letGo,
+  startSweep,
+  type BrowserDeps,
+} from '@trame/browser';
+import { linkedRoutes } from '@trame/linked';
 import { createApp } from './app.ts';
+import { linkedDeps } from './linked.ts';
 
 const config = loadConfig(process.env);
 const written = createLogger(config.LOG_LEVEL);
@@ -170,6 +184,7 @@ const readPdf = async (bytes: Uint8Array) =>
   (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
 const readers = { pdf: readPdf, office: readOffice };
 const picture = pictureOpener({ local: config.NODE_ENV !== 'production' });
+const sealing = (key: string) => createVault(key, config.TRAME_SECRETS_KEY_FORMER);
 const originals: Originals =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
     ? {
@@ -179,7 +194,7 @@ const originals: Originals =
           clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
         }),
-        vault: createVault(config.TRAME_SECRETS_KEY),
+        vault: sealing(config.TRAME_SECRETS_KEY),
         // The same OAuth client for both: withdrawing one consent would withdraw the other.
         shared: async (id, email) => Boolean(db) && (await calendarEmail(db!, id)) === email,
         ...readers,
@@ -200,7 +215,7 @@ const calendar: Calendar =
           clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
         }),
-        vault: createVault(config.TRAME_SECRETS_KEY),
+        vault: sealing(config.TRAME_SECRETS_KEY),
         shared: async (id, email) => Boolean(db) && (await driveEmail(db!, id)) === email,
       }
     : config.NODE_ENV !== 'production' && config.TRAME_SECRETS_KEY
@@ -209,7 +224,7 @@ const calendar: Calendar =
           client: localCalendar({
             callbackUrl: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
           }),
-          vault: createVault(config.TRAME_SECRETS_KEY),
+          vault: sealing(config.TRAME_SECRETS_KEY),
         }
       : { kind: 'none' };
 // A collection and the person's calendar follow each other: after each write, and when Google says so.
@@ -258,7 +273,7 @@ if (localBot)
 // sending key comes from the master secret; without one, the console says it is not available.
 const push = config.TRAME_SECRETS_KEY
   ? webPush({
-      masterKey: config.TRAME_SECRETS_KEY,
+      masterKey: config.TRAME_PUSH_KEY ?? config.TRAME_SECRETS_KEY,
       subject: config.TRAME_PUBLIC_URL.startsWith('https://')
         ? config.TRAME_PUBLIC_URL
         : 'mailto:contact@kete.digital',
@@ -301,7 +316,7 @@ const tools: Tools = {
   ...(db
     ? { fill: (account, spaceId, input) => joinFiles({ db, originals }, account, spaceId, input) }
     : {}),
-  vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
+  vault: config.TRAME_SECRETS_KEY ? sealing(config.TRAME_SECRETS_KEY) : null,
   offered: [
     ...TOOL_PRESETS.map(({ id, name, covers, address, auth, keyAt, client, carrier }) => ({
       id,
@@ -407,7 +422,7 @@ const assistant: AssistantDeps | null = db
         strongModel && config.TRAME_AI_KEY ? OPENAI.brain(config.TRAME_AI_KEY, strongModel) : null,
       own: config.TRAME_SECRETS_KEY
         ? {
-            vault: createVault(config.TRAME_SECRETS_KEY),
+            vault: sealing(config.TRAME_SECRETS_KEY),
             makers: [
               OPENAI,
               CLAUDE,
@@ -480,6 +495,41 @@ const learning = assistant?.brain
     })
   : null;
 if (learning) onWrite(learning.wrote);
+
+// The browser held for each person (spec 109): a provider's machines; in development, this computer's Chrome.
+async function browserMachines(): Promise<BrowserDeps['machines'] | null> {
+  if (config.TRAME_MACHINES_KEY)
+    return machines({
+      key: config.TRAME_MACHINES_KEY,
+      template: config.TRAME_MACHINES_TEMPLATE,
+      region: config.TRAME_MACHINES_REGION,
+    });
+  if (config.NODE_ENV === 'production') return null;
+  const { localChrome, localMachines } = await import('@trame/adapter-local-machines');
+  const executable = localChrome();
+  return executable
+    ? localMachines({ dir: `${config.TRAME_FILES_DIR}/browsers`, executable, local: true })
+    : null;
+}
+const held = assistant && config.TRAME_SECRETS_KEY ? await browserMachines() : null;
+const browser: BrowserDeps | null =
+  assistant && held && config.TRAME_SECRETS_KEY
+    ? {
+        db: assistant.db,
+        machines: held,
+        vault: sealing(config.TRAME_SECRETS_KEY),
+        hourly: Math.round(config.TRAME_MACHINES_HOURLY * 1_000_000),
+        check: (accountId) => checkLimit(assistant, accountId),
+        spend: (accountId, cost) => spend(assistant.db, accountId, cost),
+        pass: writePass,
+        onError: (error) => log.error('a browser failed', { error }),
+      }
+    : null;
+if (assistant && browser) {
+  assistant.browse = (account, input, who) => browse(browser, account, input, who);
+  assistant.letGo = (account, by, waits) => letGo(browser.db, account, by, waits);
+  startSweep(browser);
+}
 
 // Works in steps: each step with the person's own rights, its end told in the conversation it came from.
 const works: WorksDeps | null = assistant
@@ -657,9 +707,28 @@ const features = db
         db,
         originals,
         publicUrl: config.TRAME_PUBLIC_URL,
-        leave: (account) => calendarDisconnect(db, calendar, account),
+        leave: async (account) => {
+          await calendarDisconnect(db, calendar, account);
+          // Their machine goes with them, and every sign-in it kept.
+          if (browser) await eraseBrowser(browser, account.id);
+        },
       }),
       routinesRoutes({ db, deps: routineDeps }),
+      ...(browser ? [browserRoutes(browser)] : []),
+      linkedRoutes(
+        db,
+        linkedDeps({
+          db,
+          tools,
+          calendar,
+          originals,
+          messenger,
+          assistant,
+          browser,
+          names: { calendar: 'Google Calendar', files: 'Google Drive', messenger: 'Telegram' },
+          onError: (error) => log.error('a connected account was not read', { error }),
+        }),
+      ),
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
       abilitiesRoutes({

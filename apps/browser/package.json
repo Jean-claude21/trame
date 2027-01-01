@@ -1,0 +1,20 @@
+{
+  "name": "@trame/remote-browser",
+  "private": true,
+  "type": "module",
+  "description": "The program of a person's remote browser: gestures for Trame, a live view for the person.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.0"
+  }
+}

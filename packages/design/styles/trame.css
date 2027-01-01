@@ -2587,3 +2587,29 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .learnt .habit-edit .acts{flex:1 0 100%}
 .learnt-goes{margin-top:12px!important;font-size:12.5px}
 @media (max-width:760px){.followed-row a{min-height:44px}.learnt li{flex-wrap:wrap}.learnt-acts{margin-left:auto}}
+/* The person's browser: its card in the conversation, and the live page (spec 109). */
+.brow{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px 12px}
+.brow .lg{flex:none;color:var(--text-2)}.brow .lg svg{width:18px;height:18px;display:block}
+.brow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.brow-t b{font-weight:550;overflow-wrap:anywhere}.brow-t small{font-size:12.5px;line-height:18px;color:var(--text-2);overflow-wrap:anywhere}
+.brow .btn{flex:none}
+.browin{width:min(1180px,calc(100vw - 48px));height:min(860px,calc(100dvh - 48px));max-width:none;max-height:none;margin:auto;padding:0;border:1px solid var(--b2);border-radius:var(--r3);background:var(--popover);color:var(--text);overflow:hidden}
+.browin[open]{display:flex;flex-direction:column}.browin::backdrop{background:rgb(0 0 0/.32)}
+.browin header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b1)}
+.browin-t{flex:1;min-width:0;display:flex;flex-direction:column;padding-left:2px}
+.browin-t b{font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.browin-t small{font-size:12.5px;line-height:18px;color:var(--text-2)}
+.browin-k{display:none}
+.browin-s{flex:1;min-height:0;position:relative;display:flex;align-items:flex-start;justify-content:center;background:var(--section);overflow:hidden}
+.browin-s canvas{display:block;max-width:100%;max-height:100%;outline:0}.browin-s[data-mine] canvas{touch-action:none}
+.browin-s textarea{position:absolute;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;resize:none}
+.browin-s p{position:absolute;top:40%;left:16px;right:16px;text-align:center;color:var(--text-2);max-width:44ch;margin:0 auto}
+.browin footer{padding:8px 14px;border-top:1px solid var(--b1);font-size:12.5px;line-height:18px;color:var(--text-2)}
+.linked .lead{max-width:65ch;color:var(--text-2)}.linked .crow .body p:empty{display:none}.linked .check{margin:4px 0 0}.linked .lead{margin:0 0 18px}.linked>.fnote{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+@media (pointer:coarse){.browin-k{display:grid}}
+@media (max-width:760px){
+  .browin{width:100vw;height:100dvh;border:0;border-radius:0}
+  .browin header{padding:8px;gap:4px}.browin .iconbtn{width:44px;height:44px}.browin header .btn{min-height:44px;width:auto;flex:none}
+  .brow{flex-wrap:wrap}.brow .btn{min-height:44px;flex:1 0 100%;justify-content:center}
+  .linked .crow{flex-wrap:wrap}.linked .crow .body{flex-basis:calc(100% - 46px)}.linked .crow-acts{width:100%;padding-left:46px;justify-content:space-between}
+  .linked .crow-acts .btn{min-height:44px}.linked .check{min-height:44px;margin:0}.linked .crow-acts{margin-top:-6px}
+}

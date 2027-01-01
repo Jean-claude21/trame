@@ -204,6 +204,28 @@ export function toolDoor(options: DoorOptions) {
       if (ownClient(from.address)?.id !== ownClient(to.address)?.id || !tokens) return;
       await to.save({ ...to.secrets, signIn: { tokens } });
     },
+
+    /** Withdraws it at the service. Not one that several services share: it would close the others too. */
+    async end(link: Link): Promise<void> {
+      const kept = (link.secrets.signIn ?? {}) as Kept & {
+        tokens?: { access_token?: string; refresh_token?: string };
+        client?: { client_id?: string; client_secret?: string };
+        discovery?: { authorizationServerMetadata?: { revocation_endpoint?: string } };
+      };
+      const where = kept.discovery?.authorizationServerMetadata?.revocation_endpoint;
+      const token = kept.tokens?.refresh_token ?? kept.tokens?.access_token;
+      if (!where || !token || ownClient(link.address)) return;
+      await fetchFn(where, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          token,
+          ...(kept.client?.client_id ? { client_id: kept.client.client_id } : {}),
+          ...(kept.client?.client_secret ? { client_secret: kept.client.client_secret } : {}),
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    },
   };
 }
 

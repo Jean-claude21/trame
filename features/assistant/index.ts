@@ -7,6 +7,8 @@ export {
   talk,
   toolsFor,
   callsOf,
+  checkLimit,
+  spend,
   usageOf,
   hearNote,
   lookAlone,
@@ -21,6 +23,7 @@ export {
 export { handsOf, tellWork } from './hands.ts';
 export { weighOf } from './checking.ts';
 export { judgeOf, wordsOf } from './rules.ts';
+export { forgetOwnAi, readOwnAi } from './own.ts';
 export { seeFile } from './give.ts';
 export { assistantRoutes } from './server.ts';
 

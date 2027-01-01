@@ -484,6 +484,44 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(JSON.stringify(asked.at(-1)!.items)).toContain('Noter');
   });
 
+  it('109: the browser shows its page, waits for the hand, and goes on once it is given back', async () => {
+    const gestures: unknown[] = [];
+    const left: boolean[] = [];
+    const at = 'https://shop.example/account';
+    deps.browse = async (_who, input, { alone }) => {
+      gestures.push(input);
+      expect(alone).toBe(false);
+      const wait = (input as { do: string }).do === 'hand' ? ('asked' as const) : null;
+      return { text: `Page ${at}`, seen: { at, title: 'Account', wait } };
+    };
+    deps.letGo = async (_who, _by, waits) => void left.push(waits);
+    steps = [
+      { calls: [['browse', { do: 'open', url: at }]] },
+      { calls: [['browse', { do: 'hand' }]] },
+      { text: 'Connecte-toi.' },
+    ];
+    const events = await say({ text: 'Où en est ma commande ?' });
+    expect(asked[0]!.tools.map((t) => t.name)).toContain('browse');
+    expect(asked[0]!.instructions).toContain('You hold a real browser');
+    const talk = events[0]!.id as string;
+    const { messages } = await json('GET', `/v1/me/talks/${talk}`);
+    // One page for one answer, as it stands last.
+    expect(messages.at(-1).shown).toMatchObject([{ kind: 'browser', at, wait: 'asked' }]);
+    steps = [{ calls: [['browse', { do: 'read' }]] }, { text: 'Livrée.' }];
+    const after = { kind: 'browser', id: messages.at(-1).shown[0].id };
+    const on = await say({ talk, after });
+    expect(on.filter((e) => e.type === 'error')).toEqual([]);
+    expect(JSON.stringify(asked.at(-1)!.items)).toContain('gave it back to you');
+    expect(gestures).toEqual([{ do: 'open', url: at }, { do: 'hand' }, { do: 'read' }]);
+    expect(left).toEqual([true, false]);
+    delete deps.browse;
+    delete deps.letGo;
+    steps = [{ text: 'Non.' }];
+    asked.length = 0;
+    await say({ text: 'Et maintenant ?' });
+    expect(asked[0]!.tools.map((t) => t.name)).not.toContain('browse');
+  });
+
   it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {
     const talks = `/v1/spaces/${space}/talk`;
     const { talk, addresses } = await json('POST', `${talks}/call`, { title: 'À la voix' });

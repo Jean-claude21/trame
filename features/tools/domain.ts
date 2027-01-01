@@ -84,6 +84,8 @@ export interface ToolDoor {
   finish(link: ToolLink, answer: URLSearchParams): Promise<void>;
   /** Opens another service of the same provider with the agreement `from` was given (spec 084). */
   share(from: ToolLink, to: ToolLink): Promise<void>;
+  /** Withdraws the agreement at the service itself, when it can be (spec 109). */
+  end?(link: ToolLink): Promise<void>;
 }
 
 export type DoorReason =

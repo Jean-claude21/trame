@@ -94,7 +94,10 @@ import {
   TalkName,
   around,
   titleFor,
+  BROWSE,
+  BROWSE_STEPS,
   type Brain,
+  type BrowserWait,
   type Ear,
   type Mouth,
   type Voice,
@@ -142,6 +145,17 @@ export interface AssistantDeps {
       talk?: string,
     ) => Promise<{ id: string; name: string; steps: { name: string }[] }>;
   };
+  /** The person's own browser (spec 109); left out: nothing holds one. */
+  browse?: (
+    account: Account,
+    input: unknown,
+    who: { by: string; alone: boolean },
+  ) => Promise<{
+    text: string;
+    seen: { at: string; title: string; wait: BrowserWait | null } | null;
+  }>;
+  /** The answer is over; `waits`: its page is left open for the person's own hand. */
+  letGo?: (account: Account, by: string, waits: boolean) => Promise<void>;
   /** Told of each refusal by its kind alone, to find a cause later: never a value, a name or a word. */
   onRefused?: (refusal: {
     via: ToolVia;
@@ -213,7 +227,7 @@ const NOT_ALONE = new Set([
  * Aloud, what is long to describe and what is shown is delegated: the voice stays quick, and the screen
  * gets the very answer the chat would give (spec 082).
  */
-const NOT_ALOUD = new Set(['shape', 'upload', 'skill', DRAW.name, WORK.name]);
+const NOT_ALOUD = new Set(['shape', 'upload', 'skill', DRAW.name, WORK.name, BROWSE.name]);
 
 export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
   const all = [
@@ -225,6 +239,7 @@ export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
     SEARCH,
     KEEP,
     WORK,
+    BROWSE,
   ];
   if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
@@ -546,6 +561,18 @@ async function gesture(
                 : [],
         };
       }
+      case BROWSE.name: {
+        if (!deps.browse) return { text: `No tool ${name}.`, shown: [] };
+        const by = turn.talk ?? turn.unit ?? account.id;
+        const { text, seen } = await deps.browse(account, args, {
+          by,
+          alone: turn.via === 'routine',
+        });
+        return {
+          text,
+          shown: seen ? [{ kind: 'browser', id: `browser-${turn.id ?? by}`, ...seen }] : [],
+        };
+      }
       case 'look': {
         const again = await lookAtGiven(deps, account, String(args.file), {
           question: typeof args.question === 'string' ? args.question : undefined,
@@ -762,6 +789,7 @@ export async function instructionsOf(
     on,
     tools,
     reach: REACH,
+    browses: Boolean(deps.browse) && mode !== 'voice',
     formats: TOLD,
   });
 }
@@ -784,21 +812,24 @@ async function work(
   const tools = turn.looks
     ? [...toolsFor('text').filter((t) => LOOKING.has(t.name)), turn.looks.own.def]
     : [
-        ...toolsFor(mode),
+        ...toolsFor(mode).filter((t) => t.name !== BROWSE.name || deps.browse),
         ...(mode === 'alone' ? toolsFor('text').filter((t) => also.includes(t.name)) : []),
       ];
   const said: string[] = [];
   const shown: Shown[] = [];
+  const pages = new Set<string>();
   let again = false;
   let figures = false;
-  for (let step = 0; step < MAX_STEPS; step++) {
+  // Going through a site takes more gestures than anything else.
+  let most = MAX_STEPS;
+  for (let step = 0; step < most; step++) {
     await ai.check();
     const thought = await brain.think({
       instructions,
       items,
       tools,
       // The last step may only speak: it says where things are.
-      quiet: step === MAX_STEPS - 1,
+      quiet: step === most - 1,
       cacheKey: `trame-${mode}-${turn.account.id.slice(0, 8)}`,
       onText: (delta) => tell({ type: 'text', delta }),
       signal,
@@ -847,6 +878,14 @@ async function work(
       });
       const done = await doTool(deps, turn, call.name, call.args);
       deps.onTool?.(call.name, call.args, done.text);
+      if (call.name === BROWSE.name) {
+        most = BROWSE_STEPS;
+        // Only the page in front is kept whole: the ones before cost as much at each thought.
+        for (const i of items)
+          if (i.kind === 'result' && pages.has(i.id) && i.text.length > 400)
+            i.text = `${i.text.split('\n')[0]}\n[left since]`;
+        pages.add(call.id);
+      }
       if (call.name !== DRAW.name) turn.craft?.read.push(done.text.slice(0, 6000));
       for (const s of done.shown) {
         shown.push(s);
@@ -996,8 +1035,8 @@ function written(tell: (event: TalkEvent) => void = () => undefined) {
 export function latest(shown: Shown[]): Shown[] {
   return shown.filter(
     (s, i) =>
-      s.kind !== 'visual' ||
-      !shown.slice(i + 1).some((later) => later.kind === 'visual' && later.id === s.id),
+      (s.kind !== 'visual' && s.kind !== 'browser') ||
+      !shown.slice(i + 1).some((later) => later.kind === s.kind && later.id === s.id),
   );
 }
 
@@ -1285,7 +1324,7 @@ export async function forgetTalk(db: Database, account: Account, id: string): Pr
 async function accepted(
   db: Database,
   account: Account,
-  after: { kind: 'call' | 'change' | 'connect'; id: string },
+  after: { kind: 'call' | 'change' | 'connect' | 'browser'; id: string },
   used: (by: Shown) => void,
 ): Promise<string> {
   if (after.kind === 'connect') {
@@ -1294,6 +1333,8 @@ async function accepted(
       ? `I connected ${tool.name}. Go on with what I had asked.`
       : `${after.id} is not connected yet. Say so, and how else what I asked can be done.`;
   }
+  if (after.kind === 'browser')
+    return 'I did my part in the browser and gave it back to you. Read the page (browse read), then go on with what I had asked. If my part is not done after all, tell me what is left.';
   if (after.kind === 'change')
     return `I accepted the proposed change ${after.id}: it is applied. If what I asked for needs more, do it now; else say in one sentence that it is there.`;
   const { tool, preset, action, why, answer } = await endedCall(db, account, after.id);
@@ -1417,6 +1458,8 @@ export async function talk(
     const followed = await noteWork(deps, turn, asked, answer.text(), latest(shown));
     if (followed) answer.listen({ type: 'shown', shown: followed });
   } finally {
+    const page = latest(shown).find((s) => s.kind === 'browser');
+    if (page) await deps.letGo?.(account, id, Boolean(page.wait)).catch(() => undefined);
     // Stopped or failed, what was said and done stays: the person saw it.
     await keep(db, account, id, [
       {

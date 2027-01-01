@@ -6,6 +6,7 @@ import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
 import { PageHead } from './Shell.tsx';
 import { ROLE_HINT, ROLE_NAME } from './roles.ts';
+import { AccountsSection } from './AccountsSection.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
@@ -288,6 +289,7 @@ export function SettingsView({
         ) : null}
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
+        {tab === 'accounts' ? <AccountsSection /> : null}
         {tab === 'services' ? <ServicesSection /> : null}
         {tab === 'my-ai' ? (
           <>

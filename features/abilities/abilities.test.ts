@@ -142,7 +142,7 @@ describe.skipIf(!adminUrl)('the inventory of a person, and what is missing (spec
   it('A6: says that nothing does it', async () => {
     const { text, connect } = await describeAbilities(db, bob, { words: 'translate whale songs' }, { offered }); // prettier-ignore
     // What Trame does by itself is said first: words about a subject may have hidden it.
-    expect(text).toMatch(/search_web.*Nothing here does this/s);
+    expect(text).toMatch(/search_web.*No service here does this/s);
     expect(connect).toBeUndefined();
   });
 

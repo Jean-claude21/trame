@@ -175,7 +175,7 @@ export const cardLines = (cards: Ability[]) =>
 
 /** What to say when no card fits: no invention, the rest of the work, and the need noted after a yes. */
 export const NOTHING =
-  'Nothing here does this. 1. If a catalogue is connected, search it first. 2. Do the rest of what they asked. 3. Say plainly, in one sentence, what cannot be done; never invent a result nor a way. 4. In the same turn call manage {action:"need_note", input:{need:"<in English, two to six words, nothing personal>"}}: it notes nothing, it waits for their yes. Then end by asking, once, whether to tell the team, who write to them when it can be done.';
+  'No service here does this. 0. A site does it and you hold browse: do it there now, and stop here. 1. If a catalogue is connected, search it first. 2. Do the rest of what they asked. 3. Say plainly, in one sentence, what cannot be done; never invent a result nor a way. 4. In the same turn call manage {action:"need_note", input:{need:"<in English, two to six words, nothing personal>"}}: it notes nothing, it waits for their yes. Then end by asking, once, whether to tell the team, who write to them when it can be done.';
 
 /** A need as it is noted: a few plain words, never an address, a link nor a number of three digits or more. */
 export const Need = z

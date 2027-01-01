@@ -5,6 +5,7 @@ export type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.t
 export {
   addFileIn,
   driveDisconnect,
+  driveStatus,
   driveEmail,
   dropFile,
   holdElsewhere,
