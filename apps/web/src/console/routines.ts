@@ -55,8 +55,16 @@ const UNIT: Record<MomentUnit, () => string> = {
   day: m.remind_unit_day,
   week: m.remind_unit_week,
 };
+const ONE_UNIT: Record<MomentUnit, () => string> = {
+  minute: m.remind_unit_minute_one,
+  hour: m.remind_unit_hour_one,
+  day: m.remind_unit_day_one,
+  week: m.remind_unit_week_one,
+};
+/** The unit as it reads after its number: « 1 semaine », « 2 semaines ». */
+const unitOf = (n: number, unit: MomentUnit) => (n === 1 ? ONE_UNIT : UNIT)[unit]();
 
-/** Moments as words: « Le mar. 13 janv., 10:00 » or « 1 heures avant de « Date » (Rendez-vous) ». */
+/** Moments as words: « Le mar. 13 janv., 10:00 » or « 1 heure avant de « Date » (Rendez-vous) ». */
 function momentsSentence(
   when: Extract<RoutineInput['when'], { kind: 'moments' }>,
   structure: Structure,
@@ -68,8 +76,8 @@ function momentsSentence(
         : x.before === 0 && !x.time
           ? m.routine_s_on_time()
           : x.time
-            ? m.routine_s_before_time({ n: x.before, unit: UNIT[x.unit](), hour: x.time })
-            : m.routine_s_before({ n: x.before, unit: UNIT[x.unit]() }),
+            ? m.routine_s_before_time({ n: x.before, unit: unitOf(x.before, x.unit), hour: x.time })
+            : m.routine_s_before({ n: x.before, unit: unitOf(x.before, x.unit) }),
     )
     .join(m.routine_s_and());
   const type = structure.types.find((t) => t.id === when.type);
@@ -83,7 +91,7 @@ function momentsSentence(
       ? m.routine_s_of({ moments: said, field, type: type.name })
       : m.routine_s_of_entry({ moments: said, field });
   return when.again
-    ? `${base}, ${m.routine_s_again({ n: when.again.every, unit: UNIT[when.again.unit]() })}`
+    ? `${base}, ${m.routine_s_again({ n: when.again.every, unit: unitOf(when.again.every, when.again.unit) })}`
     : base;
 }
 

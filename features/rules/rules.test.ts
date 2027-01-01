@@ -36,6 +36,7 @@ import {
 } from '@trame/tools';
 import { MAIL_MIGRATIONS } from '@trame/mail';
 import {
+  decideWork,
   listWorks,
   startWorks,
   WORKS_MIGRATIONS,
@@ -129,6 +130,7 @@ describe.skipIf(!adminUrl)('rules, on a real database (spec 104)', () => {
   const works = {
     hands,
     told: async (w, who) => rules?.worked(w, who),
+    spareMs: 0,
   } as WorksDeps;
   const deps = (): RulesDeps => ({
     db,
@@ -379,6 +381,22 @@ describe.skipIf(!adminUrl)('rules, on a real database (spec 104)', () => {
     await entry(type, { title: 'ratée' });
     await calm();
     expect(await routine(id)).toMatchObject({ trust: 0, what: { level: 'ask' } });
+  });
+
+  it('D7 (spec 115): alone, it says what will leave; stopped, it asks from then on', async () => {
+    const type = await collection('Délai', []);
+    const id = await make({ kind: 'event', on: 'entry', type }, { name: 'Écrire', steps: [send('{0.title}')] }); // prettier-ignore
+    works.spareMs = 60_000;
+    await entry(type, { title: 'à arrêter' });
+    await calm();
+    works.spareMs = 0;
+    expect(said.at(-1)).toMatchObject({ kind: 'soon', name: 'Écrire' });
+    const [work] = await listWorks(db, ada, { open: true });
+    expect(work!.leaves!.what).toEqual([{ text: 'à arrêter' }]);
+    await decideWork(works, ada, work!.id, { answer: 'stop' });
+    await calm();
+    expect(texts()).toEqual([]);
+    expect((await routine(id)).what).toMatchObject({ level: 'ask' });
   });
 
   it('R10: what the person undoes takes back the right to do it alone', async () => {

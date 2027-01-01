@@ -33,6 +33,8 @@ const TEXTS = {
       `${name} : ${n} cas d’un coup. Je n’ai rien fait, j’attends ton accord.`,
     limit: (n: number, name: string) =>
       `${name} : la limite du jour est atteinte. ${n === 1 ? 'Un cas attend' : `${n} cas attendent`} ton accord.`,
+    soon: (name: string) =>
+      `${name} : ça part dans 10 minutes. Ouvre Trame pour voir ce qui part, ou pour l’arrêter.`,
     waits: (name: string) => `${name} : c’est prêt, il manque ton accord.`,
     trusted: (name: string) =>
       `${name} : tu as dit oui dix fois de suite. Tu peux me laisser faire seul, dans Réglages › Routines.`,
@@ -44,6 +46,8 @@ const TEXTS = {
       `${name}: ${n} cases at once. I did nothing, I am waiting for your yes.`,
     limit: (n: number, name: string) =>
       `${name}: today’s limit is reached. ${n === 1 ? 'One case waits' : `${n} cases wait`} for your yes.`,
+    soon: (name: string) =>
+      `${name}: it leaves in 10 minutes. Open Trame to see what leaves, or to stop it.`,
     waits: (name: string) => `${name}: it is ready, only your yes is missing.`,
     trusted: (name: string) =>
       `${name}: you said yes ten times in a row. You can let me do it alone, in Settings › Routines.`,

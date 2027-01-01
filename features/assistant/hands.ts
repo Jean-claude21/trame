@@ -91,7 +91,7 @@ export const handsOf = (deps: AssistantDeps): Hands => ({
     if (!action) throw new AppError('tool_action_not_found', 404, { action: step.action });
     if (action.right === 'no')
       throw new AppError('tool_action_refused', 403, { action: step.action });
-    return { reads: action.reads };
+    return { reads: action.reads, asks: action.right === 'ask' };
   },
   act: (ask) =>
     spendingFor(

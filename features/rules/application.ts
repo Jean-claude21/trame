@@ -27,6 +27,7 @@ import { pressedOn, wokenSince, type Rule } from './sources.ts';
 export type Said =
   | { kind: 'held'; name: string; why: Why; count: number }
   | { kind: 'waits'; name: string }
+  | { kind: 'soon'; name: string }
   | { kind: 'trusted'; name: string }
   | { kind: 'ended'; work: WorkView };
 export interface RulesDeps {
@@ -131,6 +132,8 @@ async function begin(
         about: event.about,
         chain: [...event.chain, rule.id],
         level,
+        // Pressed by the person, it goes at once: they are there.
+        spare: !event.key.startsWith('press:'),
       },
     );
     await withSystem(deps.db, (c) =>
@@ -353,7 +356,8 @@ export async function startRules(deps: RulesDeps, patience = 1500): Promise<Rule
       const rule = await ruleById(db, work.originId);
       if (!rule) return;
       const { name } = rule.what;
-      if (work.state === 'waiting') return deps.tell?.(rule.id, account, { kind: 'waits', name });
+      if (work.state === 'waiting')
+        return deps.tell?.(rule.id, account, { kind: work.leaves ? 'soon' : 'waits', name });
       const went = work.state !== 'done' ? 'wrong' : work.agreed ? 'agreed' : 'alone';
       const trust = await trusted(db, rule.id, went);
       if (work.state !== 'stopped') await deps.tell?.(rule.id, account, { kind: 'ended', work });

@@ -53,6 +53,8 @@ export type KeptStep = Step & {
   reads: boolean;
   /** Shown as it is before it leaves, whatever its rights are (spec 104). */
   shown?: boolean;
+  /** Waits a little before it leaves, so that the person can stop it (spec 115). */
+  soon?: boolean;
   /** What the steps after it read in each item of its lists. */
   wanted?: Record<string, string[]>;
 };
@@ -70,6 +72,8 @@ export interface Unit {
   detail: string | null;
 }
 
+/** What a routine sends alone waits this long first. */
+export const SPARE_MS = 10 * 60_000;
 /** Above this many at once, the person is asked first. */
 export const MANY = 10;
 /** What one work may cost before asking, in millionths of a euro; a yes gives it as much again. */

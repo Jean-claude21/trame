@@ -96,7 +96,7 @@ describe.skipIf(!adminUrl)('works, on a real database (spec 103)', () => {
     },
   } as unknown as Tools;
   const hands: Hands = {
-    check: async (_, step) => ({ reads: step.use === 'think' || (step.use === 'tool' && reads(step.action)) }), // prettier-ignore
+    check: async (_, step) => ({ reads: step.use === 'think' || (step.use === 'tool' && reads(step.action)), asks: step.use === 'tool' && step.action === 'ask_one' }), // prettier-ignore
     act: async ({ account, spaceId, step, input, unit }) => {
       if (step.use !== 'tool') {
         acted.push({ action: 'think', input });
@@ -155,6 +155,59 @@ describe.skipIf(!adminUrl)('works, on a real database (spec 103)', () => {
     told = [];
     answers = {};
     await withSystem(db, (c) => c.query('delete from works'));
+  });
+
+  describe('what a routine sends alone (spec 115)', () => {
+    const steps = [use('Lire', 'list_rows'), use('Écrire', 'send_one', { text: 'Bonjour' })];
+    const alone = async (spareMs: number, more = steps, spare = true) => {
+      const from = { origin: 'routine' as const, spare };
+      const { id } = await startWork({ ...deps(), spareMs }, ada, space, { name: 'Seule', steps: more }, from); // prettier-ignore
+      await worksIdle();
+      return readWork(db, ada, id);
+    };
+    const until = async (id: string, state: string) => {
+      for (let i = 0; i < 100 && (await readWork(db, ada, id)).state !== state; i++)
+        await new Promise((r) => setTimeout(r, 30));
+      return readWork(db, ada, id);
+    };
+
+    it('D1 D2: shows what leaves and when, then sends it by itself, once', async () => {
+      const work = await alone(400);
+      expect(names()).toEqual(['list_rows']);
+      expect(work).toMatchObject({ state: 'waiting', detail: 'soon', leaves: { what: [{ text: 'Bonjour' }] } }); // prettier-ignore
+      expect(work.leaves!.at.getTime()).toBeGreaterThan(Date.now() - 500);
+      expect(told).toHaveLength(1);
+      expect(await until(work.id, 'done')).toMatchObject({ leaves: null, agreed: false });
+      expect(names()).toEqual(['list_rows', 'send_one']);
+    });
+
+    it('D3 D4: stopped, nothing leaves; told to go, it leaves at once', async () => {
+      const work = await alone(300);
+      await decideWork(deps(), ada, work.id, { answer: 'stop' });
+      await new Promise((r) => setTimeout(r, 450));
+      expect(names()).toEqual(['list_rows']);
+      expect((await readWork(db, ada, work.id)).state).toBe('stopped');
+      const now = await alone(60_000);
+      await decideWork(deps(), ada, now.id, { answer: 'go' });
+      await worksIdle();
+      expect(await readWork(db, ada, now.id)).toMatchObject({ state: 'done', agreed: true });
+      await expect(decideWork(deps(), ben, now.id, { answer: 'stop' })).rejects.toMatchObject({ code: 'work_not_found' }); // prettier-ignore
+    });
+
+    it('D5: a stop of the server loses nothing, and what is late leaves at the start', async () => {
+      const work = await alone(60_000);
+      await withSystem(db, (c) => c.query(`update works set leaves_at = now() where id = $1`, [work.id])); // prettier-ignore
+      const quiet = await startWorks(deps());
+      expect((await until(work.id, 'done')).state).toBe('done');
+      expect(names().filter((n) => n === 'send_one')).toHaveLength(1);
+      quiet();
+    });
+
+    it('D6: no wait for what the person asked, what only reads, or what asks them anyway', async () => {
+      expect((await alone(60_000, steps, false)).state).toBe('done');
+      expect((await alone(60_000, [use('Lire', 'list_rows')])).state).toBe('done');
+      expect(await alone(60_000, [use('Demander', 'ask_one')])).toMatchObject({ detail: 'call' });
+    });
   });
 
   it('W1, W2, W8: three lives, one engine; each step uses the ones before', async () => {

@@ -1167,3 +1167,12 @@ Pris le 01/01/2027 (spec 114).
 - **Le texte du oui est écrit à partir de l'objectif lui-même** : ce qui est lu est ce qui est créé.
 - **Le oui passe par la création de la spec 106**, sans IA et sans second accord.
 - **Chercher une idée, c'est lire le contenu des listes**, pas seulement leur nom.
+
+## D-108 — Ce qu'une routine envoie seule attend dix minutes
+
+Pris le 01/01/2027 (spec 115).
+
+- Dix minutes, pour toute action extérieure d'une routine qui agit seule. Ce qui va partir est montré en entier, avec l'heure.
+- **Arrêté, rien ne part**, et la routine redemande l'accord ensuite.
+- Pas d'attente quand la personne a demandé, quand elle a pressé un bouton, ou quand le service demande déjà.
+- L'heure est écrite dans la base, le réveil est en mémoire : aucune interrogation en boucle.

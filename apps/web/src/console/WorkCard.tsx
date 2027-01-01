@@ -5,8 +5,9 @@ import { ComputerCard } from './ComputerCard.tsx';
 import { failure, useConsole } from './context.tsx';
 import { WaitingCall } from './ToolSheet.tsx';
 import { useTalk } from './talk.ts';
-import type { ToolCall } from './tools.ts';
+import { inputLines, type ToolCall } from './tools.ts';
 import * as m from '@/paraglide/messages.js';
+import { getLocale } from '@/paraglide/runtime.js';
 
 type StepState = 'next' | 'running' | 'waiting' | 'unsure' | 'done' | 'partly' | 'failed';
 export interface Work {
@@ -25,6 +26,8 @@ export interface Work {
     detail: string | null;
     calls: string[];
   }[];
+  /** What is about to leave, and when (spec 115). */
+  leaves: { at: string; what: Record<string, unknown>[] } | null;
   endedAt: string | null;
   version: number;
 }
@@ -49,12 +52,15 @@ const SAID: Record<StepState, () => string> = {
   partly: m.step_partly,
   failed: m.step_failed,
 };
+const clock = (at: string) =>
+  new Date(at).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
 function stateOf(w: Work): string {
   const at = w.steps.find((s) => s.state !== 'done' && s.state !== 'next') ?? w.steps.find((s) => s.state === 'next'); // prettier-ignore
   const n = at ? w.steps.indexOf(at) + 1 : w.steps.length;
   if (w.state === 'done') return m.work_state_done({ count: w.steps.length });
   if (w.state === 'stopped') return m.work_state_stopped();
   if (w.state === 'failed') return w.detail === 'partly' ? m.work_state_partly() : m.work_state_failed({ n }); // prettier-ignore
+  if (w.leaves) return m.work_state_soon({ time: clock(w.leaves.at) });
   if (w.state === 'waiting') return m.work_state_waiting();
   return m.work_state_running({ n, of: w.steps.length });
 }
@@ -224,6 +230,21 @@ export function WorkCard({
       {made.map((run) => (
         <ComputerCard key={run} id={run} />
       ))}
+      {work.leaves ? (
+        <details className="tw">
+          <summary>{m.tool_what_goes()}</summary>
+          {work.leaves.what.map((input, i) => (
+            <dl key={i}>
+              {inputLines(input).map(({ key, value }) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+        </details>
+      ) : null}
       {work.state === 'waiting' && work.detail !== 'call' ? (
         <div className="workc-a">
           <p>
@@ -233,7 +254,9 @@ export function WorkCard({
                 ? m.work_many({ count: many?.of ?? 0 })
                 : work.detail === 'limit'
                   ? m.work_limit()
-                  : m.work_ask()}
+                  : work.leaves
+                    ? m.work_soon({ time: clock(work.leaves.at) })
+                    : m.work_ask()}
           </p>
           {work.detail === 'unsure' ? (
             <>
@@ -241,7 +264,7 @@ export function WorkCard({
               {act('again', m.work_redo())}
             </>
           ) : (
-            act('go', m.work_go(), true)
+            act('go', work.leaves ? m.work_now() : m.work_go(), !work.leaves)
           )}
         </div>
       ) : null}
