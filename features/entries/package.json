@@ -24,7 +24,6 @@
   },
   "devDependencies": {
     "@trame/adapter-local-files": "workspace:*",
-    "@trame/testing": "workspace:*",
-    "@trame/understanding": "workspace:*"
+    "@trame/testing": "workspace:*"
   }
 }

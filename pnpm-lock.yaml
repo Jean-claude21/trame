@@ -766,9 +766,6 @@ importers:
       '@trame/testing':
         specifier: workspace:*
         version: link:../../packages/testing
-      '@trame/understanding':
-        specifier: workspace:*
-        version: link:../understanding
 
   features/files:
     dependencies:
