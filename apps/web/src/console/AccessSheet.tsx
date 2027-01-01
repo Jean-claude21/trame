@@ -13,7 +13,7 @@ import {
 } from './access.ts';
 import { call, canApply, type Change } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { SheetHead, useClose } from './EntrySheet.tsx';
+import { SheetHead, useClose } from './SheetHead.tsx';
 import { STATE_TEXT, summaryOf } from './format.ts';
 import { formatMoment } from './routines.ts';
 import { allHolders, HolderMark } from './holders.tsx';

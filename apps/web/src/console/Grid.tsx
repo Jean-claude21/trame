@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -16,7 +16,7 @@ import * as m from '@/paraglide/messages.js';
 import { canPropose, isComputed, isLocked, type Entry, type Field, type Type } from './api.ts';
 import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from './context.tsx';
-import { FieldInput, toPatch } from './FieldInput.tsx';
+import { CellEditor } from './CellEditor.tsx';
 import { titleOf } from './format.ts';
 import {
   columnsOf,
@@ -32,75 +32,8 @@ import { ValueView } from './ValueView.tsx';
 /** How many lines show at first, and how many more each time: a long table stays quick. */
 const SLICE = 200;
 
-/** Kinds chosen with one gesture: the choice itself is the save. */
-const instant = (f: Field) =>
-  ['choice', 'link', 'person'].includes(f.kind) && !('multiple' in f && f.multiple);
-
 /** By finger or on a narrow screen, a row opens its sheet: a cell is too small to edit there. */
 const byFinger = () => matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-
-/** The input laid over a cell. It stays open, with what was typed, when the write is refused. */
-function CellEditor({
-  entry,
-  field,
-  onClose,
-}: Readonly<{ entry: Entry; field: Field; onClose: (refocus: boolean) => void }>) {
-  const { submit } = useConsole();
-  const [value, setValue] = useState<unknown>(entry.values[field.key]);
-  const box = useRef<HTMLDivElement>(null);
-  const sending = useRef(false);
-  useEffect(() => {
-    const input = box.current?.querySelector<HTMLElement>('input, select, textarea');
-    input?.focus();
-    if (input instanceof HTMLInputElement && input.type === 'text') input.select();
-  }, []);
-  async function save(next: unknown, refocus: boolean) {
-    if (sending.current) return;
-    const patch = toPatch([field], { [field.key]: next }, entry.values);
-    if (!Object.keys(patch).length) return onClose(refocus);
-    sending.current = true;
-    const change = await submit(
-      { ops: [{ op: 'entry.update', entry: entry.id, values: patch }] },
-      m.toast_entry_saved(),
-    );
-    sending.current = false;
-    if (change) onClose(refocus);
-    else box.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
-  }
-  return (
-    <div
-      ref={box}
-      className="cell-ed"
-      role="group"
-      aria-label={field.label}
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          sending.current = true;
-          onClose(true);
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          void save(value, true);
-        }
-      }}
-      onBlur={(e) => {
-        if (!box.current?.contains(e.relatedTarget)) void save(value, false);
-      }}
-    >
-      <FieldInput
-        plain
-        field={field}
-        value={value}
-        onChange={(v) => {
-          setValue(v);
-          if (instant(field)) void save(v, true);
-        }}
-      />
-    </div>
-  );
-}
 
 /** A line of the table: a group's heading, or an entry (in each of its groups). */
 type Line =
@@ -365,6 +298,7 @@ export function TypeTable({
               return (
                 <tr
                   key={`${line.path}:${entry.id}`}
+                  data-entry={entry.id}
                   className={`${entry.id === selected ? 'sel' : ''}${picked.has(entry.id) ? ' picked' : ''}${line.depth ? ` in d${line.depth}` : ''}`}
                   aria-selected={writes ? picked.has(entry.id) : undefined}
                 >

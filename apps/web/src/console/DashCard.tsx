@@ -154,7 +154,7 @@ function ListCard({ card, type, entries, names, period }: Readonly<ListCardProps
         <ol className={`ahead-l${card.size === 'l' ? ' wide' : ''}`}>
           {rows.slice(0, card.size === 'l' ? 4 : ROWS).map((e) => (
             <li key={e.id}>
-              <button type="button" onClick={() => go(e)}>
+              <button type="button" data-entry={e.id} onClick={() => go(e)}>
                 <small className="num">{date ? spokenDay(String(e.values[date.key])) : null}</small>
                 <b>{titleOf(e)}</b>
                 <CardFields fields={shown} entry={e} names={names} />

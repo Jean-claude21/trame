@@ -12,7 +12,7 @@ import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from './a
 import { useConsole } from './context.tsx';
 import { KIND_NAME } from './kinds.ts';
 import { MODE_NAME, MODES } from './Calendar.tsx';
-import { SheetHead, useClose } from './EntrySheet.tsx';
+import { SheetHead, useClose } from './SheetHead.tsx';
 import { startTrack, TrackFields, trackPlan, trackReady, type TrackDraft } from './TrackFields.tsx';
 import { startTree, TreeFields, treePlan } from './TreeFields.tsx';
 import { SpanFields } from './SpanFields.tsx';

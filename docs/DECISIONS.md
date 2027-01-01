@@ -1213,3 +1213,12 @@ Pris le 01/01/2027 (spec 120).
 - **La personne choisit, Trame propose** : il en donne une à chaque sujet qu'il crée. Sans image, la première lettre.
 - **La couleur dit de quelle liste vient un chiffre.** Elle n'est jamais un décor : un sujet à une seule liste garde sa couleur pour ses chiffres, le reste est calme.
 - **Un chiffre avec un objectif est un anneau ; ce qui arrive est sur le fil.**
+
+## D-113 — Une fiche se change là où on la lit
+
+Pris le 01/01/2027 (spec 121).
+
+- **On touche une valeur, on la change**, sans ouvrir de formulaire ; chaque changement s'annule. Le formulaire entier reste dans « ⋯ ».
+- **Où ça en est se voit en haut**, en étapes, quand une liste a un champ de deux à cinq choix dont un veut dire « fini ». Toucher une étape suffit.
+- **Un lien porte le nom de ce qu'il relie et s'ouvre.** Il disait seulement « 1 lien ».
+- **La fiche ne fait pas perdre la liste** : précédente et suivante suivent l'ordre affiché à côté ; « Ouvrir en grand » lui donne la page, et on revient.

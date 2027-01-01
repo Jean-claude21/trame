@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '@trame/design';
 import { useConsole } from './context.tsx';
-import { SheetHead, useClose } from './EntrySheet.tsx';
+import { SheetHead, useClose } from './SheetHead.tsx';
 import { scheduledPrompt, SCHEDULERS } from './scheduled.ts';
 import * as m from '@/paraglide/messages.js';
 

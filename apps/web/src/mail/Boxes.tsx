@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Icon, mailLogo } from '@trame/design';
 import { call } from '@/console/api.ts';
 import { failure, useConsole } from '@/console/context.tsx';
-import { SheetHead } from '@/console/EntrySheet.tsx';
+import { SheetHead } from '@/console/SheetHead.tsx';
 import { TOOL_STATE, useAddTool, useSheet } from '@/console/ToolRows.tsx';
 import { troubleOf, type Tool } from '@/console/tools.ts';
 import { BoxLogo } from './MailRow.tsx';

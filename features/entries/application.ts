@@ -1849,9 +1849,16 @@ export async function readEntry(
   account: Account,
   spaceId: string,
   entryId: string,
-): Promise<{ entry: Entry; deleted: boolean; history: Change[]; linkedHere: LinkedHere[] }> {
+): Promise<{
+  entry: Entry;
+  deleted: boolean;
+  history: Change[];
+  linkedHere: LinkedHere[];
+  /** What its own links point to, by name (spec 121). */
+  linked: { id: string; title: string }[];
+}> {
   await requireRole(db, account.id, spaceId, 'read');
-  return withAccount(db, account.id, async (c) => {
+  const read = await withAccount(db, account.id, async (c) => {
     const row = (
       await c.query<EntryRow>(
         `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2`,
@@ -1871,6 +1878,8 @@ export async function readEntry(
       linkedHere: await linkedHereIn(c, spaceId, entry!),
     };
   });
+  const linked = await linkedEntries(db, account, spaceId, [read.entry]);
+  return { ...read, linked: linked.map((e) => ({ id: e.id, title: nameOf(e) })) };
 }
 
 /** What search found in a space (spec 010). */

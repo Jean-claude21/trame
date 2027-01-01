@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Icon } from '@trame/design';
 import { isComputed, type Entry } from '@/console/api.ts';
 import { useConsole } from '@/console/context.tsx';
-import { SheetHead } from '@/console/EntrySheet.tsx';
+import { SheetHead } from '@/console/SheetHead.tsx';
 import { EntryForm } from '@/console/EntryForm.tsx';
 import { FileBox } from '@/console/FilesView.tsx';
 import { titleOf, typeById } from '@/console/format.ts';

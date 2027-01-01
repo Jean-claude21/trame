@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Icon } from '@trame/design';
 import { call } from './api.ts';
 import { failure, useConsole } from './context.tsx';
-import { SheetHead, useClose } from './EntrySheet.tsx';
+import { SheetHead, useClose } from './SheetHead.tsx';
 import { formatTime } from './format.ts';
 import {
   CALL_STATE,

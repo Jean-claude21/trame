@@ -3931,5 +3931,15 @@
   "topic_colour_names": "jaune,violet,vert,orange,rose,bleu,turquoise,mauve",
   "topic_picture": "L’image",
   "topic_picture_names": "cœur,avion,portefeuille,mallette,pouls,papier,maison,couverts,caddie,train,feuille,livre,haltère,voiture,patte,musique,appareil photo,diplôme,clé,cadeau,étoile,outils,personnes,bébé,graphique,calendrier,globe,crayon,soleil,code,téléphone,carton,bouclier,ampoule,trophée,palette,chemise,lit,vélo,fleur,boutique,film,jeu,carte,tasse,liste",
-  "topic_letter": "La première lettre"
+  "topic_letter": "La première lettre",
+  "record_prev": "Fiche précédente",
+  "record_next": "Fiche suivante",
+  "record_more": "Autres gestes",
+  "record_all": "Modifier tous les champs",
+  "record_big": "Ouvrir en grand",
+  "record_small": "Revenir à côté de la liste",
+  "record_field": "Modifier : {name}",
+  "record_way": "Où ça en est",
+  "record_tied": "Relié à",
+  "record_delete": "Supprimer"
 }
