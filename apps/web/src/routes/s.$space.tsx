@@ -31,6 +31,9 @@ export interface SheetSearch {
   at?: string;
   /** One collection shown among several (audit 028). */
   t?: string;
+  /** A service asked for in the conversation, and how its sign-in ended (spec 102). */
+  linked?: string;
+  tool?: string;
   /** The days a dashboard covers, when not those it opens on (spec 088). */
   per?: string;
 }
@@ -59,6 +62,8 @@ export const Route = createFileRoute('/s/$space')({
     ...text(search, 'f'),
     ...text(search, 'at'),
     ...text(search, 't'),
+    ...text(search, 'linked'),
+    ...text(search, 'tool'),
     ...text(search, 'per'),
   }),
   beforeLoad: ({ context }) => ({ viewer: requireMember(context.viewer) }),

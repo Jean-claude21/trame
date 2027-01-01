@@ -7,6 +7,8 @@ export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
   | { kind: 'call'; id: string }
+  /** A service to connect, to go on (spec 102). */
+  | { kind: 'connect'; id: string; name: string }
   /** The pages an answer comes from (spec 071). */
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   /** A service that worked for this answer (spec 085). */
@@ -228,7 +230,7 @@ export interface TalkRow {
 }
 
 export interface After {
-  kind: 'call' | 'change';
+  kind: 'call' | 'change' | 'connect';
   id: string;
 }
 /** The spoken conversation, when there is one (spec 051). */

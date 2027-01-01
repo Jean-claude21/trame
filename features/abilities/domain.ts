@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { OWN } from './own.ts';
 
 /** What doing it changes: nothing, something in Trame, or something outside. */
 export const Effect = z.enum(['reads', 'writes', 'acts']);
@@ -97,22 +96,6 @@ export const ofOffer = (offer: { id: string; name: string; covers?: string }): A
   by: { kind: 'offer', name: offer.name, use: offer.id, own: true },
 });
 
-/** What Trame does by itself. */
-export const ownAbilities = (): Ability[] =>
-  OWN.map(({ gesture, name, description, effect }) => ({
-    id: `trame:${gesture} ${name}`,
-    name,
-    description,
-    input: {},
-    effect,
-    again: effect === 'reads',
-    consent: effect === 'acts' ? 'ask' : 'yes',
-    price: null,
-    trust: 'verified',
-    way: 'ready',
-    by: { kind: 'trame', name: 'Trame', use: gesture, own: true },
-  }));
-
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Words that say nothing of a need. */
 const EMPTY = new Set(
@@ -132,7 +115,8 @@ const NEAR: Record<Way, number> = { ready: 0, paused: 1, sign_in: 1, connect: 2,
 
 /**
  * The cards closest to a need. At least half of its words must be found, so that one common word never
- * brings an unrelated card. Of two as close: the nearest to ready, the person's own account, the cheaper.
+ * brings an unrelated card. Of two as close: the one they
+ * named, the nearest to ready, the person's own account, the cheaper.
  */
 export function nearest(cards: Ability[], need: string, most = 8): Ability[] {
   const wanted = [...new Set(wordsOf(need))];
@@ -143,15 +127,19 @@ export function nearest(cards: Ability[], need: string, most = 8): Ability[] {
       const body = new Set(wordsOf(card.description));
       const held = wanted.filter((w) => label.has(w) || body.has(w));
       const score = wanted.reduce((n, w) => n + (label.has(w) ? 3 : body.has(w) ? 1 : 0), 0);
-      return { card, score, enough: held.length * 2 >= wanted.length };
+      // A service they name is the one they mean, whatever else they said.
+      const named =
+        card.by.kind !== 'trame' && wordsOf(card.by.name).some((w) => wanted.includes(w));
+      return { card, score, named, enough: named || held.length * 2 >= wanted.length };
     })
     .filter(({ enough }) => enough);
   // One far behind the best is another thing, however ready it is.
   const best = Math.max(0, ...found.map((f) => f.score));
   return found
-    .filter(({ score }) => score * 2 >= best)
+    .filter(({ score, named }) => named || score * 2 >= best)
     .sort(
       (a, b) =>
+        Number(b.named) - Number(a.named) ||
         NEAR[a.card.way] - NEAR[b.card.way] ||
         b.score - a.score ||
         Number(b.card.by.own) - Number(a.card.by.own) ||
@@ -166,7 +154,8 @@ const WAY: Record<Way, (c: Ability) => string> = {
   refused: () => 'the person refused it: never do it, say so',
   paused: (c) => `${c.by.name} is paused: the person resumes it in Settings › Services`,
   sign_in: (c) => `the person must sign in to ${c.by.name} again, in Settings › Services`,
-  connect: (c) => `not connected: show its card with tools {connect:"${c.by.use}"}`,
+  connect: (c) =>
+    `not connected: when they need it, call tools {connect:"${c.by.use}"} at once, which shows them its card; never only say it is not connected`,
 };
 
 /** The cards in words, for an assistant. */
@@ -186,9 +175,9 @@ export const cardLines = (cards: Ability[]) =>
 
 /** What to say when no card fits: no invention, the rest of the work, and the need noted after a yes. */
 export const NOTHING =
-  'Nothing here does this. Say so plainly in one sentence, never invent a result nor a way; do the rest of what they asked. A catalogue connected above may still hold it: search there first. Otherwise offer to note the need for the team, and only after their yes: manage {action:"need_note", input:{need:"<in English, two to six words, nothing personal>"}}.';
+  'Nothing here does this. 1. If a catalogue is connected, search it first. 2. Do the rest of what they asked. 3. Say plainly, in one sentence, what cannot be done; never invent a result nor a way. 4. In the same turn call manage {action:"need_note", input:{need:"<in English, two to six words, nothing personal>"}}: it notes nothing, it waits for their yes. Then end by asking, once, whether to tell the team, who write to them when it can be done.';
 
-/** A need as it is noted: a few plain words, never an address, a link nor a figure. */
+/** A need as it is noted: a few plain words, never an address, a link nor a number of three digits or more. */
 export const Need = z
   .string()
   .transform((s) => s.replace(/\s+/g, ' ').trim().toLowerCase())
@@ -197,5 +186,5 @@ export const Need = z
       .string()
       .min(3)
       .max(80)
-      .regex(/^[^@\d/\\]+$/),
+      .regex(/^(?!.*\d(?:[ .-]?\d){2})[^@/\\]+$/),
   );

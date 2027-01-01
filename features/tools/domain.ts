@@ -259,7 +259,10 @@ export const TOOLS_TOOL = {
     type: 'object',
     properties: {
       tool: { type: 'string', description: 'A tool’s name.' },
-      words: { type: 'string', description: 'What you want to do, in English, a few words.' },
+      words: {
+        type: 'string',
+        description: 'What you want to do, a few words, in English whatever language they speak.',
+      },
       connect: { type: 'string', description: 'A tool that is offered and not connected.' },
     },
   },

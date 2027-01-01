@@ -1177,9 +1177,15 @@ export async function forgetTalk(db: Database, account: Account, id: string): Pr
 async function accepted(
   db: Database,
   account: Account,
-  after: { kind: 'call' | 'change'; id: string },
+  after: { kind: 'call' | 'change' | 'connect'; id: string },
   used: (by: Shown) => void,
 ): Promise<string> {
+  if (after.kind === 'connect') {
+    const tool = (await listTools(db, account)).find((t) => t.preset === after.id);
+    return tool?.state === 'connected'
+      ? `I connected ${tool.name}. Go on with what I had asked.`
+      : `${after.id} is not connected yet. Say so, and how else what I asked can be done.`;
+  }
   if (after.kind === 'change')
     return `I accepted the proposed change ${after.id}: it is applied. If what I asked for needs more, do it now; else say in one sentence that it is there.`;
   const { tool, preset, action, why, answer } = await endedCall(db, account, after.id);

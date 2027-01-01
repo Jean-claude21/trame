@@ -48,6 +48,11 @@ export interface Person {
   cost: number;
   steps: { kept: number | null; reminder: number | null; assistant: number | null };
 }
+/** Something asked for that nothing could do, and how many asked. */
+export interface Need {
+  need: string;
+  people: number;
+}
 export interface People {
   total: number;
   people: Person[];

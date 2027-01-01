@@ -1,8 +1,10 @@
+import type { Ability } from './domain.ts';
+
 /**
  * What Trame does by itself, in the words a need is asked with. Data: each line names the gesture that
  * does it, and no use of it.
  */
-export const OWN: {
+const OWN: {
   gesture: string;
   name: string;
   description: string;
@@ -49,7 +51,7 @@ export const OWN: {
   {
     gesture: 'upload',
     name: 'Keep a file',
-    description: 'File a document, photo, scan or invoice in the Drive of the person and read it.',
+    description: 'File a document, photo, scan or paper in the Drive of the person and read it.',
     effect: 'writes',
   },
   {
@@ -90,3 +92,19 @@ export const OWN: {
     effect: 'reads',
   },
 ];
+
+/** What Trame does by itself. */
+export const ownAbilities = (): Ability[] =>
+  OWN.map(({ gesture, name, description, effect }) => ({
+    id: `trame:${gesture} ${name}`,
+    name,
+    description,
+    input: {},
+    effect,
+    again: effect === 'reads',
+    consent: effect === 'acts' ? 'ask' : 'yes',
+    price: null,
+    trust: 'verified',
+    way: 'ready',
+    by: { kind: 'trame', name: 'Trame', use: gesture, own: true },
+  }));

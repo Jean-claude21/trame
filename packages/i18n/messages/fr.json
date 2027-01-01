@@ -2464,7 +2464,7 @@
   "nav_admin": "Administration",
   "nav_help": "Aide",
   "adm_closed": "Cette page n’existe pas.",
-  "adm_overview": "Vue d’ensemble",
+  "adm_overview": "Résumé",
   "adm_people": "Personnes",
   "adm_install": "Connexions",
   "adm_back": "Mon espace",
@@ -3277,5 +3277,32 @@
   "act_send_message": "Envoyer un message",
   "act_reply": "Répondre",
   "mail_box_silent": "{name} n’a pas répondu à la dernière lecture. Les autres boîtes continuent.",
-  "error_files_too_large": "Les fichiers joints dépassent 25 Mo ensemble. Retires-en un."
+  "error_files_too_large": "Les fichiers joints dépassent 25 Mo ensemble. Retires-en un.",
+  "adm_needs": "Besoins",
+  "adm_needs_lead": "Ce que des personnes ont demandé et que rien ne savait faire. Elles ont accepté que le besoin soit noté ; leur nom n’est pas montré.",
+  "adm_needs_none": "Aucun besoin noté.",
+  "adm_need_met": "C’est disponible",
+  "connect_done": "{name} est connecté.",
+  "connect_not_done": "La connexion n’a pas abouti. Tu peux réessayer depuis la conversation.",
+  "error_invalid_need": "Écris le besoin en quelques mots, sans adresse, lien ni numéro.",
+  "adm_need_people": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} personne",
+        "countPlural=other": "{count} personnes"
+      }
+    }
+  ],
+  "adm_need_told": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} personne prévenue par e-mail.",
+        "countPlural=other": "{count} personnes prévenues par e-mail."
+      }
+    }
+  ]
 }

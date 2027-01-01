@@ -1,16 +1,8 @@
 import { AppError, withAccount, withSystem, type Database } from '@trame/platform';
 import type { Account, Mailer, OutgoingMail } from '@trame/accounts';
 import { describeTools, HOUSE, listTools, type OfferedTool } from '@trame/tools';
-import {
-  cardLines,
-  nearest,
-  Need,
-  NOTHING,
-  ofAction,
-  ofOffer,
-  ownAbilities,
-  type Ability,
-} from './domain.ts';
+import { cardLines, nearest, Need, NOTHING, ofAction, ofOffer, type Ability } from './domain.ts';
+import { ownAbilities } from './own.ts';
 import { TEXTS } from './texts.ts';
 
 /** Everything that can be done for a person, or nearly: one card each (spec 102). */
@@ -71,8 +63,29 @@ export async function describeAbilities(
     };
   }
   const words = textOf(args.words);
-  if (args.tool || !words)
-    return { text: await describeTools(db, account, args, { offered, among }) };
+  const listed = () => describeTools(db, account, args, { offered, among });
+  const named = textOf(args.tool).toLowerCase();
+  if (named) {
+    const cards = await inventory(db, account, offered, among);
+    const missing = cards.find(
+      (c) => c.way === 'connect' && [c.by.use, c.by.name.toLowerCase()].includes(named),
+    );
+    return { text: missing ? cardLines([missing]).join('') : await listed() };
+  }
+  if (!words) {
+    const offers = (await inventory(db, account, offered, among)).filter(
+      (c) => c.way === 'connect',
+    );
+    return {
+      text: [
+        await listed(),
+        ...(offers.length
+          ? ['Not connected, and what each would do here:', ...cardLines(offers)]
+          : []),
+        'This list is not a search: before saying that something cannot be done, call tools {words}.',
+      ].join('\n'),
+    };
+  }
   const near = nearest(await inventory(db, account, offered, among), words);
   if (!near.length) return { text: NOTHING };
   return {

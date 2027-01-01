@@ -574,6 +574,8 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
     why: 'the platform, not their life',
     page: 'administration',
   },
+  'GET /v1/admin/needs': { why: 'the platform, not their life', page: 'administration' },
+  'POST /v1/admin/needs/met': { why: 'the platform, not their life', page: 'administration' },
   'GET /v1/spaces/:/changes/sources': { why: 'only draws the filters of a screen' },
   'GET /v1/spaces/:/files/:/content': { why: 'the bytes; show gives the words and the link' },
   'GET /v1/shared/:/files/:/content': { why: 'the bytes; the person opens them in Trame' },

@@ -201,7 +201,13 @@ export const TalkInput = z
     talk: z.uuid().optional(),
     text: z.string().trim().max(8000).default(''),
     /** What the person just accepted (a call to a tool, a proposed Change): Trame goes on from there. */
-    after: z.object({ kind: z.enum(['call', 'change']), id: z.uuid() }).optional(),
+    after: z
+      .union([
+        z.object({ kind: z.enum(['call', 'change']), id: z.uuid() }),
+        /** A service connected from the card, by what it is offered as. */
+        z.object({ kind: z.literal('connect'), id: z.string().min(1).max(40) }),
+      ])
+      .optional(),
     files: z.array(GivenFile).max(6).default([]),
     /** What the person has on screen: Trame knows what « this » is. */
     on: z.string().max(300).default(''),
@@ -446,7 +452,8 @@ export function instructionsFor(ask: {
     ask.on ? `On their screen: ${ask.on}. « This » or « here » usually means it.` : null,
     ask.tools.length
       ? `Connected tools, and what each covers:\n${ask.tools.join('\n')}\nUse them through tools then use_tool. ${ask.reach} When the person names one, the answer comes from it, never from what Trame holds.`
-      : 'No outside tool is connected; the person connects them in Settings › Services (« Réglages › Services » in French).',
+      : 'No outside tool is connected.',
+    'Something you cannot do yourself, or that lives elsewhere: call tools {words} with the need before you answer. It says what does it, shows the card to connect what is missing, or what to do when nothing does it.',
   ];
   const how = [
     'Do it rather than explain how. Look first (find) instead of asking what Trame already knows; ask one short question only when the answer changes what you do.',

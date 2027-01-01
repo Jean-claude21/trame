@@ -10,13 +10,15 @@ import { PageHead } from '@/console/Shell.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 
-import type { Overview, People, Person, Service } from './data.ts';
+import type { Need, Overview, People, Person, Service } from './data.ts';
+import { NeedsTab } from './NeedsTab.tsx';
 
-export const ADMIN_TABS = ['overview', 'people', 'install'] as const;
+export const ADMIN_TABS = ['overview', 'people', 'needs', 'install'] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 const TAB: Record<AdminTab, { name: () => string; icon: IconName }> = {
   overview: { name: m.adm_overview, icon: 'i-chart' },
   people: { name: m.adm_people, icon: 'i-users' },
+  needs: { name: m.adm_needs, icon: 'i-inbox' },
   install: { name: m.adm_install, icon: 'i-plug' },
 };
 const SERVICE: Record<Service, () => string> = {
@@ -57,7 +59,8 @@ export function AdminView({
   q,
   overview,
   people,
-}: Readonly<{ tab: AdminTab; q: string; overview: Overview; people: People }>) {
+  needs,
+}: Readonly<{ tab: AdminTab; q: string; overview: Overview; people: People; needs: Need[] }>) {
   const links = ADMIN_TABS.map((t) => (
     <Link
       key={t}
@@ -102,6 +105,8 @@ export function AdminView({
                   <OverviewTab overview={overview} />
                 ) : tab === 'people' ? (
                   <PeopleTab q={q} people={people} />
+                ) : tab === 'needs' ? (
+                  <NeedsTab needs={needs} />
                 ) : (
                   <InstallTab overview={overview} />
                 )}
