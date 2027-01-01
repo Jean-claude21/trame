@@ -3071,3 +3071,4 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 @media (max-width:760px){.home.first-day>*{min-width:0;max-width:100%}.askaim>div{flex-wrap:wrap}.askaim>div>input{flex:1 1 100%;min-width:0}.wsteps .wstep:not(.tall){display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 14px;align-items:start}.wsteps .wstep>:nth-child(n+3){grid-column:2;justify-self:start;margin:6px 0 0}}
 .by-hand>.form>.acts{margin-top:18px}.askaim.first label{font-family:var(--head)}
 .map .region-h .hmark{width:24px;height:24px}.map .mlist-app h2{display:flex;align-items:center;gap:10px}
+.asks-below{position:sticky;bottom:8px;z-index:2;display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;margin:10px auto 0;padding:0 16px 0 20px;border-radius:var(--pill);background:var(--butter);color:var(--text);font-weight:600;box-shadow:var(--sh-pop)}.asks-below .ico{transform:rotate(90deg)}

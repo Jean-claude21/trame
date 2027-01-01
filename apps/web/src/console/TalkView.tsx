@@ -45,6 +45,7 @@ import { Drawing } from './Drawing.tsx';
 import { Gave, GiveButton, GivingRow, useGiving } from './Giving.tsx';
 import { Used, Working } from './AtWork.tsx';
 import { shapeOf, visualName } from './VisualBlock.tsx';
+import { AsksBelow } from './AsksBelow.tsx';
 import { AiNearEnd } from './AiToday.tsx';
 import { ServicesAsked } from './ServiceWork.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -501,6 +502,7 @@ function Words() {
           {errorText(talk.error)}
         </p>
       ) : null}
+      <AsksBelow box={box} />
     </div>
   );
 }
@@ -696,7 +698,10 @@ function Did({ id }: Readonly<{ id: string }>) {
     }
   }
   return (
-    <div className={`did${change?.state === 'proposed' ? ' asks' : ''}`}>
+    <div
+      className={`did${change?.state === 'proposed' ? ' asks' : ''}`}
+      data-asks={change?.state === 'proposed' ? true : undefined}
+    >
       <Icon
         name={
           change?.state === 'undone'
@@ -763,7 +768,7 @@ function Waits({ id }: Readonly<{ id: string }>) {
   }, [id, revision]);
   if (!waiting) return null;
   return (
-    <div className="blk waits">
+    <div className="blk waits" data-asks>
       <WaitingCall
         waiting={waiting}
         onDecided={(state, text) => {

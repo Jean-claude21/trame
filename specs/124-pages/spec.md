@@ -24,3 +24,4 @@ The calendar, mail, files, map, skills, history and administration take the look
 | S5  | The map, the bar and the phone list show the same mark for a topic                                |
 | S6  | Light, dark, French, English, 1280 and 390: no sideways scroll, no error                          |
 | S7  | A sentence sent from the field makes a topic                                                      |
+| S8  | In the conversation, a yes asked below the screen is signalled and reached in one touch           |

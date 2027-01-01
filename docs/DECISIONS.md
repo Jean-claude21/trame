@@ -1249,3 +1249,4 @@ Pris le 01/01/2027 (spec 124).
 - **Les sujets prêts viennent ensuite, le formulaire à la main en dernier**, replié. Il reste entier.
 - **Le premier jour garde toutes ses étapes** : la note, le rappel, l'assistant, le téléphone, sous « Ensuite, quand tu veux ».
 - **Un sujet a partout la même marque** : dans la barre, sur la carte et au téléphone.
+- **Un accord demandé n'est jamais caché** : une longue réponse se lit depuis son début, et un bouton jaune mène à ce qui attend plus bas.
