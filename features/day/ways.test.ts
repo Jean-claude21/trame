@@ -16,7 +16,7 @@ import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { PLANS_MIGRATIONS } from '@trame/plans';
 import { STRUCTURE_MIGRATIONS, structureRoutes } from '@trame/structure';
 import { ROUTINES_MIGRATIONS, routinesRoutes, runDue, type RoutineDeps } from '@trame/routines';
-import { ENTRIES_MIGRATIONS, entriesRoutes } from './index.ts';
+import { ENTRIES_MIGRATIONS, entriesRoutes } from '@trame/entries';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 const PUBLIC = 'https://console.test';
