@@ -1231,3 +1231,12 @@ Pris le 01/01/2027 (spec 122).
 - **Vert : c'est fait, et ça s'annule. Jaune : ça attend ton oui.** Les mêmes couleurs que sur l'accueil.
 - **« À corriger » commence le message suivant.** « C'est bon » n'apparaît que lorsqu'une compétence a servi, parce que là seulement le retour est gardé. Un bouton qui n'apprend rien à Trame serait un mensonge.
 - **Le fil dessiné ne s'affiche que pendant un appel**, quand il montre vraiment une voix.
+
+## D-115 — Les réglages répondent avant qu'on les ouvre
+
+Pris le 01/01/2027 (spec 123).
+
+- **Six questions au lieu de neuf onglets** : tes branchements, ce qui marche tout seul, ton IA, toi, l'espace, forfait et données. Chaque carte montre l'état d'aujourd'hui.
+- **Rien n'a disparu** : chaque onglet garde sa page et son adresse.
+- **Ce qui se fait d'un geste se fait depuis la carte** : couper une routine, changer de langue.
+- **Un réglage se cherche par son nom**, sans savoir où il est rangé.

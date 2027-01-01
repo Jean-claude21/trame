@@ -1,11 +1,11 @@
 import { MemberFace } from './Face.tsx';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Invitation, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
-import { PageHead } from './Shell.tsx';
+import { SettingsHome } from './SettingsHome.tsx';
 import { ROLE_HINT, ROLE_NAME } from './roles.ts';
 import { AccountsSection } from './AccountsSection.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
@@ -22,7 +22,7 @@ import { Tidy } from './Tidy.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
 import { FollowsSection } from './FollowsSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
-import { SETTINGS_TABS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
+import { groupName, groupOf, SETTINGS_GROUPS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
 import { TypeOptions } from './TypeOptions.tsx';
 import { SharesSection } from '@/shares/SharesSection.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -37,7 +37,7 @@ export function SettingsView({
   accesses,
   url,
 }: Readonly<{
-  /** None asked: the phone shows the list, the computer the first. */
+  /** None asked: the overview. */
   tab?: SettingsTab | undefined;
   /** Back from the store: the offer paid there. */
   paid?: string | undefined;
@@ -57,14 +57,6 @@ export function SettingsView({
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // On a phone the row of tabs scrolls: the one open is brought into view.
-  const tabs = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const row = tabs.current;
-    const open = row?.querySelector<HTMLElement>('[aria-current]');
-    if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.clientWidth) / 2;
-  }, [tab]);
-
   async function act(run: () => Promise<unknown>, done: string) {
     try {
       setError(null);
@@ -77,6 +69,8 @@ export function SettingsView({
       return false;
     }
   }
+  if (!asked) return <SettingsHome accesses={accesses} routines={routines} />;
+  const group = groupOf(tab);
   const base = `/v1/spaces/${space.id}`;
   const rename = (e: FormEvent) => {
     e.preventDefault();
@@ -94,26 +88,32 @@ export function SettingsView({
 
   return (
     <>
-      <PageHead title={m.nav_settings()} sub={space.name} />
-      <nav
-        ref={tabs}
-        className={`vtabs settings-tabs${asked ? '' : ' all'}`}
-        aria-label={m.nav_settings()}
-      >
-        {SETTINGS_TABS.map((t) => (
-          <Link
-            key={t}
-            className={t === tab ? 'vt on' : 'vt'}
-            to="/s/$space/settings"
-            params={{ space: space.id }}
-            search={{ tab: t }}
-            aria-current={t === tab ? 'page' : undefined}
-          >
-            {TAB_NAME[t]()}
+      <div className="ph set-ph">
+        <div>
+          <Link className="set-back" to="/s/$space/settings" params={{ space: space.id }}>
+            <Icon name="i-back" />
+            {m.settings_back()}
           </Link>
-        ))}
-      </nav>
-      <div className={`pb settings${asked ? '' : ' unasked'}`}>
+          <h1>{groupName(group, space.name)}</h1>
+        </div>
+      </div>
+      {SETTINGS_GROUPS[group].length > 1 ? (
+        <nav className="seg set-tabs" aria-label={groupName(group, space.name)}>
+          {SETTINGS_GROUPS[group].map((t) => (
+            <Link
+              key={t}
+              className={t === tab ? 'on' : ''}
+              to="/s/$space/settings"
+              params={{ space: space.id }}
+              search={{ tab: t }}
+              aria-current={t === tab ? 'page' : undefined}
+            >
+              {TAB_NAME[t]()}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="pb settings">
         {error ? (
           <p className="err" role="alert">
             {error}

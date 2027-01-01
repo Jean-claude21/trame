@@ -976,8 +976,6 @@ a.it{color:inherit;text-decoration:none}
 .takeover-ask{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
 .takeover-ask q{flex:1;color:var(--text);quotes:none;font-size:15px}
 /* Audit 028: settings in tabs; each tab a readable column, centred in the panel. */
-.settings-tabs{overflow-x:auto;scrollbar-width:none}
-.settings-tabs .vt{white-space:nowrap;text-decoration:none}
 .pb.settings{max-width:760px;width:100%;margin:0 auto}
 /* Audit 028: what works for the person right now, under the greeting. */
 .plugged{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 4px;font-size:14px}
@@ -2547,11 +2545,6 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
   .tbl.grid .gline td{border:0;padding:10px 0}
   .tbl.grid tfoot tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 14px 20px}
   .tbl.grid tfoot td{padding:0;border:0;background:none}
-  /* Settings: a list, then one page. */
-  .settings-tabs:not(.all),.settings.unasked{display:none}
-  .settings-tabs.all{display:block;height:auto;overflow:visible;padding:8px 0 90px;border:0}
-  .settings-tabs.all .vt,.settings-tabs.all .vt.on{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;border-bottom:1px solid var(--b1);font-size:16px;font-weight:500;color:var(--text);box-shadow:none;background:none}
-  .settings-tabs.all .vt::after{content:'';width:7px;height:7px;border-right:1.5px solid var(--text-3);border-bottom:1.5px solid var(--text-3);transform:rotate(-45deg)}
   /* The calendar: where one is, then the hours. */
   .cal-sources{padding:6px 10px 0;gap:4px}
   .cal-sources .lk{min-height:44px}
@@ -2983,3 +2976,38 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 }
 @media (max-width:760px){.talk.page{--side:16px}.page.talk .tfield{margin:0 auto 10px;width:calc(100% - 20px)}.talkbox{border-radius:0}.talk-b{width:44px;min-height:44px}.ans-acts .btn{min-height:44px}}
 .home .lines{grid-template-columns:minmax(0,1fr)}
+
+/* 123 settings: six questions with their answer, then one page each */
+.set-ph{align-items:flex-start}.set-ph .sub{margin:0;min-height:31px}
+.set-find{display:flex;align-items:center;gap:10px;width:270px;max-width:100%;height:44px;padding:0 18px;border-radius:var(--pill);background:var(--sec);color:var(--text-2)}
+.set-find input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text);font-size:15.5px;box-shadow:none}.set-find input::placeholder{color:var(--text-2);opacity:1}.set-find:focus-within{outline:2px solid var(--focus)}
+.pb.set-home{padding-top:10px}
+.sets{display:grid;grid-template-columns:1.22fr 1fr 1fr;gap:18px;align-content:start}.pb.set-home{align-content:start}
+.set{display:flex;flex-direction:column;min-width:0;min-height:256px;padding:12px 22px 20px;border-radius:var(--r4);background:var(--section)}
+.set h2{font:600 19px/1.3 var(--head);letter-spacing:0;margin:0}
+.set h2 a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:inherit;text-decoration:none}.set h2 .ico{width:18px;height:18px;transition:transform var(--dur-fast)}.set h2 a:hover .ico{transform:translateX(4px)}
+.set-in{flex:1;display:flex;align-items:center;gap:18px;padding:12px 0;min-width:0}
+.set>p{margin:0;color:var(--text-2);font-size:14.5px;line-height:1.45;min-height:42px;text-wrap:pretty}
+.set .btn.white{background:var(--panel)}.set .btn.white:hover{background:var(--sec)}
+.set-logos{display:flex}.set-logos>*{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--panel);box-shadow:0 0 0 4px var(--set-bg);color:var(--acc-ink)}.set-logos>*+*{margin-left:-7px}.set-logos .ico{width:28px;height:28px}.set-logos a .ico{width:20px;height:20px}.set-logos a:hover{background:var(--lav)}.set-logos .bad{background:var(--peach)}
+.set{--set-bg:color-mix(in oklab,var(--acc-fill) 6%,var(--panel))}
+.set-autos{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px}.set-autos li{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:1.35}.set-autos li>span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.set .sw,.settings .sw,.set-autos .sw{width:44px;height:26px;border-radius:13px}.set .sw::after,.settings .sw::after{top:3px;left:21px;width:20px;height:20px}.set .sw.off::after,.settings .sw.off::after{left:3px}
+.set-bird{width:120px;height:120px;margin:0 auto;border-radius:50%;background:var(--peach);display:grid;place-items:center}.set-bird svg{width:104px;height:104px}
+.set .face{width:72px;height:72px;font-size:28px}.set .faces .face{width:62px;height:62px;font-size:22px;box-shadow:0 0 0 4px var(--set-bg)}.set .faces .face+.face{margin-left:-14px}
+.set-who{display:grid;gap:8px;justify-items:start;min-width:0}.set-who b{font:600 19px/1.3 var(--head);overflow-wrap:anywhere}.set-who small{color:var(--text-2);font-size:14.5px}.set .seg{background:var(--panel)}.set .seg button.on{background:var(--lav)}
+.set .ring .ring-d{stroke:var(--green)}
+.set-left{display:grid;text-align:center}.set-left b{font:600 23px/1.1 var(--head)}.set-left small{font:400 13px/1.3 var(--sans);color:var(--text-2)}
+.set-found{list-style:none;margin:0;padding:0;max-width:760px;display:grid;gap:4px}.set-found a{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 18px;border-radius:24px;color:var(--text);text-decoration:none}.set-found a:hover{background:var(--section)}.set-found a>span{flex:1}.set-found b{display:block;font-weight:550}.set-found small{color:var(--text-2);font-size:14px}
+.set-back{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 16px 0 10px;margin:0 0 14px -4px;border-radius:var(--pill);background:var(--sec);color:var(--text);font-size:14.5px;font-weight:550;text-decoration:none}.set-back:hover{background:var(--sec-h)}.set-back .ico{width:16px;height:16px}
+.set-tabs{align-self:flex-start;margin:0 36px 18px}.set-tabs a{text-decoration:none}
+.pb.settings{margin:0;max-width:none}.pb.settings>*{max-width:760px}
+.settings .form.row{align-items:flex-end}.settings .form.row .field{margin-bottom:0}.settings .form.row .btn{min-height:42px}.settings .form.row+p{margin-top:12px}.settings .muted{text-wrap:pretty}
+@container panel (max-width:900px){.sets{grid-template-columns:1fr 1fr}}
+@container panel (max-width:600px){.sets{grid-template-columns:1fr;gap:12px}.set{min-height:0}.set>p{min-height:0}.set-find{width:100%}}
+@media (max-width:760px){.set-ph{padding:18px 18px 8px}.set-tabs{margin:0 18px 14px}.set-back{min-height:44px}.set-tabs a{min-height:44px}}
+/* One checkbox everywhere, in the colours of the page rather than the browser's grey. */
+input[type=checkbox]:not([role=switch]){appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid var(--hard);border-radius:7px;background:var(--panel) center/14px no-repeat;cursor:pointer;vertical-align:-4px;transition:background-color var(--dur-fast)}
+input[type=checkbox]:not([role=switch]):checked{border-color:var(--acc-fill);background-color:var(--acc-fill);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.6 4.6L19 7.6'/%3E%3C/svg%3E")}
+input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
+@media (forced-colors:active){input[type=checkbox]:not([role=switch]){appearance:auto}}
