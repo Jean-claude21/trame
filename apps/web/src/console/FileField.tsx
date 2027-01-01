@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Icon } from '@trame/design';
-import { type Change, type Entry, type Field } from './api.ts';
+import { type Entry, type Field } from './api.ts';
 import { useConsole } from './context.tsx';
 import { FileBox, useDrop } from './FilesView.tsx';
 import { typeById } from './format.ts';
