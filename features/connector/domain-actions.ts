@@ -425,6 +425,12 @@ export const ACTIONS: Record<string, TrameAction> = {
     input: '{mascot:"weaver"|"ball"|"cat"}',
     needs: { mascot: ['weaver', 'ball', 'cat'] },
   },
+  need_note: {
+    does: 'notes for the team, without their name, something Trame could not do; they are told once it can',
+    route: 'POST /v1/me/needs',
+    input: '{need:<in English, two to six words: no name, address, link nor figure>}',
+    yes: true,
+  },
   ready_add: {
     does: 'adds a ready app to a space, with its collections, views, skill and reminders; undone like any change',
     route: 'POST /v1/spaces/:space/ready/:app',
@@ -568,6 +574,8 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
     why: 'the platform, not their life',
     page: 'administration',
   },
+  'GET /v1/admin/needs': { why: 'the platform, not their life', page: 'administration' },
+  'POST /v1/admin/needs/met': { why: 'the platform, not their life', page: 'administration' },
   'GET /v1/spaces/:/changes/sources': { why: 'only draws the filters of a screen' },
   'GET /v1/spaces/:/files/:/content': { why: 'the bytes; show gives the words and the link' },
   'GET /v1/shared/:/files/:/content': { why: 'the bytes; the person opens them in Trame' },

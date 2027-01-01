@@ -421,6 +421,25 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect(asked.at(-1)!.instructions).toMatch(/- Courrier: \w+/);
   });
 
+  it('102: a service asked for shows its card; connected, the work goes on', async () => {
+    const offer = { covers: 'pages', auth: 'none' as const, ready: true };
+    tools.offered = [{ id: 'pages', name: 'Carnet', address: 'https://pages.test', ...offer }];
+    steps = [{ calls: [['tools', { connect: 'carnet' }]] }, { text: 'Connecte Carnet.' }];
+    const events = await say({ text: 'Cherche dans mon carnet' });
+    const talk = events[0]!.id as string;
+    expect(events.find((e) => e.type === 'shown')?.shown).toEqual({ kind: 'connect', id: 'pages', name: 'Carnet' }); // prettier-ignore
+    // Said too early: Trame does not believe it.
+    await say({ talk, after: { kind: 'connect', id: 'pages' } });
+    expect(JSON.stringify(asked.at(-1)!.items.at(-1))).toContain('not connected yet');
+    await json('POST', '/v1/me/tools', { name: 'Carnet', address: 'https://pages.test', auth: 'none', preset: 'pages' }); // prettier-ignore
+    await say({ talk, after: { kind: 'connect', id: 'pages' } });
+    expect(JSON.stringify(asked.at(-1)!.items.at(-1))).toContain('Go on with what I had asked');
+    const { tools: mine } = await json('GET', '/v1/me/tools');
+    const added = mine.find((t: Json) => t.preset === 'pages');
+    await call('DELETE', `/v1/me/tools/${added.id}`);
+    tools.offered = [];
+  });
+
   it('051: aloud, the same tools and rights; what is said is kept and counted', async () => {
     const talks = `/v1/spaces/${space}/talk`;
     const { talk, addresses } = await json('POST', `${talks}/call`, { title: 'À la voix' });

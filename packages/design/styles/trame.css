@@ -2380,3 +2380,6 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .kept-trial span{min-width:0;overflow-wrap:anywhere}
 .kept-trial small{display:block;color:var(--text-2)}
 .kept-trial .btn{min-height:44px;flex:none}
+/* A service to connect, in the middle of a conversation (spec 102). */
+.linkup{width:100%}
+.adm-lead:not(:empty){margin-bottom:14px}

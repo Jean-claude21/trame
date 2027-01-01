@@ -254,12 +254,16 @@ export const REACH =
 export const TOOLS_TOOL = {
   name: 'tools',
   description:
-    'The outside tools the person connected (mail, notes, calendars, catalogues…). Without tool: their names and what each one covers. With tool and words: the closest actions, with what each takes. Look here before use_tool.',
+    'Everything that can be done for the person, by Trame or an outside tool. With words alone: what can do it, ready or one step away. Without anything: the tools they connected and what each covers. With tool and words: its closest actions, with what each takes. With connect: shows them the card that connects one not there yet. Look here before use_tool, and before saying something cannot be done.',
   schema: {
     type: 'object',
     properties: {
       tool: { type: 'string', description: 'A tool’s name.' },
-      words: { type: 'string', description: 'What you want to do, in English, a few words.' },
+      words: {
+        type: 'string',
+        description: 'What you want to do, a few words, in English whatever language they speak.',
+      },
+      connect: { type: 'string', description: 'A tool that is offered and not connected.' },
     },
   },
 };

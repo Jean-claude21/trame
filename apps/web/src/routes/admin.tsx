@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
 import { ADMIN_TABS, AdminView, type AdminTab } from '@/admin/AdminView.tsx';
-import type { Overview, People } from '@/admin/data.ts';
+import type { Need, Overview, People } from '@/admin/data.ts';
 import { ApiError, read } from '@/console/api.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -15,11 +15,12 @@ export const Route = createFileRoute('/admin')({
   loaderDeps: ({ search }) => ({ q: search.q ?? '' }),
   loader: async ({ deps }) => {
     try {
-      const [overview, people] = await Promise.all([
+      const [overview, people, { needs }] = await Promise.all([
         read<Overview>('/v1/admin/overview'),
         read<People>(`/v1/admin/people?q=${encodeURIComponent(deps.q)}`),
+        read<{ needs: Need[] }>('/v1/admin/needs'),
       ]);
-      return { overview, people };
+      return { overview, people, needs };
     } catch (error) {
       // To anyone else, the address leads nowhere.
       if (error instanceof ApiError && error.status === 403) throw notFound();
@@ -39,7 +40,15 @@ export const Route = createFileRoute('/admin')({
   ),
   component: () => {
     const { tab, q } = Route.useSearch();
-    const { overview, people } = Route.useLoaderData();
-    return <AdminView tab={tab ?? 'overview'} q={q ?? ''} overview={overview} people={people} />;
+    const { overview, people, needs } = Route.useLoaderData();
+    return (
+      <AdminView
+        tab={tab ?? 'overview'}
+        q={q ?? ''}
+        overview={overview}
+        people={people}
+        needs={needs}
+      />
+    );
   },
 });

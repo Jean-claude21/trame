@@ -38,6 +38,9 @@ importers:
       '@hono/node-server':
         specifier: ^2.1.3
         version: 2.1.13(hono@4.13.27)
+      '@trame/abilities':
+        specifier: workspace:*
+        version: link:../../features/abilities
       '@trame/access':
         specifier: workspace:*
         version: link:../../features/access
@@ -299,6 +302,31 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
 
+  features/abilities:
+    dependencies:
+      '@trame/accounts':
+        specifier: workspace:*
+        version: link:../accounts
+      '@trame/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@trame/tools':
+        specifier: workspace:*
+        version: link:../tools
+      hono:
+        specifier: ^4.13.12
+        version: 4.13.27
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+    devDependencies:
+      '@trame/spaces':
+        specifier: workspace:*
+        version: link:../spaces
+      '@trame/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
   features/access:
     dependencies:
       '@trame/accounts':
@@ -382,6 +410,9 @@ importers:
 
   features/assistant:
     dependencies:
+      '@trame/abilities':
+        specifier: workspace:*
+        version: link:../abilities
       '@trame/accounts':
         specifier: workspace:*
         version: link:../accounts
@@ -468,6 +499,9 @@ importers:
 
   features/connector:
     dependencies:
+      '@trame/abilities':
+        specifier: workspace:*
+        version: link:../abilities
       '@trame/access':
         specifier: workspace:*
         version: link:../access

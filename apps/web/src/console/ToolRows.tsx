@@ -44,7 +44,7 @@ export function useSheet() {
 }
 
 /** Adds a service, then sends the person to its own sign-in when it has one. */
-export function useAddTool(back: () => string) {
+export function useAddTool(back: () => string, added?: () => void) {
   const { refresh, toast } = useConsole();
   const open = useSheet();
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,7 @@ export function useAddTool(back: () => string) {
     try {
       const tool = await call<Tool>('POST', '/v1/me/tools', input);
       if (tool.state === 'sign_in' && !(await signInTool(tool.id, back()))) return;
+      if (added && tool.state === 'connected') return added();
       toast(
         tool.state === 'broken' ? troubleOf(tool) : m.toast_tool_added({ name: tool.name }),
         tool.state === 'broken' ? { refused: true } : {},
@@ -227,8 +228,14 @@ export function AccountRow({
 export function OfferedRow({
   offer: o,
   back,
-}: Readonly<{ offer: OfferedTool; back: () => string }>) {
-  const { add, busy } = useAddTool(back);
+  added,
+}: Readonly<{
+  offer: OfferedTool;
+  back: () => string;
+  /** What follows once it is there, instead of opening its sheet. */
+  added?: () => void;
+}>) {
+  const { add, busy } = useAddTool(back, added);
   const [asks, setAsks] = useState(false);
   const [key, setKey] = useState('');
   const how = o.auth === 'key' ? m.tools_needs_key() : m.tools_needs_account();

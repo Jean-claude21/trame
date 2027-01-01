@@ -13,6 +13,7 @@ import { aloud, placedIn, unplaced } from '@trame/render';
 import { Placing } from '@/render/fences.tsx';
 import { errorText } from '@/account/errors.ts';
 import { call, canApply, type Change } from './api.ts';
+import { ConnectCard } from './ConnectCard.tsx';
 import { failure, KeptFile, useConsole } from './context.tsx';
 import { summaryOf } from './format.ts';
 import { Markdown } from '@/render/Markdown.tsx';
@@ -622,6 +623,7 @@ export function Beside({ shown }: Readonly<{ shown: Shown }>) {
         ))}
       </nav>
     );
+  if (shown.kind === 'connect') return <ConnectCard id={shown.id} name={shown.name} />;
   return shown.kind === 'change' ? <Did id={shown.id} /> : <Waits id={shown.id} />;
 }
 

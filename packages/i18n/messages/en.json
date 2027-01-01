@@ -3277,5 +3277,32 @@
   "act_send_message": "Send a message",
   "act_reply": "Answer",
   "mail_box_silent": "{name} did not answer the last reading. The other mailboxes carry on.",
-  "error_files_too_large": "The attached files are over 25 MB together. Remove one."
+  "error_files_too_large": "The attached files are over 25 MB together. Remove one.",
+  "adm_needs": "Needs",
+  "adm_needs_lead": "What people asked for and nothing could do. They agreed to have the need noted; their name is not shown.",
+  "adm_needs_none": "No need noted.",
+  "adm_need_met": "It is available",
+  "connect_done": "{name} is connected.",
+  "connect_not_done": "The connection did not go through. You can try again from the conversation.",
+  "error_invalid_need": "Write the need in a few words, without an address, a link or a number.",
+  "adm_need_people": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} person",
+        "countPlural=other": "{count} people"
+      }
+    }
+  ],
+  "adm_need_told": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} person told by e-mail.",
+        "countPlural=other": "{count} people told by e-mail."
+      }
+    }
+  ]
 }

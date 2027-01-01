@@ -168,6 +168,8 @@ export type Shown =
   | { kind: 'visual'; id: string; visual: Visual }
   | { kind: 'change'; id: string; state: 'applied' | 'proposed' }
   | { kind: 'call'; id: string }
+  /** A service to connect, by what it is offered as (spec 102). */
+  | { kind: 'connect'; id: string; name: string }
   /** The pages an answer comes from: always seen, whatever the words cite (spec 071). */
   | { kind: 'sources'; id: string; pages: Source[] }
   /** A connected service that worked for this answer, and what it did (spec 085). */
@@ -199,7 +201,13 @@ export const TalkInput = z
     talk: z.uuid().optional(),
     text: z.string().trim().max(8000).default(''),
     /** What the person just accepted (a call to a tool, a proposed Change): Trame goes on from there. */
-    after: z.object({ kind: z.enum(['call', 'change']), id: z.uuid() }).optional(),
+    after: z
+      .union([
+        z.object({ kind: z.enum(['call', 'change']), id: z.uuid() }),
+        /** A service connected from the card, by what it is offered as. */
+        z.object({ kind: z.literal('connect'), id: z.string().min(1).max(40) }),
+      ])
+      .optional(),
     files: z.array(GivenFile).max(6).default([]),
     /** What the person has on screen: Trame knows what « this » is. */
     on: z.string().max(300).default(''),
@@ -236,6 +244,11 @@ const ShownInput = z.discriminatedUnion('kind', [
     state: z.enum(['applied', 'proposed']),
   }),
   z.object({ kind: z.literal('call'), id: z.uuid() }),
+  z.object({
+    kind: z.literal('connect'),
+    id: z.string().min(1).max(40),
+    name: z.string().max(60),
+  }),
   z.object({
     kind: z.literal('used'),
     id: z.string().min(1).max(40),
@@ -439,7 +452,8 @@ export function instructionsFor(ask: {
     ask.on ? `On their screen: ${ask.on}. « This » or « here » usually means it.` : null,
     ask.tools.length
       ? `Connected tools, and what each covers:\n${ask.tools.join('\n')}\nUse them through tools then use_tool. ${ask.reach} When the person names one, the answer comes from it, never from what Trame holds.`
-      : 'No outside tool is connected; the person connects them in Settings › Services (« Réglages › Services » in French).',
+      : 'No outside tool is connected.',
+    'Something you cannot do yourself, or that lives elsewhere: call tools {words} with the need before you answer. It says what does it, shows the card to connect what is missing, or what to do when nothing does it.',
   ];
   const how = [
     'Do it rather than explain how. Look first (find) instead of asking what Trame already knows; ask one short question only when the answer changes what you do.',
@@ -510,7 +524,9 @@ export function recall(shown: Shown[]): string {
             ? `used ${s.name}${s.does ? `: ${s.does}` : ''}`
             : s.kind === 'sources'
               ? `sources shown: ${s.pages.map((p) => p.url).join(', ')}`
-              : `asked the person’s word on call ${s.id}`,
+              : s.kind === 'connect'
+                ? `offered to connect ${s.name}`
+                : `asked the person’s word on call ${s.id}`,
   );
   return said.length ? `\n[${said.join('; ')}]` : '';
 }

@@ -1024,3 +1024,14 @@ Pris le 01/01/2027 (spec 101).
 - **Lire seul est permis au départ**, et s'arrête d'un geste ; ce qui était deviné est alors oublié.
 - **Rien n'interroge la base** : la lecture suit une écriture, et seul ce qui a changé est relu.
 - **Aucune mémoire d'IA ajoutée** (Mem0, Graphiti) : la personne ne pourrait ni la voir ni la corriger.
+
+## D-095 — Une seule fiche pour tout ce qui peut être fait
+
+Pris le 01/01/2027 (spec 102).
+
+- **Trame, un service relié, un service à relier** : la même fiche, remplie par le code depuis ce que le service déclare. Ajouter un service ne demande aucune ligne de code.
+- **On cherche par besoin, par le code** : ce qui est prêt d'abord, puis ce qui est à un pas. Un service nommé passe toujours devant.
+- **À un pas, le pas est montré** : la carte pour relier est dans la conversation, et le travail reprend ensuite.
+- **Rien ne le fait : c'est dit**, le reste est fait, et le besoin est noté après un seul oui, sans nom. L'administration voit combien, jamais qui.
+- **Jamais deux envois** : seul ce qui lit se redemande.
+- **Aucun moteur de recherche ajouté** : quelques centaines de fiches se classent par leurs mots.

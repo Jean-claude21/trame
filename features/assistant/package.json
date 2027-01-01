@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@trame/abilities": "workspace:*",
     "@trame/accounts": "workspace:*",
     "@trame/connector": "workspace:*",
     "@trame/contracts": "workspace:*",
