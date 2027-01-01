@@ -37,6 +37,8 @@ export const Step = z.discriminatedUnion('use', [
         z.enum(['text', 'number', 'yes_no', 'list']),
       )
       .optional(),
+    /** Many things to weigh at once: the strong AI does it. */
+    hard: z.boolean().optional(),
   }),
 ]);
 export type Step = z.infer<typeof Step>;
@@ -70,6 +72,8 @@ export interface Unit {
 
 /** Above this many at once, the person is asked first. */
 export const MANY = 10;
+/** What one work may cost before asking, in millionths of a euro; a yes gives it as much again. */
+export const MOST_MICRO = 250_000;
 /** The most one step may do, even after a yes. */
 export const MOST = 100;
 /** What reads is tried again; what acts never is, by itself. */

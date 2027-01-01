@@ -1,3 +1,4 @@
+import { spendingFor } from '@trame/plans';
 import { AppError, withAccount, withSystem, type Database, type Scoped } from '@trame/platform';
 import { accountById, type Account } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
@@ -207,7 +208,9 @@ async function take(
   let wrong: string | null = null;
   for (const woken of fresh) {
     const verdict = judged
-      ? await deps.judge({ account, question: judged, about: woken.about })
+      ? await spendingFor({ routine: { id: rule.id }, behind: true }, () =>
+          deps.judge({ account, question: judged, about: woken.about }),
+        )
       : 'yes';
     if (verdict === 'no') await withSystem(db, (c) => note(c, rule, woken, 'no'));
     else if (verdict === 'unsure') unsure.push(woken);

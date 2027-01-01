@@ -11,12 +11,12 @@ export interface Limits {
   people: number;
   /** Calls to Trame's own AI in a month. */
   callSeconds: number;
-  /** What Trame's own services may cost in a month, in millionths of a euro (spec 093). */
-  servicesMicro: number;
+  /** What Trame's own AI and services may cost in a month, in millionths of a euro (spec 105). */
+  creditMicro: number;
 }
 export const LIMITS: Record<Plan, Limits> = {
-  free: { spaces: 1, apps: 3, people: 1, callSeconds: 10 * 60, servicesMicro: 200_000 },
-  plus: { spaces: 3, apps: null, people: 5, callSeconds: 60 * 60, servicesMicro: 1_000_000 },
+  free: { spaces: 1, apps: 3, people: 1, callSeconds: 10 * 60, creditMicro: 500_000 },
+  plus: { spaces: 3, apps: null, people: 5, callSeconds: 60 * 60, creditMicro: 2_500_000 },
 };
 
 export const CURRENCY = 'EUR';
@@ -28,6 +28,19 @@ export const OFFERS = {
 } as const;
 export type OfferId = keyof typeof OFFERS;
 export const OFFER_IDS = Object.keys(OFFERS) as OfferId[];
+
+/** Share of the month from which the person is told. */
+export const WARN_SHARE = 0.8;
+/** Share of the month kept for the conversation, once what runs by itself has stopped. */
+const RESERVE = 0.1;
+/** What one routine may cost in a month when nothing else is said. */
+export const ROUTINE_MICRO = 500_000;
+
+/** Whether Trame's AI may still think: what nobody waits for stops first. */
+export const mayThink = (
+  { month, used, extra }: { month: number; used: number; extra: number },
+  behind: boolean,
+) => month - used + extra > (behind ? 0 : -month * RESERVE);
 
 /** Days before the end when the person is told. */
 export const WARN_DAYS = 7;

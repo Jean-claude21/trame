@@ -1,3 +1,4 @@
+import { CreditNearEnd } from './ServicesUsed.tsx';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
@@ -187,6 +188,7 @@ export function Home({
         </p>
         <CallCard />
         <RemindHere />
+        <CreditNearEnd />
         <Plugged {...plugged} />
         <FirstSteps
           kept={entries.length > 0}

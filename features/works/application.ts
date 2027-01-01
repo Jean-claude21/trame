@@ -12,6 +12,7 @@ import {
   filled,
   givenBy,
   MANY,
+  MOST_MICRO,
   Missing,
   MOST,
   stateOf,
@@ -43,6 +44,8 @@ export interface Doing {
   routine?: string | undefined;
   /** Names this doing for good: written on the call, looked up after a stop. */
   unit: string;
+  /** What it costs is counted for it, up to this. */
+  work: { id: string; most: number };
 }
 /** What does the steps: Trame's gestures, the person's services, Trame's AI. Wired by the server. */
 export interface Hands {
@@ -59,6 +62,8 @@ export interface WorksDeps {
 }
 
 interface WorkRow {
+  /** The most it may cost, in millionths of a euro. */
+  most: number;
   id: string;
   accountId: string;
   spaceId: string;
@@ -107,7 +112,7 @@ export interface WorkView {
 }
 
 const WORK = `id, account_id as "accountId", space_id as "spaceId", name, origin, origin_id as "originId",
-  time_zone as "timeZone", about, chain, agreed, steps, state, detail, created_at as "createdAt", ended_at as "endedAt"`;
+  time_zone as "timeZone", about, chain, agreed, most_micro::int as most, steps, state, detail, created_at as "createdAt", ended_at as "endedAt"`;
 const UNIT = `id, step, item, input, state, tries, call_id as "callId", result, detail`;
 /** The most of an answer that is kept. */
 const KEPT = 60_000;
@@ -316,12 +321,20 @@ async function run(deps: WorksDeps, id: string): Promise<void> {
             input: unit.input,
             before,
             unit: unit.id,
+            work: { id, most: first.most },
             routine: first.origin === 'routine' ? (first.originId ?? undefined) : undefined,
           })
           .catch((error: unknown): Outcome => {
             if (!(error instanceof AppError)) deps.onError?.(error);
             return { state: 'failed', detail: error instanceof AppError ? error.code : 'broken' };
           });
+        // Its limit is reached before doing more: this part is done after a yes.
+        if (outcome.state === 'failed' && outcome.detail.includes('work_limit')) {
+          await withSystem(db, (c) =>
+            c.query(`update work_units set state = 'next', tries = 0 where id = $1`, [unit.id]),
+          );
+          return settle(deps, id, 'waiting', 'limit');
+        }
         const again = outcome.state === 'failed' && tries < triesOf(step);
         await withSystem(db, (c) =>
           c.query(
@@ -389,7 +402,8 @@ const write = (
 async function reopen(deps: WorksDeps, id: string, agreed = false) {
   await withSystem(deps.db, (c) =>
     c.query(
-      `update works set state = 'running', detail = null, ended_at = null, agreed = agreed or $2
+      `update works set state = 'running', detail = null, ended_at = null, agreed = agreed or $2,
+         most_micro = most_micro + case when detail = 'limit' then ${MOST_MICRO} else 0 end
        where id = $1 and state in ('waiting', 'failed')`,
       [id, agreed],
     ),
@@ -416,7 +430,7 @@ export async function decideWork(
   }
   const fits =
     answer === 'go'
-      ? work.state === 'waiting' && ['ask', 'many'].includes(work.detail ?? '')
+      ? work.state === 'waiting' && ['ask', 'many', 'limit'].includes(work.detail ?? '')
       : answer === 'done'
         ? work.state === 'waiting' && work.detail === 'unsure'
         : work.state === 'failed' || (work.state === 'waiting' && work.detail === 'unsure');

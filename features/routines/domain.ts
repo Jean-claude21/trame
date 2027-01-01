@@ -143,6 +143,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     kind: z.literal('ask'),
     text: z.string().trim().min(1).max(2000),
     skill: z.uuid().optional(),
+    /** The most it may cost in a month, in euros (spec 105). */
+    monthly: z.number().positive().max(100).optional(),
   }),
   /** The notes waiting to be filed are put in their place (spec 062); silent unless a way is given. */
   z.object({ kind: z.literal('tidy') }),
@@ -213,6 +215,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
     level: z.enum(['propose', 'ask', 'alone']).default('ask'),
     /** The most it does in a day; what is over waits for the person. */
     perDay: z.int().min(1).max(200).default(20),
+    /** The most it may cost in a month, in euros (spec 105). */
+    monthly: z.number().positive().max(100).optional(),
   }),
 ]);
 /** It uses the person's own services: theirs alone to set, change and run. */

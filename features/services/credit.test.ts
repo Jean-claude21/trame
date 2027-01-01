@@ -22,7 +22,14 @@ import {
   TOOLS_MIGRATIONS,
   type Tools,
 } from '@trame/tools';
-import { giveIn, PLANS_MIGRATIONS, sellPlans, serviceMeter, servicesUsed } from '@trame/plans';
+import {
+  giveIn,
+  LIMITS,
+  PLANS_MIGRATIONS,
+  sellPlans,
+  serviceMeter,
+  servicesUsed,
+} from '@trame/plans';
 import { serve, SERVICES_MIGRATIONS, type ServicesDeps } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
@@ -98,6 +105,8 @@ describe.skipIf(!adminUrl)('the credit of Trame’s own services (spec 093)', ()
     ).id as string;
 
   beforeAll(async () => {
+    // A small month, so that a few calls reach its end.
+    LIMITS.free.creditMicro = 200_000;
     test = await createTestDatabase(adminUrl!);
     db = createDatabase(test.url);
     await runMigrations(db, [
@@ -151,6 +160,7 @@ describe.skipIf(!adminUrl)('the credit of Trame’s own services (spec 093)', ()
     ).id;
   });
   afterAll(async () => {
+    LIMITS.free.creditMicro = 500_000;
     openHouse(null);
     sellPlans(false);
     await db?.end?.();

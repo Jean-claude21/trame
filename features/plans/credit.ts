@@ -1,23 +1,105 @@
 import { AppError, withAccount, withSystem, type Database, type Scoped } from '@trame/platform';
 import { planIn, plansOn } from './application.ts';
-import { LIMITS, paidFrom, settled } from './domain.ts';
+import { causeNow } from './cause.ts';
+import { LIMITS, mayThink, paidFrom, ROUTINE_MICRO, settled } from './domain.ts';
 
 /** The month in the calendar everyone shares: the credit comes back on its first day. */
 const MONTH = `date_trunc('month', now() at time zone 'utc') at time zone 'utc'`;
 /** A call that never said its end (the server stopped) gives back what it kept. */
 const LOST = '15 minutes';
 
+/** What services and the AI cost together, from the first day of the month. */
+const COSTS = `select price, bought, routine_id, work_id from service_uses
+    where account_id = $1 and created_at >= ${MONTH}
+  union all select price, bought, routine_id, work_id from ai_uses
+    where account_id = $1 and day >= (${MONTH})::date`;
+
+const sumIn = async (c: Scoped, sql: string, args: unknown[]) =>
+  Number((await c.query<{ n: string }>(sql, args)).rows[0]!.n);
+
 /** What the month has already given: what was bought is not of it. */
-const usedIn = async (c: Scoped, accountId: string) =>
-  Number(
-    (
-      await c.query<{ n: string }>(
-        `select coalesce(sum(price - bought), 0) as n from service_uses
-         where account_id = $1 and created_at >= ${MONTH}`,
-        [accountId],
-      )
-    ).rows[0]!.n,
+const usedIn = (c: Scoped, accountId: string) =>
+  sumIn(c, `select coalesce(sum(price - bought), 0) as n from (${COSTS}) u`, [accountId]);
+const routineIn = (c: Scoped, accountId: string, routineId: string) =>
+  sumIn(c, `select coalesce(sum(price), 0) as n from (${COSTS}) u where routine_id = $2`, [
+    accountId,
+    routineId,
+  ]);
+/** A work may go over the end of a month: all it cost is counted. */
+const workIn = (c: Scoped, workId: string) =>
+  sumIn(
+    c,
+    `select coalesce((select sum(price) from service_uses where work_id = $1), 0)
+       + coalesce((select sum(price) from ai_uses where work_id = $1), 0) as n`,
+    [workId],
   );
+
+/** A routine's own words: its name, and what it may cost in a month; told by who knows routines. */
+type About = { name: string | null; most: number | null };
+let aboutRoutine: (c: Scoped, routineId: string) => Promise<About> = async () => ({
+  name: null,
+  most: null,
+});
+export const knowRoutinesBy = (of: typeof aboutRoutine) => void (aboutRoutine = of);
+
+/** Euros counted for one dollar of AI. */
+let perDollar = 1;
+export const countDollarsAt = (rate: number) => void (perDollar = rate);
+
+/** Says no before the AI thinks: the work, the routine or the month has no more. */
+export async function checkCredit(db: Database, accountId: string): Promise<void> {
+  const { routine, work, behind = false } = causeNow();
+  await withSystem(db, async (c) => {
+    if (work && (await workIn(c, work.id)) >= work.most) throw new AppError('work_limit', 402);
+    if (routine) {
+      const most = (await aboutRoutine(c, routine.id)).most ?? ROUTINE_MICRO;
+      if ((await routineIn(c, accountId, routine.id)) >= most)
+        throw new AppError('service_limit', 402);
+    }
+    if (!plansOn()) return;
+    const extra = await sumIn(
+      c,
+      'select coalesce((select extra_micro from plans where account_id = $1), 0) as n',
+      [accountId],
+    );
+    const month = LIMITS[await planIn(c, accountId)].creditMicro;
+    if (!mayThink({ month, used: await usedIn(c, accountId), extra }, behind))
+      throw new AppError('service_credit', 402);
+  });
+}
+
+/** Counts what the AI really cost, in the transaction that adds it to the day. */
+export async function chargeIn(c: Scoped, accountId: string, dollarsMicro: number): Promise<void> {
+  const price = Math.ceil(dollarsMicro * perDollar);
+  if (price <= 0) return;
+  const { routine, work } = causeNow();
+  const name = routine ? (await aboutRoutine(c, routine.id)).name : null;
+  await c.query('insert into plans (account_id) values ($1) on conflict do nothing', [accountId]);
+  // The line is held: two at once each count the other.
+  const extra = await sumIn(
+    c,
+    'select extra_micro as n from plans where account_id = $1 for update',
+    [accountId],
+  );
+  let bought = 0;
+  if (plansOn()) {
+    const left = LIMITS[await planIn(c, accountId)].creditMicro - (await usedIn(c, accountId));
+    bought = Math.min(extra, price - Math.min(price, Math.max(0, left)));
+  }
+  await c.query(
+    `insert into ai_uses (account_id, routine_id, routine_name, work_id, price, bought)
+     values ($1, $2, $3, $4, $5, $6)
+     on conflict (account_id, day, routine_id, work_id) do update set
+       price = ai_uses.price + excluded.price, bought = ai_uses.bought + excluded.bought,
+       routine_name = coalesce(excluded.routine_name, ai_uses.routine_name)`,
+    [accountId, routine?.id ?? null, name, work?.id ?? null, price, bought],
+  );
+  if (bought)
+    await c.query('update plans set extra_micro = extra_micro - $2 where account_id = $1', [
+      accountId,
+      bought,
+    ]);
+}
 
 const giveBack = (c: Scoped, accountId: string, micro: number) =>
   micro > 0
@@ -43,7 +125,8 @@ export function serviceMeter(db: Database, { margin = 1 }: { margin?: number } =
       price: number;
       known: boolean;
     }): Promise<void> {
-      const { accountId, routineId = null, routineName = null, monthly } = ask;
+      const { accountId, routineId = null } = ask;
+      const { work } = causeNow();
       const price = ask.known ? ask.price : Math.ceil(ask.price * margin);
       await withSystem(db, async (c) => {
         await c.query('insert into plans (account_id) values ($1) on conflict do nothing', [
@@ -66,15 +149,14 @@ export function serviceMeter(db: Database, { margin = 1 }: { margin?: number } =
           [accountId],
         );
         const back = lost.rows.reduce((n, r) => n + Number(r.bought), 0);
-        if (monthly !== undefined && routineId) {
-          const spent = await c.query<{ n: string }>(
-            `select coalesce(sum(price), 0) as n from service_uses
-             where account_id = $1 and routine_id = $2 and created_at >= ${MONTH}`,
-            [accountId, routineId],
-          );
-          if (Number(spent.rows[0]!.n) + price > monthly) throw new AppError('service_limit', 402);
-        }
-        const month = LIMITS[await planIn(c, accountId)].servicesMicro;
+        const about = routineId ? await aboutRoutine(c, routineId) : null;
+        const routineName = ask.routineName ?? about?.name ?? null;
+        const most = ask.monthly ?? about?.most ?? ROUTINE_MICRO;
+        if (work && (await workIn(c, work.id)) + price > work.most)
+          throw new AppError('work_limit', 402);
+        if (routineId && (await routineIn(c, accountId, routineId)) + price > most)
+          throw new AppError('service_limit', 402);
+        const month = LIMITS[await planIn(c, accountId)].creditMicro;
         const from = plansOn()
           ? paidFrom(price, month - (await usedIn(c, accountId)), extra + back)
           : { bought: 0 };
@@ -82,9 +164,9 @@ export function serviceMeter(db: Database, { margin = 1 }: { margin?: number } =
         await giveBack(c, accountId, back);
         await c.query(
           `insert into service_uses (call, account_id, routine_id, service, price, bought, known,
-             routine_name)
-           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [ask.call, accountId, routineId, ask.service, price, from.bought, ask.known, routineName],
+             routine_name, work_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [ask.call, accountId, routineId, ask.service, price, from.bought, ask.known, routineName, work?.id ?? null], // prettier-ignore
         );
         if (from.bought)
           await c.query('update plans set extra_micro = extra_micro - $2 where account_id = $1', [
@@ -122,7 +204,7 @@ export interface ServicesUsed {
   month: number | null;
   used: number;
   bought: number;
-  /** By routine, then what was asked directly (no routine), the dearest first. */
+  /** By routine, then what was asked directly (no routine), the dearest first. `ai`: Trame's AI. */
   by: {
     routine: string | null;
     /** The routine's words, the last time it worked. */
@@ -135,7 +217,7 @@ export interface ServicesUsed {
 /** What the person used this month, in millionths of a euro. */
 export async function servicesUsed(db: Database, accountId: string): Promise<ServicesUsed> {
   return withAccount(db, accountId, async (c) => {
-    const month = plansOn() ? LIMITS[await planIn(c, accountId)].servicesMicro : null;
+    const month = plansOn() ? LIMITS[await planIn(c, accountId)].creditMicro : null;
     const used = await usedIn(c, accountId);
     const bought = await c.query<{ n: string }>(
       'select extra_micro as n from plans where account_id = $1',
@@ -148,10 +230,16 @@ export async function servicesUsed(db: Database, accountId: string): Promise<Ser
       runs: number;
       price: string;
     }>(
-      `select routine_id as routine, service, count(*)::int as runs, sum(price) as price,
-         (array_agg(routine_name order by created_at desc))[1] as name
-       from service_uses where account_id = $1 and created_at >= ${MONTH} and state <> 'failed'
-       group by routine_id, service order by sum(price) desc, count(*) desc limit 100`,
+      `select * from (
+         select routine_id as routine, service, count(*)::int as runs, sum(price) as price,
+           (array_agg(routine_name order by created_at desc))[1] as name
+         from service_uses where account_id = $1 and created_at >= ${MONTH} and state <> 'failed'
+         group by routine_id, service
+         union all
+         select routine_id, 'ai', count(distinct day)::int, sum(price),
+           (array_agg(routine_name order by day desc))[1]
+         from ai_uses where account_id = $1 and day >= (${MONTH})::date group by routine_id
+       ) u order by price desc, runs desc limit 100`,
       [accountId],
     );
     return {

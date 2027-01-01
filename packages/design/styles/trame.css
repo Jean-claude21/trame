@@ -2414,3 +2414,9 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .home .held,.held:has(+.held),.held:has(+.sec-h){margin-top:14px}
 .trial>ul{margin-top:10px}
 @media (max-width:760px){.rule-seg button{text-align:center;justify-content:center}}
+/* Little credit left, on the home page (spec 105). */
+.credit-near{flex-wrap:wrap;margin:0 0 14px}.credit-near span{flex:1 1 220px;text-wrap:pretty}.credit-near a{font-weight:550}
+@media (max-width:760px){.credit-near a{display:inline-flex;align-items:center;min-height:44px}}
+/* Little credit left, on the home page (spec 105). */
+.credit-near{flex-wrap:wrap;margin:0 0 14px}.credit-near span{flex:1 1 220px;text-wrap:pretty}.credit-near a{font-weight:550}
+@media (max-width:760px){.credit-near a{display:inline-flex;align-items:center;min-height:44px}}

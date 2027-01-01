@@ -10,11 +10,16 @@ import {
   type OwnModel,
 } from './domain.ts';
 
-export type AiDeps = Pick<AssistantDeps, 'db' | 'brain' | 'dailyLimit' | 'own' | 'onError'>;
+export type AiDeps = Pick<
+  AssistantDeps,
+  'db' | 'brain' | 'strong' | 'dailyLimit' | 'own' | 'onError'
+>;
 
 /** The AI that answers one person: Trame's within its day, or theirs within the limit they set. */
 export interface Ai {
   brain: Brain | null;
+  /** For what is hard, or what the first could not answer; null: there is only one. */
+  strong: Brain | null;
   mine: boolean;
   /** Says no once the day is spent. */
   check(): Promise<void>;
@@ -106,6 +111,7 @@ export async function aiOf(deps: AiDeps, accountId: string): Promise<Ai> {
   if (!own || !kept || !maker)
     return {
       brain: deps.brain,
+      strong: deps.strong ?? null,
       mine: false,
       check: () => checkLimit(deps, accountId),
       pay: (cost) => spend(db, accountId, cost),
@@ -119,6 +125,7 @@ export async function aiOf(deps: AiDeps, accountId: string): Promise<Ai> {
   const brain = maker.brain(key, model, kept.about?.address);
   return {
     mine: true,
+    strong: null,
     brain: told(brain, maker, async (broken) => {
       if (broken === state) return;
       state = broken;

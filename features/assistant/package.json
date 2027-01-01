@@ -16,6 +16,7 @@
     "@trame/contracts": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/render": "workspace:*",
     "@trame/spaces": "workspace:*",

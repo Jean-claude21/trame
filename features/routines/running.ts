@@ -1,3 +1,4 @@
+import { spendingFor } from '@trame/plans';
 import { needPlusIn } from '@trame/plans';
 import { AppError, withSystem, type Database, type Scoped } from '@trame/platform';
 import { waysOf } from '@trame/contracts';
@@ -21,7 +22,13 @@ import {
  * Trame's AI works outside any transaction: it writes through the pipe itself, and may take a while.
  * The routine says it is running, then how it went.
  */
-async function runAsk(
+/** What it costs is counted for the routine; woken by its hour, it stops before the conversation. */
+const runAsk = (...[db, deps, routine, ...rest]: Parameters<typeof askIt>): Promise<RunResult> =>
+  spendingFor({ routine: { id: routine.id }, behind: rest[3] !== null }, () =>
+    askIt(db, deps, routine, ...rest),
+  );
+
+async function askIt(
   db: Database,
   deps: RoutineDeps,
   routine: Routine,

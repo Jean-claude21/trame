@@ -1,3 +1,4 @@
+import { chargeIn, checkCredit } from '@trame/plans';
 import { randomUUID } from 'node:crypto';
 import { WORK } from './work-tool.ts';
 import { AppError, withAccount, withSystem, type Database, type Vault } from '@trame/platform';
@@ -104,6 +105,8 @@ import {
 export interface AssistantDeps {
   db: Database;
   brain: Brain | null;
+  /** The strong one, for what is hard; left out: the same does all. */
+  strong?: Brain | null;
   /** The AIs a person may bring their own key of (spec 089). */
   own?: { vault: Vault; makers: OwnMaker[] } | null;
   voice: Voice | null;
@@ -270,8 +273,9 @@ export async function spend(
   } = {},
 ) {
   if (cost <= 0 && seconds <= 0) return;
-  await withSystem(db, (c) =>
-    c.query(
+  await withSystem(db, async (c) => {
+    if (!counted) await chargeIn(c, accountId, cost);
+    await c.query(
       `insert into assistant_days (account_id, day, cost, spoken_seconds, call_seconds, counted_cost)
        values ($1, current_date, $2, $3, $4, $5)
        on conflict (account_id, day) do update set cost = assistant_days.cost + excluded.cost,
@@ -285,8 +289,8 @@ export async function spend(
         Math.round(call),
         counted ? Math.ceil(cost) : 0,
       ],
-    ),
-  );
+    );
+  });
 }
 export async function checkLimit(
   deps: Pick<AssistantDeps, 'db' | 'dailyLimit'>,
@@ -294,6 +298,7 @@ export async function checkLimit(
 ) {
   if ((await usageOf(deps.db, accountId)).limited >= deps.dailyLimit)
     throw new AppError('assistant_day_spent', 429);
+  await checkCredit(deps.db, accountId);
 }
 
 /** The month's calls in seconds, and how many the person may have (null: as many as they want). */
@@ -1411,19 +1416,34 @@ export async function workAlone(
 /** One reading with one gesture to answer by (spec 101): no tool of Trame, and its words are not kept. */
 export async function readAlone(
   deps: AssistantDeps,
-  ask: { accountId: string; instructions: string; text: string; tool: ToolDef },
+  ask: {
+    accountId: string;
+    instructions: string;
+    text: string;
+    tool: ToolDef;
+    /** Much to weigh at once: the strong AI answers at once. */
+    hard?: boolean;
+  },
 ): Promise<Record<string, unknown> | null> {
   const ai = await aiOf(deps, ask.accountId);
   if (!ai.brain) throw new AppError('assistant_unavailable', 409);
-  await ai.check();
-  const thought = await ai.brain.think({
-    instructions: ask.instructions,
-    items: [{ kind: 'said', who: 'person', text: ask.text }],
-    tools: [ask.tool],
-    cacheKey: `trame-read-${ask.tool.name}`,
-  });
-  await ai.pay(thought.cost);
-  return thought.calls.find((c) => c.name === ask.tool.name)?.args ?? null;
+  const needed = (ask.tool.schema as { required?: string[] }).required ?? [];
+  const strong = ai.strong ?? ai.brain;
+  // One climb at most: an answer that does not fit is asked once of the strong one.
+  for (const brain of ask.hard ? [strong] : [ai.brain, strong]) {
+    await ai.check();
+    const thought = await brain.think({
+      instructions: ask.instructions,
+      items: [{ kind: 'said', who: 'person', text: ask.text }],
+      tools: [ask.tool],
+      cacheKey: `trame-read-${ask.tool.name}`,
+    });
+    await ai.pay(thought.cost);
+    const given = thought.calls.find((c) => c.name === ask.tool.name)?.args;
+    if (given && needed.every((key) => given[key] !== undefined && given[key] !== null))
+      return given;
+  }
+  return null;
 }
 
 /** Work that only looks and hands over what it found (spec 083); its words are not kept. */

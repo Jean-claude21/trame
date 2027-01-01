@@ -212,7 +212,9 @@ export function WorkCard({
               ? m.work_unsure()
               : work.detail === 'many'
                 ? m.work_many({ count: many?.of ?? 0 })
-                : m.work_ask()}
+                : work.detail === 'limit'
+                  ? m.work_limit()
+                  : m.work_ask()}
           </p>
           {work.detail === 'unsure' ? (
             <>

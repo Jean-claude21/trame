@@ -434,6 +434,9 @@ importers:
       '@trame/files':
         specifier: workspace:*
         version: link:../files
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform
@@ -979,6 +982,9 @@ importers:
       '@trame/entries':
         specifier: workspace:*
         version: link:../entries
+      '@trame/plans':
+        specifier: workspace:*
+        version: link:../plans
       '@trame/platform':
         specifier: workspace:*
         version: link:../../packages/platform

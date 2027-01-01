@@ -137,7 +137,7 @@ export function PlanSection({ paid }: Readonly<{ paid?: string }>) {
             [m.plan_row_assistant(), true, true],
             [m.plan_row_apps(), '3', m.plan_no_limit()],
             [m.plan_row_calls(), m.plan_minutes({ n: 10 }), m.plan_minutes({ n: 60 })],
-            [m.plan_row_services(), euros(200_000), euros(1_000_000)],
+            [m.plan_row_services(), euros(500_000), euros(2_500_000)],
             [m.plan_row_spaces(), '1', '3'],
             [m.plan_row_people(), m.plan_join_only(), '5'],
             [m.plan_row_tidy(), false, true],

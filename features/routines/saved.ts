@@ -460,3 +460,14 @@ export async function onlyOne(
       .then((r) => r.rows[0] ?? null),
   );
 }
+
+/** A routine's name and what it may cost in a month, in millionths of a euro: for who counts. */
+export async function costOfRoutine(c: Scoped, id: string) {
+  const { rows } = await c.query<{ name: string | null; monthly: number | null }>(
+    `select coalesce(action->>'name', left(action->>'text', 80)) as name,
+         (action->>'monthly')::float as monthly from routines where id = $1`,
+    [id],
+  );
+  const { name = null, monthly = null } = rows[0] ?? {};
+  return { name, most: monthly === null ? null : Math.round(monthly * 1e6) };
+}

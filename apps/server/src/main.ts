@@ -32,6 +32,9 @@ import {
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
 import {
+  countDollarsAt,
+  knowRoutinesBy,
+  spendingFor,
   callSeconds,
   callSpent,
   localStore,
@@ -51,6 +54,7 @@ import {
   onlyOne,
   routinesRoutes,
   onRoutineEnded,
+  costOfRoutine,
   startRoutineClock,
   tellByRoutine,
   tidiedAt,
@@ -80,7 +84,7 @@ import {
   type AssistantDeps,
 } from '@trame/assistant';
 import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
-import { OPENAI, openaiBrain } from '@trame/adapter-openai';
+import { OPENAI } from '@trame/adapter-openai';
 import { CLAUDE } from '@trame/adapter-anthropic';
 import { GEMINI } from '@trame/adapter-gemini';
 import { anyService, ROUTERS, routed } from '@trame/adapter-routers';
@@ -363,6 +367,8 @@ const store: Store | null =
     : config.NODE_ENV === 'production'
       ? null
       : localStore(config.TRAME_PUBLIC_URL);
+countDollarsAt(config.TRAME_AI_RATE);
+knowRoutinesBy(costOfRoutine);
 sellPlans(Boolean(store));
 
 // What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
@@ -380,16 +386,21 @@ const connector: ConnectorDeps = {
 
 // Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
 // million tokens; what is read twice may cost less, so the day's count is never under the truth.
+const strongModel = (Array.isArray(OPENAI.models) ? OPENAI.models : []).find(
+  (x) => x.id === config.TRAME_AI_STRONG_MODEL,
+);
 const assistant: AssistantDeps | null = db
   ? {
       db,
       brain: config.TRAME_AI_KEY
-        ? openaiBrain({
-            apiKey: config.TRAME_AI_KEY,
-            model: config.TRAME_AI_MODEL,
-            price: { input: 0.1, output: 0.5 },
+        ? OPENAI.brain(config.TRAME_AI_KEY, {
+            id: config.TRAME_AI_MODEL,
+            input: 0.1,
+            output: 0.5,
           })
         : null,
+      strong:
+        strongModel && config.TRAME_AI_KEY ? OPENAI.brain(config.TRAME_AI_KEY, strongModel) : null,
       own: config.TRAME_SECRETS_KEY
         ? {
             vault: createVault(config.TRAME_SECRETS_KEY),
@@ -460,7 +471,7 @@ const ideas: IdeasDeps | null = assistant?.brain
 const learning = assistant?.brain
   ? startLearning({
       db: assistant.db,
-      read: (ask) => readAlone(assistant, ask),
+      read: (ask) => spendingFor({ behind: true }, () => readAlone(assistant, ask)),
       onError: (error) => log.error('understanding failed', { error }),
     })
   : null;
@@ -661,7 +672,9 @@ const features = db
         tools,
         originals,
         ways: [gmailWay, standardWay],
-        look: assistant?.brain ? (work) => lookAlone(assistant, work) : null,
+        look: assistant?.brain
+          ? (work) => spendingFor({ behind: true }, () => lookAlone(assistant, work))
+          : null,
         findServers,
       }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),

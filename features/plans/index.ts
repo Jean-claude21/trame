@@ -24,7 +24,16 @@ export {
   stopIn,
   tellEnds,
 } from './application.ts';
-export { serviceMeter, servicesUsed, type ServicesUsed } from './credit.ts';
+export { causeNow, spendingFor, type Cause } from './cause.ts';
+export {
+  chargeIn,
+  checkCredit,
+  countDollarsAt,
+  knowRoutinesBy,
+  serviceMeter,
+  servicesUsed,
+  type ServicesUsed,
+} from './credit.ts';
 export { localStore } from './local-store.ts';
 export type { Sale, Store } from './ports.ts';
 export { plansRoutes, type PlansRoutesOptions } from './server.ts';
