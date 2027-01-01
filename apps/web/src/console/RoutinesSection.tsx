@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { OnDevice } from './OnDevice.tsx';
@@ -16,6 +16,7 @@ import {
 import { Ways } from './Ways.tsx';
 import { CostSoFar } from './ServiceCost.tsx';
 import { isService, ServiceWork } from './ServiceWork.tsx';
+import { isPress, isRule, RuleCard, type Held } from './RuleCard.tsx';
 import { Morning } from './Morning.tsx';
 import { IdeasRoutine } from './IdeasRoutine.tsx';
 import { REASON } from './reasons.ts';
@@ -46,6 +47,16 @@ export function RoutinesSection({
   const [placing, setPlacing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const editor = canApply(space.role);
+  // What rules hold for a yes; read again with the routines, which change when it is answered.
+  const [held, setHeld] = useState<Held[]>([]);
+  const ruled = every.some(isRule);
+  useEffect(() => {
+    if (!ruled) return;
+    call<{ held: Held[] }>('GET', `/v1/me/held?space=${space.id}`).then(
+      (answer) => setHeld(answer.held),
+      () => undefined,
+    );
+  }, [ruled, every, space.id]);
   const emailOf = (id: string) => members.find((x) => x.accountId === id)?.email ?? '?';
 
   async function change(body: Parameters<typeof submit>[0], done: string) {
@@ -145,7 +156,17 @@ export function RoutinesSection({
                   {' · '}
                   {r.lastState === 'running' ? `${m.routine_running()} · ` : ''}
                   {r.paused ? (
-                    m.routine_paused()
+                    isRule(r) && !r.tried && !isPress(r) ? (
+                      m.rule_untried()
+                    ) : (
+                      m.routine_paused()
+                    )
+                  ) : r.when.kind === 'event' ? (
+                    r.lastRunAt ? (
+                      <OnDevice>{m.rule_last({ when: formatMoment(r.lastRunAt) })}</OnDevice>
+                    ) : (
+                      m.rule_waits()
+                    )
                   ) : !r.nextRunAt ? (
                     m.routine_over()
                   ) : (
@@ -175,6 +196,14 @@ export function RoutinesSection({
                   />
                 ) : null}
                 {isService(r.what) ? <ServiceWork what={r.what} /> : null}
+                {isRule(r) ? (
+                  <RuleCard
+                    key={`${r.id}${r.paused}`}
+                    routine={r}
+                    mine={mine && editor}
+                    held={held.filter((h) => h.routineId === r.id)}
+                  />
+                ) : null}
                 {movable && placing === r.id ? (
                   <Ways
                     label={m.routine_where()}
@@ -199,7 +228,7 @@ export function RoutinesSection({
                   />
                 ) : null}
               </div>
-              {editor && (mine || !isService(r.what)) ? (
+              {editor && !isRule(r) && (mine || !isService(r.what)) ? (
                 <button
                   className="btn sm"
                   type="button"
@@ -215,7 +244,10 @@ export function RoutinesSection({
                 role="switch"
                 aria-checked={!r.paused}
                 aria-label={m.routine_pause_label({ what: sentence })}
-                disabled={space.role === 'read'}
+                disabled={
+                  space.role === 'read' ||
+                  (isRule(r) && (!mine || (r.paused && !r.tried && !isPress(r))))
+                }
                 onClick={() =>
                   void change(
                     {

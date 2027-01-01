@@ -1,4 +1,5 @@
-import type { Visual } from '@trame/contracts';
+import { typesOfApp, type Visual } from '@trame/contracts';
+import { exampleCell } from './topics.ts';
 import type { Field, Structure, Type, View } from '@trame/structure';
 
 export type Drawn = Extract<Visual, { kind: 'structure' }>;
@@ -74,7 +75,7 @@ export function drawnOf(
   if ((of.app && !app) || (of.type && !type)) return null;
   const types = type
     ? [type]
-    : structure.types.filter((t) => (app ? t.appId === app.id : true)).slice(0, 24);
+    : (app ? typesOfApp(app.id, structure.types, structure.views) : structure.types).slice(0, 24);
   if (!types.length) return null;
   const views = structure.views.filter((v) =>
     app ? v.appId === app.id : type ? v.typeId === type.id : false,
@@ -97,6 +98,7 @@ export function drawnChange(structure: Structure, ops: Raw[]): Drawn | null {
   const touched = new Set<string>();
   const views: NonNullable<Drawn['views']> = [];
   const names: string[] = [];
+  const examples = new Map<string, Raw[]>();
   const holders = new Set<string>();
   for (const op of ops) {
     const values = op.values as Partial<Type & View> | undefined;
@@ -105,6 +107,7 @@ export function drawnChange(structure: Structure, ops: Raw[]): Drawn | null {
       const type = op.type as Type;
       after.set(op.id, { ...type, id: op.id, description: type.description ?? '' });
       touched.add(op.id);
+      if (Array.isArray(op.examples)) examples.set(op.id, op.examples as Raw[]);
       if (type.appId) holders.add(type.appId);
     }
     if (op.op === 'type.update') {
@@ -143,7 +146,14 @@ export function drawnChange(structure: Structure, ops: Raw[]): Drawn | null {
     collections: [...touched].slice(0, 24).map((id) => {
       const now = after.get(id)!;
       const was = before.get(id);
-      if (!was) return drawnType(now, all, 'new');
+      const rows = examples.get(id);
+      if (!was)
+        return {
+          ...drawnType(now, all, 'new'),
+          ...(rows?.length
+            ? { examples: rows.map((row) => now.fields.map((f) => exampleCell(f, row[f.key]))) }
+            : {}),
+        };
       const old = new Map(was.fields.map((f) => [f.key, f]));
       const keys = new Set(now.fields.map((f) => f.key));
       return drawnType(
@@ -175,6 +185,9 @@ export const drawnLines = (d: Drawn): string[] => [
     ...c.fields.map(
       (f) =>
         `  · ${f.label}: ${f.kind}${f.op ? ` ${f.op}` : ''}${f.to ? ` → ${f.to}${f.multiple ? ' (several)' : ''}` : ''}${f.options?.length ? ` [${f.options.join(', ')}]` : ''}${f.detail ? ` (${f.detail})` : ''}${f.mark && c.mark !== 'new' ? ` (${f.mark})` : ''}`,
+    ),
+    ...(c.examples ?? []).map(
+      (row) => `  · example, not written: ${row.filter(Boolean).join(' · ')}`,
     ),
   ]),
   ...(d.views ?? []).map((v) => `- view ${v.name}: ${v.kind}${v.mark ? ` (${v.mark})` : ''}`),

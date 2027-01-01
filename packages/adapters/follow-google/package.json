@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-follow-google",
+  "private": true,
+  "type": "module",
+  "description": "Google Tasks and Drive folders, as the sync engine reads them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

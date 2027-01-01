@@ -13,6 +13,7 @@ export {
   learn,
   listMeanings,
   readRights,
+  rolesOf,
   setRights,
   startLearning,
   type LearnDeps,

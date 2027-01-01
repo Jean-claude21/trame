@@ -1,0 +1,15 @@
+{
+  "name": "@trame/adapter-follow-notion",
+  "private": true,
+  "type": "module",
+  "description": "Notion databases, as the sync engine reads them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@notionhq/client": "^5.35.2"
+  }
+}

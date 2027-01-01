@@ -19,6 +19,9 @@ import { accountIn, type Account } from '@trame/accounts';
 import { can, memberRoleIn, peopleIn, requireRole } from '@trame/spaces';
 import {
   createAppIn,
+  deleteAppIn,
+  restoreAppIn,
+  type RemovedApp,
   copyTypeIn,
   createTypeIn,
   deleteTypeIn,
@@ -48,6 +51,8 @@ import {
 } from '@trame/structure';
 import {
   byService,
+  isPressed,
+  type RoutineState,
   createRoutineIn,
   deleteRoutineIn,
   restoreRoutineIn,
@@ -539,6 +544,12 @@ async function applyOp(
       const { before, after } = await updateAppIn(c, account, spaceId, op.app, op.values);
       return { kind: 'app.updated', id: op.app, before, after };
     }
+    case 'app.delete':
+      return {
+        kind: 'app.deleted',
+        id: op.app,
+        before: await deleteAppIn(c, account, spaceId, op.app),
+      };
     case 'type.create': {
       const before =
         op.decision && 'use' in op.decision ? await typeIn(c, spaceId, op.decision.use) : null;
@@ -804,18 +815,31 @@ async function undoEffect(
     }
     case 'app.updated': {
       const now = (
-        await c.query('select id, name, description, hue from apps where id = $1 for update', [
-          effect.id,
-        ])
+        await c.query(
+          'select id, name, description, hue, icon from apps where id = $1 for update',
+          [effect.id],
+        )
       ).rows[0];
-      if (!now || stable(now) !== stable(effect.after)) throw changed('app', effect.id);
-      const before = effect.before as { name: string; description: string; hue: number };
-      await c.query('update apps set name = $2, description = $3, hue = $4 where id = $1', [
-        effect.id,
-        before.name,
-        before.description,
-        before.hue,
-      ]);
+      // A change kept from before topics had a picture says nothing of it.
+      const was = { icon: null, ...(effect.after as object) };
+      if (!now || stable(now) !== stable(was)) throw changed('app', effect.id);
+      const before = effect.before as {
+        name: string;
+        description: string;
+        hue: number;
+        icon?: string | null;
+      };
+      await c.query(
+        'update apps set name = $2, description = $3, hue = $4, icon = $5 where id = $1',
+        [effect.id, before.name, before.description, before.hue, before.icon ?? null],
+      );
+      return;
+    }
+    case 'app.deleted': {
+      const was = effect.before as RemovedApp;
+      const there = await c.query('select 1 from apps where id = $1', [effect.id]);
+      if (there.rowCount) throw changed('app', effect.id);
+      await restoreAppIn(c, account, spaceId, was);
       return;
     }
     case 'type.created': {
@@ -992,7 +1016,7 @@ export async function submitChange(
   spaceId: string,
   input: unknown,
   /** `guest`: not a member, and already checked to write only the part shared with them (spec 086). */
-  options: { internal?: boolean; guest?: boolean } = {},
+  options: { internal?: boolean; guest?: boolean; unit?: string | undefined } = {},
 ): Promise<Change> {
   const role = options.guest ? 'edit' : await requireRole(db, account.id, spaceId, 'propose');
   const parsed = ChangeInput.safeParse(input);
@@ -1013,7 +1037,13 @@ export async function submitChange(
     !change.propose &&
     (change.via === 'console' || !(await usesServices(db, spaceId, change.ops)));
   return told(
-    await withSystem(db, (c) => writeChange(c, account, spaceId, change, applyNow)),
+    await withSystem(db, async (c) => {
+      const made = await writeChange(c, account, spaceId, change, applyNow);
+      // The step of a work that wrote it (spec 104).
+      if (options.unit)
+        await c.query('update changes set unit_id = $2 where id = $1', [made.id, options.unit]);
+      return made;
+    }),
     spaceId,
     account.id,
   );
@@ -1021,21 +1051,33 @@ export async function submitChange(
 
 /** Whether an operation sets, or changes, a routine that uses the person's services. */
 async function usesServices(db: Database, spaceId: string, ops: Operation[]): Promise<boolean> {
-  if (ops.some((op) => op.op === 'routine.create' && byService(op.routine.what))) return true;
+  // One made of rules does nothing when made: it is its start that waits for a yes (spec 104). A button
+  // works as soon as it is there (spec 111).
+  const acts = (what: { kind: string }) => byService(what) && what.kind !== 'rule';
+  const button = ({ when, what, paused }: RoutineState) =>
+    what.kind === 'rule' && isPressed(when) && !paused;
+  if (
+    ops.some((op) => op.op === 'routine.create' && (acts(op.routine.what) || button(op.routine as RoutineState))) // prettier-ignore
+  )
+    return true;
   const changed = ops.flatMap((op) =>
     // Stopping one is never held back.
     op.op === 'routine.update' && Object.keys(op.values).some((key) => key !== 'paused')
       ? [op.routine]
       : [],
   );
-  if (!changed.length) return false;
-  if (ops.some((op) => op.op === 'routine.update' && op.values.what && byService(op.values.what)))
+  const started = ops.flatMap((op) =>
+    op.op === 'routine.update' && op.values.paused !== true ? [op.routine] : [],
+  );
+  if (!changed.length && !started.length) return false;
+  if (ops.some((op) => op.op === 'routine.update' && op.values.what && acts(op.values.what)))
     return true;
   const rows = await withSystem(db, (c) =>
     c.query(
-      `select 1 from routines where space_id = $1 and id = any($2::uuid[])
-         and action->>'kind' in ('bring', 'act')`,
-      [spaceId, changed],
+      `select 1 from routines where space_id = $1
+         and ((id = any($2::uuid[]) and action->>'kind' in ('bring', 'act'))
+           or (id = any($3::uuid[]) and action->>'kind' = 'rule'))`,
+      [spaceId, changed, started],
     ),
   );
   return Boolean(rows.rowCount);
@@ -1807,9 +1849,16 @@ export async function readEntry(
   account: Account,
   spaceId: string,
   entryId: string,
-): Promise<{ entry: Entry; deleted: boolean; history: Change[]; linkedHere: LinkedHere[] }> {
+): Promise<{
+  entry: Entry;
+  deleted: boolean;
+  history: Change[];
+  linkedHere: LinkedHere[];
+  /** What its own links point to, by name (spec 121). */
+  linked: { id: string; title: string }[];
+}> {
   await requireRole(db, account.id, spaceId, 'read');
-  return withAccount(db, account.id, async (c) => {
+  const read = await withAccount(db, account.id, async (c) => {
     const row = (
       await c.query<EntryRow>(
         `select ${ENTRY_COLUMNS} from entries where id = $1 and space_id = $2`,
@@ -1829,6 +1878,8 @@ export async function readEntry(
       linkedHere: await linkedHereIn(c, spaceId, entry!),
     };
   });
+  const linked = await linkedEntries(db, account, spaceId, [read.entry]);
+  return { ...read, linked: linked.map((e) => ({ id: e.id, title: nameOf(e) })) };
 }
 
 /** What search found in a space (spec 010). */

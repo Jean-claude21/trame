@@ -10,10 +10,29 @@ export type Shown =
   /** A service to connect, to go on (spec 102). */
   | { kind: 'connect'; id: string; name: string }
   | { kind: 'work'; id: string }
+  /** A program on the person's computer (spec 113). */
+  | { kind: 'computer'; id: string; failed: boolean }
+  /** Trame in the person's browser, and what it waits for there (spec 109). */
+  | {
+      kind: 'browser';
+      id: string;
+      at: string;
+      title: string;
+      wait: 'hand' | 'secret' | 'final' | 'asked' | null;
+    }
   /** The pages an answer comes from (spec 071). */
   | { kind: 'sources'; id: string; pages: { url: string; title: string }[] }
   /** A service that worked for this answer (spec 085). */
   | ({ kind: 'used'; id: string } & Service)
+  /** The skill an answer followed, and the person's word on it (spec 108). */
+  | {
+      kind: 'followed';
+      id: string;
+      skill: string;
+      name: string;
+      faults: string[];
+      state?: 'given' | 'accepted' | 'corrected';
+    }
   | ({ kind: 'file' } & GivenFile);
 /** A connected service at work: its name, which one it is, what it does. */
 export interface Service {
@@ -231,7 +250,7 @@ export interface TalkRow {
 }
 
 export interface After {
-  kind: 'call' | 'change' | 'connect';
+  kind: 'call' | 'change' | 'connect' | 'browser';
   id: string;
 }
 /** The spoken conversation, when there is one (spec 051). */

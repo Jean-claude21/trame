@@ -1,9 +1,11 @@
 // Applies pending migrations, then exits. Run before each start in every environment.
 // It connects as the tables' owner (DATABASE_OWNER_URL), or as DATABASE_URL when only one is set.
 import { ACCOUNTS_MIGRATIONS } from '@trame/accounts';
+import { MODELS_MIGRATIONS } from '@trame/ready';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
 import { SHARES_MIGRATIONS } from '@trame/shares';
 import { PREVIEWS_MIGRATIONS } from '@trame/previews';
+import { SYNC_MIGRATIONS } from '@trame/sync';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS } from '@trame/entries';
 import { FILES_MIGRATIONS } from '@trame/files';
@@ -17,6 +19,10 @@ import { DATA_MIGRATIONS } from '@trame/data';
 import { PLANS_MIGRATIONS } from '@trame/plans';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ASSISTANT_MIGRATIONS } from '@trame/assistant';
+import { DAY_MIGRATIONS } from '@trame/day';
+import { SKILLS_MIGRATIONS } from '@trame/skills';
+import { BROWSER_MIGRATIONS } from '@trame/browser';
+import { COMPUTER_MIGRATIONS } from '@trame/computer';
 import { IDEAS_MIGRATIONS } from '@trame/ideas';
 import { SERVICES_MIGRATIONS } from '@trame/services';
 import { MAIL_MIGRATIONS } from '@trame/mail';
@@ -47,6 +53,7 @@ try {
     SPACES_MIGRATIONS,
     STRUCTURE_MIGRATIONS,
     FILES_MIGRATIONS,
+    SYNC_MIGRATIONS,
     CALENDAR_MIGRATIONS,
     TOOLS_MIGRATIONS,
     ASSISTANT_MIGRATIONS,
@@ -61,9 +68,14 @@ try {
     DATA_MIGRATIONS,
     PLANS_MIGRATIONS,
     SHARES_MIGRATIONS,
+    MODELS_MIGRATIONS,
     PREVIEWS_MIGRATIONS,
     MAIL_MIGRATIONS,
     UNDERSTANDING_MIGRATIONS,
+    DAY_MIGRATIONS,
+    SKILLS_MIGRATIONS,
+    BROWSER_MIGRATIONS,
+    COMPUTER_MIGRATIONS,
     ABILITIES_MIGRATIONS,
     WORKS_MIGRATIONS,
   ]);

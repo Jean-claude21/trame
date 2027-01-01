@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { canApply, type RoutineInput, type RoutineWhat, type Way } from './api.ts';
 import { useConsole } from './context.tsx';
-import { SheetHead, useClose } from './EntrySheet.tsx';
+import { SheetHead, useClose } from './SheetHead.tsx';
 import { Hours } from './Hours.tsx';
 import { ServiceSetup } from './ServiceSetup.tsx';
 import { limitHolds } from './credit.ts';

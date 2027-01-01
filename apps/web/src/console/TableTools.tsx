@@ -60,6 +60,7 @@ const SPAN_NAME: Record<DateSpan, () => string> = {
   last_month: m.span_last_month,
   year: m.span_year,
 };
+export const spanName = (span: string) => SPAN_NAME[span as DateSpan]?.() ?? span;
 export const STEP_NAME: Record<DateStep, () => string> = {
   day: m.step_day,
   week: m.step_week,

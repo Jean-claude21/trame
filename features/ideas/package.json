@@ -12,6 +12,7 @@
   "dependencies": {
     "@trame/accounts": "workspace:*",
     "@trame/contracts": "workspace:*",
+    "@trame/day": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
@@ -20,6 +21,11 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@trame/testing": "workspace:*"
+    "@trame/entries": "workspace:*",
+    "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
+    "@trame/routines": "workspace:*",
+    "@trame/testing": "workspace:*",
+    "@trame/understanding": "workspace:*"
   }
 }

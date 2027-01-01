@@ -683,14 +683,22 @@ describe.skipIf(!adminUrl)('the single pipe on a real Postgres', () => {
     expect(kept.appId).toBe(finances);
     await change({
       ops: [
-        { op: 'app.update', app: finances, values: { hue: 120 } },
+        { op: 'app.update', app: finances, values: { hue: 120, icon: 'wallet' } },
         { op: 'app.update', app: finances, values: { name: 'Argent' } },
       ],
     });
     expect(((await structure()).apps as Json[]).find((a) => a.id === finances)).toMatchObject({
       name: 'Argent',
       hue: 120,
+      icon: 'wallet',
     });
+    const look = await json(
+      await change({ ops: [{ op: 'app.update', app: finances, values: { icon: 'heart' } }] }),
+    );
+    await call('POST', `/v1/spaces/${space}/changes/${look.id}/undo`, {}, 'ada');
+    expect(((await structure()).apps as Json[]).find((a) => a.id === finances)!.icon).toBe(
+      'wallet',
+    );
   });
 
   it('moves an entry to another collection in place, undoable, also to a new one (specs 009, 021)', async () => {

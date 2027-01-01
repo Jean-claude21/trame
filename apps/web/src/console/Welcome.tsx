@@ -11,7 +11,8 @@ import { holderOfType, HolderLink } from './holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /**
- * The first visit (mockup `V.welcome`, order of spec 078): five steps until the personal space holds something.
+ * The first visit (mockup `V.welcome`, order of spec 078): the first topic, asked for in one's own
+ * words, then four steps until the personal space holds something.
  * Each step is checked from the real state: an assistant connected, the phone linked, a quick note;
  * the first app opens the usual home.
  */
@@ -52,13 +53,17 @@ export function Welcome({
   }, []);
   return (
     <div className="pb">
-      <div className="home">
-        <h2 className="hello">
-          {viewer.name ? m.welcome_hello_name({ name: viewer.name }) : m.welcome_hello()}
-        </h2>
-        <p className="lede">{m.welcome_steps_lead()}</p>
+      <div className="home first-day">
+        <AskForApp
+          mood="joy"
+          hello={viewer.name ? m.welcome_hello_name({ name: viewer.name }) : m.welcome_hello()}
+        />
         <CallCard />
         {children}
+        <div className="sec-h">
+          <h3>{m.welcome_next()}</h3>
+        </div>
+        <p className="lede">{m.welcome_steps_lead()}</p>
         <section className="blk wsteps">
           <Step
             done={notes.length > 0}
@@ -68,23 +73,15 @@ export function Welcome({
           >
             <Say text={m.first_note_say()} main />
           </Step>
-          <div className="wstep tall">
-            <span className="wn">2</span>
-            <div className="body">
-              <b>{m.welcome_step_app()}</b>
-              <small>{m.welcome_step_app_hint()}</small>
-              <AskForApp />
-            </div>
-          </div>
-          <Step done={reminder} n={3} title={m.first_reminder()} hint={m.first_reminder_hint()}>
+          <Step done={reminder} n={2} title={m.first_reminder()} hint={m.first_reminder_hint()}>
             <Say text={m.first_reminder_say()} />
           </Step>
-          <Step done={ai} n={4} title={m.welcome_step_ai()} hint={m.welcome_step_ai_hint()}>
+          <Step done={ai} n={3} title={m.welcome_step_ai()} hint={m.welcome_step_ai_hint()}>
             <PlugAssistant />
           </Step>
           <Step
             done={phone}
-            n={5}
+            n={4}
             title={m.welcome_step_phone()}
             hint={m.welcome_step_phone_hint()}
           >

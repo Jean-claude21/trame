@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   cardType,
@@ -17,7 +17,7 @@ import { CardFields } from './Cards.tsx';
 import { ChartView } from './ChartView.tsx';
 import { useConsole } from './context.tsx';
 import { cardName } from './dashText.ts';
-import { formatWhen, titleOf } from './format.ts';
+import { formatWhen, spokenDay, titleOf } from './format.ts';
 import { openProps } from './press.ts';
 import { iso } from './time.ts';
 import { TypeOptions } from './TypeOptions.tsx';
@@ -33,6 +33,9 @@ interface CardData {
   period: Period | undefined;
 }
 
+/** What is to come is drawn on the thread, outside any box. */
+const coming = (card: OwnCard) => 'list' in card && card.list.order === 'coming';
+
 /**
  * A card with its own settings (spec 088): its name, the collection it reads, changed right here, and
  * its chart or its list.
@@ -40,6 +43,7 @@ interface CardData {
 export function DashCard({
   card,
   onChange,
+  hue,
   children,
   ...data
 }: CardData &
@@ -47,6 +51,8 @@ export function DashCard({
     card: OwnCard;
     /** Set when this person may change the dashboard. */
     onChange?: ((next: OwnCard) => void) | undefined;
+    /** The colour of its list, when the card wears it. */
+    hue?: number | undefined;
     children?: ReactNode;
   }>) {
   const { structure } = useConsole();
@@ -55,7 +61,10 @@ export function DashCard({
   if (!type) return null;
   const name = cardName(card, type);
   return (
-    <div className="blk dash-c">
+    <div
+      className={`blk dash-c${coming(card) ? ' ahead' : hue === undefined ? '' : ' tint'}${'chart' in card && !card.chart.split ? ' one' : ''}`}
+      style={hue === undefined ? undefined : ({ '--hue': hue } as CSSProperties)}
+    >
       <div className="blk-h">
         <h2 title={name}>{name}</h2>
         <span className="sp" />
@@ -134,20 +143,28 @@ function ListCard({ card, type, entries, names, period }: Readonly<ListCardProps
         {card.list.order === 'coming' ? m.overview_nothing_ahead() : m.dash_nothing_to_draw()}
       </div>
     );
+  const go = (e: Entry) =>
+    void navigate({
+      to: '.',
+      search: (p: Record<string, unknown>) => ({ ...p, e: e.id, add: undefined }),
+    });
   return (
     <>
-      {rows.slice(0, ROWS).map((e) => (
-        <div
-          className="it click"
-          key={e.id}
-          {...openProps(
-            () =>
-              void navigate({
-                to: '.',
-                search: (p: Record<string, unknown>) => ({ ...p, e: e.id, add: undefined }),
-              }),
-          )}
-        >
+      {coming(card) ? (
+        <ol className={`ahead-l${card.size === 'l' ? ' wide' : ''}`}>
+          {rows.slice(0, card.size === 'l' ? 4 : ROWS).map((e) => (
+            <li key={e.id}>
+              <button type="button" data-entry={e.id} onClick={() => go(e)}>
+                <small className="num">{date ? spokenDay(String(e.values[date.key])) : null}</small>
+                <b>{titleOf(e)}</b>
+                <CardFields fields={shown} entry={e} names={names} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {(coming(card) ? [] : rows.slice(0, ROWS)).map((e) => (
+        <div className="it click" key={e.id} {...openProps(() => go(e))}>
           <span className="body">
             <b>{titleOf(e)}</b>
             <CardFields fields={shown} entry={e} names={names} />

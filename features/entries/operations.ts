@@ -71,12 +71,19 @@ export const Operation = z.discriminatedUnion('op', [
    */
   z.object({ op: z.literal('app.create'), id: Id.optional(), app: AppInput }),
   z.object({ op: z.literal('app.update'), app: Id, values: AppPatch }),
+  /** The app and its views go; its collections and their entries stay (spec 111). */
+  z.object({ op: z.literal('app.delete'), app: Id }),
   z.object({
     op: z.literal('type.create'),
     id: Id.optional(),
     type: TypeInput,
     /** Puts the type in an app created earlier in this Change (replaces `type.appId`). */
     appOp: Earlier,
+    /** Made-up rows that show it filled while it is proposed (spec 111): never written as entries. */
+    examples: z
+      .array(z.record(z.string().max(60), z.unknown()))
+      .max(3)
+      .optional(),
     decision: z
       .union([z.object({ use: Id }), z.object({ keepBoth: z.string().max(400) })])
       .optional(),
@@ -132,7 +139,7 @@ export const Operation = z.discriminatedUnion('op', [
 ]);
 export type Operation = z.infer<typeof Operation>;
 
-export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine', 'calendar'] as const;
+export const VIAS = ['console', 'chat', 'messenger', 'api', 'routine', 'calendar', 'sync'] as const;
 
 export const ChangeInput = z.object({
   ops: z.array(Operation).min(1).max(200),

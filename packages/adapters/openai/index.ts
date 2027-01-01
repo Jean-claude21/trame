@@ -33,6 +33,16 @@ interface Found {
   sources: { url: string; title: string }[];
   cost: number;
 }
+/** What is kept to be read again costs a quarter more the first time. */
+const KEEPING = 1.25;
+
+/** What the same words cost when read again, in dollars per million. */
+const REREAD: Record<string, number> = {
+  'gpt-6.2-sol': 0.1,
+  'gpt-6.1-terra': 0.05,
+  'gpt-6-luna': 0.01,
+};
+
 /** One search, in millionths of a dollar, beside the words it brings back. */
 const SEARCH_COST = 10_000;
 
@@ -40,7 +50,7 @@ export interface BrainOptions {
   apiKey: string;
   model: string;
   /** Dollars per million tokens. */
-  price: { input: number; output: number };
+  price: { input: number; output: number; reread?: number | undefined };
   /** One search, in the money of the price; a cent of a dollar unless said. */
   search?: number;
   endpoint?: string;
@@ -57,7 +67,7 @@ export const OPENAI = {
     { id: 'gpt-6-luna', name: 'GPT-6 Luna', input: 0.1, output: 0.5 },
   ],
   brain(apiKey: string, { id, input, output }: { id: string; input: number; output: number }) {
-    return openaiBrain({ apiKey, model: id, price: { input, output } });
+    return openaiBrain({ apiKey, model: id, price: { input, output, reread: REREAD[id] } });
   },
 };
 
@@ -75,6 +85,7 @@ export class BrainError extends Error {
 interface Usage {
   input_tokens?: number;
   output_tokens?: number;
+  input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
 }
 interface OutputItem {
   type: string;
@@ -86,8 +97,15 @@ interface OutputItem {
 export function openaiBrain({ apiKey, model, price, search, endpoint }: BrainOptions) {
   const url = endpoint ?? 'https://api.openai.com/v1/responses';
   /** In millionths of a dollar. */
-  const costOf = (u: Usage | undefined) =>
-    Math.ceil((u?.input_tokens ?? 0) * price.input + (u?.output_tokens ?? 0) * price.output);
+  const costOf = (u: Usage | undefined) => {
+    const all = u?.input_tokens ?? 0;
+    const { cached_tokens: again = 0, cache_write_tokens: kept = 0 } =
+      (price.reread === undefined ? undefined : u?.input_tokens_details) ?? {};
+    const read = (all - again) * price.input + again * (price.reread ?? 0);
+    return Math.ceil(
+      read + kept * price.input * (KEEPING - 1) + (u?.output_tokens ?? 0) * price.output,
+    );
+  };
 
   /** Too many at the same instant: the other side says how long, often a fraction of a second. */
   async function patient<T>(work: () => Promise<T>, begun: () => boolean): Promise<T> {

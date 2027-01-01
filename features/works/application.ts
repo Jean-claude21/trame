@@ -4,14 +4,18 @@ import { requireRole } from '@trame/spaces';
 import { onCallEnded } from '@trame/tools';
 import {
   afterStop,
+  heldBy,
+  type Level,
   asked,
   at,
   Decision,
   filled,
   givenBy,
   MANY,
+  MOST_MICRO,
   Missing,
   MOST,
+  SPARE_MS,
   stateOf,
   triesOf,
   wantedOf,
@@ -37,13 +41,20 @@ export interface Doing {
   input: Record<string, unknown>;
   /** What was done until now, in words, for a step that thinks. */
   before: string;
+  /** The routine it works for: what it costs is told by routine. */
+  routine?: string | undefined;
   /** Names this doing for good: written on the call, looked up after a stop. */
   unit: string;
+  /** What it costs is counted for it, up to this. */
+  work: { id: string; most: number };
 }
 /** What does the steps: Trame's gestures, the person's services, Trame's AI. Wired by the server. */
 export interface Hands {
-  /** Whether a step can be done for this person, and whether it only reads; refuses what cannot. */
-  check(account: Account, step: Step): Promise<{ reads: boolean }>;
+  /**
+   * Whether a step can be done for this person, whether it only reads, and whether its service asks them
+   * each time; refuses what cannot.
+   */
+  check(account: Account, step: Step): Promise<{ reads: boolean; asks?: boolean }>;
   act(doing: Doing): Promise<Outcome>;
 }
 export interface WorksDeps {
@@ -52,9 +63,13 @@ export interface WorksDeps {
   /** A work ended, or waits for its person: told where it was asked. */
   told?: (work: WorkView, account: Account) => Promise<void>;
   onError?: (error: unknown) => void;
+  /** How long what a routine sends alone can still be stopped. */
+  spareMs?: number;
 }
 
 interface WorkRow {
+  /** The most it may cost, in millionths of a euro. */
+  most: number;
   id: string;
   accountId: string;
   spaceId: string;
@@ -67,6 +82,10 @@ interface WorkRow {
   detail: string | null;
   createdAt: Date;
   endedAt: Date | null;
+  about: Record<string, unknown> | null;
+  chain: string[];
+  agreed: boolean;
+  leavesAt: Date | null;
 }
 export interface StepView {
   name: string;
@@ -90,6 +109,11 @@ export interface WorkView {
   createdAt: Date;
   endedAt: Date | null;
   steps: StepView[];
+  /** The routines it came through, and whether the person agreed to something in it. */
+  chain: string[];
+  agreed: boolean;
+  /** What is about to leave, and when: it can be stopped until then. */
+  leaves: { at: Date; what: Record<string, unknown>[] } | null;
   /** What the last step that thinks said: the answer of the work. */
   answer: string | null;
   /** Moves with each change, for who watches. */
@@ -97,7 +121,7 @@ export interface WorkView {
 }
 
 const WORK = `id, account_id as "accountId", space_id as "spaceId", name, origin, origin_id as "originId",
-  time_zone as "timeZone", steps, state, detail, created_at as "createdAt", ended_at as "endedAt"`;
+  time_zone as "timeZone", about, chain, agreed, leaves_at as "leavesAt", most_micro::int as most, steps, state, detail, created_at as "createdAt", ended_at as "endedAt"`;
 const UNIT = `id, step, item, input, state, tries, call_id as "callId", result, detail`;
 /** The most of an answer that is kept. */
 const KEPT = 60_000;
@@ -128,6 +152,8 @@ function viewOf(work: WorkRow, units: Unit[]): WorkView {
     .findLast(Boolean);
   return {
     ...{ id, spaceId, name, origin, originId, state, detail, createdAt, endedAt },
+    chain: work.chain,
+    agreed: work.agreed,
     steps: steps.map((s, i) => {
       const mine = units.filter((u) => u.step === i);
       const at = stateOf(mine);
@@ -142,6 +168,13 @@ function viewOf(work: WorkRow, units: Unit[]): WorkView {
         calls: mine.flatMap((u) => (u.state === 'waiting' && u.callId ? [u.callId] : [])),
       };
     }),
+    leaves:
+      state === 'waiting' && detail === 'soon' && work.leavesAt
+        ? {
+            at: work.leavesAt,
+            what: units.filter((u) => u.state === 'next').map((u) => u.input),
+          }
+        : null,
     answer: answer ?? null,
     version: versions.get(id) ?? 0,
   };
@@ -153,29 +186,44 @@ export async function startWork(
   account: Account,
   spaceId: string,
   input: unknown,
-  from: { origin: 'chat' | 'routine'; originId?: string | null | undefined; key?: string } = {
-    origin: 'chat',
-  },
+  from: {
+    origin: 'chat' | 'routine';
+    originId?: string | null | undefined;
+    key?: string;
+    /** What woke it: its steps read it as `{0}`. */
+    about?: Record<string, unknown>;
+    /** The routines it comes through, itself included. */
+    chain?: string[];
+    level?: Level;
+    /** Nobody is there to see it leave: what acts outside waits a little first. */
+    spare?: boolean;
+  } = { origin: 'chat' },
 ): Promise<WorkView> {
   const parsed = WorkInput.safeParse(input);
   if (!parsed.success)
     throw new AppError('invalid_work', 400, { path: parsed.error.issues[0]?.path.join('.') });
   const { name, steps, timeZone } = parsed.data;
   await requireRole(deps.db, account.id, spaceId, 'apply');
-  const wrong = wrongStep(steps);
+  const wrong = wrongStep(steps, Boolean(from.about));
   if (wrong) throw new AppError('invalid_work', 400, { ...wrong });
   const kept: KeptStep[] = [];
-  for (const [i, step] of steps.entries())
+  for (const [i, step] of steps.entries()) {
+    const { reads, asks } = await deps.hands.check(account, step);
+    const soon = from.spare && step.use === 'tool' && !reads && !asks ? { soon: true } : {};
+    const wanted = step.use === 'think' && step.gives ? { wanted: wantedOf(steps, i) } : {};
     kept.push({
       ...step,
-      ...(await deps.hands.check(account, step)),
-      ...(step.use === 'think' && step.gives ? { wanted: wantedOf(steps, i) } : {}),
+      reads,
+      ...heldBy(from.level ?? 'alone', step, reads),
+      ...soon,
+      ...wanted,
     });
+  }
   const work = await withSystem(deps.db, async (c) => {
     const made = await c.query<WorkRow>(
-      `insert into works (account_id, space_id, name, origin, origin_id, key, time_zone, steps)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (key) do nothing returning ${WORK}`,
-      [account.id, spaceId, name, from.origin, from.originId ?? null, from.key ?? null, timeZone, JSON.stringify(kept)], // prettier-ignore
+      `insert into works (account_id, space_id, name, origin, origin_id, key, time_zone, steps, about, chain)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (key) do nothing returning ${WORK}`,
+      [account.id, spaceId, name, from.origin, from.originId ?? null, from.key ?? null, timeZone, JSON.stringify(kept), from.about ? JSON.stringify(from.about) : null, from.chain ?? []], // prettier-ignore
     );
     return made.rows[0];
   });
@@ -216,19 +264,62 @@ async function settle(deps: WorksDeps, id: string, state: WorkState, detail: str
     return work ? { work, units: await unitsIn(c, id) } : null;
   });
   moved(id);
-  if (!view || state === 'running' || state === 'stopped') return;
+  if (!view || state === 'running') return;
   const account = await accountById(deps.db, view.work.accountId);
   if (account) await deps.told?.(viewOf(view.work, view.units), account);
 }
 
-const inWords = (given: Record<string, unknown>, steps: KeptStep[]) =>
-  steps
-    .flatMap((s, i) => {
+const inWords = (
+  given: Record<string, unknown>,
+  steps: KeptStep[],
+  about: Record<string, unknown> | null,
+) =>
+  [
+    ...(about ? [`0. What woke this work: ${JSON.stringify(about).slice(0, 12_000)}`] : []),
+    ...steps.flatMap((s, i) => {
       const value = given[String(i + 1)];
       if (value === undefined || (Array.isArray(value) && !value.length)) return [];
       return `${i + 1}. ${s.name}: ${(typeof value === 'string' ? value : JSON.stringify(value)).slice(0, 12_000)}`;
-    })
-    .join('\n');
+    }),
+  ].join('\n');
+
+// What is about to leave, by its work: a timer in memory, set again from the base at a start.
+const leaving = new Map<string, NodeJS.Timeout>();
+function leaveAt(deps: WorksDeps, id: string, at: Date) {
+  clearTimeout(leaving.get(id));
+  const timer = setTimeout(
+    () => {
+      leaving.delete(id);
+      void withSystem(deps.db, (c) =>
+        c.query(
+          `update works set state = 'running', detail = null, leaves_at = null
+           where id = $1 and state = 'waiting' and detail = 'soon'`,
+          [id],
+        ),
+      ).then(
+        (r) => {
+          if (!r.rowCount) return;
+          moved(id);
+          void advance(deps, id);
+        },
+        (error: unknown) => deps.onError?.(error),
+      );
+    },
+    Math.max(0, at.getTime() - Date.now()),
+  );
+  // Written down: a stop of the server loses nothing.
+  timer.unref();
+  leaving.set(id, timer);
+}
+/** What a routine does alone outside is said first, and leaves after a while unless it is stopped. */
+async function later(deps: WorksDeps, id: string) {
+  const at = new Date(Date.now() + (deps.spareMs ?? SPARE_MS));
+  await withSystem(deps.db, (c) =>
+    c.query('update works set leaves_at = $2 where id = $1', [id, at]),
+  );
+  await settle(deps, id, 'waiting', 'soon');
+  leaveAt(deps, id, at);
+}
 
 async function run(deps: WorksDeps, id: string): Promise<void> {
   const { db, hands } = deps;
@@ -241,7 +332,7 @@ async function run(deps: WorksDeps, id: string): Promise<void> {
     let units = (await withSystem(db, (c) => unitsIn(c, id))).filter((u) => u.step === index);
     if (!units.length) {
       const all = await withSystem(db, (c) => unitsIn(c, id));
-      const given = givenBy(first.steps, all);
+      const given = { ...givenBy(first.steps, all), ...(first.about ? { 0: first.about } : {}) };
       let inputs: Record<string, unknown>[];
       try {
         inputs = inputsOf(step, given);
@@ -263,6 +354,7 @@ async function run(deps: WorksDeps, id: string): Promise<void> {
       if (!inputs.length) continue;
       if (step.asks) return settle(deps, id, 'waiting', 'ask');
       if (inputs.length > MANY && !step.reads) return settle(deps, id, 'waiting', 'many');
+      if (step.soon && !step.shown && deps.spareMs !== 0) return later(deps, id);
       units = (await withSystem(db, (c) => unitsIn(c, id))).filter((u) => u.step === index);
     }
     for (const unit of units) {
@@ -270,6 +362,7 @@ async function run(deps: WorksDeps, id: string): Promise<void> {
       const before = inWords(
         givenBy(first.steps, await withSystem(db, (c) => unitsIn(c, id))),
         first.steps,
+        first.about,
       );
       for (let tries = unit.tries; ;) {
         // Stopped meanwhile: nothing more starts.
@@ -292,11 +385,20 @@ async function run(deps: WorksDeps, id: string): Promise<void> {
             input: unit.input,
             before,
             unit: unit.id,
-          }) // prettier-ignore
+            work: { id, most: first.most },
+            routine: first.origin === 'routine' ? (first.originId ?? undefined) : undefined,
+          })
           .catch((error: unknown): Outcome => {
             if (!(error instanceof AppError)) deps.onError?.(error);
             return { state: 'failed', detail: error instanceof AppError ? error.code : 'broken' };
           });
+        // Its limit is reached before doing more: this part is done after a yes.
+        if (outcome.state === 'failed' && outcome.detail.includes('work_limit')) {
+          await withSystem(db, (c) =>
+            c.query(`update work_units set state = 'next', tries = 0 where id = $1`, [unit.id]),
+          );
+          return settle(deps, id, 'waiting', 'limit');
+        }
         const again = outcome.state === 'failed' && tries < triesOf(step);
         await withSystem(db, (c) =>
           c.query(
@@ -361,12 +463,13 @@ const write = (
   });
 
 /** Goes on after a wait: the work is open again, then its next step is done. */
-async function reopen(deps: WorksDeps, id: string) {
+async function reopen(deps: WorksDeps, id: string, agreed = false) {
   await withSystem(deps.db, (c) =>
     c.query(
-      `update works set state = 'running', detail = null, ended_at = null
+      `update works set state = 'running', detail = null, ended_at = null, leaves_at = null, agreed = agreed or $2,
+         most_micro = most_micro + case when detail = 'limit' then ${MOST_MICRO} else 0 end
        where id = $1 and state in ('waiting', 'failed')`,
-      [id],
+      [id, agreed],
     ),
   );
   moved(id);
@@ -391,7 +494,7 @@ export async function decideWork(
   }
   const fits =
     answer === 'go'
-      ? work.state === 'waiting' && ['ask', 'many'].includes(work.detail ?? '')
+      ? work.state === 'waiting' && ['ask', 'many', 'limit', 'soon'].includes(work.detail ?? '')
       : answer === 'done'
         ? work.state === 'waiting' && work.detail === 'unsure'
         : work.state === 'failed' || (work.state === 'waiting' && work.detail === 'unsure');
@@ -414,7 +517,7 @@ export async function decideWork(
         [id],
       );
     });
-  await reopen(deps, id);
+  await reopen(deps, id, answer === 'go');
   return readWork(deps.db, account, id);
 }
 
@@ -504,7 +607,7 @@ async function callEnded(deps: WorksDeps, callId: string) {
       : null;
     return left?.rowCount === 0 ? work! : null;
   });
-  if (id) await reopen(deps, id);
+  if (id) await reopen(deps, id, true);
 }
 
 /**
@@ -539,9 +642,14 @@ export async function startWorks(deps: WorksDeps): Promise<() => void> {
       `select u.call_id as id from work_units u join tool_calls t on t.id = u.call_id
        where u.state = 'waiting' and t.state in ('done', 'failed', 'refused')`,
     );
-    return { running: works.filter((w) => w.state === 'running'), ended: ended.rows };
+    return {
+      running: works.filter((w) => w.state === 'running'),
+      soon: works.filter((w) => w.state === 'waiting' && w.detail === 'soon' && w.leavesAt),
+      ended: ended.rows,
+    };
   });
   for (const { id } of open.ended) await callEnded(deps, id);
   for (const { id } of open.running) advance(deps, id);
+  for (const { id, leavesAt } of open.soon) leaveAt(deps, id, leavesAt!);
   return stop;
 }

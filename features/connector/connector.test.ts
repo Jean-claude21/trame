@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SKILLS_MIGRATIONS } from '@trame/skills';
 import { Hono } from 'hono';
 import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -142,6 +143,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      SKILLS_MIGRATIONS,
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
@@ -1058,7 +1060,7 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
   it('shows every kind of value in the chat, and views in their own order (spec 040)', async () => {
     const { access_token: ada } = await connect('ada', 'edit', 'Claude');
     const apply = async (ops: unknown[]) => {
-      const sent = await call(ada, 'shape', { space: 'Moi', ops });
+      const sent = await call(ada, 'shape', { space: 'Moi', large: true, ops });
       if (!/^Applied/.test(sent.text))
         await call(ada, 'decide', { space: 'Moi', change: changeId(sent.text), answer: 'accept' });
       return withSystem(
@@ -1076,12 +1078,17 @@ describe.skipIf(!adminUrl)('connector: OAuth and the MCP gestures (spec 012)', (
       types.find((t) => t.name === name)!.id;
     const title = { key: 'title', label: 'Nom', kind: 'text' };
     let types = await apply([
-      { op: 'type.create', type: { name: 'Chantier 040', fields: [title] } },
+      {
+        op: 'type.create',
+        type: { name: 'Chantier 040', fields: [title] },
+        decision: { keepBoth: 'essai' },
+      },
     ]);
     const site = named(types, 'Chantier 040');
     types = await apply([
       {
         op: 'type.create',
+        decision: { keepBoth: 'essai' },
         type: {
           name: 'Étape 040',
           fields: [

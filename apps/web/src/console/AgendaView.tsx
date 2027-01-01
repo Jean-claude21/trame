@@ -210,9 +210,7 @@ export function AgendaView({
   );
   return (
     <>
-      <PageHead title={m.agenda_title()} sub={m.agenda_sub()} />
-      <CalendarAlert state={read.state} missing={read.missing ?? []} />
-      <div className="cal-sources">
+      <PageHead title={m.agenda_title()} sub={m.agenda_sub()}>
         <details className="src-pick" ref={picker}>
           <summary className="btn sm">
             <Icon name="i-layers" />
@@ -291,7 +289,7 @@ export function AgendaView({
           </div>
         </details>
         {calendar === 'off' ? (
-          <button className="lk" type="button" onClick={() => void connectCalendar()}>
+          <button className="btn sm ghost" type="button" onClick={() => void connectCalendar()}>
             <Icon name={BRANDS.calendar!.icon} />
             {m.calendar_connect()}
           </button>
@@ -312,7 +310,8 @@ export function AgendaView({
             ) : null}
           </OnDevice>
         </button>
-      </div>
+      </PageHead>
+      <CalendarAlert state={read.state} missing={read.missing ?? []} />
       {sources.length ? null : <p className="agenda-hint">{m.cal_no_dates()}</p>}
       <div className="vbody">
         <OnDevice>

@@ -18,5 +18,5 @@ si une routine est due : le prochain réveil est calculé à l'écriture et gard
 (REGLES §2, une seule instance du serveur).
 
 `domain.ts` : validation et calcul du prochain réveil dans le fuseau de la personne.
-`application.ts` : écriture, envoi, horloge. `mail.ts` : textes FR/EN. `server.ts` : liste et
+`saved.ts` : écriture ; `moments.ts` : moments exacts ; `speaking.ts` : envoi ; `running.ts` : horloge ; `rule.ts` : forme d’une règle (le moteur est dans `features/rules`). `mail.ts` : textes FR/EN. `server.ts` : liste et
 « Essayer maintenant ».

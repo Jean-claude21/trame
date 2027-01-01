@@ -4,6 +4,7 @@ import { baseSkills } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { canPropose, type Routine, type Skill } from './api.ts';
 import { useConsole } from './context.tsx';
+import { Learnt } from './Learnt.tsx';
 import { LongText, TextEditor } from './TextEditor.tsx';
 import { tickLine } from './writing.ts';
 import { PageHead } from './Shell.tsx';
@@ -327,6 +328,7 @@ export function SkillsView({
                   <p className="muted">{m.skills_body_empty()}</p>
                 )}
               </div>
+              <Learnt skill={shown.id} />
               <UsedBy skill={shown.id} routines={routines} />
               <p className="skill-use muted">{m.skills_use()}</p>
             </article>
@@ -358,6 +360,7 @@ export function SkillsView({
               <div className="skill-read">
                 <LongText text={read.body} />
               </div>
+              <Learnt skill={read.key} />
               <p className="skill-use muted">{m.skills_base_text()}</p>
             </article>
           ) : (

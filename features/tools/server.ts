@@ -52,7 +52,7 @@ export function toolsRoutes({ db, tools, publicUrl }: ToolsRoutesOptions): Hono<
     c.json(await patchTool(db, tools, c.get('account'), c.req.param('id'), await body(c))),
   );
   app.delete('/v1/me/tools/:id{[0-9a-f-]{36}}', member, async (c) => {
-    await removeTool(db, c.get('account'), c.req.param('id'));
+    await removeTool(db, tools, c.get('account'), c.req.param('id'));
     return c.body(null, 204);
   });
   app.post('/v1/me/tools/:id{[0-9a-f-]{36}}/connect', member, async (c) => {

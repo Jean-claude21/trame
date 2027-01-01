@@ -212,7 +212,7 @@ export function FilesView({ unfiled }: Readonly<{ unfiled: boolean }>) {
       </PageHead>
       <div className="pb">
         <DriveAlert drive={drive} />
-        <section className="blk" style={{ maxWidth: 820, marginTop: 14 }}>
+        <section className="files-l">
           {list.length ? (
             list.map((file) => (
               <Link

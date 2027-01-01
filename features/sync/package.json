@@ -1,0 +1,25 @@
+{
+  "name": "@trame/sync",
+  "private": true,
+  "type": "module",
+  "description": "Sync: one engine that keeps a list and a place of another tool in step, whatever the tool.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/entries": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/routines": "workspace:*",
+    "@trame/testing": "workspace:*"
+  }
+}

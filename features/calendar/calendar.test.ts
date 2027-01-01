@@ -14,6 +14,7 @@ import {
   type Database,
 } from '@trame/platform';
 import { SPACES_MIGRATIONS } from '@trame/spaces';
+import { SYNC_MIGRATIONS } from '@trame/sync';
 import { STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ACCOUNTS_MIGRATIONS, accountsRoutes } from '@trame/accounts';
 import {
@@ -110,6 +111,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      SYNC_MIGRATIONS,
       CALENDAR_MIGRATIONS,
     ]);
     app = new Hono();
@@ -186,11 +188,7 @@ describe.skipIf(!adminUrl)('calendar: the person’s events beside the agenda (s
           )
         ).rows,
     );
-    expect(tables.map((t) => t.table_name).sort()).toEqual([
-      'calendar_links',
-      'calendar_mirrors',
-      'calendar_syncs',
-    ]);
+    expect(tables.map((t) => t.table_name).sort()).toEqual(['calendar_links']);
   });
 
   it('C8: one person’s link is invisible to another; a forged or old state is refused', async () => {

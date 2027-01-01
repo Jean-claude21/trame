@@ -1045,3 +1045,208 @@ Pris le 01/01/2027 (spec 103).
 - **Aucun droit nouveau** : les accords donnés aux services s'appliquent, et au-delà de dix d'un coup Trame demande.
 - **Une étape impossible est refusée avant le départ**, pas au milieu.
 - **Aucun moteur ajouté** : DBOS et pg-boss interrogent la base sans cesse, ce qui l'empêcherait de dormir. Ici elle est lue au démarrage, puis quand quelque chose arrive.
+
+## D-097 — Une routine est faite de règles, essayée avant d'être activée
+
+Pris le 01/01/2027 (spec 104).
+
+- **Quand, si, faire, jusqu'où** : ce qui la réveille, des conditions exactes ou jugées par l'IA, un travail en étapes, un niveau d'accord. Aucun métier dans le code.
+- **L'exact d'abord** : l'IA ne juge que ce qui reste, une seule fois. Quand elle hésite, elle demande.
+- **Un essai obligatoire** sur les trente derniers jours, qui n'écrit et n'envoie rien.
+- **« Demande » au départ** : elle prépare seule et montre ce qui part. « Seule » se gagne par dix accords de suite, et se perd à la première erreur.
+- **Plus de dix d'un coup attendent**, et une limite par jour.
+- **Un « oui » écrit vaut un clic** pour tout ce qui a été proposé dans la même conversation.
+- **Aucun moteur de règles ajouté** : json-rules-engine n'apporte que les comparaisons, que les vues font déjà ; les licences de n8n et d'Activepieces ne conviennent pas.
+
+## D-098 — Un seul crédit, trois limites, une IA forte seulement quand il le faut
+
+Pris le 01/01/2027 (spec 105).
+
+- **Un crédit pour l'IA et les services** : 0,50 € par mois en Gratuit, 2,50 € en Plus. Les minutes d'appel restent à part, une clé d'IA personnelle ne compte rien.
+- **Trois limites** : le travail, la routine dans le mois, le mois. À la limite d'un travail, Trame demande ; rien n'est débité tout seul.
+- **Ce qui tourne seul s'arrête d'abord** ; la conversation garde une réserve d'un dixième.
+- **Les mots relus se comptent à leur vrai prix**, dix à vingt fois moins cher : avant, Trame les comptait au prix plein.
+- **L'IA rapide par défaut, la forte en secours** : mesurées sur treize tâches, trois fois chacune, la rapide en réussit 33 sur 39 et ne se trompe que sur les plans à plusieurs contraintes ; la forte réussit tout, treize fois plus cher. Une réponse qui ne convient pas monte une fois, pas deux. `scripts/measure-ai.ts` refait la mesure.
+- **Aucun module de facturation ajouté** : LiteLLM, Lago et OpenMeter demandent un second serveur pour compter ce qu'une table compte déjà.
+
+## D-099 — L'accueil montre ce qui compte, sans nouvelle liste
+
+Pris le 01/01/2027 (spec 106).
+
+- **Une façon de regarder, pas un endroit de plus** : les choses à faire et ce qui est visé restent dans les listes de la personne. Fait, demain, un autre jour s'écrivent dans la vraie fiche et s'annulent.
+- **Le code choisit, pas l'IA** : trois choses au plus, chacune avec sa raison (en retard, pour aujourd'hui, pour un but, repoussée).
+- **Un but se suit** par un chiffre, une date ou des choses faites. Sans rien de cela, Trame le dit ; elle n'invente jamais un pourcentage.
+- **« Trame peut le faire »** seulement si un de ses vrais moyens le permet, et jamais pour seulement le noter.
+- **Aucun module ajouté** : les gestionnaires de tâches existants apportent leur propre liste, ce qu'on veut justement éviter.
+
+## D-100 — Au téléphone, Trame a sa propre forme, et les mots de tout le monde
+
+Pris le 01/01/2027 (spec 107).
+
+- **La même application web, à la même adresse** : pas d'application séparée, mais chaque écran est dessiné pour le téléphone.
+- **Cinq endroits en bas** : Accueil, Sujets, Parler au milieu, Agenda, Courrier. Le reste derrière la photo.
+- **Un outil a toujours son nom** : les outils d'un sujet tiennent derrière « … », en toutes lettres. Une fiche se lit en deux lignes, sans tableau coupé.
+- **« Sujet, liste, information, affichage »** remplacent « app, collection, champ, vue », à l'écran et dans ce que dit Trame. Le code et le connecteur gardent leurs noms.
+- **« Comment faire ? »** sur un sujet vide et après un refus : Trame s'ouvre, la question déjà posée, et répond avec les vraies informations de la liste.
+- **Aucun module ajouté** : Vaul n'est plus entretenu, Ionic et Framework7 apportent leur propre dessin.
+
+## D-101 — Une correction devient une règle, et un travail se relit avant d'être montré
+
+Pris le 01/01/2027 (spec 108).
+
+- **Pas de manuel à écrire** : la personne corrige, Trame retient une phrase courte, dans ses mots, sur la compétence concernée. Trois portées : cette fois (rien n'est gardé), un cas (un client, une école), toujours.
+- **Une règle est lue avant d'être gardée** contre les autres et contre les cinq derniers travaux. Redite, elle est comptée comme un échec de Trame ; contraire à une autre, c'est la personne qui choisit.
+- **Une règle lisible, pas un souvenir caché** : elle se voit sur la compétence, se coupe, revient en arrière, se retire. C'est pourquoi Mem0 et Letta ne sont pas retenus.
+- **Le rangement reste dans les habitudes** (spec 072), lues à chaque demande ; la façon de faire un travail est lue avec sa compétence.
+- **Relu une fois, refait une fois au plus** : le code cherche les trous et les parties vides, l'IA lit la demande et les règles. Ce qui reste faux est dit, jamais caché. Sans IA pour relire, le document s'affiche quand même.
+- **Seule la personne enseigne** : les mots d'un mail, d'une page ou d'un fichier ne deviennent jamais une règle, et aucune règle ne desserre un accord ou une limite.
+
+## D-102 — Un navigateur par personne, et jamais un mot de passe chez Trame
+
+Pris le 01/01/2027 (spec 109).
+
+- **La personne se connecte elle-même**, dans un navigateur gardé pour elle seule, vu en direct depuis Trame. Ce qu'elle tape va droit à cette machine : ni le serveur de Trame, ni ses journaux, ni l'IA ne le reçoivent. Garder des mots de passe, même chiffrés, est refusé.
+- **Une seule main à la fois**, tenue par le code. Quand la personne a la main, l'IA ne fait rien et ne lit rien.
+- **Le dernier geste est à la personne** : payer, commander, supprimer pour de bon. Trame cherche, compare, remplit le panier et dit le total ; la personne paie sur le vrai site.
+- **Les sommes sont faites par le code** : à l'essai, l'IA lisait bien les prix et se trompait souvent en ajoutant la livraison (trois fois sur les six premiers achats).
+- **Playwright et son image** (Apache 2.0) avec `ws` (MIT) ; Playwright MCP, Stagehand, browser-use, noVNC et Browserless ne sont pas retenus (raisons dans la spec).
+- **Un navigateur sert à une tâche à la fois.** Une demande directe de la personne passe devant une page qui l'attendait ; une routine, non.
+- **Tout ce qui est relié tient sur une page**, avec ce qui s'en sert. Déconnecter retire aussi l'accord donné au service.
+- **Inutilisé 30 jours, le navigateur est effacé** avec ses connexions. Le temps éveillé est pris sur le même crédit que l'IA.
+
+## D-103 — Un seul moteur de synchronisation, et chaque outil n'apporte que sa traduction
+
+Pris le 01/01/2027 (spec 110).
+
+- **Un moteur, des traductions.** L'agenda, Google Tasks, un dossier de Drive, Todoist et Notion passent par le même. En ajouter un, c'est écrire sa traduction, rien d'autre.
+- **Détail par détail.** Deux détails différents changés des deux côtés sont gardés ; le même détail attend le choix de la personne. Avant, pour l'agenda, le dernier qui avait touché gagnait.
+- **Jamais de suppression chez l'outil**, sauf ce que Trame avait écrit lui-même dans l'agenda. Supprimé là-bas : une copie intacte va à la corbeille, une entrée travaillée reste.
+- **La façon est toujours dite** (repère, copie, suivi) : une valeur par défaut choisissait à la place de la personne.
+- **Renvoyer là-bas, ou remplir une liste existante, attend le oui** quand c'est une IA qui le demande. Une IA ne choisit jamais entre deux versions.
+- **Pas d'interrogation en boucle** : l'outil prévient s'il sait le faire, sinon à l'ouverture de la liste et à l'heure pile.
+- **Les bibliothèques officielles** de Notion et de Doist (MIT), et des appels directs pour Google. Nango, n8n, Airbyte, Composio et Paragon ne sont pas retenus (raisons dans la spec).
+- **Une clé pour Notion et Todoist** : leur connexion actuelle ne vaut que pour leur accès IA. La clé est chiffrée, et suit le changement de clé maîtresse.
+
+## D-104 — Un sujet se demande en une phrase, et se donne sans rien de la personne
+
+Pris le 01/01/2027 (spec 111).
+
+- **Réutiliser d'abord.** Un sujet peut montrer une liste rangée ailleurs : mêmes éléments, rien de copié. Une liste neuve qui ressemble à une autre n'est pas proposée sans raison dite.
+- **Petit au début** : cinq informations à remplir au plus, sauf si la personne en a nommé davantage.
+- **Des exemples dans la proposition**, jamais écrits nulle part. Leur absence ne bloque pas.
+- **Un bouton est une règle** (spec 104) réveillée par une pression. Pas de second moteur : mêmes étapes, même accord avant d'envoyer, mêmes limites, même historique. Il n'a pas d'essai sur le passé : il marche dès le oui.
+- **Retirer un sujet ne supprime aucune liste** : sa page et ses affichages partent, le reste demeure.
+- **Un modèle est une structure seule.** Sont exclus : éléments, textes remplis d'avance, compétences, personnes, comptes, services, adresses, et toute étape qui se sert d'un service. Ce qui reste est montré avant de créer le lien.
+- **Aucune bibliothèque nouvelle.** NocoBase, Budibase, Appsmith, JSON Forms, Blockly et Node-RED ne sont pas retenus (raisons dans la spec).
+
+## D-105 — La lecture par défaut se dit une fois à chacun
+
+Pris le 01/01/2027 (spec 112).
+
+- Trame lit les listes de lui-même dès le départ : **une phrase sur l'accueil le dit**, avec « Continuer » et « Réduire ».
+- Elle s'adresse aussi aux personnes déjà inscrites, une seule fois, sur tous leurs appareils.
+- « Réduire » ouvre le réglage ; seule une réponse fait disparaître la phrase.
+
+## D-106 — Un ordinateur par personne, sans internet, à part du navigateur
+
+Pris le 01/01/2027 (spec 113).
+
+- **Deux machines.** Le navigateur tient les connexions de la personne ; un programme écrit par une IA n'en approche jamais.
+- **Pas d'internet pour un programme.** Il reçoit des fichiers et en rend. Une consigne cachée dans un fichier ne peut rien faire sortir.
+- **Rien n'est montré sans avoir été ouvert.** Le fichier est relu, ses formules recalculées ; absent, vide ou en erreur, le programme a échoué.
+- **Dans un travail, l'étape dit ce qu'elle veut, jamais comment** : le programme s'écrit au moment de l'étape, avec ce que les précédentes ont donné, et une seconde fois s'il échoue.
+- **Un programme à la fois** par personne. Après 90 secondes, la conversation continue, et la fin y est dite.
+- **Trame endort la machine** une minute après le dernier usage ; seul le temps éveillé compte, dans le même crédit.
+- **Des outils existants** : pandas, openpyxl, python-docx, LibreOffice, bubblewrap. E2B, Daytona et Jupyter Kernel Gateway ne sont pas retenus (raisons dans la spec).
+
+## D-107 — Un objectif se propose à partir des faits, et un seul oui suffit
+
+Pris le 01/01/2027 (spec 114).
+
+- **Un seul à la fois**, et seulement quand la personne n'en suit aucun ; après une réponse, rien pendant trente jours. C'est le code qui le garantit, pas la consigne.
+- **Le texte du oui est écrit à partir de l'objectif lui-même** : ce qui est lu est ce qui est créé.
+- **Le oui passe par la création de la spec 106**, sans IA et sans second accord.
+- **Chercher une idée, c'est lire le contenu des listes**, pas seulement leur nom.
+
+## D-108 — Ce qu'une routine envoie seule attend dix minutes
+
+Pris le 01/01/2027 (spec 115).
+
+- Dix minutes, pour toute action extérieure d'une routine qui agit seule. Ce qui va partir est montré en entier, avec l'heure.
+- **Arrêté, rien ne part**, et la routine redemande l'accord ensuite.
+- Pas d'attente quand la personne a demandé, quand elle a pressé un bouton, ou quand le service demande déjà.
+- L'heure est écrite dans la base, le réveil est en mémoire : aucune interrogation en boucle.
+
+## D-109 — Un nouvel aspect, changé à la source
+
+Pris le 01/01/2027 (spec 117).
+
+- **La maquette validée fait foi** : fond lavande, page blanche, tuiles douces, titres en Gabarito, aucun contour et aucune ombre sauf pour ce qui flotte. Cela remplace les coins de 2 à 4 px.
+- **Un seul champ, en bas de chaque page** : demander, noter, chercher, ouvrir, joindre, appeler. La barre du haut disparaît sur ordinateur.
+- **La barre de gauche ne montre que ce qu'on épingle** ; « Tout le reste » garde tout à un clic. Aucune fonction n'est retirée : le tableau de la spec dit où chacune est passée.
+- **En haut d'un sujet, une seule action** ; les outils sont écrits en toutes lettres derrière « ⋯ ».
+- **Le contraste AA est vérifié par un test**, dans les deux thèmes.
+
+## D-110 — L'accueil montre la journée sur un fil
+
+Pris le 01/01/2027 (spec 118).
+
+- **Une seule page, sans onglets** : la journée, ce qui attend un oui, les objectifs, puis le reste.
+- **Une décision à la fois**, sur une pile ; « Suivant » passe sans décider. Un oui qui vient d'être appliqué s'annule depuis le message.
+- **Les gestes d'une chose apparaissent au survol ou au clavier** sur ordinateur, toujours sur téléphone ; la première chose à faire les montre toujours.
+- **Un sujet à plusieurs listes le dit** : une petite pile et un nombre dans la barre, sans ressembler à une notification ; les listes sont nommées avec leur nombre de fiches en haut du sujet.
+
+## D-111 — La photo d'une personne reste entre les membres
+
+Pris le 01/01/2027 (spec 119).
+
+- **Chacun donne la sienne**, personne ne la donne pour un autre. Elle est coupée et réduite sur l'appareil ; l'original n'en sort pas.
+- **Seuls les membres d'un espace commun la voient** ; son adresse n'ouvre rien à quelqu'un d'autre.
+- **Dans la base, avec le compte** : 150 ko au plus, effacée avec lui. Aucun service de plus.
+- **Montrer les visages à côté du nom d'un espace est un choix de chaque personne**, pas de l'espace.
+
+## D-112 — Un sujet a une image, chaque liste a sa couleur
+
+Pris le 01/01/2027 (spec 120).
+
+- **46 images nommées par ce qu'elles montrent** (cœur, avion, caddie), jamais par un usage. Dessins de Lucide, licence ISC, gardée à côté du fichier.
+- **La personne choisit, Trame propose** : il en donne une à chaque sujet qu'il crée. Sans image, la première lettre.
+- **La couleur dit de quelle liste vient un chiffre.** Elle n'est jamais un décor : un sujet à une seule liste garde sa couleur pour ses chiffres, le reste est calme.
+- **Un chiffre avec un objectif est un anneau ; ce qui arrive est sur le fil.**
+
+## D-113 — Une fiche se change là où on la lit
+
+Pris le 01/01/2027 (spec 121).
+
+- **On touche une valeur, on la change**, sans ouvrir de formulaire ; chaque changement s'annule. Le formulaire entier reste dans « ⋯ ».
+- **Où ça en est se voit en haut**, en étapes, quand une liste a un champ de deux à cinq choix dont un veut dire « fini ». Toucher une étape suffit.
+- **Un lien porte le nom de ce qu'il relie et s'ouvre.** Il disait seulement « 1 lien ».
+- **La fiche ne fait pas perdre la liste** : précédente et suivante suivent l'ordre affiché à côté ; « Ouvrir en grand » lui donne la page, et on revient.
+
+## D-114 — Ce que Trame dit se lit, ce que Trame fait se décide
+
+Pris le 01/01/2027 (spec 122).
+
+- **Une seule colonne de lecture.** La réponse, les services utilisés, les dessins et les changements se suivent sur la même largeur.
+- **Vert : c'est fait, et ça s'annule. Jaune : ça attend ton oui.** Les mêmes couleurs que sur l'accueil.
+- **« À corriger » commence le message suivant.** « C'est bon » n'apparaît que lorsqu'une compétence a servi, parce que là seulement le retour est gardé. Un bouton qui n'apprend rien à Trame serait un mensonge.
+- **Le fil dessiné ne s'affiche que pendant un appel**, quand il montre vraiment une voix.
+
+## D-115 — Les réglages répondent avant qu'on les ouvre
+
+Pris le 01/01/2027 (spec 123).
+
+- **Six questions au lieu de neuf onglets** : tes branchements, ce qui marche tout seul, ton IA, toi, l'espace, forfait et données. Chaque carte montre l'état d'aujourd'hui.
+- **Rien n'a disparu** : chaque onglet garde sa page et son adresse.
+- **Ce qui se fait d'un geste se fait depuis la carte** : couper une routine, changer de langue.
+- **Un réglage se cherche par son nom**, sans savoir où il est rangé.
+
+## D-116 — Un sujet commence par une question
+
+Pris le 01/01/2027 (spec 124).
+
+- **Une seule page pour commencer**, le premier jour comme les suivants : l'oiseau, une question, un champ, quatre exemples. On dit, on ne remplit pas.
+- **Les sujets prêts viennent ensuite, le formulaire à la main en dernier**, replié. Il reste entier.
+- **Le premier jour garde toutes ses étapes** : la note, le rappel, l'assistant, le téléphone, sous « Ensuite, quand tu veux ».
+- **Un sujet a partout la même marque** : dans la barre, sur la carte et au téléphone.
+- **Un accord demandé n'est jamais caché** : une longue réponse se lit depuis son début, et un bouton jaune mène à ce qui attend plus bas.

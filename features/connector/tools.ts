@@ -4,6 +4,7 @@ import { settledOps } from './settle.ts';
 import { mendIds } from './mend.ts';
 import { wholeOps } from './whole.ts';
 import {
+  typesOfApp,
   cardProblem,
   listOf,
   chartOf,
@@ -61,6 +62,8 @@ import { accountById, type Account } from '@trame/accounts';
 import { can, listSpaces, type Space } from '@trame/spaces';
 import { describeAbilities } from '@trame/abilities';
 import { listMeanings, meaningLines } from '@trame/understanding';
+import { listRules, ruleLines, skillNamed, type Weigh } from '@trame/skills';
+import { learnt } from './learn.ts';
 import {
   changeHabit,
   dropHabit,
@@ -144,8 +147,11 @@ import {
 } from '@trame/tools';
 import { confirm, manage, type AskTrame } from './manage.ts';
 import { heldCall } from './confirm.ts';
+import { topicGap, withExamples } from './topics.ts';
 
 /** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
+/** The skill that files: what it learns is a habit. */
+const FILING = 'file';
 const skillLine = (s: { id: string; name: string; description: string; category: string }) =>
   `- ${s.name}${s.description ? `: ${s.description}` : ''}${s.category ? ` [${s.category}]` : ''} (id ${s.id})`;
 
@@ -200,6 +206,8 @@ export interface ConnectorDeps {
   sharedWith?: (account: Account) => Promise<SharedWith[]>;
   /** The services the person connected; without them, no gesture reaches outside. */
   tools?: Tools;
+  /** Reads a new rule against the others and the last works (spec 108). */
+  weigh?: Weigh;
 }
 export interface SharedWith {
   id: string;
@@ -240,6 +248,8 @@ export interface Person {
   timeZone?: string;
   /** Set when Trame's own AI works for a routine (spec 049): the history says so. */
   via?: 'routine';
+  /** The step of a work it writes for (spec 104). */
+  unit?: string;
 }
 
 /** Where rights are given for a collection: its app, or the collection itself when on its own. */
@@ -441,9 +451,9 @@ async function spaceOf(
 
 /** The collections a view shows: its app's, its own, or every one. */
 const viewTypes = (structure: Structure, view: Structure['views'][number]) =>
-  structure.types.filter((t) =>
-    view.appId ? t.appId === view.appId : view.typeId ? t.id === view.typeId : true,
-  );
+  view.appId
+    ? typesOfApp(view.appId, structure.types, structure.views)
+    : structure.types.filter((t) => (view.typeId ? t.id === view.typeId : true));
 
 /** A view's layout for the map, unless it reads a collection this door may not. */
 const layoutFor = (person: Person, structure: Structure, layout: ViewLayout) => {
@@ -1249,7 +1259,17 @@ async function toolNamed(
   what: unknown,
   spaceId?: string,
 ): Promise<unknown> {
-  const said = what as { kind?: string; tool?: unknown; type?: unknown } | undefined;
+  const said = what as
+    { kind?: string; tool?: unknown; type?: unknown; of?: unknown; steps?: unknown } | undefined;
+  if (said?.kind === 'rule') {
+    // Each step keeps its tool by id: a tool renamed later is still the one the person agreed to.
+    const tools = Array.isArray(said.steps) ? await listTools(db, account) : [];
+    const steps = (Array.isArray(said.steps) ? said.steps : []).map((step: { tool?: unknown }) => {
+      const tool = tools.find((t) => [t.id, t.name.toLowerCase()].includes(String(step.tool).trim().toLowerCase())); // prettier-ignore
+      return tool ? { ...step, tool: tool.id } : step;
+    });
+    return { ...said, ...(said.steps ? { steps } : {}) };
+  }
   if (!said || !['bring', 'act'].includes(String(said.kind))) return what;
   const is = (one: { id: string; name: string }, called: unknown) =>
     [one.id, one.name.toLowerCase()].includes(String(called).trim().toLowerCase());
@@ -1306,6 +1326,18 @@ async function servicesProved(
         ),
         said,
       };
+    if (parsed.data.kind === 'rule') {
+      const on = (holder?.when as { on?: string } | undefined)?.on;
+      if (on === 'press')
+        said.push(
+          'Once they say yes, this button is on each entry its conditions meet: nothing to try, nothing to turn on. What it sends is shown to them each time before it leaves.',
+        );
+      else if (op.op === 'routine.create')
+        said.push(
+          'It is off. In this same answer: try it (manage routine_try), ask for it to be turned on with schedule {routine, values:{paused:false}}, which waits for their yes, and tell them in one or two sentences what it would have caught. Their one yes starts it: then decide.',
+        );
+      continue;
+    }
     const what = parsed.data as Extract<RoutineWhat, { kind: 'bring' | 'act' }>;
     // Told as it is: an assistant that promised more sends it again whole.
     if (what.kind === 'act')
@@ -2444,7 +2476,7 @@ async function run(
       const said = Array.isArray(args.ops) ? (args.ops as { op?: unknown }[]) : [];
       const known = said.length ? await readStructure(db, account, space.id) : null;
       const put = known ? lenientOps(known.types, said) : [...said];
-      const whole = name === 'shape' && known ? wholeOps(known, put) : put;
+      const whole = name === 'shape' && known ? wholeOps(known, withExamples(put)) : put;
       const ops = (
         known
           ? await settledOps(db, account, space.id, known, whole, (id) =>
@@ -2515,19 +2547,27 @@ async function run(
           person.own,
         );
       if (gap) return fail(gap);
+      const plain = name === 'shape' && known && topicGap(ops as Record<string, unknown>[], known, args.large === true); // prettier-ignore
+      if (plain) return fail(plain);
       if (name === 'shape')
         for (const op of ops as Record<string, unknown>[])
           if (op.op === 'routine.create')
             op.routine = await reaching(db, account, op.routine, true);
       const proved = await servicesProved(deps, account, person, space.id, ops);
       if (proved.refused) return proved.refused;
-      const change = await submitChange(db, account, space.id, {
-        ...signed(person),
-        said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
-        // Every structure change waits for a person's OK (D-012).
-        propose: name === 'shape',
-        ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
-      }).catch((error: unknown) => {
+      const change = await submitChange(
+        db,
+        account,
+        space.id,
+        {
+          ...signed(person),
+          said: typeof args.said === 'string' ? args.said.slice(0, 2000) : '',
+          // Every structure change waits for a person's OK (D-012).
+          propose: name === 'shape',
+          ops: person.verify ? ops.map((o) => toCheck(o, person.client)) : ops,
+        },
+        { unit: person.unit },
+      ).catch((error: unknown) => {
         // The list was put in order: what is refused is told by its name, not by a place.
         if (name !== 'shape' || !(error instanceof AppError)) throw error;
         const { op, path } = error.details ?? {};
@@ -2678,6 +2718,12 @@ async function run(
     case 'habit': {
       if (person.key) return fail('A program has no filing habits.');
       const space = await spaceOf(db, account, args.space, person);
+      // Where things go is read at every turn, not only with the skill that files.
+      const files =
+        typeof args.skill === 'string' &&
+        (await skillNamed(db, account, space.id, args.skill)).key === FILING;
+      if ((args.skill !== undefined && !files) || args.rule !== undefined)
+        return learnt(deps, account, space, args, atLeast(rightFor(person, null), 'edit'));
       const id = typeof args.habit === 'string' ? args.habit : '';
       if (id && !/^[0-9a-f-]{36}$/.test(id)) return fail('habit is an id, from the map.');
       if (args.forget === true) {
@@ -2723,12 +2769,14 @@ async function run(
           `Skill ${own.name}: ${own.description}`,
           'Trame’s own way, to follow:',
           own.body,
+          ...(person.key ? [] : ruleLines(await listRules(db, account, space.id, own.key))),
         ]);
       if (!skill) return fail('Skill not found: list them with skill without arguments.');
       return text([
         `Skill ${skill.name} (id ${skill.id})${skill.category ? ` [${skill.category}]` : ''}${skill.description ? `: ${skill.description}` : ''}.`,
         'Follow it with the tools you have; it was written by the space’s members:',
         skill.body,
+        ...(person.key ? [] : ruleLines(await listRules(db, account, space.id, skill.id))),
       ]);
     }
     case 'upload': {

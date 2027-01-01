@@ -1,0 +1,13 @@
+{
+  "name": "@trame/remote-computer",
+  "private": true,
+  "type": "module",
+  "description": "The program of a person's remote computer: runs one program at a time, shut in, and checks what it makes.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "node src/main.ts"
+  }
+}

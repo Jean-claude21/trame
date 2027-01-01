@@ -75,6 +75,7 @@ function Board({
           {col.list.map((entry) => (
             <button
               className="kc"
+              data-entry={entry.id}
               type="button"
               key={entry.id}
               draggable={writes}

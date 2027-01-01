@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   BLOCK_SIZES,
   FIRST_BLOCKS,
   happenedOn,
   isOwnCard,
+  listHue,
   PERIODS,
   periodSpan,
   proposeBlocks,
@@ -24,6 +26,7 @@ import { CardSettings } from './CardSettings.tsx';
 import { cardName, OWN_NAME, PERIOD_NAME } from './dashText.ts';
 import { HolderLink, holderOfView, viewScope, type Holder } from './holders.tsx';
 import { Own, type Shown } from './OwnBlocks.tsx';
+import { VIEW_TOOLS } from './AppHead.tsx';
 import { iso } from './time.ts';
 import { useViewEntries, ViewBlock } from './ViewBlock.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -65,6 +68,10 @@ export function Dashboard({
   const [setting, setSetting] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // On a wide screen the tools stand beside the tabs: the page starts with its figures.
+  const [slot] = useState(() =>
+    window.innerWidth > 760 ? document.getElementById(VIEW_TOOLS) : null,
+  );
   const period = per === 'all' ? undefined : (PERIODS.find((p) => p === per) ?? view.layout.period);
   const mine = new Set(holder.types.map((t) => t.id));
   // Only what this dashboard's collections hold: a view of others belongs to their own.
@@ -77,6 +84,14 @@ export function Dashboard({
   const viewOf = (b: Block) => ('view' in b ? usable.find((v) => v.id === b.view) : undefined);
   const typeOf = (b: OwnCard) =>
     types.find((t) => t.id === ('chart' in b ? b.chart.type : b.list.type))!;
+  /** Several lists: each has its colour. One alone: its figures wear the topic's. */
+  const hueOf = (b: OwnCard) => {
+    const of = holder.types.findIndex((t) => t.id === typeOf(b).id);
+    if (holder.types.length > 1) return listHue(holder.app?.hue, Math.max(0, of));
+    return 'chart' in b && ['figure', 'progress'].includes(b.chart.form)
+      ? listHue(holder.app?.hue, 0)
+      : undefined;
+  };
   const nameOf = (b: Block) =>
     'show' in b
       ? OWN_NAME[b.show]()
@@ -157,73 +172,71 @@ export function Dashboard({
       })
     : shown.entries;
 
+  const tools = (
+    <div className={`dash-top${editing ? ' ed' : ''}`}>
+      {dated ? (
+        <select
+          className="finp dash-per"
+          aria-label={m.dash_period()}
+          value={period ?? 'all'}
+          onChange={(e) => setPeriod(e.target.value)}
+        >
+          <option value="all">{m.dash_period_all()}</option>
+          {PERIODS.map((p) => (
+            <option key={p} value={p}>
+              {PERIOD_NAME[p]()}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <span className="sp" />
+      {!mayPropose ? null : editing ? (
+        <>
+          <button
+            className="btn sm"
+            type="button"
+            disabled={blocks.length >= MOST}
+            title={blocks.length >= MOST ? m.dash_full() : undefined}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="i-plus" />
+            {m.dash_add_card()}
+          </button>
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => (view.id ? stop() : show(undefined))}
+          >
+            {m.dash_cancel()}
+          </button>
+          <button className="btn sm pri" type="button" disabled={busy} onClick={() => save(blocks)}>
+            {canApply(space.role) ? m.dash_done() : m.propose_submit()}
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            className="btn sm ghost"
+            type="button"
+            onClick={() => {
+              setDraft(place(proposeBlocks(types, shown.entries, today)));
+              setProposed(true);
+            }}
+          >
+            <Icon name="i-refresh" />
+            {m.dash_propose()}
+          </button>
+          <button className="btn sm ghost" type="button" onClick={() => setDraft(place(blocks))}>
+            <Icon name="i-pen" />
+            {m.dash_arrange()}
+          </button>
+        </>
+      )}
+    </div>
+  );
   return (
     <div className="pb dash">
-      <div className="dash-top">
-        {dated ? (
-          <select
-            className="finp dash-per"
-            aria-label={m.dash_period()}
-            value={period ?? 'all'}
-            onChange={(e) => setPeriod(e.target.value)}
-          >
-            <option value="all">{m.dash_period_all()}</option>
-            {PERIODS.map((p) => (
-              <option key={p} value={p}>
-                {PERIOD_NAME[p]()}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <span className="sp" />
-        {!mayPropose ? null : editing ? (
-          <>
-            <button
-              className="btn sm"
-              type="button"
-              disabled={blocks.length >= MOST}
-              title={blocks.length >= MOST ? m.dash_full() : undefined}
-              onClick={() => setAdding(true)}
-            >
-              <Icon name="i-plus" />
-              {m.dash_add_card()}
-            </button>
-            <button
-              className="btn sm ghost"
-              type="button"
-              onClick={() => (view.id ? stop() : show(undefined))}
-            >
-              {m.dash_cancel()}
-            </button>
-            <button
-              className="btn sm pri"
-              type="button"
-              disabled={busy}
-              onClick={() => save(blocks)}
-            >
-              {canApply(space.role) ? m.dash_done() : m.propose_submit()}
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              className="btn sm ghost"
-              type="button"
-              onClick={() => {
-                setDraft(place(proposeBlocks(types, shown.entries, today)));
-                setProposed(true);
-              }}
-            >
-              <Icon name="i-refresh" />
-              {m.dash_propose()}
-            </button>
-            <button className="btn sm ghost" type="button" onClick={() => setDraft(place(blocks))}>
-              <Icon name="i-pen" />
-              {m.dash_arrange()}
-            </button>
-          </>
-        )}
-      </div>
+      {slot && !editing ? createPortal(tools, slot) : tools}
       {editing && proposed ? <p className="dash-say">{m.dash_proposed()}</p> : null}
       {mayPropose && !editing && !kept ? <p className="dash-say">{m.dash_propose_hint()}</p> : null}
       {blocks.length ? null : <div className="empty">{m.dash_empty()}</div>}
@@ -338,6 +351,7 @@ export function Dashboard({
                   entries={shown.entries}
                   names={names}
                   period={period}
+                  hue={hueOf(own)}
                   onChange={
                     editing
                       ? (next) => patch(key, next)

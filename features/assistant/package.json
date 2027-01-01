@@ -12,12 +12,15 @@
   "dependencies": {
     "@trame/abilities": "workspace:*",
     "@trame/accounts": "workspace:*",
+    "@trame/computer": "workspace:*",
     "@trame/connector": "workspace:*",
     "@trame/contracts": "workspace:*",
     "@trame/entries": "workspace:*",
     "@trame/files": "workspace:*",
+    "@trame/plans": "workspace:*",
     "@trame/platform": "workspace:*",
     "@trame/render": "workspace:*",
+    "@trame/skills": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",
@@ -29,6 +32,7 @@
   "devDependencies": {
     "@trame/access": "workspace:*",
     "@trame/routines": "workspace:*",
+    "@trame/rules": "workspace:*",
     "@trame/testing": "workspace:*"
   }
 }

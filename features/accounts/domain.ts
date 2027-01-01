@@ -33,6 +33,10 @@ export interface Account {
   role: Role;
   locale: Locale;
   mascot: Mascot;
+  /** The faces of a shared space beside its name (spec 119). */
+  faces: boolean;
+  /** Which photo they gave, or none: it is in its address. */
+  photo: string | null;
   termsVersion: string;
   termsAcceptedAt: Date;
 }

@@ -1,0 +1,20 @@
+{
+  "name": "@trame/adapter-local-machines",
+  "private": true,
+  "type": "module",
+  "description": "People's browsers on this computer, with its own Chrome: development and tests only.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/remote-browser": "workspace:*",
+    "@trame/remote-computer": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.0",
+    "ws": "^8.23.4"
+  }
+}

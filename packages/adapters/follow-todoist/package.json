@@ -1,0 +1,15 @@
+{
+  "name": "@trame/adapter-follow-todoist",
+  "private": true,
+  "type": "module",
+  "description": "Todoist projects, as the sync engine reads them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@todoist/sdk": "^25.3.0"
+  }
+}

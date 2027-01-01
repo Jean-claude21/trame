@@ -14,10 +14,19 @@ export function ideasRoutes({ db }: { db: Database }): Hono<AccountEnv> {
     c.json({ ideas: await listIdeas(db, c.get('account'), c.req.query('state') === 'all') }),
   );
   app.post('/v1/spaces/:id{[0-9a-f-]{36}}/ideas', member, async (c) =>
-    c.json(await addIdea(db, c.get('account'), c.req.param('id'), await body(c)), 201),
+    // An aim is only ever found by Trame: from elsewhere, it is an idea like another.
+    c.json(
+      await addIdea(db, c.get('account'), c.req.param('id'), { ...(await body(c)), aim: null }),
+      201,
+    ),
   );
-  app.post('/v1/me/ideas/:id{[0-9a-f-]{36}}/answer', member, async (c) =>
-    c.json(await answerIdea(db, c.get('account'), c.req.param('id'), (await body(c)).answer)),
-  );
+  app.post('/v1/me/ideas/:id{[0-9a-f-]{36}}/answer', member, async (c) => {
+    const { answer, timeZone } = await body(c);
+    const zone =
+      typeof timeZone === 'string' && Intl.supportedValuesOf('timeZone').includes(timeZone);
+    return c.json(
+      await answerIdea(db, c.get('account'), c.req.param('id'), answer, zone ? timeZone : 'UTC'),
+    );
+  });
   return app;
 }

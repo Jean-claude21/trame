@@ -18,7 +18,7 @@ import {
   submitChange,
 } from '@trame/entries';
 import { accessRoutes } from '@trame/access';
-import { driveEmail, filesRoutes, type Originals } from '@trame/files';
+import { driveEmail, fileContent, filesRoutes, type Originals } from '@trame/files';
 import {
   calendarDisconnect,
   calendarEmail,
@@ -26,12 +26,17 @@ import {
   calendarRoutes,
   localCalendar,
   mirroredEvents,
-  startCalendarSync,
+  calendarTool,
   type Calendar,
 } from '@trame/calendar';
+import { startSync, syncRoutes } from '@trame/sync';
+import { followedTools } from './syncing.ts';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
 import {
+  countDollarsAt,
+  knowRoutinesBy,
+  spendingFor,
   callSeconds,
   callSpent,
   localStore,
@@ -50,32 +55,45 @@ import { copySpace, dataRoutes } from '@trame/data';
 import {
   onlyOne,
   routinesRoutes,
+  onRoutineEnded,
+  costOfRoutine,
   startRoutineClock,
+  tellByRoutine,
   tidiedAt,
   type Answer,
   type RoutineDeps,
 } from '@trame/routines';
 import { joinFiles, serve as atService, servicesRoutes, type ServicesDeps } from '@trame/services';
-import { mailRoutes } from '@trame/mail';
+import { onMail, mailRoutes } from '@trame/mail';
 import { findServers, gmailWay, mailboxDoor, standardWay } from '@trame/adapter-mailbox';
-import { abilitiesRoutes } from '@trame/abilities';
+import { abilitiesRoutes, inventory } from '@trame/abilities';
+import { dayRoutes, myDay } from '@trame/day';
+import { skillsRoutes } from '@trame/skills';
+import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
 import { startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
+  checkLimit,
+  spend,
   assistantRoutes,
+  givenFile,
   handsOf,
+  judgeOf,
+  wordsOf,
   hearNote,
   lookAlone,
   readAlone,
   seeFile,
+  tellRun,
   tellWork,
   tidyAlone,
+  weighOf,
   workAlone,
   type AssistantDeps,
 } from '@trame/assistant';
 import { voiceNotes, voiceTickets, voiceWords } from '@trame/adapter-voice';
-import { OPENAI, openaiBrain } from '@trame/adapter-openai';
+import { OPENAI } from '@trame/adapter-openai';
 import { CLAUDE } from '@trame/adapter-anthropic';
 import { GEMINI } from '@trame/adapter-gemini';
 import { anyService, ROUTERS, routed } from '@trame/adapter-routers';
@@ -113,7 +131,27 @@ import {
   loadConfig,
   pingDatabase,
 } from '@trame/platform';
+import { machines } from '@trame/adapter-machines';
+import { writePass } from '@trame/remote-browser';
+import {
+  browse,
+  browserRoutes,
+  eraseBrowser,
+  letGo,
+  startSweep,
+  type BrowserDeps,
+} from '@trame/browser';
+import {
+  compute,
+  computerRoutes,
+  eraseComputer,
+  startRuns,
+  takeFile,
+  type ComputerDeps,
+} from '@trame/computer';
+import { linkedRoutes } from '@trame/linked';
 import { createApp } from './app.ts';
+import { linkedDeps } from './linked.ts';
 
 const config = loadConfig(process.env);
 const written = createLogger(config.LOG_LEVEL);
@@ -158,6 +196,7 @@ const readPdf = async (bytes: Uint8Array) =>
   (await extractText(await getDocumentProxy(bytes), { mergePages: true })).text;
 const readers = { pdf: readPdf, office: readOffice };
 const picture = pictureOpener({ local: config.NODE_ENV !== 'production' });
+const sealing = (key: string) => createVault(key, config.TRAME_SECRETS_KEY_FORMER);
 const originals: Originals =
   config.TRAME_DRIVE_CLIENT_ID && config.TRAME_DRIVE_CLIENT_SECRET && config.TRAME_SECRETS_KEY
     ? {
@@ -167,7 +206,7 @@ const originals: Originals =
           clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/drive/callback`,
         }),
-        vault: createVault(config.TRAME_SECRETS_KEY),
+        vault: sealing(config.TRAME_SECRETS_KEY),
         // The same OAuth client for both: withdrawing one consent would withdraw the other.
         shared: async (id, email) => Boolean(db) && (await calendarEmail(db!, id)) === email,
         ...readers,
@@ -188,7 +227,7 @@ const calendar: Calendar =
           clientSecret: config.TRAME_DRIVE_CLIENT_SECRET,
           redirectUri: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
         }),
-        vault: createVault(config.TRAME_SECRETS_KEY),
+        vault: sealing(config.TRAME_SECRETS_KEY),
         shared: async (id, email) => Boolean(db) && (await driveEmail(db!, id)) === email,
       }
     : config.NODE_ENV !== 'production' && config.TRAME_SECRETS_KEY
@@ -197,21 +236,9 @@ const calendar: Calendar =
           client: localCalendar({
             callbackUrl: `${config.TRAME_PUBLIC_URL}/auth/calendar/callback`,
           }),
-          vault: createVault(config.TRAME_SECRETS_KEY),
+          vault: sealing(config.TRAME_SECRETS_KEY),
         }
       : { kind: 'none' };
-// A collection and the person's calendar follow each other: after each write, and when Google says so.
-const following =
-  db && calendar.kind !== 'none'
-    ? startCalendarSync({
-        db,
-        calendar,
-        publicUrl: config.TRAME_PUBLIC_URL,
-        onError: (error) => log.error('calendar sync failed', { error }),
-      })
-    : null;
-if (following) onWrite(following.wrote);
-
 // Messenger: the Telegram bot when its token is set. Telegram calls the webhook (never polling, the
 // database sleeps); it is (re)registered at start when the public address is https.
 let messenger: Messenger | null = null;
@@ -246,7 +273,7 @@ if (localBot)
 // sending key comes from the master secret; without one, the console says it is not available.
 const push = config.TRAME_SECRETS_KEY
   ? webPush({
-      masterKey: config.TRAME_SECRETS_KEY,
+      masterKey: config.TRAME_PUSH_KEY ?? config.TRAME_SECRETS_KEY,
       subject: config.TRAME_PUBLIC_URL.startsWith('https://')
         ? config.TRAME_PUBLIC_URL
         : 'mailto:contact@kete.digital',
@@ -265,6 +292,7 @@ const door = toolDoor({
     ? TOOL_PRESETS.filter((p) => p.client === 'google').map((p) => ({
         address: p.address,
         ...googleClient,
+        tokenAt: 'https://oauth2.googleapis.com/token',
         ...(p.scope ? { scope: p.scope } : {}),
       }))
     : [],
@@ -289,7 +317,7 @@ const tools: Tools = {
   ...(db
     ? { fill: (account, spaceId, input) => joinFiles({ db, originals }, account, spaceId, input) }
     : {}),
-  vault: config.TRAME_SECRETS_KEY ? createVault(config.TRAME_SECRETS_KEY) : null,
+  vault: config.TRAME_SECRETS_KEY ? sealing(config.TRAME_SECRETS_KEY) : null,
   offered: [
     ...TOOL_PRESETS.map(({ id, name, covers, address, auth, keyAt, client, carrier }) => ({
       id,
@@ -313,6 +341,23 @@ const tools: Tools = {
     },
   ],
 };
+// A list and a place of a tool go together (spec 110): after each write, at an opening, on the hour, or
+// when the service says so.
+const syncVault = config.TRAME_SECRETS_KEY ? sealing(config.TRAME_SECRETS_KEY) : null;
+const syncDeps = db
+  ? {
+      db,
+      vault: syncVault,
+      publicUrl: config.TRAME_PUBLIC_URL,
+      tools: [
+        ...calendarTool(db, calendar, 'Google Agenda'),
+        ...followedTools(db, tools, syncVault, !googleClient && config.NODE_ENV !== 'production'),
+      ],
+      onError: (error: unknown) => log.error('sync failed', { error }),
+    }
+  : null;
+const syncing = syncDeps ? startSync(syncDeps) : null;
+if (syncing) onWrite(syncing.wrote);
 
 // Trame's own services (spec 093): the workshop, and the catalogue with Trame's own key when there is
 // one. Every account has them as a tool; what they cost is taken from its credit.
@@ -358,6 +403,8 @@ const store: Store | null =
     : config.NODE_ENV === 'production'
       ? null
       : localStore(config.TRAME_PUBLIC_URL);
+countDollarsAt(config.TRAME_AI_RATE);
+knowRoutinesBy(costOfRoutine);
 sellPlans(Boolean(store));
 
 // What every assistant of the person speaks to; a photo or a scan is read by Trame's own AI.
@@ -371,23 +418,29 @@ const connector: ConnectorDeps = {
   publicUrl: config.TRAME_PUBLIC_URL,
   see: async (account: Account, file: SeenFile) =>
     assistant ? seeFile(assistant, account, file) : null,
+  weigh: weighOf(() => assistant),
 };
 
 // Trame's own AI: the model behind it, and what one person may use in a day. Prices are dollars per
 // million tokens; what is read twice may cost less, so the day's count is never under the truth.
+const strongModel = (Array.isArray(OPENAI.models) ? OPENAI.models : []).find(
+  (x) => x.id === config.TRAME_AI_STRONG_MODEL,
+);
 const assistant: AssistantDeps | null = db
   ? {
       db,
       brain: config.TRAME_AI_KEY
-        ? openaiBrain({
-            apiKey: config.TRAME_AI_KEY,
-            model: config.TRAME_AI_MODEL,
-            price: { input: 0.1, output: 0.5 },
+        ? OPENAI.brain(config.TRAME_AI_KEY, {
+            id: config.TRAME_AI_MODEL,
+            input: 0.1,
+            output: 0.5,
           })
         : null,
+      strong:
+        strongModel && config.TRAME_AI_KEY ? OPENAI.brain(config.TRAME_AI_KEY, strongModel) : null,
       own: config.TRAME_SECRETS_KEY
         ? {
-            vault: createVault(config.TRAME_SECRETS_KEY),
+            vault: sealing(config.TRAME_SECRETS_KEY),
             makers: [
               OPENAI,
               CLAUDE,
@@ -446,6 +499,10 @@ const ideas: IdeasDeps | null = assistant?.brain
   ? {
       db: assistant.db,
       look: (work) => lookAlone(assistant, work),
+      aims: async (account, timeZone) => {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone });
+        return (await myDay({ db: assistant.db }, account, { today, timeZone })).aims.length;
+      },
       work: (work) => workAlone(assistant, { ...work, also: ['shape', 'schedule'] }),
       zoneOf: async (account) => (await onlyOne(assistant.db, account, 'ideas'))?.timeZone ?? null,
     }
@@ -455,18 +512,97 @@ const ideas: IdeasDeps | null = assistant?.brain
 const learning = assistant?.brain
   ? startLearning({
       db: assistant.db,
-      read: (ask) => readAlone(assistant, ask),
+      read: (ask) => spendingFor({ behind: true }, () => readAlone(assistant, ask)),
       onError: (error) => log.error('understanding failed', { error }),
     })
   : null;
 if (learning) onWrite(learning.wrote);
+
+// The browser held for each person (spec 109): a provider's machines; in development, this computer's Chrome.
+async function browserMachines(): Promise<BrowserDeps['machines'] | null> {
+  if (config.TRAME_MACHINES_KEY)
+    return machines({
+      key: config.TRAME_MACHINES_KEY,
+      template: config.TRAME_MACHINES_TEMPLATE,
+      region: config.TRAME_MACHINES_REGION,
+    });
+  if (config.NODE_ENV === 'production') return null;
+  const { localChrome, localMachines } = await import('@trame/adapter-local-machines');
+  const executable = localChrome();
+  return executable
+    ? localMachines({ dir: `${config.TRAME_FILES_DIR}/browsers`, executable, local: true })
+    : null;
+}
+const held = assistant && config.TRAME_SECRETS_KEY ? await browserMachines() : null;
+const browser: BrowserDeps | null =
+  assistant && held && config.TRAME_SECRETS_KEY
+    ? {
+        db: assistant.db,
+        machines: held,
+        vault: sealing(config.TRAME_SECRETS_KEY),
+        hourly: Math.round(config.TRAME_MACHINES_HOURLY * 1_000_000),
+        check: (accountId) => checkLimit(assistant, accountId),
+        spend: (accountId, cost) => spend(assistant.db, accountId, cost),
+        pass: writePass,
+        onError: (error) => log.error('a browser failed', { error }),
+      }
+    : null;
+if (assistant && browser) {
+  assistant.browse = (account, input, who) => browse(browser, account, input, who);
+  assistant.letGo = (account, by, waits) => letGo(browser.db, account, by, waits);
+  startSweep(browser);
+}
+
+// The computer of each person (spec 113): apart from their browser, it runs programs and keeps no sign-in.
+async function computerMachines(): Promise<ComputerDeps['machines'] | null> {
+  if (config.TRAME_MACHINES_KEY)
+    return machines({
+      key: config.TRAME_MACHINES_KEY,
+      name: 'trame-computer',
+      template: config.TRAME_COMPUTER_TEMPLATE,
+      region: config.TRAME_MACHINES_REGION,
+      disk: 10,
+    });
+  if (config.NODE_ENV === 'production') return null;
+  const { localComputers, localPython } = await import('@trame/adapter-local-machines');
+  const python = localPython();
+  return python ? localComputers({ dir: `${config.TRAME_FILES_DIR}/computers`, python }) : null;
+}
+const programs = assistant && config.TRAME_SECRETS_KEY ? await computerMachines() : null;
+const computer: ComputerDeps | null =
+  assistant && programs && config.TRAME_SECRETS_KEY
+    ? {
+        db: assistant.db,
+        machines: programs,
+        vault: sealing(config.TRAME_SECRETS_KEY),
+        hourly: Math.round(config.TRAME_MACHINES_HOURLY * 1_000_000),
+        publicUrl: config.TRAME_PUBLIC_URL,
+        check: (accountId) => checkLimit(assistant, accountId),
+        spend: (accountId, cost) => spend(assistant.db, accountId, cost),
+        file: async (account, spaceId, id) =>
+          givenFile(account, id) ??
+          (await fileContent(assistant.db, originals, account, spaceId, id)),
+        told: (run, talk, account) => tellRun(assistant, run, talk, account),
+        onError: (error) => log.error('a computer failed', { error }),
+      }
+    : null;
+if (assistant && computer) {
+  assistant.computer = {
+    run: (account, input, where) => compute(computer, account, input, where),
+    file: (account, id) => takeFile(computer, account, id),
+  };
+  await startRuns(computer);
+}
 
 // Works in steps: each step with the person's own rights, its end told in the conversation it came from.
 const works: WorksDeps | null = assistant
   ? {
       db: assistant.db,
       hands: handsOf(assistant),
-      told: (work, account) => tellWork(assistant, work, account),
+      told: async (work, account) => {
+        await tellWork(assistant, work, account);
+        await rules?.worked(work, account);
+      },
       onError: (error) => log.error('a work failed', { error }),
     }
   : null;
@@ -475,6 +611,21 @@ if (assistant && works)
     start: (account, spaceId, input, talk) =>
       startWork(works, account, spaceId, input, { origin: 'chat', originId: talk }),
   };
+
+// Routines made of rules: what happens wakes them, never a loop (spec 104).
+let rules: Rules | null = null;
+const rulesDeps: RulesDeps | null =
+  db && works && assistant
+    ? {
+        db,
+        works,
+        publicUrl: config.TRAME_PUBLIC_URL,
+        judge: judgeOf(assistant),
+        tell: (routine, { locale }, said) =>
+          tellByRoutine(db, routineDeps, routine, wordsOf(said, locale)),
+        onError: (error) => log.error('a rule failed', { error }),
+      }
+    : null;
 
 const services: ServicesDeps | null = db ? { db, tools, originals } : null;
 
@@ -508,6 +659,9 @@ const routineDeps: RoutineDeps = {
         tidy: (work) => tidyAlone(assistant, work),
         ideas: (work) => seekIdeas(ideas!, work),
       }
+    : {}),
+  ...(rulesDeps
+    ? { rule: async (id) => rules?.hour(id) ?? { state: 'nothing' as const, detail: null } }
     : {}),
   ...(services ? { serve: (work) => atService(services, work) } : {}),
   // Ten minutes at night are enough for a large space; what is left waits for the next one.
@@ -572,7 +726,8 @@ const features = db
         page: pageOpener({ local: config.NODE_ENV !== 'production' }),
       }),
       structureRoutes({ db }),
-      readyRoutes({ db }),
+      readyRoutes({ db, publicUrl: config.TRAME_PUBLIC_URL }),
+      skillsRoutes({ db, weigh: connector.weigh }),
       entriesRoutes({ db }),
       accessRoutes({
         db,
@@ -580,6 +735,7 @@ const features = db
           submitChange(db, account, space, input, { internal: true }),
       }),
       filesRoutes({ db, originals, publicUrl: config.TRAME_PUBLIC_URL }),
+      syncRoutes(syncDeps!, syncing?.opened),
       calendarRoutes({
         db,
         calendar,
@@ -615,9 +771,30 @@ const features = db
         db,
         originals,
         publicUrl: config.TRAME_PUBLIC_URL,
-        leave: (account) => calendarDisconnect(db, calendar, account),
+        leave: async (account) => {
+          await calendarDisconnect(db, calendar, account);
+          // Their machine goes with them, and every sign-in it kept.
+          if (browser) await eraseBrowser(browser, account.id);
+          if (computer) await eraseComputer(computer, account.id, true);
+        },
       }),
       routinesRoutes({ db, deps: routineDeps }),
+      ...(browser ? [browserRoutes(browser)] : []),
+      ...(computer ? [computerRoutes(computer)] : []),
+      linkedRoutes(
+        db,
+        linkedDeps({
+          db,
+          tools,
+          calendar,
+          originals,
+          messenger,
+          assistant,
+          browser,
+          names: { calendar: 'Google Calendar', files: 'Google Drive', messenger: 'Telegram' },
+          onError: (error) => log.error('a connected account was not read', { error }),
+        }),
+      ),
       devicesRoutes({ db, push }),
       ideasRoutes({ db }),
       abilitiesRoutes({
@@ -627,14 +804,37 @@ const features = db
         admins: config.TRAME_ADMINS,
       }),
       understandingRoutes({ db, wrote: learning?.wrote }),
+      dayRoutes({
+        db,
+        events: async ({ accountId, day, timeZone }) => {
+          const range = { from: day, to: day, tz: timeZone };
+          const { state, events } = await calendarEvents(db, calendar, { id: accountId }, range);
+          if (state !== 'connected') return null;
+          const ours = await mirroredEvents(db, accountId);
+          return events.filter((e) => !ours.has(e.id));
+        },
+        ...(assistant?.brain
+          ? {
+              read: (ask) => readAlone(assistant, ask),
+              abilities: async (account) =>
+                (await inventory(db, account, tools.offered))
+                  .filter((a) => a.way === 'ready' && a.consent !== 'no')
+                  .slice(0, 80)
+                  .map((a) => ({ name: a.name, does: a.description })),
+            }
+          : {}),
+      }),
       worksRoutes(works!),
+      rulesRoutes(rulesDeps!),
       servicesRoutes(services!),
       mailRoutes({
         db,
         tools,
         originals,
         ways: [gmailWay, standardWay],
-        look: assistant?.brain ? (work) => lookAlone(assistant, work) : null,
+        look: assistant?.brain
+          ? (work) => spendingFor({ behind: true }, () => lookAlone(assistant, work))
+          : null,
         findServers,
       }),
       toolsRoutes({ db, tools, publicUrl: config.TRAME_PUBLIC_URL }),
@@ -664,6 +864,13 @@ const features = db
     ]
   : [];
 if (!db) log.warn('DATABASE_URL is not set: only /health answers');
+
+if (rulesDeps) {
+  rules = await startRules(rulesDeps);
+  onWrite(rules.wrote);
+  onMail(rules.mailed);
+  onRoutineEnded(rules.ended);
+}
 
 // Routines: a clock on the hour that wakes the database only when one is due (REGLES §2).
 if (db)

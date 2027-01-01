@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export * from './day.ts';
+export * from './topics.ts';
+
 /** `GET /health`: the process is up. Never touches the database. */
 /** `GET /health`: the server answers (never the database), with the version it runs. */
 export const HealthResponse = z.object({ status: z.literal('ok'), version: z.string().optional() });
@@ -25,6 +28,9 @@ export const MeResponse = z.object({
   role: z.enum(['member', 'admin']),
   locale: z.enum(['fr', 'en']),
   mascot: z.enum(['weaver', 'ball', 'cat']),
+  /** The faces of a shared space beside its name, and which photo they gave (spec 119). */
+  faces: z.boolean(),
+  photo: z.string().nullable(),
   /** False until the current terms are accepted: the console then asks for them first. */
   termsAccepted: z.boolean(),
   /** When the terms were accepted (shown in the account settings, spec 011). */
@@ -136,3 +142,4 @@ export {
   type PlacedNode,
 } from './visual.ts';
 export { baseSkills, type BaseSkill } from './base-skills.ts';
+export * from './aim.ts';

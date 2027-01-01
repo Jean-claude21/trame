@@ -7,6 +7,8 @@ export {
   talk,
   toolsFor,
   callsOf,
+  checkLimit,
+  spend,
   usageOf,
   hearNote,
   lookAlone,
@@ -19,7 +21,11 @@ export {
   type Turn,
 } from './application.ts';
 export { handsOf, tellWork } from './hands.ts';
-export { seeFile } from './give.ts';
+export { weighOf } from './checking.ts';
+export { judgeOf, wordsOf } from './rules.ts';
+export { forgetOwnAi, readOwnAi } from './own.ts';
+export { givenFile, seeFile } from './give.ts';
+export { tellRun } from './computing.ts';
 export { assistantRoutes } from './server.ts';
 
 export const ASSISTANT_MIGRATIONS: MigrationSource = {

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { SPRITE_SYMBOLS, type IconName } from './sprite.ts';
+import { TOPIC_SYMBOLS } from './topics.ts';
 
 /** Mounted once at the top of the page: every <Icon> points into it. */
 export function IconSprite() {
@@ -11,7 +12,7 @@ export function IconSprite() {
       className="ico"
       style={{ position: 'absolute', width: 0, height: 0 }}
       aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: SPRITE_SYMBOLS }}
+      dangerouslySetInnerHTML={{ __html: SPRITE_SYMBOLS + TOPIC_SYMBOLS }}
     />
   );
 }
@@ -22,7 +23,7 @@ export function Icon({
   className = 'ico',
   style,
 }: {
-  name: IconName;
+  name: IconName | `t-${string}`;
   className?: string;
   style?: CSSProperties;
 }) {

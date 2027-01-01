@@ -1,4 +1,6 @@
+import { PLANS_MIGRATIONS } from '@trame/plans';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SKILLS_MIGRATIONS } from '@trame/skills';
 import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
 import {
@@ -60,6 +62,7 @@ describe.skipIf(!adminUrl)('conversations one finds again (spec 073)', () => {
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      SKILLS_MIGRATIONS,
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
@@ -67,6 +70,7 @@ describe.skipIf(!adminUrl)('conversations one finds again (spec 073)', () => {
       TOOLS_MIGRATIONS,
       CONNECTOR_MIGRATIONS,
       UNDERSTANDING_MIGRATIONS,
+      PLANS_MIGRATIONS,
       ASSISTANT_MIGRATIONS,
     ]);
     const join = async (email: string) =>

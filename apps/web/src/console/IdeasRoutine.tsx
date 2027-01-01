@@ -64,7 +64,7 @@ export function IdeasRoutine() {
           }
         />
       </div>
-      {mine && on && mine.when.kind !== 'moments' ? (
+      {mine && on && mine.when.kind !== 'moments' && mine.when.kind !== 'event' ? (
         <>
           <div className="tidy-set">
             <div className="field">

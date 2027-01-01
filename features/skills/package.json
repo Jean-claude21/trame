@@ -1,0 +1,24 @@
+{
+  "name": "@trame/skills",
+  "private": true,
+  "type": "module",
+  "description": "What Trame learns from corrections: rules on a skill, checks before showing, measures.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@trame/accounts": "workspace:*",
+    "@trame/contracts": "workspace:*",
+    "@trame/platform": "workspace:*",
+    "@trame/spaces": "workspace:*",
+    "@trame/structure": "workspace:*",
+    "hono": "^4.13.12",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@trame/testing": "workspace:*"
+  }
+}

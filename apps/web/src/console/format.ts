@@ -50,6 +50,9 @@ export function formatDay(iso: string): string {
  * day « 21/12/2026 09:30–10:30 », or across days « 21/12/2026 → 24/12/2026 ».
  */
 export function formatWhen(value: string): string {
+  // An instant of the server is said at this clock; a date kept by the person already is.
+  if (value.endsWith('Z'))
+    return `${new Date(value).toLocaleDateString(tag())} ${formatTime(value)}`;
   const one = (v: string) => `${formatDate(v)}${v.length > 10 ? ` ${v.slice(11, 16)}` : ''}`;
   const [start = '', end] = value.split('/');
   if (!end) return one(start);
@@ -189,10 +192,6 @@ export function whoOf(change: Change, me: { email: string; name?: string | null 
   return change.actor === me.email || change.actor === me.name ? m.who_you() : change.actor;
 }
 
-/** The avatar letter of who made a Change: the access, or the person's address. */
-export const actorInitial = (change: Change): string =>
-  (change.access ?? change.actor).trim().charAt(0).toUpperCase() || '?';
-
 export const STATE_TEXT: Record<Change['state'], () => string> = {
   proposed: m.state_proposed,
   applied: m.state_applied,
@@ -207,6 +206,7 @@ export const VIA_TEXT: Record<Change['via'], () => string> = {
   api: m.via_api,
   routine: m.via_routine,
   calendar: m.via_calendar,
+  sync: m.via_sync,
 };
 
 /** What a Change does, in a few words: « ajoute 3 fiches · Dépense, crée l'app « Finances » ». */
@@ -323,7 +323,12 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
           name: op.values.name ?? structure.apps.find((a) => a.id === op.app)?.name ?? '',
         }),
       );
-    else if (op.op === 'type.copy') parts.push(m.summary_type_copy({ name: op.name }));
+    else if (op.op === 'app.delete') {
+      const before = change.effects.find((e) => e.id === op.app) as
+        { before?: { name?: string; app?: { name?: string } } } | undefined;
+      const name = structure.apps.find((a) => a.id === op.app)?.name ?? before?.before?.app?.name ?? before?.before?.name; // prettier-ignore
+      parts.push(name ? m.summary_app_delete({ name }) : m.summary_app_delete_unnamed());
+    } else if (op.op === 'type.copy') parts.push(m.summary_type_copy({ name: op.name }));
     else if (op.op === 'type.create') parts.push(m.summary_type_create({ name: op.type.name }));
     else if (op.op === 'type.update') {
       // Applied, the change keeps the type as it was; waiting, the type as it is now is the before.
@@ -399,6 +404,25 @@ export function summaryOf(change: Change, structure: Structure, files?: FileItem
   }
   const shown = parts.slice(0, 3).join(', ');
   return parts.length > 3 ? m.summary_more({ text: shown, count: parts.length - 3 }) : shown;
+}
+
+/** A day as it is said: « Aujourd’hui », « Demain », « 9 janvier », with its hour when it has one. */
+export function spokenDay(value: string): string {
+  const days = daysUntil(value.slice(0, 10));
+  const day =
+    days === 0
+      ? m.today()
+      : days === 1
+        ? m.day_tomorrow()
+        : new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString(tag(), {
+            day: 'numeric',
+            month: 'long',
+            timeZone: 'UTC',
+            ...(Math.abs(days) > 300 ? { year: 'numeric' as const } : {}),
+          });
+  const said = day.charAt(0).toUpperCase() + day.slice(1);
+  const hour = value.split('/')[0]!.slice(11, 16);
+  return hour ? `${said}, ${hour}` : said;
 }
 
 /** Days from today to a calendar date (negative when past). */

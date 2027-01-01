@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BRANDS, Icon } from '@trame/design';
+import { BRANDS, Icon, Mascot } from '@trame/design';
 import { LEGAL_MAIL, LEGAL_ORDER, LEGAL_PATHS, type LegalKey } from '@/legal/index.ts';
 import { postJson } from '@/account/viewer.ts';
 import * as m from '@/paraglide/messages.js';
@@ -72,7 +72,10 @@ export function Entry({
         <div className="sp" />
         <LangSwitch signedIn={signedIn} />
       </header>
-      <main className={wide ? 'auth-card wide' : 'auth-card'}>{children}</main>
+      <main className={wide ? 'auth-card wide' : 'auth-card'}>
+        <Mascot kind="weaver" mood="listen" className="auth-bird" />
+        {children}
+      </main>
       <LegalFoot />
     </div>
   );

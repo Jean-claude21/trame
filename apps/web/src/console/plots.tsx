@@ -133,8 +133,16 @@ export function Plot({
   rows,
   colours,
   line,
+  now = false,
   tip,
-}: Readonly<{ rows: PlotRow[]; colours: string[]; line: boolean; tip: (i: number) => ReactNode }>) {
+}: Readonly<{
+  rows: PlotRow[];
+  colours: string[];
+  line: boolean;
+  /** The names are days or months in order: the last one is the present. */
+  now?: boolean;
+  tip: (i: number) => ReactNode;
+}>) {
   const { box, width } = useWidth();
   const [at, setAt] = useState<number | null>(null);
   // Layers of a column add up, up and down apart; lines stand on their own.
@@ -154,7 +162,7 @@ export function Plot({
     const most = Math.max(3, Math.floor((band * every) / 6.6));
     return s.length <= most ? s : `${s.slice(0, most - 1)}…`;
   };
-  const wide = Math.max(2, Math.min(24, band * 0.66));
+  const wide = Math.max(2, Math.min(30, band * 0.66));
   const direct = !line && colours.length === 1 && rows.length <= 12 && band >= 46;
   const under = (e: PointerEvent<HTMLElement>) => {
     const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - left) / band);
@@ -221,8 +229,9 @@ export function Plot({
               width={wide}
               y={n > 0 ? b : a + gap}
               height={Math.max(1, Math.abs(a - b) - gap)}
-              rx={1.5}
+              rx={Math.min(colours.length > 1 ? 4 : 9, Math.max(1, Math.abs(a - b) - gap) / 2)}
               fill={colours[s]}
+              className={now && colours.length === 1 && i < rows.length - 1 ? 'past' : undefined}
             />
           );
         })}

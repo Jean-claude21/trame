@@ -1,0 +1,13 @@
+{
+  "name": "@trame/adapter-machines",
+  "private": true,
+  "type": "module",
+  "description": "The machines where people's browsers run: made, asleep, awake, erased.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {}
+}

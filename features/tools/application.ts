@@ -322,9 +322,70 @@ export async function patchTool(
   return key ? refreshTool(db, tools, account, id) : shown(await rowOf(db, account, id));
 }
 
-export async function removeTool(db: Database, account: Account, id: string): Promise<void> {
+/** Living accesses, in memory only. */
+const livingAccess = new Map<string, { token: string; expiresAt: number }>();
+/**
+ * What opens the provider behind one of a person's services (spec 110), found by its address. A
+ * service paused, or not connected, opens nothing.
+ */
+export async function accessThrough(
+  db: Database,
+  tools: Tools,
+  accountId: string,
+  address: string,
+): Promise<string> {
+  const row = await withSystem(
+    db,
+    async (c) =>
+      (
+        await c.query<{ id: string }>(
+          `select id from tools where account_id = $1 and address = $2 and state = 'connected'
+             and not paused`,
+          [accountId, address],
+        )
+      ).rows[0],
+  );
+  if (!row || !tools.door.access) throw new AppError('follow_closed', 409);
+  const known = livingAccess.get(row.id);
+  if (known && known.expiresAt > Date.now() + 60_000) return known.token;
+  try {
+    const fresh = await inTurn(row.id, async () => {
+      const link = linkOf(db, tools, await rowOf(db, { id: accountId } as Account, row.id));
+      return tools.door.access!(link);
+    });
+    livingAccess.set(row.id, fresh);
+    return fresh.token;
+  } catch (error) {
+    throw new AppError(
+      doorReason(error) === 'unreachable' ? 'follow_unreachable' : 'follow_closed',
+      409,
+    );
+  }
+}
+
+/** When each tool last answered, by its id (spec 109). */
+export const lastUses = (db: Database, account: Account): Promise<Map<string, string>> =>
+  withAccount(db, account.id, async (c) => {
+    const rows = await c.query<{ id: string; at: Date }>(
+      `select tool_id as id, max(created_at) as at from tool_calls
+       where account_id = $1 and state = 'done' group by tool_id`,
+      [account.id],
+    );
+    return new Map(rows.rows.map((r) => [r.id, r.at.toISOString()]));
+  });
+
+export async function removeTool(
+  db: Database,
+  tools: Tools,
+  account: Account,
+  id: string,
+): Promise<void> {
+  const row = await rowOf(db, account, id);
   // Trame's own services come with the account: they are paused, not removed.
-  if ((await rowOf(db, account, id)).address === HOUSE) throw new AppError('tool_of_trame', 409);
+  if (row.address === HOUSE) throw new AppError('tool_of_trame', 409);
+  // Withdrawn there first; a service that does not answer never keeps it connected here.
+  if (row.auth === 'oauth' && row.sealed)
+    await tools.door.end?.(linkOf(db, tools, row)).catch(() => undefined);
   await withSystem(db, async (c) => {
     const gone = await c.query<{ name: string }>(
       'delete from tools where id = $1 and account_id = $2 returning name',
@@ -511,6 +572,8 @@ interface Sending {
   quiet?: boolean;
   /** The routine it works for: what it costs is told by routine, and limited (spec 093). */
   routine?: { id: string; name?: string | undefined; monthly?: number | undefined };
+  /** Waits for the person's word even where its right is to go: the routine asks first (spec 104). */
+  ask?: boolean | undefined;
   /** The step of a work it is made for: looked up after a stop (spec 103). */
   unit?: string;
   /** Puts in what is too heavy to be kept with the call (a file), as it leaves. */
@@ -553,7 +616,10 @@ export async function callTool(
   if (action.right === 'no') throw new AppError('tool_action_refused', 403, { action: wanted });
   const sends = { ...input, ...action.fixed };
   const carrier = carrierOf(tools, tool.address, action.name);
-  let waits = action.right === 'ask' && from.via !== 'console' && !from.agreed;
+  let waits =
+    (action.right === 'ask' || (from.ask === true && !action.reads)) &&
+    from.via !== 'console' &&
+    !from.agreed;
   if (carrier && (waits || from.readsOnly)) {
     const reads = await carriedReads(db, tools, account, tool.id, carrier, sends);
     if (from.readsOnly && !reads) throw new AppError('tool_reads_only', 403, { action: wanted });

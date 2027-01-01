@@ -129,6 +129,23 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
       }),
     );
 
+  /** A rule names collections too: the one it looks at, and those its steps write in. */
+  const ruled = (what: unknown): unknown => {
+    if (!isRaw(what) || what.kind !== 'rule') return what;
+    const step = (s: unknown) => {
+      if (!isRaw(s) || !isRaw(s.input) || !Array.isArray(s.input.ops)) return s;
+      const ops = s.input.ops.map((o: unknown) =>
+        isRaw(o) && o.type !== undefined ? { ...o, type: find('type', o.type) } : o,
+      );
+      return { ...s, input: { ...s.input, ops } };
+    };
+    return {
+      ...what,
+      ...(what.of === undefined ? {} : { of: find('type', what.of) }),
+      ...(Array.isArray(what.steps) ? { steps: what.steps.map(step) } : {}),
+    };
+  };
+
   const ops = said.map((op, i): unknown => {
     if (!isRaw(op)) return op;
     // What is filed or planned beside the structure names a collection like the rest (spec 069).
@@ -145,7 +162,7 @@ export function wholeOps(known: Known, said: unknown[]): unknown[] {
           : value;
       return {
         ...op,
-        routine: { ...op.routine, when: part(op.routine.when), what: part(op.routine.what) },
+        routine: { ...op.routine, when: part(op.routine.when), what: ruled(part(op.routine.what)) },
       };
     }
     const [what, does] = String(op.op).split('.') as ['app' | 'type' | 'view', string];

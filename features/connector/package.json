@@ -22,6 +22,7 @@
     "@trame/ready": "workspace:*",
     "@trame/routines": "workspace:*",
     "@trame/services": "workspace:*",
+    "@trame/skills": "workspace:*",
     "@trame/spaces": "workspace:*",
     "@trame/structure": "workspace:*",
     "@trame/tools": "workspace:*",

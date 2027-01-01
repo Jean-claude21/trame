@@ -47,6 +47,8 @@ export interface OuterEvent {
   color?: string;
 }
 
+/** Things of the whole day shown at once: the hours stay in sight. */
+const DAY_FIRST = 4;
 export const MODES: CalendarMode[] = ['day', 'week', 'month', 'list'];
 export const MODE_NAME: Record<CalendarMode, () => string> = {
   day: m.cal_day,
@@ -227,6 +229,7 @@ export function Calendar({
   const navigate = useNavigate();
   const today = iso(new Date());
   const [mode, setMode] = useState<CalendarMode>(opens ?? 'week');
+  const [whole, setWhole] = useState(false);
   const [earlier, setEarlier] = useState(false);
   const [slice, setSlice] = useState(LIST_SLICE);
   const [anchor, setAnchor] = useState(today);
@@ -482,7 +485,21 @@ export function Calendar({
         <div className="cal-gut">{m.agenda_all_day()}</div>
         {days.map((d) => (
           <div key={d} className="cal-adcell" onClick={() => add(d, null)} {...target(d, null)}>
-            {allDay(d).map((i) => chip(i, 'cal-chip'))}
+            {allDay(d)
+              .slice(0, whole ? undefined : DAY_FIRST)
+              .map((i) => chip(i, 'cal-chip'))}
+            {!whole && allDay(d).length > DAY_FIRST ? (
+              <button
+                className="cal-rest"
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setWhole(true);
+                }}
+              >
+                {m.cal_day_more({ count: allDay(d).length - DAY_FIRST })}
+              </button>
+            ) : null}
           </div>
         ))}
       </div>
@@ -508,6 +525,8 @@ export function Calendar({
                 chip(item, 'cal-ev', {
                   top,
                   height,
+                  // Whole lines only: none is cut by the end of the event.
+                  ['--lines' as string]: Math.max(1, Math.floor((height - 8) / 17)),
                   left: `calc(${(lane / of) * 100}% + 2px)`,
                   width: `calc(${100 / of}% - 4px)`,
                 }),
@@ -520,6 +539,7 @@ export function Calendar({
     </div>
   );
 
+  const on = (day: string) => items.filter((i) => covers(i, day));
   const month = (
     <div className="mgrid">
       {days.slice(0, 7).map((d) => (
@@ -550,7 +570,22 @@ export function Calendar({
           >
             {label(d, { day: 'numeric' })}
           </button>
-          {items.filter((i) => covers(i, d)).map((i) => chip(i, 'mi'))}
+          {on(d)
+            .slice(0, DAY_FIRST)
+            .map((i) => chip(i, 'mi'))}
+          {on(d).length > DAY_FIRST ? (
+            <button
+              className="cal-rest"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAnchor(d);
+                choose('day');
+              }}
+            >
+              {m.cal_day_more({ count: on(d).length - DAY_FIRST })}
+            </button>
+          ) : null}
         </div>
       ))}
     </div>

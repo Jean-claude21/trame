@@ -1,106 +1,132 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { createIsomorphicFn } from '@tanstack/react-start';
-import { getRequestHeader } from '@tanstack/react-start/server';
 import { Icon, type IconName } from '@trame/design';
 import { useWaitingMail } from '@/mail/index.ts';
 import { useConsole } from './context.tsx';
+import { allHolders, HolderLink, HolderMark } from './holders.tsx';
+import { PINS_TOLD, useToolPins, useTopicPins } from './pins.ts';
 import * as m from '@/paraglide/messages.js';
 
-const FIRST = [
-  { key: 'home', to: '/s/$space', icon: 'i-sun', name: m.nav_home },
-  { key: 'mail', to: '/s/$space/mail', icon: 'i-mail', name: m.nav_mail },
+interface Page {
+  key: string;
+  to: string;
+  icon: IconName;
+  name: () => string;
+}
+const EVERY_DAY = [
+  { key: 'home', to: '/s/$space', icon: 'i-home', name: m.nav_home },
+  { key: 'talk', to: '/s/$space/talk', icon: 'i-chat', name: m.nav_talk },
   { key: 'agenda', to: '/s/$space/agenda', icon: 'i-cal', name: m.nav_agenda },
-] as const satisfies readonly { key: string; to: string; icon: IconName; name: () => string }[];
-/** Behind « Plus »: each can be pinned in the bar (spec 095). */
-const MORE = [
-  { key: 'all', to: '/s/$space/all', icon: 'i-layers', name: m.nav_views },
-  { key: 'map', to: '/s/$space/map', icon: 'i-merge', name: m.nav_map },
-  { key: 'files', to: '/s/$space/files', icon: 'i-file', name: m.nav_files },
-  { key: 'skills', to: '/s/$space/skills', icon: 'i-book', name: m.nav_skills },
-] as const satisfies readonly { key: string; to: string; icon: IconName; name: () => string }[];
+  { key: 'mail', to: '/s/$space/mail', icon: 'i-mail', name: m.nav_mail },
+] as const satisfies readonly Page[];
+/** On the page « Everything else »: each can be pinned in the bar (specs 095, 117). */
+export const TOOLS = [
+  { key: 'all', to: '/s/$space/all', icon: 'i-layers', name: m.nav_views, hint: m.nav_views_hint },
+  { key: 'map', to: '/s/$space/map', icon: 'i-merge', name: m.nav_map, hint: m.nav_map_hint },
+  {
+    key: 'files',
+    to: '/s/$space/files',
+    icon: 'i-file',
+    name: m.nav_files,
+    hint: m.nav_files_hint,
+  },
+  {
+    key: 'skills',
+    to: '/s/$space/skills',
+    icon: 'i-book',
+    name: m.nav_skills,
+    hint: m.nav_skills_hint,
+  },
+] as const satisfies readonly (Page & { hint: () => string })[];
 
-/** Kept in a cookie, so that the page arrives with the bar as the person left it. */
-const COOKIE = 'trame_bar';
-const cookies = createIsomorphicFn()
-  .server(() => getRequestHeader('cookie') ?? '')
-  .client(() => document.cookie);
-const pinnedNow = () =>
-  (new RegExp(`(?:^|;\\s*)${COOKIE}=([a-z.]*)`).exec(cookies())?.[1] ?? '').split('.');
+/** A pin set on « Everything else » shows at once in the bar. */
+function useTold() {
+  const [, again] = useState(0);
+  useEffect(() => {
+    const told = () => again((n) => n + 1);
+    window.addEventListener(PINS_TOLD, told);
+    return () => window.removeEventListener(PINS_TOLD, told);
+  }, []);
+}
 
-/** The pages of the bar: the few of every day, those one pinned, and the others behind « Plus ». */
+/** The pages of every day, and the tools pinned. */
 export function BarPages({ path }: Readonly<{ path: string }>) {
   const { space, revision } = useConsole();
   const base = `/s/${space.id}`;
   const waiting = useWaitingMail(revision);
-  const [pinned, setPinned] = useState<string[]>(pinnedNow);
+  const tools = useToolPins();
+  useTold();
   const at = (key: string) =>
     path.replace(/\/$/, '') === (key === 'home' ? base : `${base}/${key}`);
-  // On a page that is not pinned, the list opens: one always sees where one is.
-  const [opened, setOpened] = useState<boolean | null>(null);
-  const open = opened ?? MORE.some((p) => at(p.key) && !pinned.includes(p.key));
-  function pin(key: string) {
-    const next = MORE.map((p) => p.key as string).filter((k) =>
-      k === key ? !pinned.includes(k) : pinned.includes(k),
-    );
-    document.cookie = `${COOKIE}=${next.join('.')}; path=/; max-age=34560000; samesite=lax`;
-    setPinned(next);
-    setOpened(true);
-  }
-  const row = (p: (typeof FIRST)[number] | (typeof MORE)[number]) => (
-    <Link
-      key={p.key}
-      className={`ni${at(p.key) ? ' on' : ''}`}
-      to={p.to}
-      params={{ space: space.id }}
-    >
-      <Icon name={p.icon} />
-      <span>{p.name()}</span>
-      {p.key === 'mail' && waiting ? (
-        <span className="cnt" title={m.mail_to_answer()}>
-          {waiting}
-        </span>
-      ) : null}
-    </Link>
-  );
   return (
-    <nav className="nav">
-      {FIRST.map(row)}
-      {MORE.filter((p) => pinned.includes(p.key)).map(row)}
-      <button
-        className="ni"
-        type="button"
-        aria-expanded={open}
-        aria-controls="bar-more"
-        onClick={() => setOpened(!open)}
+    <nav className="nav" aria-label={m.nav_label()}>
+      {[...EVERY_DAY, ...TOOLS.filter((t) => tools.on(t.key) || at(t.key))].map((p) => (
+        <Link
+          key={p.key}
+          className={`ni${at(p.key) ? ' on' : ''}`}
+          aria-current={at(p.key) ? 'page' : undefined}
+          to={p.to}
+          params={{ space: space.id }}
+        >
+          <Icon name={p.icon} />
+          <span>{p.name()}</span>
+          {p.key === 'mail' && waiting ? (
+            <span className="cnt" title={m.mail_to_answer()}>
+              {waiting}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The topics pinned, the one on screen, and the way to all the others. */
+export function BarTopics({ path }: Readonly<{ path: string }>) {
+  const { space, structure } = useConsole();
+  const holders = allHolders(structure);
+  const pins = useTopicPins(
+    space.id,
+    holders.map((h) => h.id),
+  );
+  useTold();
+  const at = (id: string) => path.split('/').includes(id);
+  const rest = /\/apps\/?$/.test(path);
+  return (
+    <nav className="nav topics" aria-label={m.nav_apps_bar()}>
+      {holders
+        .filter((h) => pins.on(h.id) || at(h.id))
+        .map((holder) => (
+          <HolderLink
+            key={holder.id}
+            className={`ni${at(holder.id) ? ' on' : ''}`}
+            space={space.id}
+            holder={holder}
+          >
+            <HolderMark holder={holder} />
+            <span>{holder.name}</span>
+            {holder.types.length > 1 ? (
+              <small
+                title={`${m.topic_lists({ count: holder.types.length })} : ${holder.types.map((t) => t.name).join(', ')}`}
+              >
+                <Icon name="i-layers" />
+                <span aria-hidden="true">{holder.types.length}</span>
+                <span className="sr">{m.topic_lists({ count: holder.types.length })}</span>
+              </small>
+            ) : null}
+          </HolderLink>
+        ))}
+      <Link
+        className={`ni${rest ? ' on' : ''}`}
+        aria-current={rest ? 'page' : undefined}
+        to="/s/$space/apps"
+        params={{ space: space.id }}
       >
-        <Icon name="i-more" />
-        <span>{m.nav_more()}</span>
-        <Icon name="i-down" className={`ico turn${open ? ' up' : ''}`} />
-      </button>
-      {open ? (
-        <div className="bar-more" id="bar-more">
-          {MORE.map((p) => {
-            const on = pinned.includes(p.key);
-            const label = on ? m.nav_unpin({ name: p.name() }) : m.nav_pin({ name: p.name() });
-            return (
-              <div key={p.key} className="pinrow">
-                {row(p)}
-                <button
-                  className={`iconbtn${on ? ' on' : ''}`}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => pin(p.key)}
-                >
-                  <Icon name="i-pin" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+        <span className="hmark">
+          <Icon name="i-more" />
+        </span>
+        <span>{m.nav_rest()}</span>
+      </Link>
     </nav>
   );
 }

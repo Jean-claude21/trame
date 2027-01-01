@@ -11,7 +11,7 @@ export const TEXTS = {
     notDone: (name: string) => `Pas fait : ${name}`,
     stopped: (name: string) => `En pause : ${name}`,
     noCredit:
-      'Ton crédit de services est utilisé pour ce mois. Rien de plus n’est compté. Elle reprendra seule le 1er du mois, ou dès que tu en ajoutes dans Réglages › Forfait.',
+      'Ton crédit est utilisé pour ce mois. Rien de plus n’est compté. Elle reprendra seule le 1er du mois, ou dès que tu en ajoutes dans Réglages › Forfait.',
     atLimit:
       'Elle a atteint la limite que tu lui as donnée pour ce mois. Elle reprendra seule le 1er du mois, ou dès que tu relèves sa limite dans Réglages › Routines.',
     why: 'Rien n’a changé dans tes fiches. La raison est dans Réglages › Routines, où tu peux l’essayer de nouveau.',
@@ -25,7 +25,7 @@ export const TEXTS = {
     notDone: (name: string) => `Not done: ${name}`,
     stopped: (name: string) => `Paused: ${name}`,
     noCredit:
-      'Your services credit is used up for this month. Nothing more is counted. It will resume by itself on the 1st, or as soon as you add some in Settings › Plan.',
+      'Your credit is used up for this month. Nothing more is counted. It will resume by itself on the 1st, or as soon as you add some in Settings › Plan.',
     atLimit:
       'It reached the limit you gave it for this month. It will resume by itself on the 1st, or as soon as you raise its limit in Settings › Routines.',
     why: 'Nothing changed in your entries. The reason is in Settings › Routines, where you can try it again.',

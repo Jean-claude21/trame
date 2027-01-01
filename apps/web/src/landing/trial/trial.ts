@@ -78,10 +78,10 @@ export function trialOps(
   { app, type, today, timeZone }: { app: string; type: string; today: Date; timeZone: string },
 ): unknown[] {
   const words = wordsOf(trial.example, trial.lang);
-  const { hue } = EXAMPLES.find((e) => e.id === trial.example)!;
+  const { hue, icon } = EXAMPLES.find((e) => e.id === trial.example)!;
   const days = Object.entries(words.days ?? {}).map(([key, day]) => [key, dayOf(day, today)]);
   return [
-    { op: 'app.create', id: app, app: { name: trial.name, hue } },
+    { op: 'app.create', id: app, app: { name: trial.name, hue, icon } },
     {
       op: 'type.create',
       id: type,

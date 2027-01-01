@@ -38,7 +38,7 @@ export function useGiving() {
   };
 }
 
-export function GiveButton() {
+export function GiveButton({ onGiven }: Readonly<{ onGiven?: () => void }>) {
   const talk = useTalk();
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -60,6 +60,7 @@ export function GiveButton() {
         hidden
         onChange={(e) => {
           talk.give([...(e.target.files ?? [])]);
+          if (e.target.files?.length) onGiven?.();
           e.target.value = '';
         }}
       />

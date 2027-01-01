@@ -31,6 +31,7 @@ import { useConsole } from './context.tsx';
 import { PERIOD_NAME } from './dashText.ts';
 import { formatDate, formatWhen, titleOf } from './format.ts';
 import { HBars, Legend, Plot } from './plots.tsx';
+import { Ring } from './Ring.tsx';
 import { dateField } from './views.ts';
 import { iso } from './time.ts';
 
@@ -362,34 +363,20 @@ function Progress({ data, chart, type, measured, onPick }: Drawn) {
         </span>
         {data.span ? name : ''}
       </small>
-      <span className="ch-line">
-        <button
-          type="button"
-          className="ch-big"
-          aria-label={m.chart_open_entries({
-            name: `${name}, ${measuredText(measured, data.total)}`,
-          })}
-          onClick={() => onPick({ name, ids: data.total.ids })}
-        >
-          {measuredText(measured, data.total)}
-        </button>
-        <span className="muted">
-          {m.chart_of({ target: numberText(measured, target) })} · {shareText(share)}
-        </span>
-      </span>
-      <span
-        className="ch-prog"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={Math.min(n, target)}
-        aria-label={measureName(chart, type)}
+      <button
+        type="button"
+        className="ch-ring"
+        aria-label={m.chart_open_entries({
+          name: `${name}, ${measuredText(measured, data.total)}`,
+        })}
+        onClick={() => onPick({ name, ids: data.total.ids })}
       >
-        <i style={{ width: `${Math.min(1, share) * 100}%` }} />
-        {data.pace !== undefined && share < 1 ? (
-          <b style={{ left: `${data.pace * 100}%` }} aria-hidden="true" />
-        ) : null}
-      </span>
+        <Ring share={share} label={shareText(share)}>
+          <b>{measuredText(measured, data.total)}</b>
+          <small>{m.chart_of({ target: numberText(measured, target) })}</small>
+          <small>{shareText(share)}</small>
+        </Ring>
+      </button>
       <p className="muted">
         {share >= 1
           ? m.chart_reached({ over: numberText(measured, n - target) })
@@ -501,6 +488,7 @@ function Plotted({ data, chart, type, measured, names, by, onPick }: Drawn & { b
   return (
     <Plot
       line={chart.form === 'line'}
+      now={points.every((p) => p.by && !p.folded)}
       colours={series.length ? series.map((_, i) => colour(data, i)) : ['var(--c1)']}
       rows={points.map((p, i) => ({
         axis:

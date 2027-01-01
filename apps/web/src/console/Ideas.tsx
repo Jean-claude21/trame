@@ -13,6 +13,8 @@ export interface Idea {
   proof: string;
   act: string;
   source: string;
+  /** An aim: made at their yes, without a conversation. */
+  aim: object | null;
 }
 
 /** What Trame proposes (spec 083): each with its fact and what a yes does, read before answering. */
@@ -40,8 +42,12 @@ function IdeaRow({ idea }: Readonly<{ idea: Idea }>) {
   async function answer(said: 'yes' | 'later' | 'no') {
     setBusy(true);
     try {
-      await call('POST', `/v1/me/ideas/${idea.id}/answer`, { answer: said });
-      if (said === 'yes') {
+      await call('POST', `/v1/me/ideas/${idea.id}/answer`, {
+        answer: said,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      if (said === 'yes' && idea.aim) toast(m.idea_aim_done({ title: idea.title }));
+      else if (said === 'yes') {
         talk.setOpen(true);
         void talk.send(m.idea_do({ title: idea.title, act: idea.act, proof: idea.proof }));
       } else toast(said === 'no' ? m.idea_no_done() : m.idea_later_done());

@@ -84,6 +84,10 @@ export interface ToolDoor {
   finish(link: ToolLink, answer: URLSearchParams): Promise<void>;
   /** Opens another service of the same provider with the agreement `from` was given (spec 084). */
   share(from: ToolLink, to: ToolLink): Promise<void>;
+  /** A living access to the provider itself, where the agreement was given to Trame (spec 110). */
+  access?(link: ToolLink): Promise<{ token: string; expiresAt: number }>;
+  /** Withdraws the agreement at the service itself, when it can be (spec 109). */
+  end?(link: ToolLink): Promise<void>;
 }
 
 export type DoorReason =
@@ -254,7 +258,7 @@ export const REACH =
 export const TOOLS_TOOL = {
   name: 'tools',
   description:
-    'Everything that can be done for the person, by Trame or an outside tool. With words alone: what can do it, ready or one step away. Without anything: the tools they connected and what each covers. With tool and words: its closest actions, with what each takes. With connect: shows them the card that connects one not there yet. Look here before use_tool, and before saying something cannot be done.',
+    'Everything that can be done for the person, by Trame or an outside tool. With words alone: what can do it, ready or one step away. Without anything: the tools they connected and what each covers. With tool and words: its closest actions, with what each takes. With connect: shows them the card that connects one not there yet. Look here before use_tool, and before saying something cannot be done. Bringing in a list, a database or a folder they keep elsewhere, or keeping it up to date here, is not in this list: manage {action:"sources"}.',
   schema: {
     type: 'object',
     properties: {

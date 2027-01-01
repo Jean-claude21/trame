@@ -6,6 +6,7 @@ import type {
   FileFormat,
   Names,
   TableSettings,
+  TopicIcon,
   ViewKind,
   ViewLayout,
   Where,
@@ -140,6 +141,7 @@ export interface App {
   name: string;
   description: string;
   hue: number;
+  icon: TopicIcon | null;
 }
 export interface Type {
   id: string;
@@ -161,6 +163,8 @@ export interface Person {
   id: string;
   name: string;
   email: string;
+  /** Which photo they gave, or none (spec 119). */
+  photo: string | null;
 }
 export type { ViewKind };
 /** A collection the person's own calendar follows (spec 050). */
@@ -255,7 +259,12 @@ export type Operation =
   | { op: 'entry.delete'; entry: string }
   | { op: 'entry.confirm'; entry: string; keys: string[] }
   | { op: 'app.create'; app: { name: string } }
-  | { op: 'app.update'; app: string; values: { name?: string; hue?: number } }
+  | { op: 'app.delete'; app: string }
+  | {
+      op: 'app.update';
+      app: string;
+      values: { name?: string; hue?: number; icon?: TopicIcon | null };
+    }
   | {
       op: 'type.create';
       id?: string;
@@ -414,6 +423,17 @@ export async function giveFile(space: string, file: File): Promise<GivenFile> {
   form.set('file', file);
   return (await post(`/v1/spaces/${space}/talk/files`, form)).json() as Promise<GivenFile>;
 }
+/** A file a program made on the person's computer (spec 113). */
+export async function takeMade(file: { id: string; name: string }): Promise<File> {
+  const response = await fetch(`/v1/me/computer/files/${file.id}`, { credentials: 'same-origin' });
+  if (!response.ok) {
+    const json = (await response.json().catch(() => null)) as { error?: { code: string } } | null;
+    throw new ApiError(json?.error?.code ?? 'internal', response.status);
+  }
+  return new File([await response.blob()], file.name, {
+    type: response.headers.get('content-type') ?? '',
+  });
+}
 /** A drawing made a file, its rows read again. */
 export async function makeFile(space: string, visual: Visual, format: FileFormat): Promise<File> {
   const response = await post(
@@ -438,7 +458,7 @@ export interface Change {
   actor: string;
   /** The assistant or program that acted for the person, by its name. */
   access: string | null;
-  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine' | 'calendar';
+  via: 'console' | 'chat' | 'messenger' | 'api' | 'routine' | 'calendar' | 'sync';
   said: string;
   ops: Operation[];
   effects: Effect[];
@@ -595,7 +615,15 @@ export type RoutineWhen =
       minute?: number;
     }
   /** Exact moments, or times before a date: one entry's or each entry's (spec 047). */
-  | ({ kind: 'moments'; entry?: string; type?: string; field?: string } & MomentRule);
+  | ({ kind: 'moments'; entry?: string; type?: string; field?: string } & MomentRule)
+  /** When something happens (spec 104). */
+  | {
+      kind: 'event';
+      on: 'entry' | 'mail' | 'routine' | 'press';
+      type?: string;
+      only?: 'added' | 'changed';
+      routine?: string;
+    };
 export type RoutineWhat =
   | { kind: 'remind'; text: string }
   | { kind: 'skill'; skill: string; text?: string }
@@ -626,7 +654,17 @@ export type RoutineWhat =
   | (ServiceAsked & {
       kind: 'act';
       after?: { entry: string; values: Record<string, unknown> };
-    });
+    })
+  /** Conditions, then steps, as far as the person lets it go (spec 104). */
+  | {
+      kind: 'rule';
+      name: string;
+      of?: string;
+      if: { where?: Where; judged?: string };
+      steps: { name: string; use: string }[];
+      level: 'propose' | 'ask' | 'alone';
+      perDay: number;
+    };
 export interface ServiceAsked {
   /** The most it may cost in a month, in euros (spec 093). */
   monthly?: number;
@@ -656,6 +694,9 @@ export interface Routine extends RoutineInput {
   lastRunAt: string | null;
   lastState: 'sent' | 'nothing' | 'failed' | 'running' | null;
   lastDetail: string | null;
+  /** What its trial found, and the agreements in a row, when it is made of rules. */
+  tried?: unknown;
+  trust?: number;
 }
 
 /** What a screen of one space starts from; undefined when it is not the person's. */

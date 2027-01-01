@@ -2,10 +2,7 @@
  * How an entry's date and an event say the same thing (spec 050). A date is kept as Trame keeps it:
  * `2027-01-12`, `2027-01-12T09:00`, or two of them around a `/` (both days included).
  */
-export interface Dated {
-  title: string;
-  when: string;
-}
+
 /** A date as the calendar's service wants it: an end left out of the event, days or local times. */
 export interface Span {
   start: string;
@@ -53,21 +50,4 @@ export function whenOfSpan(
   const end = span.end.slice(0, 16);
   // One hour is what an entry without an end already means.
   return !field.end || end <= start || at(end) - at(start) === HOUR ? start : `${start}/${end}`;
-}
-
-/** What two states are compared by. */
-export const stampOf = (d: Dated) => `${d.when}|${d.title.trim()}`;
-
-export type Move = 'none' | 'write' | 'read';
-/**
- * Which side speaks: the one that changed since they last agreed; when both did, the last one touched.
- */
-export function moveOf(
-  before: { entry: string; event: string },
-  now: { entry: string; event: string | null; entryAt: number; eventAt: number },
-): Move {
-  const entry = now.entry !== before.entry;
-  const event = now.event !== null && now.event !== before.event;
-  if (entry && event) return now.eventAt > now.entryAt ? 'read' : 'write';
-  return entry ? 'write' : event ? 'read' : 'none';
 }

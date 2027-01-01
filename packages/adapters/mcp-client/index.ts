@@ -38,7 +38,14 @@ export interface DoorOptions {
   /** The page that says who Trame is, shown by some services. */
   siteUrl: string;
   /** OAuth clients Trame brings itself, for the services that register none on the fly. */
-  clients?: { address: string; id: string; secret: string; scope?: string }[];
+  clients?: {
+    address: string;
+    id: string;
+    secret: string;
+    scope?: string;
+    /** Where their provider renews an access, for what is read there without an assistant. */
+    tokenAt?: string;
+  }[];
   /** Development only: lets a tool live on this computer. */
   local?: boolean;
 }
@@ -203,6 +210,64 @@ export function toolDoor(options: DoorOptions) {
       const { tokens } = (from.secrets.signIn ?? {}) as Kept;
       if (ownClient(from.address)?.id !== ownClient(to.address)?.id || !tokens) return;
       await to.save({ ...to.secrets, signIn: { tokens } });
+    },
+
+    /**
+     * A living access to the provider itself, for what Trame reads there without an assistant (spec
+     * 110). Only where the agreement was given to Trame's own client: elsewhere it is made out to the
+     * assistant's address, and is not taken to another one.
+     */
+    async access(link: Link): Promise<{ token: string; expiresAt: number }> {
+      const own = ownClient(link.address);
+      const { tokens } = (link.secrets.signIn ?? {}) as {
+        tokens?: { refresh_token?: string };
+      };
+      if (!own?.tokenAt || !tokens?.refresh_token) throw new DoorError('sign_in');
+      const response = await fetchFn(own.tokenAt, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          refresh_token: tokens.refresh_token,
+          client_id: own.id,
+          client_secret: own.secret,
+        }),
+        signal: AbortSignal.timeout(15_000),
+      }).catch((error: unknown) => {
+        throw doorError(error);
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        access_token?: string;
+        expires_in?: number;
+      };
+      if (response.status >= 500) throw new DoorError('unreachable');
+      if (!response.ok || !body.access_token) throw new DoorError('sign_in');
+      return {
+        token: body.access_token,
+        expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
+      };
+    },
+
+    /** Withdraws it at the service. Not one that several services share: it would close the others too. */
+    async end(link: Link): Promise<void> {
+      const kept = (link.secrets.signIn ?? {}) as Kept & {
+        tokens?: { access_token?: string; refresh_token?: string };
+        client?: { client_id?: string; client_secret?: string };
+        discovery?: { authorizationServerMetadata?: { revocation_endpoint?: string } };
+      };
+      const where = kept.discovery?.authorizationServerMetadata?.revocation_endpoint;
+      const token = kept.tokens?.refresh_token ?? kept.tokens?.access_token;
+      if (!where || !token || ownClient(link.address)) return;
+      await fetchFn(where, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          token,
+          ...(kept.client?.client_id ? { client_id: kept.client.client_id } : {}),
+          ...(kept.client?.client_secret ? { client_secret: kept.client.client_secret } : {}),
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
     },
   };
 }

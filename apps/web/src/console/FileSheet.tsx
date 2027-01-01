@@ -4,7 +4,7 @@ import { Icon } from '@trame/design';
 import { ApiError, call, canPropose, fileUrl, type Entry, type FileDetail } from './api.ts';
 import { FilePreview } from './FilePreview.tsx';
 import { failure, useConsole } from './context.tsx';
-import { SheetHead } from './EntrySheet.tsx';
+import { SheetHead } from './SheetHead.tsx';
 import { formatDate, formatSize, titleOf, typeById } from './format.ts';
 import { useDrop } from './FilesView.tsx';
 import { whereOf } from './format.ts';

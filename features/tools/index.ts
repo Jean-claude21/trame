@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
 export {
+  accessThrough,
   addTool,
   callTool,
   decideCall,
@@ -9,7 +10,9 @@ export {
   describeTools,
   endedCall,
   listCalls,
+  lastUses,
   listTools,
+  removeTool,
   patchTool,
   reachOf,
   refreshTool,

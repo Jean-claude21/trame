@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** What Trame does by itself that a step may use; what is final stays with the person. */
-export const GESTURES = ['find', 'count', 'show', 'remember', 'search_web'] as const;
+export const GESTURES = ['find', 'count', 'show', 'remember', 'search_web', 'compute'] as const;
 
 const Common = {
   /** What it does, in the person's words: its line on the screen. */
@@ -37,6 +37,8 @@ export const Step = z.discriminatedUnion('use', [
         z.enum(['text', 'number', 'yes_no', 'list']),
       )
       .optional(),
+    /** Many things to weigh at once: the strong AI does it. */
+    hard: z.boolean().optional(),
   }),
 ]);
 export type Step = z.infer<typeof Step>;
@@ -49,6 +51,10 @@ export const WorkInput = z.object({
 /** As it is kept: whether the step only reads was settled when it was checked. */
 export type KeptStep = Step & {
   reads: boolean;
+  /** Shown as it is before it leaves, whatever its rights are (spec 104). */
+  shown?: boolean;
+  /** Waits a little before it leaves, so that the person can stop it (spec 115). */
+  soon?: boolean;
   /** What the steps after it read in each item of its lists. */
   wanted?: Record<string, string[]>;
 };
@@ -66,12 +72,17 @@ export interface Unit {
   detail: string | null;
 }
 
+/** What a routine sends alone waits this long first. */
+export const SPARE_MS = 10 * 60_000;
 /** Above this many at once, the person is asked first. */
 export const MANY = 10;
+/** What one work may cost before asking, in millionths of a euro; a yes gives it as much again. */
+export const MOST_MICRO = 250_000;
 /** The most one step may do, even after a yes. */
 export const MOST = 100;
-/** What reads is tried again; what acts never is, by itself. */
-export const triesOf = (step: { reads: boolean }) => (step.reads ? 3 : 1);
+/** What reads is tried again; what acts never is, by itself. A program is put right within its own step. */
+export const triesOf = (step: { reads: boolean; gesture?: string }) =>
+  step.reads && step.gesture !== 'compute' ? 3 : 1;
 
 /** What a step gave, to be read by the next ones: its structure when it has one. */
 export function valueOf(text: string | null): unknown {
@@ -134,7 +145,7 @@ function partsRead(step: Step): { from: string; path: string[] }[] {
  * The first step that could not be done, by its number, and why: it reads a step that is not before it, or a
  * part nobody gives. Said before anything starts, so that it can be put right.
  */
-export function wrongStep(steps: Step[]): { step: number; why: string } | null {
+export function wrongStep(steps: Step[], about = false): { step: number; why: string } | null {
   for (const [i, step] of steps.entries())
     for (const { from, path } of partsRead(step)) {
       const wrong = (why: string) => ({ step: i + 1, why });
@@ -142,6 +153,7 @@ export function wrongStep(steps: Step[]): { step: number; why: string } | null {
         if (!step.each) return wrong('{item} without each');
         continue;
       }
+      if (from === '0' && about) continue;
       const source = steps[Number(from) - 1];
       if (!source || Number(from) > i) return wrong(`{${from}} is not before it`);
       if (!path.length || source.use === 'tool' || source.each) continue;
@@ -153,6 +165,29 @@ export function wrongStep(steps: Step[]): { step: number; why: string } | null {
     }
   return null;
 }
+
+/** The parts of what woke it that the steps read: `{0.title}` gives `title`. */
+export const aboutRead = (steps: Step[]): string[] => [
+  ...new Set(
+    steps.flatMap((s) => partsRead(s).flatMap((p) => (p.from === '0' ? p.path.slice(0, 1) : []))),
+  ),
+];
+
+/** How far a work may go by itself: it asks before all it does, before what leaves, or only as its services do. */
+export const LEVELS = ['propose', 'ask', 'alone'] as const;
+export type Level = (typeof LEVELS)[number];
+export const heldBy = (
+  level: Level,
+  step: Step,
+  reads: boolean,
+): { shown?: boolean; asks?: boolean } =>
+  reads || level === 'alone'
+    ? {}
+    : step.use === 'tool'
+      ? { shown: true }
+      : level === 'propose'
+        ? { asks: true }
+        : {};
 
 /** What the steps after one expect of each item of its lists: `{ideas: ['title', 'note']}`. */
 export function wantedOf(steps: Step[], index: number): Record<string, string[]> {

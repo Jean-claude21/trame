@@ -1,4 +1,4 @@
-import { doneOf, isDone } from '@trame/contracts';
+import { canBeLate, doneOf, isDone, isMine, LATE_DAYS } from '@trame/contracts';
 import type { Scoped } from '@trame/platform';
 
 /** One event of the person's own calendar, today. */
@@ -34,8 +34,6 @@ const TEXTS = {
   },
 } as const;
 
-/** A late thing is said for a month: later, it is no longer news. */
-const LATE_DAYS = 30;
 /** What a locked screen still shows. */
 const MOST = 8;
 
@@ -51,9 +49,15 @@ export async function composeMorning(
   const t = TEXTS[person.locale];
   const day = (n: number) =>
     new Date(Date.parse(`${ask.today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-  const { rows } = await c.query<{ values: Record<string, unknown>; fields: Field[] }>(
-    `select e.values, t.fields from entries e join types t on t.id = e.type_id
+  const { rows } = await c.query<{
+    values: Record<string, unknown>;
+    fields: Field[];
+    roles: string[] | null;
+  }>(
+    `select e.values, t.fields, u.roles from entries e join types t on t.id = e.type_id
        join members m on m.space_id = e.space_id and m.account_id = $1
+       left join meanings u on u.type_id = t.id and u.account_id = $1
+         and u.phrase <> '' and u.state not in ('private', 'left_out')
      where e.deleted_at is null and exists (
        select 1 from jsonb_array_elements(t.fields) f where f->>'kind' = 'date'
          and left(e.values->>(f->>'key'), 10) between $2 and $3)
@@ -63,9 +67,9 @@ export async function composeMorning(
   const timed: { at: string; line: string }[] = [];
   const due: string[] = [];
   const late: { days: number; line: string }[] = [];
-  for (const { values, fields } of rows) {
+  for (const { values, fields, roles } of rows) {
     const done = doneOf(fields);
-    if (done && isDone(done, values)) continue;
+    if (done && (isDone(done, values) || !isMine(fields, values, person.id))) continue;
     const title = String(values.title || values.text || '').slice(0, 90);
     for (const f of fields) {
       const value = f.kind === 'date' ? values[f.key] : null;
@@ -76,7 +80,7 @@ export async function composeMorning(
       else if (on === ask.today && f.deadline) due.push(`${t.due} : ${title}`);
       // A bare date with nothing to do says when something happened: it is not of today's work.
       else if (on === ask.today && done) due.push(title);
-      else if (f.deadline && done && on < ask.today) {
+      else if (done && on < ask.today && canBeLate(f, roles)) {
         const days = Math.round((Date.parse(ask.today) - Date.parse(on)) / 86_400_000);
         late.push({ days, line: `${t.late(days)} : ${title}` });
       }

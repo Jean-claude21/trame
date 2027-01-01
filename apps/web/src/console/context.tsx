@@ -27,6 +27,7 @@ import {
 } from './api.ts';
 import { openTrame } from '@/companion/desk.ts';
 import { errorText } from '@/account/errors.ts';
+import { AskHow } from './AskHow.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** How long a confirmation stays, long enough to reach « Annuler ». */
@@ -35,6 +36,8 @@ const TOAST_MS = 8000;
 interface Toast {
   text: string;
   undo?: string;
+  /** The space of that Change, when it is not the one on screen (spec 106). */
+  undoIn?: string;
   /** What the write changed elsewhere (spec 070). */
   impact?: Impact[];
   refused?: boolean;
@@ -187,9 +190,9 @@ export function ConsoleProvider({
     [viewer.id, space, refresh, show],
   );
 
-  async function undo(id: string) {
+  async function undo(id: string, where = space.id) {
     try {
-      const change = await call<Change>('POST', `/v1/spaces/${space.id}/changes/${id}/undo`);
+      const change = await call<Change>('POST', `/v1/spaces/${where}/changes/${id}/undo`);
       await refresh();
       show(m.toast_undone(), { impact: change.impact ?? [] });
     } catch (error) {
@@ -236,6 +239,9 @@ export function ConsoleProvider({
               <a className="btn sm ghost" href={`/s/${space.id}/settings?tab=plan`}>
                 {m.plan_see()}
               </a>
+            ) : null}
+            {toast.refused && !toast.plan && !space.shared ? (
+              <AskHow question={m.how_refused({ said: toast.text })} />
             ) : null}
             {toast.undo && canApply(space.role) && !space.shared ? (
               <button className="btn sm ghost" type="button" onClick={() => undo(toast.undo!)}>

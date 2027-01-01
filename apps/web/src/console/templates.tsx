@@ -125,7 +125,7 @@ export function Templates({ type }: Readonly<{ type: Type }>) {
   const { space, structure, submit } = useConsole();
   const [editing, setEditing] = useState<Template | 'new' | null>(null);
   const writes = canPropose(space.role);
-  const people = [{ id: ME, name: m.person_me(), email: '' }, ...structure.people];
+  const people = [{ id: ME, name: m.person_me(), email: '', photo: null }, ...structure.people];
   const said = (t: Template) =>
     type.fields
       .flatMap((f) => {

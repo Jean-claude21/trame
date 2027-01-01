@@ -18,6 +18,7 @@ import {
   type Meaning,
   type MeaningState,
   type Read,
+  type Role,
 } from './domain.ts';
 
 /** Trame's AI, reading only: it answers with the one gesture it is given, or not at all. */
@@ -40,20 +41,20 @@ interface Kept extends Meaning {
   step: number;
 }
 
-/** Whether Trame reads by itself for this person: yes until they say no. */
+/** Whether Trame reads by itself for this person, yes until they say no, and whether they were told. */
 export async function readRights(db: Database, account: Pick<Account, 'id'>) {
   const row = await withAccount(
     db,
     account.id,
     async (c) =>
       (
-        await c.query<{ alone: boolean }>(
-          'select alone from understanding_rights where account_id = $1',
+        await c.query<{ alone: boolean; told: boolean }>(
+          'select alone, told_at is not null as told from understanding_rights where account_id = $1',
           [account.id],
         )
       ).rows[0],
   );
-  return { alone: row?.alone ?? true };
+  return { alone: row?.alone ?? true, told: row?.told ?? false };
 }
 
 /** Their switch. Off, what was guessed is forgotten at once; what they said themselves stays. */
@@ -62,8 +63,8 @@ export async function setRights(db: Database, account: Account, input: unknown) 
   if (typeof alone !== 'boolean') throw new AppError('invalid_input', 400, { path: 'alone' });
   await withAccount(db, account.id, async (c) => {
     await c.query(
-      `insert into understanding_rights (account_id, alone) values ($1, $2)
-       on conflict (account_id) do update set alone = excluded.alone`,
+      `insert into understanding_rights (account_id, alone, told_at) values ($1, $2, now())
+       on conflict (account_id) do update set alone = excluded.alone, told_at = now()`,
       [account.id, alone],
     );
     if (!alone)
@@ -73,7 +74,7 @@ export async function setRights(db: Database, account: Account, input: unknown) 
         [account.id],
       );
   });
-  return { alone };
+  return { alone, told: true };
 }
 
 const keptOf = (db: Database, accountId: string, spaceId: string) =>
@@ -89,6 +90,26 @@ const keptOf = (db: Database, accountId: string, spaceId: string) =>
         )
       ).rows,
   );
+
+/** The roles understood in every space of a person; what they left out or keep private is not there. */
+export async function rolesOf(
+  db: Database,
+  account: Pick<Account, 'id'>,
+): Promise<Map<string, { roles: Role[]; sure: boolean }>> {
+  const rows = await withAccount(
+    db,
+    account.id,
+    async (c) =>
+      (
+        await c.query<{ id: string; roles: Role[]; sure: boolean }>(
+          `select type_id as id, roles, state = 'corrected' as sure from meanings
+            where account_id = $1 and phrase <> '' and state not in ('private', 'left_out')`,
+          [account.id],
+        )
+      ).rows,
+  );
+  return new Map(rows.map(({ id, ...r }) => [id, r]));
+}
 
 /** What Trame understood of a space, for this person alone. */
 export async function listMeanings(

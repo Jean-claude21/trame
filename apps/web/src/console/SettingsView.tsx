@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MemberFace } from './Face.tsx';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, type Invitation, type Member, type Routine } from './api.ts';
 import { failure, useConsole } from './context.tsx';
 import { formatDate } from './format.ts';
-import { PageHead } from './Shell.tsx';
+import { SettingsHome } from './SettingsHome.tsx';
 import { ROLE_HINT, ROLE_NAME } from './roles.ts';
+import { AccountsSection } from './AccountsSection.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import type { Access } from './access.ts';
 import { AccessSection } from './AccessSection.tsx';
@@ -18,37 +20,16 @@ import { Habits } from './Habits.tsx';
 import { Meanings } from './Meanings.tsx';
 import { Tidy } from './Tidy.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
+import { FollowsSection } from './FollowsSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
+import { groupName, groupOf, SETTINGS_GROUPS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
 import { TypeOptions } from './TypeOptions.tsx';
 import { SharesSection } from '@/shares/SharesSection.tsx';
 import * as m from '@/paraglide/messages.js';
 
-/** The settings, one tab at a time (audit 028): each tab one question. */
-export const SETTINGS_TABS = [
-  'space',
-  'access',
-  'routines',
-  'services',
-  'my-ai',
-  'data',
-  'plan',
-  'account',
-] as const;
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
-const TAB_NAME: Record<SettingsTab, () => string> = {
-  space: m.settings_tab_space,
-  access: m.settings_tab_access,
-  routines: m.settings_tab_routines,
-  services: m.settings_tab_services,
-  'my-ai': m.settings_tab_ai,
-  data: m.settings_tab_data,
-  plan: m.settings_tab_plan,
-  account: m.settings_tab_account,
-};
-
 /** Settings of the space and of the account; members, roles and invitations (spec 003). */
 export function SettingsView({
-  tab,
+  tab: asked,
   paid,
   members,
   invitations,
@@ -56,7 +37,8 @@ export function SettingsView({
   accesses,
   url,
 }: Readonly<{
-  tab: SettingsTab;
+  /** None asked: the overview. */
+  tab?: SettingsTab | undefined;
   /** Back from the store: the offer paid there. */
   paid?: string | undefined;
   members: Member[];
@@ -65,6 +47,7 @@ export function SettingsView({
   accesses: Access[];
   url: string;
 }>) {
+  const tab = asked ?? 'space';
   const { viewer, space, structure, refresh, toast } = useConsole();
   const capture = structure.types.find((t) => t.id === space.captureTypeId);
   const navigate = useNavigate();
@@ -73,14 +56,6 @@ export function SettingsView({
   const [name, setName] = useState(space.name);
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  // On a phone the row of tabs scrolls: the one open is brought into view.
-  const tabs = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const row = tabs.current;
-    const open = row?.querySelector<HTMLElement>('[aria-current]');
-    if (row && open) row.scrollLeft = open.offsetLeft - (row.clientWidth - open.clientWidth) / 2;
-  }, [tab]);
 
   async function act(run: () => Promise<unknown>, done: string) {
     try {
@@ -94,6 +69,8 @@ export function SettingsView({
       return false;
     }
   }
+  if (!asked) return <SettingsHome accesses={accesses} routines={routines} />;
+  const group = groupOf(tab);
   const base = `/v1/spaces/${space.id}`;
   const rename = (e: FormEvent) => {
     e.preventDefault();
@@ -111,21 +88,31 @@ export function SettingsView({
 
   return (
     <>
-      <PageHead title={m.nav_settings()} sub={space.name} />
-      <nav ref={tabs} className="vtabs settings-tabs" aria-label={m.nav_settings()}>
-        {SETTINGS_TABS.map((t) => (
-          <Link
-            key={t}
-            className={t === tab ? 'vt on' : 'vt'}
-            to="/s/$space/settings"
-            params={{ space: space.id }}
-            search={{ tab: t }}
-            aria-current={t === tab ? 'page' : undefined}
-          >
-            {TAB_NAME[t]()}
+      <div className="ph set-ph">
+        <div>
+          <Link className="set-back" to="/s/$space/settings" params={{ space: space.id }}>
+            <Icon name="i-back" />
+            {m.settings_back()}
           </Link>
-        ))}
-      </nav>
+          <h1>{groupName(group, space.name)}</h1>
+        </div>
+      </div>
+      {SETTINGS_GROUPS[group].length > 1 ? (
+        <nav className="seg set-tabs" aria-label={groupName(group, space.name)}>
+          {SETTINGS_GROUPS[group].map((t) => (
+            <Link
+              key={t}
+              className={t === tab ? 'on' : ''}
+              to="/s/$space/settings"
+              params={{ space: space.id }}
+              search={{ tab: t }}
+              aria-current={t === tab ? 'page' : undefined}
+            >
+              {TAB_NAME[t]()}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       <div className="pb settings">
         {error ? (
           <p className="err" role="alert">
@@ -202,6 +189,7 @@ export function SettingsView({
                 <section className="blk">
                   {members.map((member) => (
                     <div className="it" key={member.accountId}>
+                      <MemberFace id={member.accountId} email={member.email} />
                       <span className="body">
                         <b>
                           {member.email}
@@ -304,7 +292,13 @@ export function SettingsView({
         ) : null}
         {tab === 'access' ? <AccessSection accesses={accesses} url={url} /> : null}
         {tab === 'routines' ? <RoutinesSection routines={routines} members={members} /> : null}
-        {tab === 'services' ? <ServicesSection /> : null}
+        {tab === 'accounts' ? <AccountsSection /> : null}
+        {tab === 'services' ? (
+          <>
+            <ServicesSection />
+            <FollowsSection />
+          </>
+        ) : null}
         {tab === 'my-ai' ? (
           <>
             <Meanings />

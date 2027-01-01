@@ -390,6 +390,7 @@ export type Effect =
     }
   | { kind: 'app.created'; id: string }
   | { kind: 'app.updated'; id: string; before: unknown; after: unknown }
+  | { kind: 'app.deleted'; id: string; before: unknown }
   | { kind: 'type.created'; id: string }
   | { kind: 'type.aliased'; id: string; before: unknown; after: unknown }
   | { kind: 'type.updated'; id: string; before: unknown; after: unknown }

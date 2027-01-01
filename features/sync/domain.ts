@@ -1,0 +1,191 @@
+import { z } from 'zod';
+
+/** A detail's value, as Trame keeps it: a date is `2027-01-12`, `2027-01-12T09:00`, or two around a `/`. */
+export type Value = string | number | boolean | string[] | null;
+export type Values = Record<string, Value>;
+
+/** One detail of a tool's items, and the field of a list that can hold it. */
+export interface Detail {
+  key: string;
+  label: string;
+  kind: 'text' | 'date' | 'number' | 'choice' | 'checkbox';
+  /** What the field needs beside its kind: options, hours, a long text, a web address. */
+  settings?: Record<string, unknown>;
+  /** Never written there: computed, or the tool's own. */
+  reads?: true;
+}
+/** A place of a tool: one task list, one database, one folder. */
+export interface Place {
+  id: string;
+  name: string;
+}
+/** One original, as read there. */
+export interface Item {
+  id: string;
+  /** What is left out was not read: it keeps its last version. */
+  values: Values;
+  link: string | null;
+  gone: boolean;
+  /** The entry it was written for, when the tool can keep that. */
+  entry?: string | null;
+  /** Known here only if it already is: it never makes an entry. */
+  passing?: true;
+}
+
+export interface Reading {
+  place: string;
+  cursor: string | null;
+  details: Detail[];
+  timeZone: string;
+  now: number;
+  /** What is already followed there, as it was last read. */
+  known: Map<string, Values>;
+}
+export interface Writing {
+  follow: string;
+  place: string;
+  /** Null for something the tool does not have yet. */
+  item: string | null;
+  entry: string;
+  values: Values;
+  /** Those to write: the others are as they were. */
+  changed: string[];
+  details: Detail[];
+  timeZone: string;
+  url: string;
+}
+
+/**
+ * A tool as the engine needs it; an adapter speaks its language. Failures carry a `status` when the
+ * tool gave one.
+ */
+export interface Translation {
+  places(access: string): Promise<Place[]>;
+  details(access: string, place: string, locale: 'fr' | 'en'): Promise<Detail[]>;
+  /** What changed since `cursor`. `whole`: every item there is; those left out are gone. */
+  changes(
+    access: string,
+    ask: Reading,
+  ): Promise<{ items: Item[]; cursor: string | null; whole: boolean }>;
+  /** Without it, nothing is ever sent back there. */
+  write?(access: string, item: Writing): Promise<Item>;
+  /** Only where Trame may take back what it wrote itself; without it nothing is ever deleted there. */
+  remove?(access: string, place: string, item: string): Promise<void>;
+  /** Whether these values have a place there at all: an event needs a date. */
+  holds?(values: Values, known: boolean, now: number): boolean;
+  /** Gone there, an entry born here stays and loses these details only. */
+  clears?: string[];
+  watch?(
+    access: string,
+    door: { channel: string; token: string; address: string },
+  ): Promise<{ resource: string; expiresAt: number }>;
+  unwatch?(access: string, door: { channel: string; resource: string }): Promise<void>;
+  /** The token of a knock, or null when it says nothing changed. */
+  hookToken?(headers: Headers): string | null;
+}
+
+/** A tool that can be followed, and how a person's access to it is found. */
+export interface Followed {
+  id: string;
+  name: string;
+  translation: Translation;
+  /** A living access; refuses with `follow_closed` when the person must connect it first. */
+  access(accountId: string): Promise<string>;
+  /** Opened with a key the person makes there, at this address. */
+  keyAt?: string;
+  /** Kept out of the list of tools to follow: it has its own screen. */
+  own?: true;
+}
+
+export const WAYS = ['reference', 'copy', 'follow'] as const;
+export type Way = (typeof WAYS)[number];
+
+const Key = z.string().min(1).max(100);
+export const FollowInput = z.object({
+  space: z.uuid(),
+  tool: Key,
+  place: z.string().min(1).max(300),
+  /** Always said: what Trame does with it is the person's choice, never a habit of ours. */
+  way: z.enum(WAYS),
+  sends: z.boolean().default(false),
+  /** The list that receives it; a new one without. */
+  type: z.uuid().optional(),
+  /** Each detail there, with the key of the field here; guessed by name and kind when left out. */
+  fields: z.record(Key, Key).optional(),
+  /** The new list's name; the place's without. */
+  name: z.string().trim().min(1).max(60).optional(),
+  timeZone: z.string().min(1).max(64).default('UTC'),
+});
+export const SettleInput = z.object({
+  entry: z.uuid(),
+  detail: Key,
+  keep: z.enum(['here', 'there']),
+});
+export const StopInput = z.object({ copies: z.enum(['keep', 'trash']).default('keep') });
+
+/** What the reference way keeps, beside the link. */
+export const REFERENCE = (details: Detail[]): Detail[] => {
+  const date = details.find((d) => d.kind === 'date');
+  return details.filter((d) => d.key === 'title' || d.key === 'link' || d === date);
+};
+
+const plain = (v: Value | undefined): string => {
+  if (v === undefined || v === null || v === '' || v === false) return '';
+  if (Array.isArray(v)) return v.length ? JSON.stringify([...v].sort()) : '';
+  return typeof v === 'string' ? v.trim().replaceAll('\r\n', '\n') : JSON.stringify(v);
+};
+/** Nothing, an empty text and an unticked box say the same thing. */
+export const same = (a: Value | undefined, b: Value | undefined) => plain(a) === plain(b);
+
+/** A date in what a field can hold; a whole day is midnight where hours are kept. */
+export function fitDate(
+  value: Value,
+  field: { time?: boolean | undefined; end?: boolean | undefined },
+): Value {
+  if (typeof value !== 'string' || !value) return null;
+  const fit = (v: string) =>
+    field.time ? (v.length === 10 ? `${v}T00:00` : v.slice(0, 16)) : v.slice(0, 10);
+  const [start = '', end = ''] = value.split('/');
+  return field.end && end && fit(end) > fit(start) ? `${fit(start)}/${fit(end)}` : fit(start);
+}
+
+export interface Agreed {
+  here: Values;
+  there: Values;
+}
+/**
+ * Detail by detail: the side that changed since both agreed speaks. Changed on both, and differently,
+ * it is the person's to choose: nothing moves until then.
+ */
+export function merge(
+  agreed: Agreed,
+  here: Values,
+  there: Values,
+  keys: string[],
+): { toHere: string[]; toThere: string[]; clashes: string[]; settled: string[] } {
+  const out = { toHere: [], toThere: [], clashes: [], settled: [] } as Record<string, string[]>;
+  for (const key of keys) {
+    const moved = !same(here[key], agreed.here[key]);
+    const movedThere = key in there && !same(there[key], agreed.there[key]);
+    if (moved && movedThere) out[same(here[key], there[key]) ? 'settled' : 'clashes']!.push(key);
+    else if (moved) out.toThere!.push(key);
+    else if (movedThere) out.toHere!.push(key);
+  }
+  return out as ReturnType<typeof merge>;
+}
+
+/** A field's key made from the tool's word, unlike those already taken. */
+export function keyFor(label: string, taken: Set<string>): string {
+  const word =
+    label
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .toLowerCase()
+      .replace(/^[^a-z]+|_+$/g, '')
+      .slice(0, 34) || 'detail';
+  let key = word;
+  for (let n = 2; taken.has(key); n++) key = `${word}_${n}`;
+  taken.add(key);
+  return key;
+}

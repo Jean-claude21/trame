@@ -82,6 +82,8 @@ describe.skipIf(!adminUrl)('structure on a real Postgres', () => {
         role: 'member',
         locale: 'fr',
         mascot: 'weaver',
+        faces: true,
+        photo: null,
         termsVersion: '',
         termsAcceptedAt: new Date(),
       };

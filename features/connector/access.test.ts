@@ -3,6 +3,7 @@ import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SKILLS_MIGRATIONS } from '@trame/skills';
 import { Hono } from 'hono';
 import { UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
 import { createTestDatabase, type TestDatabase } from '@trame/testing';
@@ -86,6 +87,7 @@ describe.skipIf(!adminUrl)('keys: limited access through the MCP door (specs 016
       ACCOUNTS_MIGRATIONS,
       SPACES_MIGRATIONS,
       STRUCTURE_MIGRATIONS,
+      SKILLS_MIGRATIONS,
       FILES_MIGRATIONS,
       ENTRIES_MIGRATIONS,
       ROUTINES_MIGRATIONS,
@@ -512,6 +514,7 @@ describe.skipIf(!adminUrl)('what existed before accesses (spec 039, C7, C8)', ()
     '0010_several_ways.sql',
     '0011_ideas.sql',
     '0012_services.sql',
+    '0013_rules.sql',
     '0003_access.sql',
     '0004_access.sql',
   ];

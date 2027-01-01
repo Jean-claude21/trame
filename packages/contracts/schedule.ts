@@ -129,12 +129,15 @@ export function runsAMonth(
   when:
     | ({ kind: 'daily' | 'weekly' | 'monthly' } & Hours)
     | { kind: 'deadline' }
+    /** How often something happens is not known: once a day is counted. */
+    | { kind: 'event' }
     | {
         kind: 'moments';
         moments: readonly unknown[];
         again?: { every: number; unit: 'minute' | 'hour' | 'day' | 'week' } | undefined;
       },
 ): number {
+  if (when.kind === 'event') return 31;
   if (when.kind === 'moments') {
     if (!when.again) return when.moments.length;
     const hours =

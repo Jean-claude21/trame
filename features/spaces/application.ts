@@ -9,7 +9,7 @@ import {
   type Database,
   type Scoped,
 } from '@trame/platform';
-import type { Account } from '@trame/accounts';
+import { photoOf, type Account, type Photo } from '@trame/accounts';
 import {
   can,
   deletionConfirmed,
@@ -250,16 +250,30 @@ export interface Person {
   id: string;
   name: string;
   email: string;
+  /** Which photo they gave, or none (spec 119). */
+  photo: string | null;
 }
 
 /** The members inside a caller's transaction; the caller has checked the right to read. */
 export async function peopleIn(c: Scoped, spaceId: string): Promise<Person[]> {
   const rows = await c.query<Person>(
-    `select a.id, coalesce(nullif(trim(a.name), ''), a.email) as name, a.email from members m
-     join accounts a on a.id = m.account_id where m.space_id = $1 order by m.joined_at`,
+    `select a.id, coalesce(nullif(trim(a.name), ''), a.email) as name, a.email,
+       (select p.version from account_photos p where p.account_id = a.id) as photo
+     from members m join accounts a on a.id = m.account_id where m.space_id = $1 order by m.joined_at`,
     [spaceId],
   );
   return rows.rows;
+}
+/** The photo of a member, for another member of the same space. */
+export async function memberPhoto(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  personId: string,
+): Promise<Photo | null> {
+  await requireRole(db, account.id, spaceId, 'read');
+  const people = await listPeople(db, spaceId);
+  return people.some((p) => p.id === personId) ? photoOf(db, personId) : null;
 }
 export const listPeople = (db: Database, spaceId: string): Promise<Person[]> =>
   withSystem(db, (c) => peopleIn(c, spaceId));

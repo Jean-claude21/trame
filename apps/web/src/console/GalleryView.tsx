@@ -37,7 +37,13 @@ export function GalleryView({
             files && !settings?.columns ? m.value_files({ count: files }) : '',
           ].filter(Boolean);
           return (
-            <button className="gcard" type="button" key={entry.id} onClick={() => open(entry.id)}>
+            <button
+              className="gcard"
+              type="button"
+              key={entry.id}
+              data-entry={entry.id}
+              onClick={() => open(entry.id)}
+            >
               {coverFields(type.fields, settings?.cover).length ? (
                 <Cover picture={cover(type.fields, entry, settings?.cover)} />
               ) : null}

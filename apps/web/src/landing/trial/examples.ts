@@ -1,3 +1,4 @@
+import type { TopicIcon } from '@trame/contracts';
 import type { Lang } from '../texts.ts';
 
 /** A day told from the visitor's own: some days ahead, or the next time this date comes. */
@@ -28,6 +29,7 @@ export interface Example {
   /** What a visitor's words must hold to get it; the last example takes all the rest. */
   words?: RegExp;
   hue: number;
+  icon: TopicIcon;
   /** The turning word of the title that goes with it. */
   title: number;
   fr: Words;
@@ -39,6 +41,7 @@ export const EXAMPLES: Example[] = [
     id: 'money',
     words: /d[ée]pense|argent|budget|spend|money|expense/i,
     hue: 150,
+    icon: 'wallet',
     title: 0,
     fr: {
       name: 'Budget',
@@ -125,6 +128,7 @@ export const EXAMPLES: Example[] = [
     id: 'jobs',
     words: /candidature|emploi|\bjobs?\b|applic/i,
     hue: 250,
+    icon: 'briefcase',
     title: 2,
     fr: {
       name: 'Candidatures',
@@ -185,6 +189,7 @@ export const EXAMPLES: Example[] = [
     id: 'wedding',
     words: /mariage|wedding/i,
     hue: 330,
+    icon: 'heart',
     title: 1,
     fr: {
       name: 'Mariage',
@@ -229,6 +234,7 @@ export const EXAMPLES: Example[] = [
     id: 'car',
     words: /voiture|\bcar\b/i,
     hue: 40,
+    icon: 'car',
     title: 0,
     fr: {
       name: 'Voiture',
@@ -270,6 +276,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'other',
     hue: 210,
+    icon: 'star',
     title: 0,
     fr: {
       name: 'Mon suivi',

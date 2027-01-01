@@ -1,6 +1,16 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
-export { GESTURES, Step, WorkInput, type KeptStep, type WorkState } from './domain.ts';
+export {
+  aboutRead,
+  GESTURES,
+  LEVELS,
+  Step,
+  WorkInput,
+  wrongStep,
+  type Level,
+  type KeptStep,
+  type WorkState,
+} from './domain.ts';
 export {
   advance,
   decideWork,

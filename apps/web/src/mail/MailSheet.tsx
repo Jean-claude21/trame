@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { call, canApply, type Value } from '@/console/api.ts';
 import { failure, useConsole } from '@/console/context.tsx';
-import { SheetHead, useClose } from '@/console/EntrySheet.tsx';
+import { SheetHead, useClose } from '@/console/SheetHead.tsx';
 import { formatValue, typeById } from '@/console/format.ts';
 import { Compose } from './Compose.tsx';
 import { BoxLogo } from './MailRow.tsx';

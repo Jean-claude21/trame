@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import type { InvitationResponse } from '@trame/contracts';
+import type { ModelShown } from '@/console/ModelDrawing.tsx';
 
 const API = () => process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
 
@@ -36,10 +37,18 @@ export const readShareLink = createServerFn({ method: 'GET' })
     return response.ok ? ((await response.json()) as ShareLink) : null;
   });
 
+/** What a model holds, for anyone who has its link; null when it was stopped (spec 111). */
+export const readModelLink = createServerFn({ method: 'GET' })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }): Promise<ModelShown | null> => {
+    const response = await fetch(`${API()}/v1/models/${encodeURIComponent(id)}`);
+    return response.ok ? ((await response.json()) as ModelShown) : null;
+  });
+
 /** Only a path of this console (`/connect?r=…`, `/share`, `/shared?token=…`), never another site. */
 export function safeNext(raw: unknown): string | undefined {
   return typeof raw === 'string' &&
-    /^\/(connect\?r=[0-9a-f-]{36}|share|shared\?token=[\w-]{43})$/.test(raw)
+    /^\/(connect\?r=[0-9a-f-]{36}|share|shared\?token=[\w-]{43}|model\/[0-9a-f-]{36})$/.test(raw)
     ? raw
     : undefined;
 }
