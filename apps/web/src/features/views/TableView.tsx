@@ -6,6 +6,7 @@ import { type View, type Entry, type Type, canAddIn } from '@/shared/data/shapes
 import { useConsole } from '@/shared/data/context.tsx';
 import { type Holder, viewScope } from '@/shared/words/holders.tsx';
 import { TypeTable } from './Grid.tsx';
+import { Mark, wornByType } from '@/shared/words/looks.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The views that read today's date. */
@@ -59,13 +60,14 @@ export function TableView({
   tools: (type: Type) => ReactNode;
   onSettings: (type: string, next: TableSettings) => void;
 }>) {
-  const { space } = useConsole();
+  const { space, structure } = useConsole();
   return (
     <>
       {types.map((type) => (
         <section key={type.id} className="type-block">
           {types.length > 1 ? (
             <div className="sec-h">
+              <Mark worn={wornByType(structure, type)} size="small" />
               <h3>{type.name}</h3>
               <div className="sp" />
               {canAddIn(space, type.id) ? (

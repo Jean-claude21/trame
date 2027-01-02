@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { typesOfApp } from '@trame/contracts';
-import { Icon } from '@trame/design';
 import type { App, Structure, Type, View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
+import { Mark, wornByApp, wornByType } from './looks.tsx';
 
 /**
  * What a screen of collections shows: an app with its collections, or one collection on its own
@@ -84,24 +84,16 @@ export const viewScope = (holder: Holder): Pick<View, 'appId' | 'typeId'> =>
       ? { appId: holder.id, typeId: null }
       : { appId: null, typeId: holder.id };
 
-/** A holder's mark: its picture or its first letter, on its colour, or the sign of a list alone. */
+/** A holder's mark (spec 136): a topic's, or the one of the list that stands alone. */
 export function HolderMark({ holder, big }: Readonly<{ holder: Holder; big?: boolean }>) {
-  const { hue, icon } = holder.app ?? {};
-  return (
-    <span
-      className={`hmark${big ? ' big' : ''}${hue === undefined ? '' : ' tinted'}`}
-      style={hue === undefined ? undefined : ({ '--hue': hue } as CSSProperties)}
-      aria-hidden="true"
-    >
-      {hue === undefined ? (
-        <Icon name={holder.whole ? 'i-layers' : 'i-inbox'} />
-      ) : icon ? (
-        <Icon name={`t-${icon}`} />
-      ) : (
-        [...holder.name.trim()][0]?.toUpperCase()
-      )}
-    </span>
-  );
+  const { structure } = useConsole();
+  const alone = holder.whole ? undefined : holder.types[0];
+  const worn = holder.app
+    ? wornByApp(holder.app, structure.looks)
+    : alone
+      ? wornByType(structure, alone)
+      : {};
+  return <Mark worn={worn} plain={holder.whole ? 'i-layers' : 'i-inbox'} size={big ? 'big' : ''} />;
 }
 
 /** A link to a holder's screen, or its structure; `search` opens an entry or a sheet there. */

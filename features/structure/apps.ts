@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Scoped, AppError, type Database, withSystem } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { nextHue } from '@trame/contracts';
+import { hueFor } from '@trame/contracts';
 import { requireRole } from '@trame/spaces';
 import { AppInput } from './domain.ts';
 import { type App, parseOrThrow, journal, type View, VIEW_COLUMNS } from './application.ts';
@@ -18,10 +18,12 @@ export async function createAppIn(
   const app = parseOrThrow(AppInput, input, 'invalid_app');
   const hue =
     app.hue ??
-    nextHue(
+    hueFor(
+      app.name,
       (
         await c.query<{ hue: number }>('select hue from apps where space_id = $1', [spaceId])
       ).rows.map((a) => a.hue),
+      app.icon,
     );
   const row = (
     await c.query<App>(

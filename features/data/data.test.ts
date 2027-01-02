@@ -232,7 +232,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       }),
     );
     expect(made.state).toBe('applied');
-
+    await call('PUT', `/v1/spaces/${P}/looks`, { name: 'Zorglub', icon: 'box' });
     await call('POST', `/v1/spaces/${P}/habits`, { text: 'Les baux vont dans Maison' });
 
     const bails = made.effects[2].id as string;
@@ -293,7 +293,7 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
       }),
     );
     expect(all.skills).toMatchObject([{ name: 'Relance', category: 'Logement' }]);
-    expect(all.habits).toEqual(['Les baux vont dans Maison']);
+    expect([all.habits, all.looks[0].key]).toEqual([['Les baux vont dans Maison'], 'zorglub']);
     expect(strFromU8(zip['Moi/Fichiers/bail.txt']!)).toBe('Bail signé le 2 mars');
     expect(
       names.some((n) => n.startsWith('Moi/Notes/') && n.endsWith('Appeler la propriétaire.md')),

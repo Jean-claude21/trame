@@ -72,7 +72,7 @@ describe('every door does everything (spec 081)', () => {
     const free = Object.entries(ACTIONS)
       .filter(([, a]) => a.route.startsWith('DELETE') && !a.yes)
       .map(([name]) => name);
-    // Both can be done again at once, and delete nothing the person wrote.
-    expect(free).toEqual(['calendar_unfollow', 'invitation_cancel']);
+    // Each can be done again at once, and deletes nothing the person wrote.
+    expect(free).toEqual(['calendar_unfollow', 'look_forget', 'invitation_cancel']);
   });
 });

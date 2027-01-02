@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { OptionColor, Kind } from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
+import { OptionLooks } from '@/shared/ui/ListLook.tsx';
 import { type FieldDraft, optionsOf } from './draft.ts';
 
 export const OPTION_COLORS: OptionColor[] = ['gray', 'blue', 'green', 'orange', 'red', 'violet'];
@@ -125,26 +126,32 @@ export function ShownSettings({
     const options = optionsOf(draft);
     if (options.length)
       parts.push(
-        <span className="shown-colors" key="colors">
-          {options.map((o) => (
-            <label key={o} className={`vopt c-${draft.colors[o] ?? 'gray'}`}>
-              {o}
-              <select
-                aria-label={m.shown_color_of({ option: o })}
-                value={draft.colors[o] ?? 'gray'}
-                onChange={(e) =>
-                  onChange({ colors: { ...draft.colors, [o]: e.target.value as OptionColor } })
-                }
-              >
-                {OPTION_COLORS.map((c) => (
-                  <option key={c} value={c}>
-                    {COLOR_NAME[c]()}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </span>,
+        <OptionLooks
+          key="looks"
+          options={options}
+          done={draft.done === '-' ? null : draft.done || undefined}
+        >
+          <span className="shown-colors">
+            {options.map((o) => (
+              <label key={o} className={`vopt c-${draft.colors[o] ?? 'gray'}`}>
+                {o}
+                <select
+                  aria-label={m.shown_color_of({ option: o })}
+                  value={draft.colors[o] ?? 'gray'}
+                  onChange={(e) =>
+                    onChange({ colors: { ...draft.colors, [o]: e.target.value as OptionColor } })
+                  }
+                >
+                  {OPTION_COLORS.map((c) => (
+                    <option key={c} value={c}>
+                      {COLOR_NAME[c]()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </span>
+        </OptionLooks>,
       );
   }
   if (!parts.length) return null;

@@ -1,3 +1,4 @@
+import { looksOfTypes } from '@trame/contracts';
 import { z } from 'zod';
 import { accountById, type Account } from '@trame/accounts';
 import {
@@ -174,6 +175,7 @@ export async function readShared(db: Database, account: Account, id: string): Pr
       views: shape.views,
       skills: [],
       names: [],
+      looks: looksOfTypes(shape.types, structure.looks),
       people: structure.people.filter((p) => held.has(p.id)).map((p) => ({ ...p, email: '' })),
     },
     files: filesShown(shape.types, entries).size

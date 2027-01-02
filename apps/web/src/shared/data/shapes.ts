@@ -2,7 +2,8 @@ import type {
   Names,
   DateStep,
   Where,
-  TopicIcon,
+  Looks,
+  TopicMark,
   ViewKind,
   TableSettings,
   ViewLayout,
@@ -135,7 +136,7 @@ export interface App {
   name: string;
   description: string;
   hue: number;
-  icon: TopicIcon | null;
+  icon: TopicMark | null;
 }
 export interface Type {
   id: string;
@@ -211,6 +212,8 @@ export interface Structure {
   views: View[];
   names: { name: string; typeId: string }[];
   people: Person[];
+  /** How names look beyond their words (spec 136); a part shared with them has none. */
+  looks?: Looks;
 }
 export type Value =
   | string
@@ -256,7 +259,7 @@ export type Operation =
   | {
       op: 'app.update';
       app: string;
-      values: { name?: string; hue?: number; icon?: TopicIcon | null };
+      values: { name?: string; hue?: number; icon?: TopicMark | null };
     }
   | {
       op: 'type.create';

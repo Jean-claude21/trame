@@ -14,6 +14,7 @@ import { useConsole } from '@/shared/data/context.tsx';
 import { CardFields, Cover, useCover } from '@/features/fields/index.ts';
 import { titleOf } from '@/shared/words/format.ts';
 import { cardFields, omit } from '@/shared/words/table.ts';
+import { Mark, wornByType } from '@/shared/words/looks.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Choice = Extract<Field, { kind: 'choice' }>;
@@ -144,6 +145,7 @@ export function KanbanView({
   tools: (type: Type) => ReactNode;
   onSettings: (type: string, next: TableSettings) => void;
 }>) {
+  const { structure } = useConsole();
   const boards = types.flatMap((type) => {
     const stage = stageOf(type.fields, tables[type.id]?.stage) as Choice | null;
     return stage ? [{ type, stage }] : [];
@@ -157,6 +159,7 @@ export function KanbanView({
           <section key={type.id} className="type-block">
             {boards.length > 1 ? (
               <div className="sec-h">
+                <Mark worn={wornByType(structure, type)} size="small" />
                 <h3>{type.name}</h3>
               </div>
             ) : null}

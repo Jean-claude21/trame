@@ -4,6 +4,7 @@ import { Icon } from '@trame/design';
 import { type Entry, canPropose, type Type, canApply } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { type Holder, HolderMark, HolderLink } from '@/shared/words/holders.tsx';
+import { Mark, wornByType } from '@/shared/words/looks.tsx';
 import { keyFrom } from '@/shared/words/views.ts';
 import {
   type FieldDraft,
@@ -206,6 +207,7 @@ export function StructureView({
                   setCopying(null);
                 }}
               >
+                <Mark worn={wornByType(structure, t)} size="small" />
                 {t.name}
               </button>
             ))}

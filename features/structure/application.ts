@@ -1,6 +1,6 @@
 import { type Scoped, recordJournal, type Database, withAccount, AppError } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import type { TopicIcon, ViewLayout } from '@trame/contracts';
+import type { Looks, TopicIcon, TopicMark, ViewLayout } from '@trame/contracts';
 import { type Person, requireRole, listPeople } from '@trame/spaces';
 import { Field, type Template, type ViewKind, TITLE_KEY } from './domain.ts';
 import type { ViewFilter, ViewTables, CalendarMode } from './domain-views.ts';
@@ -10,7 +10,7 @@ export interface App {
   name: string;
   description: string;
   hue: number;
-  icon: TopicIcon | null;
+  icon: TopicMark | null;
 }
 
 export interface Type {
@@ -61,6 +61,8 @@ export interface Structure {
   names: { name: string; typeId: string }[];
   /** The members, for the fields that hold a person (spec 037). */
   people: Person[];
+  /** What the space knows of how its names look, beyond their words (spec 136). */
+  looks: Looks;
 }
 
 export type TypeRow = {
@@ -103,6 +105,16 @@ export async function typesOf(c: Scoped, spaceId: string): Promise<Type[]> {
   return result.rows.map(toType);
 }
 
+export async function looksIn(c: Scoped, spaceId: string): Promise<Looks> {
+  const { rows } = await c.query<{
+    key: string;
+    icons: TopicIcon[];
+    hue: number | null;
+    own: boolean;
+  }>('select key, icons, hue, own from looks where space_id = $1', [spaceId]);
+  return Object.fromEntries(rows.map(({ key, ...look }) => [key, look]));
+}
+
 /** The map of a space: apps, types, fields and every taken name. Members only. */
 export async function readStructure(
   db: Database,
@@ -125,6 +137,7 @@ export async function readStructure(
       `select ${SKILL_COLUMNS} from skills where space_id = $1 order by lower(name)`,
       [spaceId],
     );
+    const looks = await looksIn(c, spaceId);
     return {
       apps: apps.rows,
       skills: skills.rows,
@@ -132,6 +145,7 @@ export async function readStructure(
       views: views.rows,
       names: types.flatMap((t) => [t.name, ...t.aliases].map((name) => ({ name, typeId: t.id }))),
       people,
+      looks,
     };
   });
 }

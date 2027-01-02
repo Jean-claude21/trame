@@ -1336,3 +1336,13 @@ Pris le 02/01/2027 (spec 135).
 - **La parole de la personne vaut pour le passé et l'avenir**, et se reprend en un geste. Ce qu'elle a changé dans une fiche n'est jamais réécrit.
 - **La catégorie suit sa façon de classer.** Ce qu'elle a déjà rangé sous le même nom décide ; l'IA ne lit que les noms jamais vus, sans montant ni date, et choisit parmi les options de la liste.
 - **Le moteur reste général.** Un outil dit ce que ses lignes peuvent être et ce qui les rend semblables ; rien dans Trame ne connaît la banque.
+
+## D-126 — Chaque chose a son image, sans rien régler
+
+Pris le 02/01/2027 (spec 136), demandé par lui.
+
+- **Le code d'abord, l'IA ensuite, la personne en dernier mot.** Un dictionnaire français et anglais répond pendant qu'on tape. Une petite IA ne lit que les noms inconnus, une fois. Ce que la personne choisit n'est jamais remplacé.
+- **Quatre niveaux, un seul mécanisme** : sujet, liste, catégorie, élément. Chacun hérite de celui du dessus.
+- **Les mots sont des données**, dans `packages/contracts/pictures.json` : aucun cas d'usage dans le code.
+- **Une étape n'est pas une chose** : « à faire, fait » garde ses couleurs, sans image.
+- **Mieux vaut rien qu'une image au hasard** : un nom que rien n'explique garde un signe neutre.

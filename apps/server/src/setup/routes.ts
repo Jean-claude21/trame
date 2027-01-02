@@ -32,7 +32,7 @@ import { dayRoutes } from '@trame/day';
 import { skillsRoutes } from '@trame/skills';
 import { rulesRoutes, type RulesDeps } from '@trame/rules';
 import { worksRoutes, type WorksDeps } from '@trame/works';
-import { startLearning, understandingRoutes } from '@trame/understanding';
+import { pictureNames, readRights, startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
@@ -136,7 +136,16 @@ export function setupRoutes(parts: Parts) {
       picture,
       page: pageOpener({ local: config.NODE_ENV !== 'production' }),
     }),
-    structureRoutes({ db }),
+    structureRoutes({
+      db,
+      // What names look like, when no word says it; kept away with the same switch as their lists.
+      pictures: assistant?.brain
+        ? async (account, names) =>
+            (await readRights(db, account)).alone
+              ? pictureNames((ask) => readAlone(assistant, ask), account, names)
+              : null
+        : undefined,
+    }),
     readyRoutes({ db, publicUrl: config.TRAME_PUBLIC_URL }),
     skillsRoutes({ db, weigh: connector.weigh }),
     entriesRoutes({ db }),
