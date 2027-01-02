@@ -3,7 +3,7 @@ import { Ask } from './Ask.tsx';
 import { c, useStill } from './motion.ts';
 import { Pal, Down } from './parts.tsx';
 import type { LandingTexts } from './texts.ts';
-import { TrialCard, type Trial } from './trial/index.ts';
+import { TrialCard, type Trial } from '@/landing/trial/index.ts';
 
 /** The words the title turns through; the first one alone without motion, or while one tries. */
 function Turning({ words, held }: Readonly<{ words: string[]; held?: number }>) {

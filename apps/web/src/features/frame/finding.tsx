@@ -1,0 +1,202 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon, type IconName } from '@trame/design';
+import { call, canPropose, type Entry } from '@/shared/data/api.ts';
+import { useConsole } from '@/shared/data/context.tsx';
+import { quickValues, titleOf, typeById } from '@/shared/words/format.ts';
+import { unaccented, words } from '@/shared/words/fold.ts';
+import { allHolders, holderOfType, type Holder, HolderMark } from '@/shared/words/holders.tsx';
+import * as m from '@/paraglide/messages.js';
+
+/** A file found by search (server `FileHit`). */
+interface FileHit {
+  id: string;
+  name: string;
+  mime: string;
+  path: string;
+  snippet: string;
+}
+
+export interface Row {
+  key: string;
+  icon: IconName;
+  /** A topic wears its own mark. */
+  holder?: Holder;
+  label: string;
+  /** Text shown on the right: where it is, or the read text around the word. */
+  hint: string;
+  run: () => void;
+}
+
+/** What a row shows first: the topic's own mark, or a plain sign. */
+export const RowMark = ({ row }: Readonly<{ row: Row }>) =>
+  row.holder ? <HolderMark holder={row.holder} /> : <Icon name={row.icon} />;
+
+/** What words find in the space, the note they can become, and the pages (specs 010 and 117). */
+export function useFinding(query: string, onDone: () => void): { title: string; rows: Row[] }[] {
+  const { space, structure, submit } = useConsole();
+  const navigate = useNavigate();
+  const [found, setFound] = useState<{ q: string; entries: Entry[]; files: FileHit[] } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      setFound(null);
+      return;
+    }
+    let live = true;
+    const wait = setTimeout(async () => {
+      try {
+        const result = await call<{ entries: Entry[]; files: FileHit[] }>(
+          'GET',
+          `/v1/spaces/${space.id}/search?q=${encodeURIComponent(q)}`,
+        );
+        if (live) setFound({ q, ...result });
+      } catch {
+        if (live) setFound({ q, entries: [], files: [] });
+      }
+    }, 140);
+    return () => {
+      live = false;
+      clearTimeout(wait);
+    };
+  }, [query, space.id]);
+
+  const go = (to: string, search?: Record<string, string>, app?: string) => {
+    onDone();
+    void navigate({ to, params: { space: space.id, app, type: app }, search } as never);
+  };
+  /** An app's screen, or a collection's own when it stands alone (spec 021). */
+  const goTo = (holder: Holder, search?: Record<string, string>) =>
+    go(holder.app ? '/s/$space/app/$app' : '/s/$space/c/$type', search, holder.id);
+  const capture = typeById(structure, space.captureTypeId);
+
+  return useMemo(() => {
+    const q = query.trim();
+    const out: { title: string; rows: Row[] }[] = [];
+    if (q) {
+      const hits: Row[] = [];
+      const ready = found && found.q === q;
+      for (const file of ready ? found.files : []) {
+        const inName = words(q).every((w) => unaccented(file.name).includes(w));
+        hits.push({
+          key: `f:${file.id}`,
+          icon: 'i-file',
+          label: file.name,
+          hint:
+            !inName && file.snippet
+              ? m.palette_snippet({ text: file.snippet })
+              : `${m.palette_file()} · ${file.path}`,
+          run: () => go('/s/$space/files', { f: file.id }),
+        });
+      }
+      for (const entry of ready ? found.entries : []) {
+        const type = structure.types.find((t) => t.id === entry.typeId);
+        const app = type && structure.apps.find((a) => a.id === type.appId);
+        if (!type) continue;
+        hits.push({
+          key: `e:${entry.id}`,
+          icon: 'i-file',
+          label: titleOf(entry),
+          hint: app ? `${app.name} · ${type.name}` : type.name,
+          run: () => goTo(holderOfType(structure, type), { e: entry.id }),
+        });
+      }
+      const jot: Row[] =
+        canPropose(space.role) && capture
+          ? [
+              {
+                key: 'note',
+                icon: 'i-plus',
+                label: m.palette_jot({ text: q }),
+                hint: m.palette_jot_hint({ name: capture.name }),
+                run: () => {
+                  onDone();
+                  void submit(
+                    {
+                      ops: [
+                        { op: 'entry.create', type: capture.id, values: quickValues(capture, q) },
+                      ],
+                    },
+                    m.toast_note_kept(),
+                  );
+                },
+              },
+            ]
+          : [];
+      const shown = hits.slice(0, 8);
+      if (!ready) {
+        if (jot.length) out.push({ title: m.palette_jot_group(), rows: jot });
+      } else if (shown.length && q.split(/\s+/).length >= 3) {
+        if (jot.length) out.push({ title: m.palette_jot_group(), rows: jot });
+        out.push({ title: m.palette_found(), rows: shown });
+      } else if (shown.length) {
+        out.push({ title: m.palette_found(), rows: shown });
+        if (jot.length) out.push({ title: m.palette_jot_group(), rows: jot });
+      } else {
+        out.push({
+          title: jot.length ? m.palette_nothing_jot() : m.palette_nothing(),
+          rows: jot,
+        });
+      }
+    }
+    out.push({
+      title: m.palette_go(),
+      rows: [
+        {
+          key: 'go:home',
+          icon: 'i-home',
+          label: m.nav_home(),
+          hint: '',
+          run: () => go('/s/$space'),
+        },
+        {
+          key: 'go:mail',
+          icon: 'i-mail',
+          label: m.nav_mail(),
+          hint: '',
+          run: () => go('/s/$space/mail'),
+        },
+        {
+          key: 'go:agenda',
+          icon: 'i-cal',
+          label: m.nav_agenda(),
+          hint: '',
+          run: () => go('/s/$space/agenda'),
+        },
+        {
+          key: 'go:files',
+          icon: 'i-file',
+          label: m.nav_files(),
+          hint: '',
+          run: () => go('/s/$space/files'),
+        },
+        {
+          key: 'go:history',
+          icon: 'i-hist',
+          label: m.nav_history(),
+          hint: '',
+          run: () => go('/s/$space/history'),
+        },
+        ...allHolders(structure).map((holder): Row => ({
+          key: `go:${holder.id}`,
+          icon: holder.app ? 'i-apps' : 'i-inbox',
+          holder,
+          label: holder.name,
+          hint: holder.app ? m.palette_app() : m.collection_alone(),
+          run: () => goTo(holder),
+        })),
+        {
+          key: 'go:settings',
+          icon: 'i-gear',
+          label: m.nav_settings(),
+          hint: '',
+          run: () => go('/s/$space/settings'),
+        },
+      ] satisfies Row[],
+    });
+    return out;
+  }, [query, found, structure, space.id, space.role, space.captureTypeId]);
+}

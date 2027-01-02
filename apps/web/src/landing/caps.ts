@@ -1,4 +1,4 @@
-import { read } from '@/console/api.ts';
+import { read } from '@/shared/data/api.ts';
 
 /** What this installation has open: the page sells nothing that is not. */
 export interface Capabilities {

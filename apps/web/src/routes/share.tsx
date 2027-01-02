@@ -10,11 +10,11 @@ import {
   read,
   readSpace,
   type Space,
-} from '@/console/api.ts';
-import { failure } from '@/console/context.tsx';
-import { formatSize, quickValues, typeById } from '@/console/format.ts';
-import { outbox, type Shared } from '@/console/outbox.ts';
-import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+} from '@/shared/data/api.ts';
+import { failure } from '@/shared/data/context.tsx';
+import { formatSize, quickValues, typeById } from '@/shared/words/format.ts';
+import { outbox, type Shared } from '@/shared/data/outbox.ts';
+import { Entry, ErrorLine } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** What another app shares with Trame (spec 075): kept as it is, or given to Trame to be filed. */

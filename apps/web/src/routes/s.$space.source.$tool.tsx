@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SourcePage } from '@/sources/index.ts';
+import { SourcePage } from '@/features/sources/index.ts';
 
 /** A tool with its own sign-in: what it holds, and where it enters in Trame (spec 130). */
 export const Route = createFileRoute('/s/$space/source/$tool')({

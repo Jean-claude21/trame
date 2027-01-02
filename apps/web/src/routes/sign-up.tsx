@@ -12,7 +12,7 @@ import {
   IdentityEntry,
   PasswordField,
   TermsCheck,
-} from '@/shell/Entry.tsx';
+} from '@/account/Entry.tsx';
 import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';

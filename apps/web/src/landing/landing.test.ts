@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEGAL, LEGAL_ORDER } from '../legal/index.ts';
+import { LEGAL, LEGAL_ORDER } from '@/legal/index.ts';
 import { GUIDES, GUIDE_IDS, guideIds } from './guides.ts';
 import { publicHead, robots, sitemap } from './seo.ts';
 import { LANDING, LANGS } from './texts.ts';

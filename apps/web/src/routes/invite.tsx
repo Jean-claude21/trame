@@ -4,8 +4,8 @@ import type { InvitationResponse } from '@trame/contracts';
 import { readInvitation } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { Entry, ErrorLine } from '@/shell/Entry.tsx';
-import { silenceHere } from '@/console/push.ts';
+import { Entry, ErrorLine } from '@/account/Entry.tsx';
+import { silenceHere } from '@/shared/data/push.ts';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/invite')({

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { checkArchitecture } from './check-architecture.mjs';
 import { checkShapes } from './check-shapes.mjs';
 import { checkStrings } from './check-strings.mjs';
+import { checkTidy } from './check-tidy.mjs';
 
 let roots = [];
 
@@ -151,7 +152,7 @@ describe('checkStrings', () => {
 describe('checkShapes', () => {
   it('refuses a shape or a format handled outside its one place (spec 057)', () => {
     const root = repo({
-      'apps/web/src/console/VisualBlock.tsx': `if (visual.kind === 'chart') draw();\n`,
+      'apps/web/src/features/drawings/VisualBlock.tsx': `if (visual.kind === 'chart') draw();\n`,
       'apps/web/src/console/Else.tsx': `if (visual.kind === 'chart') draw();\n`,
       'features/assistant/say.ts': `const lang = 'mermaid';\n`,
       'packages/render/mermaid.ts': `const lang = 'mermaid';\n`,
@@ -159,5 +160,56 @@ describe('checkShapes', () => {
     const problems = checkShapes(root);
     expect(problems).toHaveLength(2);
     expect(problems.join('\n')).toMatch(/Else\.tsx:1[\s\S]*say\.ts:1/);
+  });
+});
+
+describe('checkTidy', () => {
+  const need = (name, uses = '') => ({
+    [`apps/web/src/features/${name}/index.ts`]: `export { ${name} } from './${name}.ts';\n`,
+    [`apps/web/src/features/${name}/${name}.ts`]: `${uses}export const ${name} = 1;\n`,
+  });
+
+  it('accepts needs that use each other by their door, and what is shared', () => {
+    const root = repo({
+      ...need('mail', `import { files } from '@/features/files/index.ts';\n`),
+      ...need('files', `import { day } from '@/shared/words/time.ts';\n`),
+      'apps/web/src/shared/words/time.ts': `export const day = 1;\n`,
+    });
+    expect(checkTidy(root)).toEqual([]);
+  });
+
+  it('refuses a side door, a loop, a need used by shared and a file without a place (spec 132)', () => {
+    const root = repo({
+      ...need('mail', `import { files } from '../files/files.ts';\n`),
+      ...need('files', `import { talk } from '@/features/talk/index.ts';\n`),
+      ...need('talk', `import { mail } from '@/features/mail/index.ts';\n`),
+      'apps/web/src/shared/ui/Sure.tsx': `const late = import('@/features/talk/index.ts');\n`,
+      'apps/web/src/console/Else.tsx': `export const x = 1;\n`,
+    });
+    const said = checkTidy(root).join('\n');
+    expect(said).toMatch(/src\/console: has no place/);
+    expect(said).toMatch(/mail\.ts: enters files by/);
+    expect(said).toMatch(/shared\/ uses the need talk/);
+    expect(said).toMatch(/needs files, mail, talk use each other/);
+  });
+
+  it('refuses a file over 500 lines, lets the known ones only shrink (spec 132)', () => {
+    const lines = (n) => `export const a = 1;\n`.repeat(n);
+    const root = repo({
+      'features/specs/new.ts': lines(501),
+      'features/specs/known.ts': lines(600),
+      'features/specs/grown.ts': lines(700),
+      'features/specs/cut.ts': lines(500),
+    });
+    const said = checkTidy(root, {
+      'features/specs/known.ts': 600,
+      'features/specs/grown.ts': 650,
+      'features/specs/cut.ts': 800,
+    });
+    expect(said).toHaveLength(3);
+    expect(said.join('\n')).toMatch(
+      /new\.ts: 501[\s\S]*grown\.ts: 700|grown\.ts: 700[\s\S]*new\.ts: 501/,
+    );
+    expect(said.join('\n')).toMatch(/cut\.ts is short now/);
   });
 });

@@ -3,9 +3,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { readShareLink } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import type { Space } from '@/console/api.ts';
-import { silenceHere } from '@/console/push.ts';
-import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+import type { Space } from '@/shared/data/api.ts';
+import { silenceHere } from '@/shared/data/push.ts';
+import { Entry, ErrorLine } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/shared')({

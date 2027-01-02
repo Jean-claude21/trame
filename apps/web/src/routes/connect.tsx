@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+import { Entry, ErrorLine } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 type Access = 'edit' | 'read';

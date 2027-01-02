@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useTalk } from '@/console/talk.ts';
-import { failure, useConsole } from '@/console/context.tsx';
-import { TalkView } from '@/console/TalkView.tsx';
+import { useTalk } from '@/shared/data/talk.ts';
+import { failure, useConsole } from '@/shared/data/context.tsx';
+import { TalkView } from '@/features/talk/index.ts';
 import * as m from '@/paraglide/messages.js';
 
 /**

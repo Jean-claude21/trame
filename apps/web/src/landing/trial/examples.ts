@@ -1,5 +1,5 @@
 import type { TopicIcon } from '@trame/contracts';
-import type { Lang } from '../texts.ts';
+import type { Lang } from '@/landing/texts.ts';
 
 /** A day told from the visitor's own: some days ahead, or the next time this date comes. */
 export type Day = { in: number } | { month: number; day: number };

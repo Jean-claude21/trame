@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { c } from '../motion.ts';
-import { Go, Head, Row } from '../parts.tsx';
-import type { LandingTexts } from '../texts.ts';
+import { c } from '@/landing/motion.ts';
+import { Go, Head, Row } from '@/landing/parts.tsx';
+import type { LandingTexts } from '@/landing/texts.ts';
 import { wordsOf } from './examples.ts';
 import { keepTrial, type Trial } from './trial.ts';
 

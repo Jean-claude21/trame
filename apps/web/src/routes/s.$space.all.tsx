@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { readEntries } from '@/console/api.ts';
-import { AppView } from '@/console/AppView.tsx';
-import { useConsole } from '@/console/context.tsx';
-import { spaceHolder } from '@/console/holders.tsx';
+import { readEntries } from '@/shared/data/api.ts';
+import { AppView } from '@/features/views/index.ts';
+import { useConsole } from '@/shared/data/context.tsx';
+import { spaceHolder } from '@/shared/words/holders.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The whole space (spec 023): every collection, and the views saved across them. */

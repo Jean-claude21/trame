@@ -1,8 +1,15 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
-import { ADMIN_TABS, AdminView, type AdminTab } from '@/admin/AdminView.tsx';
-import type { Need, Overview, People } from '@/admin/data.ts';
-import { ApiError, read } from '@/console/api.ts';
+import {
+  ADMIN_TABS,
+  AdminView,
+  type AdminTab,
+  type Need,
+  type Overview,
+  type People,
+} from '@/features/admin/index.ts';
+
+import { ApiError, read } from '@/shared/data/api.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The platform's own space (spec 066), outside every space. The server decides who may read it. */

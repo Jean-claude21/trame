@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { Companion } from '@/companion/Companion.tsx';
+import { Companion } from '@/features/companion/index.ts';
 import { requireMember } from '@/account/guards.ts';
-import { readSpace } from '@/console/api.ts';
-import { ConsoleProvider } from '@/console/context.tsx';
-import { TalkProvider } from '@/console/TalkProvider.tsx';
+import { readSpace } from '@/shared/data/api.ts';
+import { ConsoleProvider } from '@/shared/data/context.tsx';
+import { TalkProvider } from '@/features/talk/index.ts';
 
 /** The companion in one space (spec 052): the desktop window, or a tab of its own. */
 export const Route = createFileRoute('/companion/$space')({

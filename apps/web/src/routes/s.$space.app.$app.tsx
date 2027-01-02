@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { readEntries } from '@/console/api.ts';
-import { AppView } from '@/console/AppView.tsx';
-import { useConsole } from '@/console/context.tsx';
-import { holderOfApp } from '@/console/holders.tsx';
+import { readEntries } from '@/shared/data/api.ts';
+import { AppView } from '@/features/views/index.ts';
+import { useConsole } from '@/shared/data/context.tsx';
+import { holderOfApp } from '@/shared/words/holders.tsx';
 
 export const Route = createFileRoute('/s/$space/app/$app')({
   loader: ({ params }) => readEntries(params.space),

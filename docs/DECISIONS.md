@@ -1307,3 +1307,12 @@ Pris le 02/01/2027 (spec 130).
 - **Une fiche, plusieurs preuves.** Montant égal, date proche et nom qui concorde : reliées seules. Un doute : une question, une seule fois, parmi ce qui attend un oui. La banque décide du montant et du jour, la personne du reste.
 - **Séparer rend tout.** La personne retrouve ce qu'elle avait écrit.
 - **Rien de gardé sans besoin.** La page lit chez la banque et n'enregistre rien ; seul ce qui entre dans une liste est gardé.
+
+## D-123 — L'écran est rangé comme le serveur
+
+Pris le 02/01/2027 (spec 132).
+
+- **Un dossier par besoin**, avec une seule porte. Le courrier, les appels ou les exports se trouvent, se lisent et se changent sans toucher au reste.
+- **Aucune boucle entre besoins.** Ce que deux besoins partagent descend dans `shared/`.
+- **500 lignes au plus par fichier.** Au-delà, un fichier porte presque toujours plusieurs rôles. Les anciens ne peuvent que raccourcir.
+- **La CI le garde**, pas la bonne volonté.

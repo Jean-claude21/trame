@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
 import { LEGAL_DATES } from '@/legal/index.ts';
-import { Entry, ErrorLine, TermsCheck } from '@/shell/Entry.tsx';
+import { Entry, ErrorLine, TermsCheck } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** A newer version of the terms: the signed-in person accepts it before going further. */

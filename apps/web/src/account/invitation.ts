@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import type { InvitationResponse } from '@trame/contracts';
-import type { ModelShown } from '@/console/ModelDrawing.tsx';
+import type { ModelShown } from '@/features/topics/index.ts';
 
 const API = () => process.env.TRAME_API_URL ?? 'http://127.0.0.1:8787';
 

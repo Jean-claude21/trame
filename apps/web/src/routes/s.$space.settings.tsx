@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Invitation, type Member, type Routine } from '@/console/api.ts';
-import { readAccesses } from '@/console/access.ts';
-import { SettingsView } from '@/console/SettingsView.tsx';
-import { SETTINGS_TABS, type SettingsTab } from '@/console/settingsTabs.ts';
+import { read, type Invitation, type Member, type Routine } from '@/shared/data/api.ts';
+import { readAccesses } from '@/features/connections/index.ts';
+import { SettingsView, SETTINGS_TABS, type SettingsTab } from '@/features/settings/index.ts';
 
 export const Route = createFileRoute('/s/$space/settings')({
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab; paid?: string } =>

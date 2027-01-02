@@ -2,6 +2,9 @@
   "name": "@trame/web",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "description": "Trame's console, in French and in English.",
   "scripts": {
     "dev": "vite --port 3000",

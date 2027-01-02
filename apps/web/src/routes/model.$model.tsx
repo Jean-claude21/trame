@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { readModelLink } from '@/account/invitation.ts';
-import { canPropose, call, read, type Change, type Space } from '@/console/api.ts';
-import { failure } from '@/console/context.tsx';
-import { ModelDrawing } from '@/console/ModelDrawing.tsx';
-import { Entry, ErrorLine } from '@/shell/Entry.tsx';
+import { canPropose, call, read, type Change, type Space } from '@/shared/data/api.ts';
+import { failure } from '@/shared/data/context.tsx';
+import { ModelDrawing } from '@/features/topics/index.ts';
+import { Entry, ErrorLine } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** What the link of a model opens (spec 111): what it makes, for anyone, then the way to add it. */

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Entry } from '@/shell/Entry.tsx';
+import { Entry } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** An address outside, opened only when the person says so: it is named before anything loads. */

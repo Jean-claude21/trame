@@ -1,8 +1,8 @@
 import { createFileRoute, Navigate, notFound } from '@tanstack/react-router';
-import { readEntries } from '@/console/api.ts';
-import { AppView } from '@/console/AppView.tsx';
-import { useConsole } from '@/console/context.tsx';
-import { holderById } from '@/console/holders.tsx';
+import { readEntries } from '@/shared/data/api.ts';
+import { AppView } from '@/features/views/index.ts';
+import { useConsole } from '@/shared/data/context.tsx';
+import { holderById } from '@/shared/words/holders.tsx';
 
 /** A collection on its own (spec 021): the same screen as an app, with one collection. */
 export const Route = createFileRoute('/s/$space/c/$type')({

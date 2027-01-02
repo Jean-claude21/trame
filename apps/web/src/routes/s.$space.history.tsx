@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Change } from '@/console/api.ts';
-import { HISTORY_PAGE, HistoryView, type Source } from '@/console/HistoryView.tsx';
+import { read, type Change } from '@/shared/data/api.ts';
+import { HISTORY_PAGE, HistoryView, type Source } from '@/features/history/index.ts';
 
 export const Route = createFileRoute('/s/$space/history')({
   loader: async ({ params }) => {
