@@ -1,4 +1,4 @@
-import type { Change, Field, Type, Effect, Value } from '@/shared/data/api.ts';
+import type { Change, Field, Type, Effect, Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatTime, formatValue, typeById, whoOf } from '@/shared/words/format.ts';
 import * as m from '@/paraglide/messages.js';

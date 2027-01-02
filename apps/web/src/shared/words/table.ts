@@ -11,7 +11,7 @@ import {
 } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-import { isComputed, type Field, type Type, type Value } from '@/shared/data/api.ts';
+import { isComputed, type Field, type Type, type Value } from '@/shared/data/shapes.ts';
 import { formatDate, formatValue } from './format.ts';
 
 /** What the console says of a table's settings (spec 033): the engine is `@trame/contracts`. */

@@ -5,7 +5,7 @@ import {
   trackRows,
   type TrackSettings,
 } from '@trame/contracts';
-import type { Field, Structure, Type } from '@/shared/data/api.ts';
+import type { Field, Structure, Type } from '@/shared/data/shapes.ts';
 import type { Holder } from '@/shared/words/holders.tsx';
 import { keyFrom } from '@/shared/words/views.ts';
 import * as m from '@/paraglide/messages.js';

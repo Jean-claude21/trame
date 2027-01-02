@@ -12,22 +12,16 @@ export {
   type KeptStep,
   type WorkState,
 } from './domain.ts';
+export { advance, worksIdle } from './running.ts';
 export {
-  advance,
   decideWork,
   listWorks,
   readWork,
   startWork,
   startWorks,
   watchWork,
-  worksIdle,
-  type Doing,
-  type Hands,
-  type Outcome,
-  type StepView,
-  type WorksDeps,
-  type WorkView,
 } from './application.ts';
+export type { Doing, Hands, Outcome, StepView, WorksDeps, WorkView } from './kept.ts';
 export { worksRoutes } from './server.ts';
 
 export const WORKS_MIGRATIONS: MigrationSource = {

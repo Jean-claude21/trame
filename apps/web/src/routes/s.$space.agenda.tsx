@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, readEntries, type Routine } from '@/shared/data/api.ts';
+import { read, readEntries } from '@/shared/data/api.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { AgendaView, type CalendarState } from '@/features/calendar/index.ts';
 
 export const Route = createFileRoute('/s/$space/agenda')({

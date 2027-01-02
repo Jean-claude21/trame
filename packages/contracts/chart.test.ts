@@ -10,7 +10,8 @@ import {
   ticksOf,
   type ChartSettings,
 } from './chart.ts';
-import { summarize, type TableEntry, type TableField } from './table.ts';
+import { summarize } from './table-rows.ts';
+import type { TableEntry, TableField } from './table.ts';
 
 const F: TableField[] = [
   { key: 'title', label: 'Name', kind: 'text' },

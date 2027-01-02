@@ -1,7 +1,7 @@
 import { inCredit } from '@trame/plans';
 import { noteUse, ruleLines } from '@trame/skills';
 import { unplaced } from '@trame/render';
-import type { AssistantDeps, Turn } from './application.ts';
+import type { AssistantDeps, Turn } from './turn.ts';
 import { faultsOf } from './checking.ts';
 import type { Shown, TalkEvent } from './domain.ts';
 import type { Ai } from './own.ts';

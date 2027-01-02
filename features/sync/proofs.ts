@@ -1,7 +1,7 @@
 import { withSystem, type Database } from '@trame/platform';
 import type { Entry } from '@trame/entries';
 import type { Item, Meets, Values } from './domain.ts';
-import type { Follow } from './engine.ts';
+import type { Follow } from './kept.ts';
 import { meet, type Candidate } from './meet.ts';
 
 /** Something there that may be an entry already here, and the person's word on it once given. */

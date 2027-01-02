@@ -23,7 +23,7 @@ import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ACCESS_MIGRATIONS } from '@trame/access';
 import { CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { ASSISTANT_MIGRATIONS } from './index.ts';
-import type { AssistantDeps } from './application.ts';
+import type { AssistantDeps } from './turn.ts';
 import type { Brain } from './domain.ts';
 import { seeFile } from './give.ts';
 import { aiOf, chooseOwnAi, forgetOwnAi, listOwnModels, readOwnAi } from './own.ts';

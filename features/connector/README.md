@@ -24,3 +24,5 @@ each entry, and sorting a quick note is an `entry.move`. The map ends with the p
 A program's key (`trm_…`, spec 016) opens the same door: one space, the apps and collections it was
 given, never structure, routines or decisions; its writes are signed `via: 'api'` with its name. A pause
 or the daily limit refuses the call with the reason. Decisions: D-012, D-016, D-079.
+
+`tools.ts` only sends each gesture to its file: `tool-find.ts`, `tool-show.ts`, `tool-write.ts`, `tool-others.ts`. The actions are in `domain-actions-*.ts`, one file per subject. What answers are made of: `answer.ts`, `tables.ts`, `charts.ts`, `dates.ts`, `map.ts`, `around.ts`, `outside.ts`; `person.ts` says who asks and with which right.

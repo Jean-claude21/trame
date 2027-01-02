@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { read, type Space } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { Space } from '@/shared/data/shapes.ts';
 import { getLocale } from '@/paraglide/runtime.js';
 
 /** The door: a signed-in person goes to their first space, a visitor to the page in their language. */

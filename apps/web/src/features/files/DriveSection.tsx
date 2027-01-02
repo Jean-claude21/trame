@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type DriveStatus } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { DriveStatus } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { connectDrive } from './FilesView.tsx';
 import { Sure } from '@/shared/ui/Sure.tsx';

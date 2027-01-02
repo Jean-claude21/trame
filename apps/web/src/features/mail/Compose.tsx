@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Icon } from '@trame/design';
-import { call, type FileItem } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { FileItem } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { useDrop } from '@/features/files/index.ts';
 import { myTimeZone } from '@/shared/words/routines.ts';

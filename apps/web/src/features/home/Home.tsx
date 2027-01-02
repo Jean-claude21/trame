@@ -6,7 +6,7 @@ import { HomeChecks, HomeDeck } from './HomeDeck.tsx';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
-import { canApply, type Change, type Entry } from '@/shared/data/api.ts';
+import { canApply, type Change, type Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { daysUntil, formatDateShown, formatDay, titleOf, typeById } from '@/shared/words/format.ts';
 import { FirstSteps } from './FirstSteps.tsx';

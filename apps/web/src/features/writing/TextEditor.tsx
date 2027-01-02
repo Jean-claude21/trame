@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { call, type Entry } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { titleOf, typeById } from '@/shared/words/format.ts';
 import { Markdown } from '@/render/Markdown.tsx';

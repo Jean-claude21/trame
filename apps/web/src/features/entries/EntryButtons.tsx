@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { call, type Type } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Type } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { WorkCard } from '@/features/works/index.ts';
 import * as m from '@/paraglide/messages.js';

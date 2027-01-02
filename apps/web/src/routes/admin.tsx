@@ -8,7 +8,6 @@ import {
   type Overview,
   type People,
 } from '@/features/admin/index.ts';
-
 import { ApiError, read } from '@/shared/data/api.ts';
 import * as m from '@/paraglide/messages.js';
 

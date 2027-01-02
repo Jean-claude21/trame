@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { ApiError, call, type Change } from '@/shared/data/api.ts';
+import { ApiError, call } from '@/shared/data/api.ts';
+import type { Change } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { useTalk } from '@/shared/data/talk.ts';
 import { getLocale } from '@/paraglide/runtime.js';

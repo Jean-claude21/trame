@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { assistantLogo, Icon } from '@trame/design';
 import type { Access } from '@/features/connections/index.ts';
-import type { Routine } from '@/shared/data/api.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { useTalk } from '@/shared/data/talk.ts';
 import * as m from '@/paraglide/messages.js';

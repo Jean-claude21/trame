@@ -2,7 +2,8 @@ import { AppError, withSystem } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import type { Opened, SignIn } from './domain.ts';
 import { byKey, sealKey } from './keys.ts';
-import { toolOf, problemOf, type SyncDeps } from './engine.ts';
+import { toolOf, type SyncDeps } from './kept.ts';
+import { problemOf } from './engine.ts';
 
 const STATE = 'source-sign-in';
 /** A page left open longer than this starts again. */

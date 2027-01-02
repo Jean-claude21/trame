@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Space } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Space } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { Faces } from '@/shared/ui/Face.tsx';
 import * as m from '@/paraglide/messages.js';

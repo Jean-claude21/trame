@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import type { Condition, Where } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import {
-  call,
-  type Field,
-  type Routine,
-  type RoutineWhat,
-  type Structure,
-} from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Field, Structure } from '@/shared/data/shapes.ts';
+import type { Routine, RoutineWhat } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { formatMoment } from '@/shared/words/routines.ts';
 import { opName, spanName } from '@/features/views/index.ts';

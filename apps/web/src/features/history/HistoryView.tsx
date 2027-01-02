@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply, read, type Change } from '@/shared/data/api.ts';
+import { call, read } from '@/shared/data/api.ts';
+import { canApply, type Change } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
 import { formatDay, formatTime, summaryOf, VIA_TEXT, whoOf } from '@/shared/words/format.ts';

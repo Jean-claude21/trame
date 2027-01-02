@@ -13,7 +13,8 @@ import {
   startAuthorization,
 } from './oauth.ts';
 import { countCall, holderOfKey, KEY_PREFIX } from '@trame/access';
-import { callTool, INSTRUCTIONS, toolsListed, type ConnectorDeps, type Person } from './tools.ts';
+import { callTool, INSTRUCTIONS, toolsListed } from './tools.ts';
+import type { ConnectorDeps, Person } from './person.ts';
 import { screenResources } from './screens.ts';
 
 export interface ConnectorRoutesOptions {

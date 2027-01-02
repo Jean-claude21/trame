@@ -4,7 +4,10 @@ import { accountById, type Account } from '@trame/accounts';
 import { callTool, listTools } from '@trame/tools';
 import { type Hands, type Outcome, type KeptStep, type WorkView } from '@trame/works';
 import { computeStep } from './computing.ts';
-import { doTool, keepIn, readAlone, spaceFor, type AssistantDeps } from './application.ts';
+import { doTool } from './gesture.ts';
+import { keepIn } from './talks.ts';
+import { readAlone } from './one-reading.ts';
+import { spaceFor, type AssistantDeps } from './turn.ts';
 
 const KIND = {
   text: { type: 'string' },

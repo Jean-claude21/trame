@@ -1,5 +1,5 @@
 import { assistantLogo, BRANDS, Icon } from '@trame/design';
-import type { Change } from '@/shared/data/api.ts';
+import type { Change } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Face, memberPhoto, myPhoto } from './Face.tsx';
 

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { baseSkills } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { canPropose, type Routine, type Skill } from '@/shared/data/api.ts';
+import { canPropose, type Skill } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Learnt } from './Learnt.tsx';
 import { LongText, TextEditor, tickLine } from '@/features/writing/index.ts';
-
 import { PageHead } from '@/shared/ui/PageHead.tsx';
 import { readSkillFile, skillFile, type SkillText } from './skillFile.ts';
 import { routineSentence } from '@/shared/words/routines.ts';

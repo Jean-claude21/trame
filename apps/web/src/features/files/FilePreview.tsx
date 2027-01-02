@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '@trame/design';
-import { fileUrl, isImage, type FileItem } from '@/shared/data/api.ts';
+import { fileUrl } from '@/shared/data/api.ts';
+import { isImage, type FileItem } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import * as m from '@/paraglide/messages.js';
 

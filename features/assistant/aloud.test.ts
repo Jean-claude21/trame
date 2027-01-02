@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { INSTRUCTIONS } from '@trame/connector';
-import { refusedIn, toolsFor } from './application.ts';
-import { instructionsFor } from './domain.ts';
+import { refusedIn } from './gesture.ts';
+import { toolsFor } from './turn.ts';
+import { instructionsFor } from './domain-words.ts';
 
 const said = (mode: 'text' | 'voice') =>
   instructionsFor({

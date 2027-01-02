@@ -1,6 +1,7 @@
 import { Icon } from '@trame/design';
 import { coverFields, type Names } from '@trame/contracts';
-import { fileUrl, isImage, type Entry, type Field } from '@/shared/data/api.ts';
+import { fileUrl } from '@/shared/data/api.ts';
+import { isImage, type Entry, type Field } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { LinkPicture } from './previews.tsx';
 import { filesOf } from '@/shared/words/files.ts';

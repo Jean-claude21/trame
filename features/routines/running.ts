@@ -6,7 +6,8 @@ import { type Account } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
 import { byService, byTrame, isoDate, wallClock, type Channel } from './domain.ts';
 import { composeMorning } from './morning.ts';
-import { type Routine, COLUMNS, watchers, journal, nextOf, routineIn } from './saved.ts';
+import { type Routine, COLUMNS, watchers } from './kept.ts';
+import { journal, nextOf, routineIn } from './saved.ts';
 import { type Anchor, nextMoment, dueMoments } from './moments.ts';
 import {
   type Person,

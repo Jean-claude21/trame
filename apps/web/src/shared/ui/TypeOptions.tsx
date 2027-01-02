@@ -1,4 +1,4 @@
-import type { Structure, Type } from '@/shared/data/api.ts';
+import type { Structure, Type } from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Collections as options of a `<select>`, under their app; those on their own come last. */

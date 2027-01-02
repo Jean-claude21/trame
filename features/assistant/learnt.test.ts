@@ -28,7 +28,9 @@ import {
   SKILLS_MIGRATIONS,
   takeNoticed,
 } from '@trame/skills';
-import { readTalk, talk, type AssistantDeps } from './application.ts';
+import { readTalk } from './talks.ts';
+import { talk } from './application.ts';
+import type { AssistantDeps } from './turn.ts';
 import type { TalkEvent } from './domain.ts';
 import { ASSISTANT_MIGRATIONS, weighOf } from './index.ts';
 

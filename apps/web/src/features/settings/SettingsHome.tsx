@@ -3,13 +3,14 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { assistantLogo, BRANDS, Icon, Mascot, type IconName } from '@trame/design';
 import { LangSwitch } from '@/account/Entry.tsx';
 import type { Access, MessengerStatus } from '@/features/connections/index.ts';
-import { call, type DriveStatus, type Routine } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { DriveStatus } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { minutesText } from '@/features/talk/index.ts';
 import type { CalendarStatus } from '@/features/calendar/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Face, Faces, myPhoto } from '@/shared/ui/Face.tsx';
 import { formatDate } from '@/shared/words/format.ts';
-
 import type { OwnAi } from './OwnAiForm.tsx';
 import { usePlan } from '@/shared/data/plan.ts';
 import { Ring } from '@/shared/ui/Ring.tsx';

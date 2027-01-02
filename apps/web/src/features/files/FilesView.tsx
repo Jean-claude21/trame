@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import {
-  call,
-  canPropose,
-  dropFile,
-  fileUrl,
-  isImage,
-  type DriveStatus,
-  type FileItem,
-} from '@/shared/data/api.ts';
+import { call, dropFile, fileUrl } from '@/shared/data/api.ts';
+import { canPropose, isImage, type DriveStatus, type FileItem } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { formatDate, formatSize, whereOf } from '@/shared/words/format.ts';
 import { PageHead } from '@/shared/ui/PageHead.tsx';

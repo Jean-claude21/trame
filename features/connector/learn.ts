@@ -1,7 +1,7 @@
 import { AppError } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { changeRule, dropRule, learnRule, listRules, ruleLines, skillNamed } from '@trame/skills';
-import type { ConnectorDeps } from './tools.ts';
+import type { ConnectorDeps } from './person.ts';
 
 const text = (...lines: string[]) => ({
   content: [{ type: 'text' as const, text: lines.join('\n') }],

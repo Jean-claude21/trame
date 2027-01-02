@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { typesOfApp } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { App, Structure, Type, View } from '@/shared/data/api.ts';
+import type { App, Structure, Type, View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 
 /**

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { ApiError, canApply, canPropose, dropFile } from '@/shared/data/api.ts';
+import { ApiError, dropFile } from '@/shared/data/api.ts';
+import { canApply, canPropose } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { Drop } from '@/shared/ui/Drop.tsx';
 import { quickValues, typeById } from '@/shared/words/format.ts';

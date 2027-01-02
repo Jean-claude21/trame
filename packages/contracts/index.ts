@@ -89,12 +89,15 @@ export type InvitationResponse = z.infer<typeof InvitationResponse>;
  */
 export { expected, meant, type FieldTaking } from './meant.ts';
 export * from './formula.ts';
+export * from './formula-parse.ts';
 
 /** The map of a space (spec 031): links between collections and the points worth a look. */
 export * from './map.ts';
 
 /** Tables: conditions, order, groups, summaries (spec 033). */
 export * from './table.ts';
+export * from './table-rows.ts';
+export * from './table-check.ts';
 
 export { entryName, firstWords } from './naming.ts';
 export { fillTemplate } from './template.ts';

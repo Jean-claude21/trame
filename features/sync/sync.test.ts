@@ -19,15 +19,14 @@ import { localTool, merge, runFollow, SYNC_MIGRATIONS, type SyncDeps } from './i
 import { byKey } from './keys.ts';
 import {
   keepKey,
-  listClashes,
   listFollows,
   listSources,
   lookAt,
   originOf,
-  settle,
   startFollow,
   stopFollow,
 } from './follows.ts';
+import { listClashes, settle } from './clashes.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 

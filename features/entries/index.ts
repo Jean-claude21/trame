@@ -9,28 +9,27 @@ export {
   lockChanges,
   listChanges,
   listDeleted,
+  onWrite,
+  refuseChange,
+  submitChange,
+  undoChange,
+  type DeletedEntry,
+} from './application.ts';
+export {
   countEntries,
   gapsOf,
   entriesNamed,
   entriesNow,
   linkedEntries,
-  nameOf,
-  onWrite,
   listEntries,
   MAX_ENTRIES,
   readEntry,
   nearEntry,
-  refuseChange,
   search,
-  submitChange,
-  undoChange,
-  type Change,
-  type DeletedEntry,
-  type Entry,
   type Gaps,
-  type Impact,
   type SearchResult,
-} from './application.ts';
+} from './reading.ts';
+export { nameOf, type Change, type Entry, type Impact } from './kept.ts';
 export { entriesRoutes } from './server.ts';
 
 export const ENTRIES_MIGRATIONS: MigrationSource = {

@@ -117,6 +117,8 @@ export function checkArchitecture(root) {
       path === 'apps/server/src/main.ts' ||
       // The tools a list can go with, plugged in beside main.ts to keep it readable (spec 110).
       path === 'apps/server/src/syncing.ts' ||
+      // What main.ts sets up, one file per role (spec 133).
+      path.startsWith('apps/server/src/setup/') ||
       path.startsWith('apps/server/scripts/');
     // Tools are shown by their real logo; drawing a logo calls no provider.
     const isLogo = path.startsWith('packages/design/icons/');

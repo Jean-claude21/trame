@@ -9,7 +9,7 @@ import type {
 } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-import type { Field, Type, Value } from '@/shared/data/api.ts';
+import type { Field, Type, Value } from '@/shared/data/shapes.ts';
 import { formatNumber, formatValue } from '@/shared/words/format.ts';
 import { groupText } from '@/shared/words/table.ts';
 

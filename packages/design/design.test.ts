@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ICON_NAMES, themeFromCookie } from './index.ts';
 
-const css = readFileSync(new URL('./styles/trame.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('./styles/trame/base.css', import.meta.url), 'utf8');
 
 describe('design', () => {
   it('reads the theme cookie and falls back to auto', () => {

@@ -11,7 +11,7 @@ import {
   type Template,
   type Type,
   type Value,
-} from '@/shared/data/api.ts';
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { dayText } from '@/features/fields/index.ts';
 import { EntryForm } from './EntryForm.tsx';

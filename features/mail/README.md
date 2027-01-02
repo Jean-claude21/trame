@@ -12,3 +12,5 @@ Le courrier d'une personne, à travers toutes ses boîtes (spec 095).
 - **Écrire** (`writeMail`) : l'IA rédige et trouve les fichiers ; rien ne part.
 
 `domain.ts` : contrat et consignes. `application.ts` : la vie d'un message. `server.ts` : les adresses.
+
+Autour : `reading.ts` lit et cherche, `sorting.ts` trie ce qui arrive, `sending.ts` répond, range et envoie.

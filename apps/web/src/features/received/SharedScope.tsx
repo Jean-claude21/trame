@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import type { SharedPart, Space, Structure } from '@/shared/data/api.ts';
+import type { SharedPart, Space, Structure } from '@/shared/data/shapes.ts';
 import { ConsoleProvider, useConsole } from '@/shared/data/context.tsx';
 
 /**

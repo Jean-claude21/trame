@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, call, readSpace, type Change } from './api.ts';
+import { ApiError, call, readSpace } from './api.ts';
+import type { Change } from './shapes.ts';
 import { quickValues, typeById } from '@/shared/words/format.ts';
 
 /** Something written without a network (spec 075): the words of a note, or a batch as it was made. */

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, canApply } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { myTimeZone } from '@/shared/words/routines.ts';
 import { useSheet } from '@/features/connections/index.ts';

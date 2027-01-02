@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  Field,
-  fieldsProblem,
-  guardType,
-  keyFrom,
-  kindChangeAllowed,
-  normalize,
-  type KnownType,
-} from './domain.ts';
+import { Field, fieldsProblem, keyFrom, kindChangeAllowed, normalize } from './domain.ts';
+import { guardType, type KnownType } from './domain-guard.ts';
 
 const title = { key: 'title', label: 'Titre', kind: 'text' as const };
 const expense: KnownType = {

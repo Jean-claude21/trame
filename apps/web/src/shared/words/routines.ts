@@ -8,7 +8,8 @@ import {
 } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type { Clock, Entry, Routine, RoutineInput, Structure, Way } from '@/shared/data/api.ts';
+import type { Clock, Routine, RoutineInput, Way } from '@/shared/data/routineShapes.ts';
+import type { Entry, Structure } from '@/shared/data/shapes.ts';
 import { addDays, iso } from './time.ts';
 
 /** « 07:45 »; a routine saved before spec 025 has no minute and wakes on the hour. */

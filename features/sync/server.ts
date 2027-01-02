@@ -1,23 +1,20 @@
 import { Hono } from 'hono';
 import { requireSession, type AccountEnv } from '@trame/accounts';
-import type { SyncDeps } from './engine.ts';
+import type { SyncDeps } from './kept.ts';
 import {
   dropKey,
   keepKey,
-  listClashes,
   listFollows,
-  listSames,
   listSources,
   lookAt,
   originOf,
-  partOne,
   placesOf,
   runMine,
-  saySame,
-  settle,
   startFollow,
   stopFollow,
 } from './follows.ts';
+import { listClashes, settle } from './clashes.ts';
+import { listSames, partOne, saySame } from './sames.ts';
 import { fitPlace } from './fit.ts';
 import { beginSignIn, choicesOf, closeOne, endSignIn } from './signin.ts';
 import type { Asker } from './domain.ts';

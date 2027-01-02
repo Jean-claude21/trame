@@ -1,7 +1,8 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { assistantLogo, BRANDS, Icon } from '@trame/design';
 import { accessPath, accessSheet, type Access } from './access.ts';
-import { call, canApply } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { formatDate } from '@/shared/words/format.ts';
 import { allHolders } from '@/shared/words/holders.tsx';

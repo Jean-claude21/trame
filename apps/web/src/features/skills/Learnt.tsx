@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '@trame/design';
-import { canApply, call, read } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
+import { call, read } from '@/shared/data/api.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { euros } from '@/shared/words/credit.ts';
 import * as m from '@/paraglide/messages.js';

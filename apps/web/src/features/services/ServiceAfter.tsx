@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { call, type Entry } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { FieldInput } from '@/features/fields/index.ts';
 import { titleOf } from '@/shared/words/format.ts';

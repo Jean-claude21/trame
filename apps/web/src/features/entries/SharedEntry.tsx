@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Icon } from '@trame/design';
-import { isComputed, type Entry } from '@/shared/data/api.ts';
+import { isComputed, type Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { SheetHead } from '@/shared/ui/SheetHead.tsx';
 import { EntryForm } from './EntryForm.tsx';

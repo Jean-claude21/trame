@@ -1,39 +1,37 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
+export * from './domain-guard.ts';
+export * from './domain-views.ts';
 export * from './domain-formula.ts';
 export {
   createApp,
   createAppIn,
-  createType,
-  copyTypeIn,
   deleteAppIn,
   restoreAppIn,
+  updateAppIn,
+  updateApp,
+  type RemovedApp,
+} from './apps.ts';
+export {
+  createType,
+  copyTypeIn,
   createTypeIn,
-  createViewIn,
-  deleteViewIn,
-  restoreViewIn,
-  updateViewIn,
-  viewIn,
-  createSkillIn,
-  deleteSkillIn,
-  restoreSkillIn,
-  skillIn,
-  updateSkillIn,
-  type Skill,
   deleteTypeIn,
   restoreTypeIn,
   typeIn,
-  updateAppIn,
   updateTypeIn,
   previewType,
-  readStructure,
-  updateApp,
   updateType,
-  type App,
-  type RemovedApp,
   type CloseDecision,
   type CreateTypeResult,
+} from './types.ts';
+export { createViewIn, deleteViewIn, restoreViewIn, updateViewIn, viewIn } from './views.ts';
+export { createSkillIn, deleteSkillIn, restoreSkillIn, skillIn, updateSkillIn } from './skills.ts';
+export {
+  type Skill,
+  readStructure,
+  type App,
   type Structure,
   type Type,
   type View,

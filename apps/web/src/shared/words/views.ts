@@ -13,7 +13,7 @@ import {
   type Structure,
   type Type,
   type ViewFilter,
-} from '@/shared/data/api.ts';
+} from '@/shared/data/shapes.ts';
 import { formatValue, titleOf } from './format.ts';
 import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';

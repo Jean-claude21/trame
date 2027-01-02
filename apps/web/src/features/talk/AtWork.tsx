@@ -1,8 +1,31 @@
 import { BRANDS, Icon } from '@trame/design';
 import { toolLogo } from '@/shared/data/tools.ts';
-import { workText } from './TalkView.tsx';
 import type { Service, Shown } from '@/shared/data/talk.ts';
 import * as m from '@/paraglide/messages.js';
+
+const WORK: Record<string, () => string> = {
+  find: m.talk_w_find,
+  count: m.talk_w_find,
+  show: m.talk_w_show,
+  look: m.talk_w_show,
+  skill: m.talk_w_show,
+  draw: m.talk_w_draw,
+  tools: m.talk_w_tools,
+  search_web: m.talk_w_web,
+  remember: m.talk_w_write,
+  change: m.talk_w_write,
+  schedule: m.talk_w_write,
+  delegate: m.talk_w_delegate,
+  upload: m.talk_w_write,
+  keep_file: m.talk_w_write,
+  take_photo: m.talk_w_photo,
+  decide: m.talk_w_write,
+  shape: m.talk_w_shape,
+  manage: m.talk_w_manage,
+  confirm: m.talk_w_manage,
+};
+const workText = (tool: string) =>
+  tool === '' ? m.talk_thinking() : (WORK[tool]?.() ?? m.talk_w_tool({ tool }));
 
 /** Said after a name: no capital, unless it is a word of its own (« SMS »). */
 const after = (does: string) => does.replace(/^\p{Lu}(?=\P{Lu})/u, (c) => c.toLowerCase());

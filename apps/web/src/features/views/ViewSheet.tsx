@@ -8,7 +8,8 @@ import {
   type ChartSettings,
   type ViewLayout,
 } from '@trame/contracts';
-import { canApply, type CalendarMode, type ViewFilter, type ViewKind } from '@/shared/data/api.ts';
+import { canApply, type CalendarMode, type ViewFilter } from '@/shared/data/shapes.ts';
+import type { ViewKind } from '@/shared/data/api.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { KIND_NAME } from '@/shared/words/kinds.ts';
 import { MODE_NAME, MODES } from '@/features/calendar/index.ts';

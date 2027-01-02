@@ -1,5 +1,5 @@
-import type { Field } from '@/shared/data/api.ts';
-import { KIND_NAME } from './fieldDraft.tsx';
+import type { Field } from '@/shared/data/shapes.ts';
+import { KIND_NAME } from './KindSelect.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** What a model holds, as the server tells it before and after its link exists (spec 111). */

@@ -1,15 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import type { Field } from '@/shared/data/api.ts';
-import {
-  buildField,
-  draftReady,
-  EMPTY_DRAFT,
-  FieldSettings,
-  type FieldDraft,
-  KindSelect,
-} from './fieldDraft.tsx';
+import type { Field } from '@/shared/data/shapes.ts';
+import { buildField, draftReady, EMPTY_DRAFT, type FieldDraft } from './draft.ts';
+import { FieldSettings } from './FieldSettings.tsx';
+import { KindSelect } from './KindSelect.tsx';
 import { AskForApp } from '@/features/home/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { ReadyApps } from './ReadyApps.tsx';

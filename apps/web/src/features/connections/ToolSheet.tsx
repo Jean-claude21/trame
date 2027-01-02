@@ -1,149 +1,35 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useState, useEffect, useMemo, type FormEvent } from 'react';
 import { Icon } from '@trame/design';
 import { call } from '@/shared/data/api.ts';
-import { failure, useConsole } from '@/shared/data/context.tsx';
-import { SheetHead, useClose } from '@/shared/ui/SheetHead.tsx';
+import { useConsole, failure } from '@/shared/data/context.tsx';
+import { useClose, SheetHead } from '@/shared/ui/SheetHead.tsx';
 import { formatTime } from '@/shared/words/format.ts';
 import {
+  type ToolRight,
+  useTools,
+  type ToolCall,
+  signsAgain,
+  signInTool,
+  toolName,
+  toolLogo,
+  troubleOf,
+  addressShown,
   CALL_STATE,
   CALL_VIA,
   doorText,
-  inputLines,
-  signInTool,
-  signsAgain,
-  addressShown,
-  toolLogo,
-  toolName,
-  troubleOf,
-  useTools,
-  type Tool,
   type ToolAction,
-  type ToolCall,
-  type ToolRight,
 } from '@/shared/data/tools.ts';
-import { euros, isHouse } from '@/shared/words/credit.ts';
+import { isHouse, euros } from '@/shared/words/credit.ts';
 import { actionTitle } from '@/features/services/index.ts';
-import { aboutTool, TOOL_STATE, useAddTool, useSheet } from './ToolRows.tsx';
+import { TOOL_STATE, aboutTool } from './ToolRows.tsx';
 import * as m from '@/paraglide/messages.js';
+import { backHere } from './AddToolSheet.tsx';
 
 const RIGHTS: { right: ToolRight; name: () => string }[] = [
   { right: 'yes', name: m.tool_right_yes },
   { right: 'ask', name: m.tool_right_ask },
   { right: 'no', name: m.tool_right_no },
 ];
-const backHere = () => `${location.pathname}?tab=services`;
-
-/** « Ajouter un nouveau service » (spec 082): any one, by its address; the known ones are in the list. */
-export function AddToolSheet() {
-  const { add, busy } = useAddTool(backHere);
-  const open = useSheet();
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [kind, setKind] = useState<'mcp' | 'api'>('mcp');
-  const [auth, setAuth] = useState<Tool['auth']>('oauth');
-  const [key, setKey] = useState('');
-  const [header, setHeader] = useState('');
-  return (
-    <aside className="sheet on" aria-label={m.services_add_title()}>
-      <SheetHead title={m.services_add_title()} />
-      <div className="sh-b">
-        <p className="muted">{m.services_add_lead()}</p>
-        <button className="btn sm" type="button" onClick={() => open('mail-boxes')}>
-          <Icon name="i-mail" />
-          {m.mail_add()}
-        </button>
-        <form
-          className="form"
-          style={{ marginTop: 14 }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add({
-              name,
-              address,
-              kind,
-              auth: kind === 'api' && auth === 'oauth' ? 'none' : auth,
-              ...(auth === 'key' ? { key, ...(header ? { header } : {}) } : {}),
-            });
-          }}
-        >
-          <label className="field">
-            <span>{m.tool_name()}</span>
-            <input
-              className="finp"
-              required
-              maxLength={60}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{m.tool_address()}</span>
-            <input
-              className="finp"
-              type="url"
-              required
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-            <small className="muted">{m.tool_address_hint()}</small>
-          </label>
-          <label className="field">
-            <span>{m.tool_kind()}</span>
-            <select
-              className="finp"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as 'mcp' | 'api')}
-            >
-              <option value="mcp">{m.tool_kind_mcp()}</option>
-              <option value="api">{m.tool_kind_api()}</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>{m.tool_auth()}</span>
-            <select
-              className="finp"
-              value={kind === 'api' && auth === 'oauth' ? 'none' : auth}
-              onChange={(e) => setAuth(e.target.value as Tool['auth'])}
-            >
-              {kind === 'mcp' ? <option value="oauth">{m.tool_auth_oauth()}</option> : null}
-              <option value="key">{m.tool_auth_key()}</option>
-              <option value="none">{m.tool_auth_none()}</option>
-            </select>
-          </label>
-          {auth === 'key' ? (
-            <>
-              <label className="field">
-                <span>{m.tool_key()}</span>
-                <input
-                  className="finp"
-                  type="password"
-                  autoComplete="off"
-                  required
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                />
-                <small className="muted">{m.tool_key_sealed()}</small>
-              </label>
-              <label className="field">
-                <span>{m.tool_header()}</span>
-                <input
-                  className="finp"
-                  value={header}
-                  pattern="[A-Za-z0-9\-]+"
-                  onChange={(e) => setHeader(e.target.value)}
-                />
-                <small className="muted">{m.tool_header_hint()}</small>
-              </label>
-            </>
-          ) : null}
-          <button className="btn pri" type="submit" disabled={busy}>
-            {m.service_connect()}
-          </button>
-        </form>
-      </div>
-    </aside>
-  );
-}
 
 /** A known service's words, its https addresses opened in a click. */
 function Linked({ text }: Readonly<{ text: string }>) {
@@ -522,95 +408,6 @@ function ActionRow({
           ) : null}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-/** One call that waits for the person's word: what will be sent, then yes, always or no. */
-export function WaitingCall({
-  waiting,
-  onDecided,
-}: Readonly<{ waiting: ToolCall; onDecided: (state: string, text: string) => void }>) {
-  const { toast } = useConsole();
-  const [busy, setBusy] = useState(false);
-  async function decide(accept: boolean, always = false) {
-    setBusy(true);
-    try {
-      const r = await call<{ state: string; text?: string }>(
-        'POST',
-        `/v1/me/tool-calls/${waiting.id}/decide`,
-        { accept, always },
-      );
-      toast(
-        r.state === 'refused'
-          ? m.toast_call_refused()
-          : r.state === 'done'
-            ? m.toast_call_done()
-            : m.toast_call_failed({ reason: doorText((r.text ?? '').slice(0, 160)) }),
-        r.state === 'failed' ? { refused: true } : {},
-      );
-      onDecided(r.state, r.text ?? '');
-    } catch (error) {
-      toast(failure(error), { refused: true });
-      onDecided('gone', '');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="dc">
-      <span className="av">
-        <Icon name={toolLogo(waiting.preset)} />
-      </span>
-      <div className="body">
-        <b>
-          {m.tool_asks({
-            tool: waiting.tool,
-            action: actionTitle(undefined, { name: waiting.action, title: waiting.action }),
-          })}
-        </b>
-        <small>
-          {CALL_VIA[waiting.via]()}
-          {waiting.why ? ` · « ${waiting.why} »` : ''}
-        </small>
-        <details className="tw">
-          <summary>{m.tool_what_goes()}</summary>
-          <dl>
-            {inputLines(waiting.input).map(({ key, value }) => (
-              <div key={key}>
-                <dt>{key}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      </div>
-      <div className="acts">
-        <button
-          className="btn sm pri"
-          type="button"
-          disabled={busy}
-          onClick={() => void decide(true)}
-        >
-          {m.accept()}
-        </button>
-        <button
-          className="btn sm"
-          type="button"
-          disabled={busy}
-          onClick={() => void decide(true, true)}
-        >
-          {m.tool_always()}
-        </button>
-        <button
-          className="btn sm ghost"
-          type="button"
-          disabled={busy}
-          onClick={() => void decide(false)}
-        >
-          {m.refuse()}
-        </button>
-      </div>
     </div>
   );
 }

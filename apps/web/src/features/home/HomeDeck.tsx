@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon, Mascot } from '@trame/design';
-import { canApply, type Change, type Entry, type Field } from '@/shared/data/api.ts';
+import { canApply, type Change, type Entry, type Field } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Decisions } from '@/features/frame/index.ts';
 import { titleOf, typeById } from '@/shared/words/format.ts';

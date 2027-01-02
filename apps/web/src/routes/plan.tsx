@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { read, type Space } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { Space } from '@/shared/data/shapes.ts';
 
 /** The address e-mails give: the person's plan, in the settings of their first space. */
 export const Route = createFileRoute('/plan')({

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@trame/design';
-import { call, canApply, type Change } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply, type Change } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Decisions } from './Decisions.tsx';
 import type { Same } from '@/features/follows/index.ts';

@@ -1,5 +1,5 @@
 import { treeLinks, treeProblem, type TreeSettings } from '@trame/contracts';
-import type { Field, Structure, Type } from '@/shared/data/api.ts';
+import type { Field, Structure, Type } from '@/shared/data/shapes.ts';
 import { keyFrom } from '@/shared/words/views.ts';
 import * as m from '@/paraglide/messages.js';
 

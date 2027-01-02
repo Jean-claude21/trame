@@ -1,0 +1,282 @@
+/* The console around a page: bar, files, notes, calendar, skills. */
+/* console: the entry page (spec 001) */
+.entry{min-height:100vh;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+.entry-top{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:52px}
+.entry-body{max-width:560px;margin:12vh auto 0;padding:0 20px}
+.choice{border:0;padding:0;margin:0 0 16px;display:grid;gap:6px;min-width:0}
+.choice legend{font-size:14px;color:var(--text-2);margin-bottom:8px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--panel);cursor:pointer}
+.opt.on{border-color:var(--text-2)}
+.opt input{margin-top:3px;accent-color:var(--acc-fill)}
+.opt span{display:flex;flex-direction:column;gap:2px}
+.opt small{color:var(--text-2);font-size:14px}
+.entry-body h1{font-size:32px;font-weight:600;letter-spacing:-.03em;margin:0}
+.entry-body .muted{margin-left:0}
+.entry a{color:inherit;text-decoration:none}
+.entry-body .lead{margin:10px 0 8px;font-size:17px}
+@media (max-width:640px){.entry-body{margin-top:8vh}}
+
+/* console: entry screens (spec 002) */
+.auth-home{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.auth-home b{font-size:17px}
+.auth-card.wide{width:min(720px,calc(100vw - 32px))}
+.auth-card form{margin:0}
+.btn.full{width:100%;justify-content:center}
+.btn.gap{margin-top:8px}
+.forgot{font-size:14px;display:block;text-align:right;margin:-6px 0 14px}
+.switch{text-align:center;margin-top:18px;font-size:14px}
+.hint{font-size:13.5px;color:var(--text-3);margin:-6px 0 12px}
+.err{margin:0 0 12px}
+.check{cursor:pointer}
+.check span>small{display:block;margin-top:2px}.hint+.check,p+.check{margin-top:14px}
+.check a{color:var(--acc-ink)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.check:has(.vh:focus-visible) .cbx{outline:2px solid var(--acc-fill);outline-offset:2px}
+.legal-body h2{font-size:16px;font-weight:600;margin:20px 0 6px}
+.legal-body p,.legal-body li{color:var(--text-2);font-size:15.5px;line-height:1.6}
+.legal-body ul{padding-left:18px;margin:6px 0}
+.legal-body code{font-family:var(--mono,"Geist Mono",monospace);font-size:14px}
+@media (max-width:760px){.legal a,.switch a,.forgot,.auth-home{display:inline-flex;align-items:center;min-height:44px}.forgot{display:flex;justify-content:flex-end;margin:-10px 0 6px}}
+
+/* console: invitation (spec 003) */
+.invite-note{margin-bottom:16px}
+.invite-to{font-size:14px;margin-bottom:12px}
+
+/* console shell (spec 006) */
+a.ni,a.mrow,a.btn,a.vt,a.iconbtn,a.kadd,.bnav a,.side-sec a{color:inherit;text-decoration:none}
+.side-sec a{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:var(--r2)}
+.side-sec a:hover{background:var(--section);color:var(--text)}
+.menu-catch{position:fixed;inset:0;z-index:44}
+.money-in{display:flex;align-items:center;gap:8px}
+.money-in .finp{flex:1}
+.choices{display:flex;flex-wrap:wrap;gap:6px 14px}
+.date-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-in .finp{flex:1;min-width:150px}
+.fcheck{width:18px;height:18px;accent-color:var(--acc-fill)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px}
+.blk.pad{padding:14px 16px}
+.blk.pad>p+p,.blk.pad>p+.row-line{margin-top:10px}
+.form.row{flex-direction:row;align-items:flex-end;gap:10px}
+.form.row .field{flex:1}
+.row-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.type-block+.type-block{margin-top:22px}
+/* Audit 028: a block's title and « Ajouter » line up with its cells, never on the panel edge. */
+.type-block>.sec-h{padding:0 12px}
+.finp.sm{height:36px;width:auto;padding:0 8px}
+.it .end.acts{display:flex;align-items:center;gap:6px}
+.settings .sec-h:first-of-type{margin-top:0}
+a.it{color:inherit;text-decoration:none}
+.long-block{margin-top:14px}
+.long-block .sh-sec{margin-top:0}
+/* the console's bottom bar uses links where the mockup used buttons */
+.bnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;color:var(--text-3);position:relative;min-height:52px}
+.bnav a.on{color:var(--text)}
+/* The app header follows the panel's own width (narrow when a sheet is open), not the window's. */
+.panel{container:panel/inline-size}
+@container panel (max-width:640px){.apph{flex-wrap:wrap}.apph .vts{order:9;flex:1 0 100%}.apph .hm-l{display:none}}
+.th-sort{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:var(--r1)}
+.th-sort:hover{color:var(--text)}
+.th-sort:focus-visible{outline:2px solid var(--acc-fill);outline-offset:2px}
+
+/* Files (spec 008): previews from the original, kept inside their frame. */
+.filebox .pv{overflow:hidden;flex:none}
+.filebox .pv img,.gpv img{width:100%;height:100%;object-fit:cover;display:block}
+.filebox .fbody{flex:1;min-width:0;text-align:left;color:inherit;text-decoration:none}
+.filebox .fbody b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filepv-img{display:block;max-width:100%;max-height:320px;margin:0 auto;border-radius:var(--r2)}
+.filepv:has(.filepv-img){padding:8px;justify-content:center}
+.gpv{overflow:hidden}
+.fnote{font-size:14px;margin:6px 0 0}
+.facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.linkf{margin-top:8px}
+.seg a{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border-radius:var(--pill);color:var(--text-2);font-size:14px;font-weight:500;text-decoration:none}
+.seg a.on{background:var(--panel);color:var(--text);font-weight:550}
+.seg a:not(.on):hover{color:var(--text)}
+.sheet .longtxt{max-height:260px;overflow:auto;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.fthumb{width:32px;height:32px;border-radius:var(--r1);overflow:hidden;display:grid;place-items:center;background:var(--section);flex:none}
+.fthumb img{width:100%;height:100%;object-fit:cover}
+/* Inbox (spec 009): a note as the mockup's card. */
+.quote{margin-top:6px;padding:8px 10px;border-radius:var(--r2);background:var(--section);font:450 13.5px/21px var(--mono);color:var(--text-2);letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.nt{border:1px solid var(--b1);border-radius:var(--r3);background:var(--card);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.nt-h{display:flex;align-items:center;gap:8px;font-size:14px}
+.nt-h .ico{color:var(--icon)}
+.nt-h a{color:inherit;text-decoration:none}
+.nt .acts{display:flex;gap:8px;flex-wrap:wrap}
+.range{margin-top:4px;padding-top:10px;border-top:1px solid var(--b1)}
+/* Palette (spec 010): the whole bar is the field; long hints (read text) stay on one line. */
+.pal-in input{min-width:0}
+.pal-in input:focus-visible{box-shadow:none}
+.po{text-align:left;min-width:0}
+.po b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.po small{max-width:45%;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.po .ico{flex-shrink:0}
+.pal-l{overflow-x:hidden}
+/* Account and history (spec 011). */
+.srows{display:flex;flex-direction:column;gap:8px}
+.srow .form.row{flex-wrap:wrap;align-items:flex-end;gap:8px}
+.hsel{height:32px;width:auto;max-width:180px}
+.hmore{display:flex;justify-content:center;padding:16px}
+.modal p.err{color:var(--red)}
+
+/* Agenda (spec 017): the mockup's week and month, entries and calendar events side by side. */
+.agenda-hint{display:flex;align-items:center;gap:8px;margin:12px 16px 0;font-size:14px;color:var(--text-3)}
+.agenda-hint .logo,.agenda-hint .ico{width:16px;height:16px}
+.mgrid .mc.out{background:var(--section)}.mgrid .mc.out .md{opacity:.6}
+.srow small.err{color:var(--red)}
+/* Markdown read as a page (spec 022): long texts and .md files */
+.longtxt:has(.mdown){white-space:normal}
+.mdown{font-size:15px;line-height:1.6;color:var(--text-2);overflow-wrap:anywhere}
+.mdown>*+*{margin-top:8px}
+.mdown h3,.mdown h4,.mdown h5,.mdown h6{color:var(--text);font-weight:600;line-height:1.3;margin-top:14px}
+.mdown h3{font-size:17px}.mdown h4{font-size:16px}.mdown h5,.mdown h6{font-size:15px}
+.mdown>:first-child{margin-top:0}
+.mdown ul,.mdown ol{padding-left:20px}
+.mdown li+li{margin-top:2px}
+.mdown li.tick{list-style:none;margin-left:-18px}
+.mdown li.tick input{vertical-align:-2px;accent-color:var(--acc-fill)}
+.mdown strong{color:var(--text);font-weight:600}
+.mdown a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:2px}
+.mdown code{font-family:var(--code);font-size:13.5px;padding:1px 4px;border-radius:var(--r1);background:var(--section)}
+.mdown pre{padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);overflow:auto}
+.mdown pre code{padding:0;background:none}
+.mdown blockquote{padding:8px 12px;border-radius:var(--r2);background:var(--section);color:var(--text-2)}
+.mdown hr{border:0;border-top:1px solid var(--b1)}
+.mdown-table{overflow:auto}
+.mdown table{border-collapse:collapse;font-size:14px}
+.mdown th,.mdown td{padding:5px 10px;border:1px solid var(--b1);text-align:left;vertical-align:top}
+.mdown th{color:var(--text);font-weight:600;background:var(--section)}
+/* The calendar of any collections (spec 023): day, week, month, list; 00:00 to 24:00 */
+.cal{display:flex;flex-direction:column;min-height:0;position:relative}
+.cal-bar{display:flex;align-items:center;gap:6px;padding:10px 16px;flex-wrap:wrap}
+.cal-bar .flip .ico{transform:scaleX(-1)}
+.cal-when{display:inline-block;font-size:15px;margin-left:6px;white-space:nowrap}
+.cal-when::first-letter{text-transform:uppercase}
+.cal-sources{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px 0}
+.cal-sources .chip{height:32px;padding:0 10px;cursor:pointer;opacity:.55}
+.cal-sources .chip.on{opacity:1;background:var(--acc-soft);color:var(--text)}
+.cal-sources .chip .ico,.cal-sources .lk .ico,.cal-sources .chip .logo,.cal-sources .lk .logo{width:14px;height:14px}
+.cal-sources .lk{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.cal-grid{display:flex;flex-direction:column;border-top:1px solid var(--line);min-width:0}
+.cal-heads,.cal-allday{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr))}
+.cal-hd{display:flex;flex-direction:column;align-items:flex-start;padding:7px 10px;font-size:13.5px;color:var(--text-3);border-bottom:1px solid var(--line);text-transform:capitalize;text-align:left}
+.cal-hd b{font-size:17px;color:var(--text);font-weight:600}
+.cal-hd.now b{color:var(--acc-ink)}
+.cal-hd:hover b{text-decoration:underline;text-underline-offset:3px}
+.cal-allday{border-bottom:1px solid var(--line)}
+.cal-gut{font-size:12px;color:var(--text-3);padding:8px 8px 0 0;text-align:right}
+.cal-adcell{min-height:34px;padding:3px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:3px;min-width:0;cursor:copy}
+.cal-scroll{overflow-y:auto;max-height:max(420px,calc(100vh - 290px));overscroll-behavior:contain}
+.cal-body{display:grid;grid-template-columns:60px repeat(var(--cols),minmax(0,1fr));position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--line) 47px,var(--line) 48px)}
+.cal-hours{position:relative}
+.cal-hours span{position:absolute;right:10px;transform:translateY(-50%);font:500 12px var(--mono);color:var(--text-3)}
+.cal-col{position:relative;border-left:1px solid var(--line);cursor:copy;min-width:0}
+.cal-col.now{background:color-mix(in oklab,var(--acc-fill) 4%,transparent)}
+.cal-now{position:absolute;left:0;right:0;height:2px;background:var(--acc-fill);z-index:3;pointer-events:none}
+.cal-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc-fill)}
+.cal-ev,.cal-chip{display:flex;align-items:flex-start;gap:4px;font-size:13px;line-height:1.3;padding:3px 6px;border-radius:var(--r1);background:var(--acc-soft);color:var(--text);text-align:left;overflow:hidden;cursor:pointer;min-width:0}
+.cal-ev{position:absolute;z-index:2}
+.cal-chip{white-space:nowrap}
+.cal-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal-ev .cal-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;white-space:normal}
+.cal-t .num{color:var(--text-2);margin-right:4px}
+.cal-ev .ico,.cal-chip .ico,.cal-ev .logo,.cal-chip .logo,.mgrid .mi .ico,.mgrid .mi .logo{width:12px;height:12px;flex:none;margin-top:1px}
+.cal-ev.warnc,.cal-chip.warnc{background:color-mix(in oklab,var(--orange) 12%,transparent);color:var(--orange)}
+.cal-ev.outer,.cal-chip.outer,.mgrid .mi.outer{background:color-mix(in oklab,var(--blue) 10%,var(--card));color:var(--text-2)}
+.cal-ev.moves,.cal-chip.moves,.mgrid .mi.moves{cursor:grab}
+.cal-ev:hover,.cal-chip:hover{filter:brightness(1.08)}
+.mgrid .mc{cursor:copy}
+.mgrid button.md{border:0;background:none;cursor:pointer}
+.mgrid .mi{display:flex;align-items:center;gap:4px}
+.cal-list{padding:0 16px 24px;max-width:760px}
+.cal-pick{position:absolute;top:52px;right:16px;z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r3);box-shadow:0 12px 32px rgb(0 0 0/.28)}
+.cal-pick b{font-size:13.5px;color:var(--text-3);font-weight:550;padding:0 4px 4px}
+.cal-pick .btn{justify-content:flex-start}
+@media (max-width:760px){.cal-when{order:5;width:100%;margin:4px 0 0}.cal-scroll{max-height:calc(100vh - 330px)}}
+.checks .check{margin:0}
+.cal .mgrid .mi{display:block;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.cal .mgrid .mi .ico,.cal .mgrid .mi .logo{display:none}
+@media (max-width:760px){.cal .mgrid .mc{min-height:58px;padding:3px}.cal .mgrid .mi{font-size:12px;padding:1px 3px}}
+.blk .it>a.body{color:inherit;text-decoration:none;min-width:0}
+.blk .it>a.body:hover b{text-decoration:underline;text-underline-offset:3px}
+.blk .it>.fcheck{flex:none;margin-right:2px}
+.sec-h a.n{text-decoration:none}.sec-h a.n:hover{color:var(--text)}
+
+/* Skills (spec 024): a list, and the skill read as Markdown or written as its source. */
+.skills{flex:1;min-height:0;display:flex;gap:16px;padding:16px 24px 24px}
+.skills-list{flex:0 0 clamp(240px,30%,340px);display:flex;flex-direction:column;overflow:hidden}
+.skills-main{flex:1;overflow-y:auto}
+/* Each side scrolls on its own (spec 080). */
+.skills-rows{flex:1;min-height:0;overflow-y:auto}
+.skills-find{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;flex:none;border-bottom:1px solid var(--b1);color:var(--text-3)}.skills-find:focus-within{box-shadow:inset 0 -2px 0 var(--acc-fill)}
+.skills-find .ico{width:15px;height:15px;flex:none}.skills-find input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:15px}.skills-find input::placeholder{color:var(--text-3)}
+.skills-group>summary{position:sticky;top:0;z-index:1;height:44px;background:var(--card);cursor:pointer;list-style:none}.skills-group>summary::-webkit-details-marker{display:none}.skills-group>summary:hover{background:var(--section)}
+.skills-group>summary h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skills-group+.skills-group{border-top:1px solid var(--b1)}.skills-group:not([open])>summary{border-bottom:0}
+.skills-back{display:none}
+/* Too narrow for both: the list, then the skill alone with its way back. */
+@container panel (max-width:680px){.skills{padding:14px 14px 90px}.skills-list{flex:1}.skills-main{display:none}.skills[data-reading] .skills-list{display:none}.skills[data-reading] .skills-main{display:block}.skills-back{display:inline-flex;margin:8px 8px 0;height:44px}.ph:has(+.skills[data-reading]),.ph:has(+.skills) .sub{display:none}.skill>.blk-h{height:auto;flex-wrap:wrap;padding-bottom:8px}.skill>.blk-h h2{flex:1 1 70%}.skills-find{height:48px}.skills-find input{font-size:16px}.skills-group>summary{height:44px}}
+.skills-list .it{text-align:left;color:var(--text-2)}
+.skills-list .it .icon{margin-top:2px;flex:none;color:var(--text-3)}
+.skills-list .it.on{background:var(--section)}.skills-list .it.on b{color:var(--text)}
+.skills-list .it small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skill-when{padding:12px 16px 0;color:var(--text-2);font-size:15px}
+.skill-read{padding:14px 16px 16px}
+.skill-use{padding:10px 16px 14px;border-top:1px solid var(--b1);font-size:13.5px}
+.skill-form{padding:16px}
+.skill-form .skill-read{border:1px solid var(--b1);border-radius:var(--r2);min-height:340px}
+.cal-ev.mark,.cal-chip.mark,.mgrid .mi.mark{background:transparent;color:var(--text-2);border:1px dashed var(--b2)}
+.unsure{margin-top:14px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.unsure .sh-sec{display:flex;align-items:center;gap:6px;padding:8px 12px;margin:0;border-bottom:1px solid var(--b1)}
+.unsure .sh-sec .sp{flex:1}.unsure .sh-sec .ico{width:14px;height:14px}
+.unsure-it{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-bottom:1px solid var(--b1)}
+.unsure-it:last-child{border-bottom:0}
+.unsure-it .body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.unsure-it .lbl{font-size:13px;color:var(--text-3)}
+.unsure-it b{font-weight:550;font-size:15px;overflow-wrap:anywhere}
+.unsure-it small{color:var(--text-3);font-size:13.5px;overflow-wrap:anywhere}
+.unsure-it .acts{display:flex;gap:6px}
+.unsure .form{padding:10px 12px}
+/* Taking data over (spec 027): what was dropped, then the words to give the AI. */
+.takeover{align-items:flex-start}
+.takeover .err{color:var(--red)}
+.takeover-done{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.takeover-done a{color:var(--text)}
+.takeover-ask{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section)}
+.takeover-ask q{flex:1;color:var(--text);quotes:none;font-size:15px}
+/* Audit 028: settings in tabs; each tab a readable column, centred in the panel. */
+.pb.settings{max-width:760px;width:100%;margin:0 auto}
+/* Audit 028: what works for the person right now, under the greeting. */
+.plugged{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 4px;font-size:14px}
+.plugged-k{color:var(--text-3)}
+.plugged-i{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);text-decoration:none}
+.plugged-i .ico{width:14px;height:14px}
+.plugged-i:hover{color:var(--text)}
+.plugged-i.warn{color:var(--orange)}
+/* Audit 028: which collections a view keeps, and which one a page shows. */
+.scope-seg{width:max-content;margin:4px 0 10px}
+.only-pick{max-width:220px}
+/* Audit 028: the agenda's sources in one list grouped by app, not a wall of chips. */
+.src-pick{position:relative}
+.src-pick>summary{list-style:none;cursor:pointer}
+.src-pick>summary::-webkit-details-marker{display:none}
+.src-list{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:280px;max-height:min(420px,60vh);overflow:auto;padding:10px 12px;background:var(--popover);border:1px solid var(--b2);border-radius:var(--r3);box-shadow:var(--sh-pop);display:flex;flex-direction:column;gap:12px}
+.src-acts{display:flex;gap:14px}
+.src-g{display:flex;flex-direction:column;gap:6px}
+.src-gh{font-size:13px;font-weight:600;color:var(--text-3)}
+.src-g .check .ico{width:14px;height:14px}
+.src-g .check{margin:0;min-height:32px}
+/* Audit 028: the person's own words before the entry was sorted. */
+.origin{margin-top:16px;padding:10px 12px;border:1px solid var(--b1);border-radius:var(--r2);background:var(--section);display:flex;flex-direction:column;gap:6px}
+.origin-h{display:flex;align-items:baseline;gap:8px}
+.origin-h b{font-size:14px}
+.origin-h small,.origin>small{font-size:13px;color:var(--text-3)}
+.origin p{font-size:15px;white-space:pre-wrap}
+.capture-hint{margin:0;padding:10px 16px;font-size:14px;color:var(--text-2);border-bottom:1px solid var(--b1)}
+/* Audit 028: which routines follow a skill. */
+.used-by{margin-top:18px;padding:0 16px 14px}
+.used-by .sec-h{margin:0 0 6px}
+.used-by ul{list-style:none;display:flex;flex-direction:column;gap:6px;padding:0}
+.used-by a{display:inline-flex;align-items:center;gap:7px;color:var(--text);text-decoration:none;font-size:15px}
+.used-by a:hover{text-decoration:underline;text-underline-offset:3px}
+.used-by .ico{width:14px;height:14px;color:var(--text-3)}
+.used-by p{font-size:14px}

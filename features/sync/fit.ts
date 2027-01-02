@@ -3,7 +3,8 @@ import type { Account } from '@trame/accounts';
 import { readStructure, type Field, type Type } from '@trame/structure';
 import { requireRole } from '@trame/spaces';
 import { FitInput, type Detail } from './domain.ts';
-import { detailsOf, problemOf, toolOf, type SyncDeps } from './engine.ts';
+import { detailsOf, toolOf, type SyncDeps } from './kept.ts';
+import { problemOf } from './engine.ts';
 
 const FIGURES = ['money', 'number'];
 const unitOf = (d: Detail) => d.settings?.currency;

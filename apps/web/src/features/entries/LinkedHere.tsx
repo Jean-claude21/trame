@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { dateOf, doneOf, isDone, stageOf } from '@trame/contracts';
-import { canPropose, type Field, type Type, type Value } from '@/shared/data/api.ts';
+import { canPropose, type Field, type Type, type Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatWhen, typeById } from '@/shared/words/format.ts';
 import { needsForm } from '@/shared/words/views.ts';

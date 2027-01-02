@@ -13,6 +13,8 @@ Un travail en étapes : ce que Trame fait pour une personne quand une seule rép
 | ---------------- | -------------------------------------------------------------------------- |
 | `domain.ts`      | les règles pures : étapes, valeurs reprises, états, reprise après un arrêt |
 | `application.ts` | démarrer, avancer, décider, suivre, reprendre                              |
+| `running.ts`     | une étape après l'autre                                                    |
+| `kept.ts`        | un travail et ses étapes tels qu'ils sont gardés                           |
 | `server.ts`      | les adresses                                                               |
 
 Ce qui fait vraiment chaque étape (`Hands`) est fourni par `features/assistant/hands.ts`.

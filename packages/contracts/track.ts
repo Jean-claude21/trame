@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { doneOf, isDone, valueOf, type TableEntry, type TableField } from './table.ts';
+import { doneOf, isDone, type TableEntry, type TableField } from './table.ts';
+import { valueOf } from './table-rows.ts';
 
 /**
  * A tracker (spec 043): rows to do again, a column per day. Each tick is an entry of a log: a

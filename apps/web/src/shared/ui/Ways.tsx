@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { call, type Way } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Way } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { ReceiveHere } from './Devices.tsx';
 import { useDevices } from '@/shared/data/push.ts';

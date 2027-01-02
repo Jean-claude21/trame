@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Invitation, type Member, type Routine } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { Invitation, Member } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { readAccesses } from '@/features/connections/index.ts';
 import { SettingsView, SETTINGS_TABS, type SettingsTab } from '@/features/settings/index.ts';
 

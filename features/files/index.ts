@@ -4,36 +4,42 @@ export * from './domain.ts';
 export type { DriveClient, LocalStore, OfficeReader, PdfReader } from './ports.ts';
 export {
   addFileIn,
+  forgetFileIn,
+  restoreFileStateIn,
+  unforgetFileIn,
+  versionFileIn,
+  type FileState,
+} from './changes.ts';
+export {
   driveDisconnect,
   driveStatus,
   driveEmail,
-  dropFile,
-  holdElsewhere,
   openShelf,
   type Shelf,
+  type Originals,
+  type Readers,
+} from './drive.ts';
+export {
+  dropFile,
+  holdElsewhere,
+  hasWords,
+  keepWords,
+  wordsOf,
+  type UploadResult,
+} from './upload.ts';
+export {
   fileContent,
   fileLink,
   fileNamesIn,
   fileUsesIn,
-  forgetFileIn,
-  hasWords,
-  keepWords,
   liveFilesIn,
   listFiles,
   readFile,
-  restoreFileStateIn,
   searchFilesIn,
-  unforgetFileIn,
   uploadNamesIn,
-  versionFileIn,
-  wordsOf,
   type FileHit,
   type FileRow,
-  type FileState,
   type FileUse,
-  type Originals,
-  type Readers,
-  type UploadResult,
 } from './application.ts';
 export { sendFile, filesRoutes, type FilesRoutesOptions } from './server.ts';
 

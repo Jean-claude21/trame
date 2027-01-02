@@ -1,5 +1,5 @@
 import { spanDates, type Span } from '@trame/contracts';
-import type { Type } from '@/shared/data/api.ts';
+import type { Type } from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The two dates of a timeline (spec 044), per collection: found by Trame, changed here when wrong. */

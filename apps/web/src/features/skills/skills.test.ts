@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Skill } from '@/shared/data/api.ts';
+import type { Skill } from '@/shared/data/shapes.ts';
 import { groupSkills, skillMatches } from './skills.ts';
 
 const skill = (name: string, category = '', description = ''): Skill => ({

@@ -55,7 +55,8 @@ Annuler un Changement écrit un Changement inverse. Rien ne s'efface sans trace.
 ```
 apps/
   server/                Hono : API de la console, MCP, webhooks, réveils
-    src/main.ts          racine de composition : seul endroit où les adaptateurs sont branchés
+    src/main.ts          racine de composition : avec setup/, seul endroit où les adaptateurs sont branchés
+    src/setup/           ce que main.ts prépare, un fichier par rôle (dehors, IA, machines, vente, routes)
   web/                   TanStack Start : la console
     src/routes/          une page par adresse, mince
     src/features/<besoin> un dossier par besoin, une seule porte : index.ts
@@ -83,10 +84,15 @@ Chaque écran vit dans `apps/web/src/features/<besoin>`. On y entre par `index.t
 fichier. Deux besoins ne s'utilisent jamais en boucle et `shared/` n'en utilise aucun : ce que deux
 besoins partagent descend dans `shared/`. La liste des besoins est dans `apps/web/README.md`.
 
-### La taille
+### La taille et le chargement
 
-Un fichier a un rôle, et 500 lignes au plus. `pnpm check:tidy` refuse le reste. Les fichiers plus longs
-d'avant la règle sont dans `scripts/long-files.json` : ils ne peuvent que raccourcir.
+Deux fichiers ne s'importent jamais en rond (les types ne comptent pas) : selon celui qui s'ouvre en
+premier, l'autre serait encore vide. `pnpm check:tidy` le refuse.
+
+Un fichier a un rôle, et 500 lignes au plus. `pnpm check:tidy` refuse le reste. Seuls des
+tests restent plus longs, parce que leurs cas se suivent ; `scripts/long-files.json` les nomme, et ils ne
+peuvent que raccourcir. Les styles sont des fichiers par sujet, importés dans l'ordre par `trame.css` et
+`landing.css`.
 
 ### Données et portée
 

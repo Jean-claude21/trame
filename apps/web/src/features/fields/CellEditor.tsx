@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Entry, Field } from '@/shared/data/api.ts';
+import type { Entry, Field } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { FieldInput, toPatch } from './FieldInput.tsx';
 import * as m from '@/paraglide/messages.js';

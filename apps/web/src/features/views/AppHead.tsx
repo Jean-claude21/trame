@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canPropose, canShape, type Type, type View } from '@/shared/data/api.ts';
+import { canPropose, canShape, type Type, type View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { HolderLink, type Holder } from '@/shared/words/holders.tsx';
 import { KIND_ICON } from '@/shared/words/kinds.ts';

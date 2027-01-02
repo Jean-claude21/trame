@@ -4,7 +4,6 @@ import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { call } from '@/shared/data/api.ts';
 import { AiToday, minutesText } from '@/features/talk/index.ts';
-
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { euros } from '@/shared/words/credit.ts';
 import { ServicesUsed } from '@/features/services/index.ts';

@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Entry } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { CallCard } from '@/features/talk/index.ts';
 import { AskForApp } from './AskForApp.tsx';

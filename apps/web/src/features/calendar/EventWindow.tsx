@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BRANDS, Icon } from '@trame/design';
-import type { OuterEvent } from './Calendar.tsx';
+import type { OuterEvent } from './items.ts';
 import * as m from '@/paraglide/messages.js';
 
 const ANSWER = {

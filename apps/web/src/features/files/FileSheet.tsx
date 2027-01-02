@@ -1,20 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import {
-  ApiError,
-  call,
-  canPropose,
-  fileUrl,
-  type Entry,
-  type FileDetail,
-} from '@/shared/data/api.ts';
+import { ApiError, call, fileUrl } from '@/shared/data/api.ts';
+import { canPropose, type Entry, type FileDetail } from '@/shared/data/shapes.ts';
 import { FilePreview } from './FilePreview.tsx';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { SheetHead } from '@/shared/ui/SheetHead.tsx';
 import { formatDate, formatSize, titleOf, typeById, whereOf } from '@/shared/words/format.ts';
 import { useDrop } from './FilesView.tsx';
-
 import * as m from '@/paraglide/messages.js';
 import { holderOfType, HolderLink } from '@/shared/words/holders.tsx';
 import { isMarkdown } from '@/render/Markdown.tsx';

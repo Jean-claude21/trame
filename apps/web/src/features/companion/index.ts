@@ -1,1 +1,2 @@
-export { Companion, Frame, Mark, SPACE_KEY } from './Companion.tsx';
+export { Companion, SPACE_KEY } from './Companion.tsx';
+export { Frame, Mark } from './Frame.tsx';

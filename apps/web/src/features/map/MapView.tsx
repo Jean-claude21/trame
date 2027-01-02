@@ -1,43 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { assistantLogo, BRANDS, Icon } from '@trame/design';
-import { mapFindings, mapLinks, type Finding, type MapInput, type MapLink } from '@trame/contracts';
-import type { Routine, Type } from '@/shared/data/api.ts';
+import { useMemo, useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { Icon } from '@trame/design';
+import { type Finding, type MapInput, mapLinks, mapFindings, type MapLink } from '@trame/contracts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
+import type { Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-import { holderById, HolderMark } from '@/shared/words/holders.tsx';
 import { useTalk } from '@/shared/data/talk.ts';
 import { layoutMap } from './mapLayout.ts';
-import type { Access } from '@/features/connections/index.ts';
 import * as m from '@/paraglide/messages.js';
-
-/** What is plugged into the space, for the doors above the map. */
-export interface MapDoors {
-  accesses: Access[];
-  drive: boolean | null;
-  calendar: boolean | null;
-  messenger: boolean | null;
-}
-
-const KIND: Record<string, () => string> = {
-  text: m.kind_text,
-  date: m.kind_date,
-  money: m.kind_money,
-  number: m.kind_number,
-  choice: m.kind_choice,
-  checkbox: m.kind_checkbox,
-  file: m.kind_file,
-  link: m.kind_link,
-  person: m.kind_person,
-  rollup: m.kind_rollup,
-  formula: m.kind_formula,
-};
-
-/** The topic's own mark, the same as in the bar. */
-function AppMark({ id }: Readonly<{ id: string | null }>) {
-  const { structure } = useConsole();
-  const holder = id ? holderById(structure, id) : null;
-  return holder ? <HolderMark holder={holder} /> : null;
-}
+import { findingText } from './findingText.ts';
+import { MapDetail } from './MapDetail.tsx';
+import { MapDoorList } from './MapDoorList.tsx';
+import { MapList } from './MapList.tsx';
+import { type MapDoors, AppMark, inApp } from './mapParts.tsx';
 
 /** The dot of a finding: orange asks for an action, blue informs, gray is a plain fact. */
 const TONE: Record<Finding['code'], 'o' | 'b' | 'g'> = {
@@ -96,8 +70,7 @@ export function MapView({
   const [panel, setPanel] = useState(true);
   const typeOf = (id: string) => types.find((t) => t.id === id);
   const appName = (id: string) => apps.find((a) => a.id === id)?.name ?? '';
-  const fieldLabel = (type: string, key: string) =>
-    typeOf(type)?.fields.find((f) => f.key === key)?.label ?? key;
+
   const around = (id: string) => [
     id,
     ...links.filter((l) => l.from === id).map((l) => l.to),
@@ -147,53 +120,6 @@ export function MapView({
     watch.observe(wrap.current);
     return () => watch.disconnect();
   });
-
-  const text = (f: Finding): { title: string; body: string } => {
-    const name = (id: string) => typeOf(id)?.name ?? '';
-    const names = (ids: string[]) => ids.map(name).join(', ');
-    switch (f.code) {
-      case 'loose':
-        return {
-          title: m.map_f_loose_t({ type: name(f.types[0]), count: f.count }),
-          body: m.map_f_loose_b({
-            fields: f.links.map((l) => fieldLabel(f.types[0], l)).join(', '),
-          }),
-        };
-      case 'mixed':
-        return {
-          title: m.map_f_mixed_t({ field: fieldLabel(f.types[0], f.field) }),
-          body: m.map_f_mixed_b({ type: name(f.types[0]) }),
-        };
-      case 'belongs':
-        return {
-          title: m.map_f_belongs_t({ type: name(f.types[0]), app: appName(f.app) }),
-          body: m.map_f_belongs_b({ app: appName(f.app) }),
-        };
-      case 'rollup':
-        return {
-          title: m.map_f_rollup_t({ type: name(f.types[0]) }),
-          body: m.map_f_rollup_b({
-            from: name(f.types[1]),
-            field: fieldLabel(f.types[1], f.of),
-            link: fieldLabel(f.types[1], f.link),
-          }),
-        };
-      case 'deadline':
-        return {
-          title: m.map_f_deadline_t({ field: fieldLabel(f.types[0], f.field) }),
-          body: m.map_f_deadline_b({ type: name(f.types[0]) }),
-        };
-      case 'hub':
-        return { title: m.map_f_hub_t({ types: names(f.types) }), body: m.map_f_hub_b() };
-      case 'empty':
-        return {
-          title: m.map_f_empty_t({ count: f.types.length, all: types.length }),
-          body: m.map_f_empty_b({ types: names(f.types) }),
-        };
-      case 'idle':
-        return { title: m.map_f_idle_t(), body: m.map_f_idle_b() };
-    }
-  };
 
   const node = (t: Type) => {
     const pos = layout.nodes.get(t.id);
@@ -251,138 +177,6 @@ export function MapView({
     );
   };
 
-  const detail = (t: Type) => {
-    const ins = links.filter((l) => l.to === t.id && l.from !== t.id);
-    const open =
-      t.appId !== null
-        ? ({
-            to: '/s/$space/app/$app',
-            params: { space: space.id, app: t.appId },
-            search: { t: t.id },
-          } as const)
-        : ({ to: '/s/$space/c/$type', params: { space: space.id, type: t.id } } as const);
-    return (
-      <>
-        <div className="aside-h">
-          <button
-            className="iconbtn"
-            type="button"
-            aria-label={m.map_back()}
-            onClick={() => setSelected(null)}
-          >
-            <Icon name="i-back" />
-          </button>
-          <h2>{t.name}</h2>
-          <span className="n">{m.map_entries({ count: counts[t.id] ?? 0 })}</span>
-        </div>
-        <div className="aside-b">
-          <div className="mdet">
-            <span className="muted">
-              {t.appId ? appName(t.appId) : m.map_alone()}
-              {t.description ? ` · ${t.description}` : ''}
-            </span>
-            <div>
-              <h3>{m.map_fields_title()}</h3>
-              <div className="mflist">
-                {t.fields.map((f) => (
-                  <div key={f.key} className={`mfrow${f.kind === 'link' ? ' lnk' : ''}`}>
-                    <span>{f.label}</span>
-                    <span className="k">
-                      {f.kind === 'link' ? `→ ${typeOf(f.target)?.name ?? ''}` : KIND[f.kind]!()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div>
-              <h3>{m.map_linked_here()}</h3>
-              {ins.length ? (
-                <div className="mflist">
-                  {ins.map((l) => (
-                    <button
-                      key={`${l.from}.${l.key}`}
-                      type="button"
-                      className="mfrow two lnk"
-                      onClick={() => setSelected(l.from)}
-                    >
-                      <b>{typeOf(l.from)?.name}</b>
-                      <small>{m.map_through({ field: l.label })}</small>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="muted">{m.map_linked_none()}</p>
-              )}
-            </div>
-            <div className="mdet-acts">
-              <Link className="btn sm" {...open}>
-                {m.map_open()}
-              </Link>
-              <Link
-                className="btn sm ghost"
-                to="/s/$space/c/$type/structure"
-                params={{ space: space.id, type: t.id }}
-              >
-                {m.map_structure()}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  };
-
-  const doorList = (
-    <div className="mdoors">
-      {doors.accesses.length ? (
-        doors.accesses.map((a) => (
-          <Link
-            key={a.id}
-            className={`door${a.paused ? ' off' : ''}`}
-            to="/s/$space/settings"
-            params={{ space: space.id }}
-            search={{ tab: 'access' }}
-          >
-            <Icon name={a.kind === 'assistant' ? assistantLogo(a.name) : 'i-code'} />
-            {a.name}
-            <small>{a.paused ? m.map_door_paused() : m.map_door_on()}</small>
-          </Link>
-        ))
-      ) : (
-        <Link
-          className="door off"
-          to="/s/$space/settings"
-          params={{ space: space.id }}
-          search={{ tab: 'access' }}
-        >
-          <Icon name="i-bot" />
-          {m.plugged_no_ai()}
-        </Link>
-      )}
-      {(
-        [
-          ['drive', doors.drive],
-          ['calendar', doors.calendar],
-          ['messenger', doors.messenger],
-        ] as const
-      )
-        .filter(([, state]) => state !== null)
-        .map(([brand, state]) => (
-          <Link
-            key={brand}
-            className={`door${state ? '' : ' off'}`}
-            to="/s/$space/settings"
-            params={{ space: space.id }}
-            search={{ tab: 'services' }}
-          >
-            <Icon name={BRANDS[brand]!.icon} />
-            {BRANDS[brand]!.name}
-            <small>{state ? m.map_door_on() : m.map_door_off()}</small>
-          </Link>
-        ))}
-    </div>
-  );
-
   const edgeLabel = (ls: MapLink[]) => ls.map((l) => l.label).join(' · ');
   const current = selected ? typeOf(selected) : undefined;
 
@@ -431,7 +225,7 @@ export function MapView({
             }
           }}
         >
-          {doorList}
+          <MapDoorList doors={doors} />
           {types.length ? (
             <div
               className="board-fit"
@@ -541,7 +335,12 @@ export function MapView({
 
         <aside className="maside" aria-live="polite">
           {current ? (
-            detail(current)
+            <MapDetail
+              type={current}
+              count={counts[current.id] ?? 0}
+              links={links}
+              onSelect={setSelected}
+            />
           ) : (
             <>
               <div className="aside-h">
@@ -551,7 +350,7 @@ export function MapView({
               <div className="aside-b">
                 {findings.length ? (
                   findings.map((f, i) => {
-                    const { title, body } = text(f);
+                    const { title, body } = findingText(f, { apps, types });
                     return (
                       <div className="mfind-w" key={`${f.code}${i}`}>
                         <button
@@ -593,42 +392,10 @@ export function MapView({
 
         {/* Phone: the same map as a list. */}
         <div className="mlist">
-          {doorList}
-          {[...apps.map((a) => a.id), null].map((app) => {
-            const list = types.filter((t) => (app ? t.appId === app : !inApp(t, apps)));
-            if (!list.length) return null;
-            return (
-              <section key={app ?? 'alone'} className="mlist-app">
-                <h2>
-                  <AppMark id={app} />
-                  {app ? appName(app) : m.map_alone()}
-                </h2>
-                {list.map((t) => (
-                  <div key={t.id} className="mlist-c">
-                    <div className="mlist-t">
-                      {t.name}
-                      <span className="num">{m.map_entries({ count: counts[t.id] ?? 0 })}</span>
-                    </div>
-                    {links
-                      .filter((l) => l.from === t.id)
-                      .map((l) => (
-                        <p key={l.key}>
-                          <Icon name="i-link" />
-                          {l.label} → <b>{typeOf(l.to)?.name}</b>
-                        </p>
-                      ))}
-                  </div>
-                ))}
-              </section>
-            );
-          })}
+          <MapDoorList doors={doors} />
+          <MapList counts={counts} links={links} />
         </div>
       </div>
     </main>
   );
-}
-
-/** Whether a collection sits in an app of the space (one whose app is gone counts as on its own). */
-function inApp(t: Type, apps: { id: string }[]) {
-  return t.appId !== null && apps.some((a) => a.id === t.appId);
 }

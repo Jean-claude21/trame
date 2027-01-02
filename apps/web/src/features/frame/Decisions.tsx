@@ -1,9 +1,9 @@
-import { call, canApply, type Change } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply, type Change } from '@/shared/data/shapes.ts';
 import { ActorAvatar } from '@/shared/ui/ActorAvatar.tsx';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { summaryOf, VIA_TEXT, whoOf } from '@/shared/words/format.ts';
 import { type Same, WaitingSame } from '@/features/follows/index.ts';
-
 import { ServicesAsked } from '@/features/services/index.ts';
 import type { ToolCall } from '@/shared/data/tools.ts';
 import { WaitingCall } from '@/features/connections/index.ts';

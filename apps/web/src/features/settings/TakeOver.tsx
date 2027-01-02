@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { unzipSync } from 'fflate';
 import { Icon } from '@trame/design';
-import { canPropose, dropFile } from '@/shared/data/api.ts';
+import { canPropose } from '@/shared/data/shapes.ts';
+import { dropFile } from '@/shared/data/api.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import * as m from '@/paraglide/messages.js';
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { eventOf, googleCalendar, GoogleCalendarRefused } from './index.ts';
+import { eventOf } from './shapes.ts';
+import { googleCalendar, GoogleCalendarRefused } from './index.ts';
 
 const client = (handler: (url: string, init?: RequestInit) => Response) =>
   googleCalendar({

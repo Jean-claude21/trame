@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canApply, type Entry, type Type } from '@/shared/data/api.ts';
+import { canApply, type Entry, type Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { carried } from '@/features/fields/index.ts';

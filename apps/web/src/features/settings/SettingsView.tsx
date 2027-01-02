@@ -2,7 +2,9 @@ import { MemberFace } from '@/shared/ui/Face.tsx';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { call, type Invitation, type Member, type Routine } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Invitation, Member } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { formatDate } from '@/shared/words/format.ts';
 import { SettingsHome } from './SettingsHome.tsx';
@@ -10,7 +12,6 @@ import { ROLE_HINT, ROLE_NAME } from '@/shared/words/roles.ts';
 import { AccountsSection } from './AccountsSection.tsx';
 import { AccountSettings } from './AccountSettings.tsx';
 import { type Access, AccessSection, ServicesSection } from '@/features/connections/index.ts';
-
 import { RoutinesSection } from '@/features/routines/index.ts';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
 import { PlanSection } from './PlanSection.tsx';
@@ -22,10 +23,8 @@ import { Tidy } from './Tidy.tsx';
 import { CallSettings } from '@/features/talk/index.ts';
 import { OwnAiSection } from './OwnAiSection.tsx';
 import { FollowsSection } from '@/features/follows/index.ts';
-
 import { groupName, groupOf, SETTINGS_GROUPS, TAB_NAME, type SettingsTab } from './settingsTabs.ts';
 import { TypeOptions } from '@/shared/ui/TypeOptions.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** Settings of the space and of the account; members, roles and invitations (spec 003). */

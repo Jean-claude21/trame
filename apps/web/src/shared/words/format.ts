@@ -11,7 +11,7 @@ import type {
   Structure,
   Type,
   Value,
-} from '@/shared/data/api.ts';
+} from '@/shared/data/shapes.ts';
 import { routineSentence, routineWhen } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');

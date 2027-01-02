@@ -20,7 +20,7 @@ import {
   type Entry,
   type Field,
   type Type,
-} from '@/shared/data/api.ts';
+} from '@/shared/data/shapes.ts';
 import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { CellEditor, ValueView } from '@/features/fields/index.ts';

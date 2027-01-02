@@ -14,3 +14,5 @@ The shape of a space: apps (a life domain), types (what an entry is) and their f
   `trame_member_role`.
 
 Writes need the `edit` role. Spec 005 routes them through the single pipe (Changements).
+
+Around it: `apps.ts`, `types.ts`, `views.ts`, `skills.ts` create, change, delete and restore each kind; `domain-guard.ts` finds a type close to another, `domain-views.ts` checks a view.

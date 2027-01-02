@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
+export { routineState, type Routine, type RoutineState } from './kept.ts';
 export {
   costOfRoutine,
   createRoutineIn,
@@ -9,11 +10,8 @@ export {
   onlyOne,
   restoreRoutineIn,
   routineIn,
-  routineState,
   tidiedAt,
   updateRoutineIn,
-  type Routine,
-  type RoutineState,
 } from './saved.ts';
 export {
   onRoutineEnded,

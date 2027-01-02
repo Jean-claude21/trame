@@ -3,7 +3,7 @@ import { type Mailer } from '@trame/accounts';
 import { RoutineWhat, deadlineDates, isoDate, wallClock, type Channel } from './domain.ts';
 import { TEXTS, routineMail } from './mail.ts';
 import { type TodayEvent } from './morning.ts';
-import { type Routine } from './saved.ts';
+import { type Routine } from './kept.ts';
 import { type Anchor } from './moments.ts';
 
 export interface Person {

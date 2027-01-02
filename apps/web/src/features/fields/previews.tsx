@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Icon } from '@trame/design';
-import { call, rootOf, type Space } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { rootOf, type Space } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { siteOf } from '@/shared/words/links.ts';
 import * as m from '@/paraglide/messages.js';

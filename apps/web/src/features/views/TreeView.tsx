@@ -16,7 +16,7 @@ import {
   type TableSettings,
   type TreeSettings,
 } from '@trame/contracts';
-import { canAddIn, canPropose, type Entry, type Type, type View } from '@/shared/data/api.ts';
+import { canAddIn, canPropose, type Entry, type Type, type View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatWhen, titleOf } from '@/shared/words/format.ts';
 import { CardFields } from '@/features/fields/index.ts';

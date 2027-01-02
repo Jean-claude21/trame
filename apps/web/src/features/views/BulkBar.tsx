@@ -10,7 +10,7 @@ import {
   type Entry,
   type Field,
   type Type,
-} from '@/shared/data/api.ts';
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { carried, FieldInput, toPatch } from '@/features/fields/index.ts';
 

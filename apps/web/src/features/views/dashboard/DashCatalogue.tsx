@@ -10,7 +10,7 @@ import {
   type OwnCard,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { Entry, Type, View } from '@/shared/data/api.ts';
+import type { Entry, Type, View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { CardBody } from './DashCard.tsx';
 import { cardName, OWN_NAME } from './dashText.ts';

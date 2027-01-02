@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requireSession, type AccountEnv } from '@trame/accounts';
-import { buttonsOn, decideHeld, heldFor, press, tryRule, type RulesDeps } from './application.ts';
+import { buttonsOn, decideHeld, heldFor, press, tryRule } from './press.ts';
+import type { RulesDeps } from './taking.ts';
 
 /** Trying a rule, and answering what it holds (spec 104). Making and changing one goes through a Change. */
 export function rulesRoutes(deps: RulesDeps): Hono<AccountEnv> {

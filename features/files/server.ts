@@ -7,12 +7,10 @@ import {
   driveDisconnect,
   driveFolder,
   driveStatus,
-  dropFile,
-  fileContent,
-  listFiles,
-  readFile,
   type Originals,
-} from './application.ts';
+} from './drive.ts';
+import { dropFile } from './upload.ts';
+import { fileContent, listFiles, readFile } from './application.ts';
 import { MAX_FILE_BYTES, rangeOf, showsInline } from './domain.ts';
 
 export interface FilesRoutesOptions {

@@ -1,7 +1,9 @@
 import { WHERE, type Run } from '@trame/computer';
 import type { Account } from '@trame/accounts';
 import type { Outcome } from '@trame/works';
-import { keepIn, readAlone, type AssistantDeps } from './application.ts';
+import { keepIn } from './talks.ts';
+import { readAlone } from './one-reading.ts';
+import type { AssistantDeps } from './turn.ts';
 import type { ToolDef } from './domain.ts';
 
 /** A program on the person's own computer, when no other gesture makes what they ask (spec 113). */
