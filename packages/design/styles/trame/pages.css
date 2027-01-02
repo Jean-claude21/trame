@@ -270,6 +270,7 @@
 }
 @media (max-width:760px){.rec-pen{opacity:1;position:static}.rec-r.may dd{margin:0;padding:6px 0}.sh-h{padding-left:18px}.sh-b{padding-left:18px;padding-right:18px}.way button{min-height:60px}.rec-links .lk{min-height:44px}.rec-more{right:10px}.rec-more button{min-height:48px}}
 /* Beside a record the page is narrow: its dashboard folds, its tools go under the tabs. */
+@container panel (min-width:721px) and (max-width:940px){.dash-b.w-s{grid-column:span 3}.dash-b.w-s:has(.ch-plot){grid-column:1/-1}}
 @container panel (max-width:720px){
 .dash-b.w-s,.dash-b.w-m{grid-column:span 3}.dash-b:has(.f-progress),.dash-b:has(.ch-bars),.dash-b:has(.ch-plot),.dash-b:has(.ahead){grid-column:1/-1}
 .vrow{flex-wrap:wrap}.vrow .vts{flex:1 1 100%}.vtools{width:100%}.vtools .dash-top{justify-content:flex-start;margin-left:-12px}.vtools .dash-top .sp{display:none}
@@ -284,3 +285,18 @@
 .seg-types button{display:inline-flex;align-items:center;gap:8px}.about{display:flex;align-items:center;gap:12px}
 .option-looks{display:flex;flex-wrap:wrap;gap:8px 18px;width:100%}.option-looks>span{display:inline-flex;align-items:center;gap:8px;font-size:14.5px}
 @media (max-width:760px){.option-looks .look>button{padding:7px}}
+
+/* An amount and what it is made of (spec 140): its receipt, where it comes from, who shares it. */
+.rec-sum .rec-r{display:block;min-height:0}.rec-sum dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.rec-sum .rec-r dd{justify-content:flex-start;text-align:left;font:600 32px/1.1 var(--head);font-variant-numeric:tabular-nums;margin-left:-10px;width:max-content;max-width:100%}.rec-sum .rec-pen{position:static}
+.paper{--ink:#26253a;--ink-2:#66647c;color:var(--ink);background:#fffdf6;border-radius:6px 6px 0 0;padding:18px 20px 24px;font-size:15px;-webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 7px 0,#000 7px,#0000 7.5px) 0 100%/14px 8px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 7px 0,#000 7px,#0000 7.5px) 0 100%/14px 8px repeat-x}
+.receipt>.chk,.receipt>.acts,.receipt>div:last-child{margin-top:14px}.receipt .acts{display:flex;flex-wrap:wrap;gap:8px}
+.paper table{width:100%;border-collapse:collapse}.paper td{padding:6px 0;vertical-align:middle}.paper td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.paper td:nth-child(3){width:34px;text-align:right}
+.paper .nm{font:inherit;color:inherit;text-align:left;overflow-wrap:anywhere}.paper .nm:hover{text-decoration:underline;text-underline-offset:4px}.paper small{display:block;color:var(--ink-2);font-size:14px}
+.paper .tot td{border-top:1.5px dashed #c9c5b4;font-weight:700;padding-top:11px}.paper .tot td:nth-child(2){padding-right:8px}.paper tbody tr:nth-last-child(2) td{padding-bottom:11px}
+.paper input{width:82px;text-align:right;border:0;border-radius:8px;background:#f1eddd;padding:6px 8px;font:inherit;color:inherit;font-variant-numeric:tabular-nums}.paper input::placeholder{color:var(--ink-2);opacity:1}.paper input:read-only{background:none}.paper .iconbtn{width:30px;height:30px;color:var(--ink-2);background:none}.paper .iconbtn:hover{color:var(--ink);background:#f1eddd}.paper .iconbtn:disabled{opacity:.4}
+.paper .new{display:flex;gap:6px;align-items:center;padding-top:12px}.paper .new input:first-child{flex:1;min-width:0;width:auto;text-align:left}
+.chk{display:flex;gap:11px;align-items:flex-start;padding:12px 16px;border-radius:18px;background:var(--mint);font-size:15px}.chk.no{background:var(--butter)}.chk .ico{width:20px;height:20px;flex:none;margin-top:1px}
+.proofs .came{min-height:36px;margin:0;font-size:15px}.half .who{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:26px;background:var(--section)}.half .who button{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:99px;color:var(--text)}.half .who button:not([aria-pressed=true]):not(:disabled):hover{background:var(--acc-soft)}.half .who [aria-pressed=true]{background:var(--panel);font-weight:600}.half .who .ico{width:16px;height:16px}
+.half .muted{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-variant-numeric:tabular-nums}.half .meet{display:flex;gap:8px;margin-top:10px}.half .meet .finp{flex:1;min-width:0}
+@media (max-width:760px){.half .who button,.paper input,.paper .nm{min-height:44px}.paper .iconbtn{width:44px;height:44px}.paper td:nth-child(3){width:44px}.paper{padding-inline:16px 8px;font-size:16px}.paper td{padding:3px 0}.half .meet :is(.btn,.finp),.receipt .btn{min-height:44px}}
+@media (max-width:760px){.rec-sum .rec-r dd{margin-left:0}}

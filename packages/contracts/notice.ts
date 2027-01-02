@@ -1,6 +1,7 @@
 import { addDays } from './chart.ts';
 import { nextTime } from './coming.ts';
 import type { ListSettings } from './layout.ts';
+import { owedOf } from './parts.ts';
 import { doneOf, happenedOn, isDone, type TableEntry, type TableField } from './table.ts';
 import { fold } from './table-rows.ts';
 
@@ -9,7 +10,7 @@ import { fold } from './table-rows.ts';
  * itself, what nothing confirms. Rules over names, amounts and days, never over what a list is about.
  */
 export interface Notice {
-  kind: 'twice' | 'more' | 'again' | 'alone';
+  kind: 'twice' | 'more' | 'again' | 'alone' | 'owed';
   /** What an answer is kept under: the same thing is not asked again. */
   key: string;
   name: string;
@@ -27,6 +28,8 @@ export interface Notice {
   held?: string;
   /** For what nothing confirms: since how many days. */
   since?: number;
+  /** For what someone owes: the date to fill once it is settled. */
+  settled?: string;
 }
 interface Seen {
   id: string;
@@ -158,9 +161,12 @@ export function noticesOf<E extends TableEntry>(
       put({ kind: 'alone', key: `alone:${e.id}`, name: e.name, amount: e.amount, day: e.day, ids: [e.id], since }, e.currency); // prettier-ignore
     }
   const seen = new Set(list.seen);
-  const rank = { more: 0, twice: 1, alone: 2, again: 3 };
+  const rank = { more: 0, twice: 1, alone: 2, again: 3, owed: 4 };
+  const settled = fields.find((f) => f.split)?.split?.settled;
+  const owed = owedOf(fields, entries).map((o) => ({ kind: 'owed' as const, key: `owed:${o.name}:${o.currency ?? ''}`, day: today, ...o, ...(settled ? { settled } : {}) })); // prettier-ignore
   return out
     .filter((n) => !seen.has(n.key))
     .sort((a, b) => rank[a.kind] - rank[b.kind] || b.day.localeCompare(a.day))
-    .slice(0, MOST);
+    .slice(0, MOST)
+    .concat(owed);
 }

@@ -176,7 +176,9 @@ export function Dashboard({
   }
 
   /** An answer is kept on the card: what it writes and that it was given are one change. */
-  function answer(at: number, key: string, ops: Operation[], said: string) {
+  function answer(at: number, key: string | null, ops: Operation[], said: string) {
+    // What is settled leaves by itself: nothing to remember.
+    if (key === null) return void submit({ ops }, said);
     const next = blocks.map((b, j) =>
       j === at && 'list' in b
         ? { ...b, list: { ...b.list, seen: [...(b.list.seen ?? []), key].slice(-200) } }

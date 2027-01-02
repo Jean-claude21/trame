@@ -4244,5 +4244,66 @@
   "back_stop_done": "I will remind you on {day}",
   "back_stop_on": "To stop: reminder on {day}",
   "back_keep": "I’ll keep it",
-  "back_kept": "Kept: {name}"
+  "back_kept": "Kept: {name}",
+  "parts_sum": "Sum of the items",
+  "parts_price": "Price: {name}",
+  "parts_remove": "Take away: {name}",
+  "parts_add": "Add an item",
+  "parts_new_price": "Price of the item",
+  "parts_whole": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One item, {sum}: exactly what was paid.",
+        "countPlural=other": "The {count} items make {sum}, exactly what was paid."
+      }
+    }
+  ],
+  "parts_short": "The items make {sum}. {gap} is missing: correct a price or add an item.",
+  "parts_over": "The items make {sum}. That is {gap} too much: correct a price.",
+  "parts_reading": "Reading the receipt…",
+  "parts_read": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Receipt read: one item",
+        "countPlural=other": "Receipt read: {count} items"
+      }
+    }
+  ],
+  "parts_unread": "I found no item on this document. You can write them yourself.",
+  "parts_read_do": "Read the items",
+  "parts_photo": "Add a photo of the receipt",
+  "parts_by_hand": "Write the items",
+  "share_part": "Share",
+  "share_mine": "Mine",
+  "share_with": "With {name}",
+  "share_someone": "With someone",
+  "share_name": "Their first name",
+  "share_do": "Share",
+  "share_each": "{sum} each",
+  "share_with_done": "Shared with {name}",
+  "share_mine_done": "It is yours alone",
+  "share_settled_on": "settled on {day}",
+  "share_not_settled": "Not settled yet",
+  "owed_to_you": "{name} owes you {sum}.",
+  "owed_by_you": "You owe {name} {sum}.",
+  "owed_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One amount shared in two.",
+        "countPlural=other": "{count} amounts shared in two."
+      }
+    }
+  ],
+  "owed_do": "It is settled",
+  "owed_done": "You are even.",
+  "came_title": "Where it comes from",
+  "came_receipt": "The receipt gives the items",
+  "ready_alone": "Just me",
+  "ready_with": "With someone"
 }

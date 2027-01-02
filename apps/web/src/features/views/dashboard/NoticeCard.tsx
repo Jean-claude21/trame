@@ -11,7 +11,7 @@ import { iso } from '@/shared/words/time.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** Keeps an answer, with what it writes, in one change that « Undo » takes back whole. */
-export type Answer = (key: string, ops: Operation[], said: string) => void;
+export type Answer = (key: string | null, ops: Operation[], said: string) => void;
 
 /** The entries of a list that the tool filling it knows; asked only where it changes something. */
 function useKnown(type: string, on: boolean) {
@@ -86,6 +86,13 @@ export function NoticeCard({
         m.notice_again({ name: n.name, sum, every: everyText(n.every ?? 1).toLowerCase() }),
         m.notice_again_ask({ list: back?.name ?? '' }),
       ] as const;
+    if (n.kind === 'owed') {
+      const each = { name: n.name, sum: sumText({ ...n, amount: Math.abs(n.amount) }) };
+      return [
+        n.amount > 0 ? m.owed_to_you(each) : m.owed_by_you(each),
+        m.owed_count({ count: n.ids.length }),
+      ] as const;
+    }
     return [
       m.notice_alone({ name: n.name, sum, day }),
       `${m.notice_alone_since({ tool: sourceName(known?.tool ?? ''), count: n.since ?? 0 })} ${list.alone?.ask ?? ''}`,
@@ -114,6 +121,10 @@ export function NoticeCard({
       return [
         [m.notice_yes(), keep([{ op: 'entry.update', entry: n.ids[0]!, values: { [list.alone.field]: list.alone.value } }], m.notice_alone_done({ value: list.alone.value }))], // prettier-ignore
         [m.notice_no(), keep([], m.notice_kept())],
+      ];
+    if (n.kind === 'owed' && n.settled)
+      return [
+        [m.owed_do(), () => onAnswer(null, n.ids.map((entry) => ({ op: 'entry.update', entry, values: { [n.settled!]: iso(new Date()) } })), m.owed_done())], // prettier-ignore
       ];
     return [];
   };

@@ -29,6 +29,12 @@
         }
       },
       {
+        "key": "people",
+        "kind": "names",
+        "label": "Avec qui partages-tu des dépenses ?",
+        "hint": "Une dépense se partage en deux seulement si tu le dis. Tu pourras ajouter quelqu’un plus tard."
+      },
+      {
         "key": "categories",
         "kind": "options",
         "label": "Comment je range",
@@ -97,6 +103,22 @@
               "done": null
             },
             {
+              "key": "shared",
+              "label": "Partagée avec",
+              "kind": "choice",
+              "options": "#people",
+              "done": null,
+              "split": {
+                "of": "amount",
+                "settled": "settled"
+              }
+            },
+            {
+              "key": "settled",
+              "label": "Réglé le",
+              "kind": "date"
+            },
+            {
               "key": "receipt",
               "label": "Ticket",
               "kind": "file"
@@ -150,6 +172,45 @@
               "key": "stop",
               "label": "Me rappeler de l’arrêter le",
               "kind": "date"
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$items",
+        "type": {
+          "name": "Articles",
+          "appId": "$app",
+          "description": "Ce qu’il y a sur chaque ticket : un article, sa quantité, son prix.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Article",
+              "kind": "text"
+            },
+            {
+              "key": "size",
+              "label": "Quantité",
+              "kind": "text"
+            },
+            {
+              "key": "price",
+              "label": "Prix",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "spent",
+              "label": "Dépense",
+              "kind": "link",
+              "target": "$spent",
+              "parts": {
+                "of": "price",
+                "total": "amount",
+                "size": "size",
+                "from": "receipt"
+              }
             }
           ]
         }
@@ -323,7 +384,7 @@
           "name": "Suivre mes dépenses",
           "category": "Argent",
           "description": "Noter une dépense ou un abonnement, et dire où en est le mois.",
-          "body": "## Quand l’utiliser\n\nDès que la personne parle d’une somme dépensée, d’un ticket, d’un abonnement, ou demande où en est son mois.\n\n## Noter\n\n1. « 24 € de courses » : crée une fiche dans « Dépenses », avec la date du jour, le montant et la catégorie la plus proche. N’ajoute jamais une catégorie sans demander.\n2. Une photo de ticket : lis le nom du magasin, la date et le total, et joins la photo. Si un chiffre est illisible, demande-le.\n3. Si ses comptes remplissent déjà « Dépenses », cherche d’abord la même somme à deux jours près : complète-la au lieu d’en créer une autre.\n4. Un abonnement va dans « Abonnements », avec son prochain prélèvement et le nombre de mois entre deux. Quand il s’arrête, coche « Arrêté ». Si la personne veut l’arrêter plus tard, écris la date du rappel.\n5. Remplis « Payé » seulement si la personne le dit ou si le ticket le montre.\n\n## Répondre\n\n- « Combien il me reste ? » : lis la vue d’ensemble. Donne ce qui est libre, puis combien cela fait par jour.\n- « Où part mon argent ? » : donne les trois plus grosses catégories du mois, avec leurs sommes.\n- Ne donne jamais un chiffre que tu n’as pas lu.\n"
+          "body": "## Quand l’utiliser\n\nDès que la personne parle d’une somme dépensée, d’un ticket, d’un abonnement, ou demande où en est son mois.\n\n## Noter\n\n1. « 24 € de courses » : crée une fiche dans « Dépenses », avec la date du jour, le montant et la catégorie la plus proche. N’ajoute jamais une catégorie sans demander.\n2. Une photo de ticket : lis le nom du magasin, la date et le total, et joins la photo. Écris chaque article dans « Articles », relié à la dépense, avec son prix tel qu’il est sur le ticket, remises comprises. Dis si les articles ne font pas le total. Si un chiffre est illisible, demande-le.\n3. Si ses comptes remplissent déjà « Dépenses », cherche d’abord la même somme à deux jours près : complète-la au lieu d’en créer une autre.\n4. Un abonnement va dans « Abonnements », avec son prochain prélèvement et le nombre de mois entre deux. Quand il s’arrête, coche « Arrêté ». Si la personne veut l’arrêter plus tard, écris la date du rappel.\n5. Remplis « Payé » seulement si la personne le dit ou si le ticket le montre.\n6. « On partage avec Léa » : mets son nom dans « Partagée avec ». S’il n’y est pas encore, ajoute-le aux choix. « C’est réglé » : écris la date dans « Réglé le » sur chaque dépense concernée.\n\n## Répondre\n\n- « Combien il me reste ? » : lis la vue d’ensemble. Donne ce qui est libre, puis combien cela fait par jour.\n- « Où part mon argent ? » : donne les trois plus grosses catégories du mois, avec leurs sommes.\n- « Combien me doit Léa ? » : lis la vue d’ensemble, elle le dit. Chaque dépense partagée l’est à parts égales, payée par la personne.\n- Ne donne jamais un chiffre que tu n’as pas lu.\n"
         }
       }
     ]
@@ -355,6 +416,12 @@
           "category": "category",
           "note": "note"
         }
+      },
+      {
+        "key": "people",
+        "kind": "names",
+        "label": "Who do you share spending with?",
+        "hint": "Spending is split in two only when you say so. You can add someone later."
       },
       {
         "key": "categories",
@@ -425,6 +492,22 @@
               "done": null
             },
             {
+              "key": "shared",
+              "label": "Shared with",
+              "kind": "choice",
+              "options": "#people",
+              "done": null,
+              "split": {
+                "of": "amount",
+                "settled": "settled"
+              }
+            },
+            {
+              "key": "settled",
+              "label": "Settled on",
+              "kind": "date"
+            },
+            {
               "key": "receipt",
               "label": "Receipt",
               "kind": "file"
@@ -478,6 +561,45 @@
               "key": "stop",
               "label": "Remind me to stop it on",
               "kind": "date"
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$items",
+        "type": {
+          "name": "Items",
+          "appId": "$app",
+          "description": "What is on each receipt: an item, how much of it, its price.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Item",
+              "kind": "text"
+            },
+            {
+              "key": "size",
+              "label": "Quantity",
+              "kind": "text"
+            },
+            {
+              "key": "price",
+              "label": "Price",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "spent",
+              "label": "Spending",
+              "kind": "link",
+              "target": "$spent",
+              "parts": {
+                "of": "price",
+                "total": "amount",
+                "size": "size",
+                "from": "receipt"
+              }
             }
           ]
         }
@@ -651,7 +773,7 @@
           "name": "Follow my spending",
           "category": "Money",
           "description": "Write down spending or a subscription, and say where the month stands.",
-          "body": "## When to use it\n\nAs soon as the person speaks of an amount spent, a receipt or a subscription, or asks where the month stands.\n\n## Writing it down\n\n1. “€24 of groceries”: make an entry in “Spending”, with today’s date, the amount and the closest category. Never add a category without asking.\n2. A photo of a receipt: read the shop’s name, the date and the total, and attach the photo. If a figure cannot be read, ask for it.\n3. If their accounts already fill “Spending”, first look for the same amount within two days: complete it instead of making another one.\n4. A subscription goes in “Subscriptions”, with its next payment and the number of months between two. When it stops, tick “Ended”. To stop it later, write the date of the reminder.\n5. Fill “Paid” only when the person says it or the receipt shows it.\n\n## Answering\n\n- “How much is left?”: read the overview. Give what is free, then how much that is a day.\n- “Where does my money go?”: give the three largest categories of the month, with their amounts.\n- Never give a figure you have not read.\n"
+          "body": "## When to use it\n\nAs soon as the person speaks of an amount spent, a receipt or a subscription, or asks where the month stands.\n\n## Writing it down\n\n1. “€24 of groceries”: make an entry in “Spending”, with today’s date, the amount and the closest category. Never add a category without asking.\n2. A photo of a receipt: read the shop’s name, the date and the total, and attach the photo. Write each item in “Items”, linked to the spending, with its price as printed, discounts included. Say so when the items do not make the total. If a figure cannot be read, ask for it.\n3. If their accounts already fill “Spending”, first look for the same amount within two days: complete it instead of making another one.\n4. A subscription goes in “Subscriptions”, with its next payment and the number of months between two. When it stops, tick “Ended”. To stop it later, write the date of the reminder.\n5. Fill “Paid” only when the person says it or the receipt shows it.\n6. “We share it with Lea”: put the name in “Shared with”. If it is not there yet, add it to the choices. “It is settled”: write the date in “Settled on” on each of those entries.\n\n## Answering\n\n- “How much is left?”: read the overview. Give what is free, then how much that is a day.\n- “Where does my money go?”: give the three largest categories of the month, with their amounts.\n- “How much does Lea owe me?”: read the overview, it says so. Each shared amount is in equal parts, paid by the person.\n- Never give a figure you have not read.\n"
         }
       }
     ]

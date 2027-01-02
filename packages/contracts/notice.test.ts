@@ -23,6 +23,18 @@ const find = (entries: ReturnType<typeof at>[], planned = [] as ReturnType<typeo
   noticesOf(l, fields, entries, TODAY, { planned: { fields: back, entries: planned }, known }); // prettier-ignore
 
 describe('what is worth a look (spec 139)', () => {
+  it('what someone owes comes last, and leaves by itself once settled (spec 140)', () => {
+    const shared: TableField[] = [
+      ...fields,
+      { key: 'with', label: 'W', kind: 'choice', options: [], split: { of: 'amount', settled: 'over' } },
+      { key: 'over', label: 'O', kind: 'date' },
+    ]; // prettier-ignore
+    const held = [at('A', '2027-01-02', '23.40', { with: 'Zoé' }), at('B', '2027-01-03', '24.50', { with: 'Zoé' })]; // prettier-ignore
+    const [owed] = noticesOf(list, shared, held, TODAY);
+    expect(owed).toMatchObject({ kind: 'owed', name: 'Zoé', amount: 23.95, settled: 'over' });
+    for (const e of held) Object.assign(e.values, { over: TODAY });
+    expect(noticesOf(list, shared, held, TODAY)).toEqual([]);
+  });
   it('B1: twice the same amount under the same name, within a day; an answer is kept', () => {
     const shop = [at('SHOP 12', '2027-01-08', '10'), at('Shop 7', '2027-01-08', '10')];
     const [one, ...rest] = find(shop);

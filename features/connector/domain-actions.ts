@@ -108,6 +108,9 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'DELETE /v1/me/ai': { why: 'which AI answers is their choice', page: 'my-ai' },
   'GET /v1/me/understanding': { why: 'what an AI may read by itself', page: 'my-ai' },
   'PUT /v1/me/understanding': { why: 'an AI never widens what it may read', page: 'my-ai' },
+  'POST /v1/spaces/:/files/:/parts': {
+    why: 'reads a receipt for their screen; an AI reads the file with find and writes the entries',
+  },
   'GET /v1/me/photo': { why: 'a picture for their browser' },
   'GET /v1/spaces/:/people/:/photo': { why: 'a picture for their browser' },
   'GET /v1/admin/overview': { why: 'the platform, not their life', page: 'administration' },

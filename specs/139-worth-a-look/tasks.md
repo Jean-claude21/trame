@@ -4,4 +4,4 @@
 - [x] The two cards, the ready topic, the reminder
 - [x] What an assistant reads
 - [x] French and English, tests, documents
-- [ ] Staging, online
+- [x] Staging, online

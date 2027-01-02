@@ -4244,5 +4244,66 @@
   "back_stop_done": "Je te le rappelle le {day}",
   "back_stop_on": "À arrêter : rappel le {day}",
   "back_keep": "Je le garde",
-  "back_kept": "Gardé : {name}"
+  "back_kept": "Gardé : {name}",
+  "parts_sum": "Somme des articles",
+  "parts_price": "Prix : {name}",
+  "parts_remove": "Enlever : {name}",
+  "parts_add": "Ajouter un article",
+  "parts_new_price": "Prix de l’article",
+  "parts_whole": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Un seul article, {sum} : c’est bien la somme payée.",
+        "countPlural=other": "Les {count} articles font bien {sum}, la somme payée."
+      }
+    }
+  ],
+  "parts_short": "Les articles font {sum}. Il manque {gap} : corrige un prix ou ajoute un article.",
+  "parts_over": "Les articles font {sum}. C’est {gap} de trop : corrige un prix.",
+  "parts_reading": "Je lis le ticket…",
+  "parts_read": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ticket lu : un article",
+        "countPlural=other": "Ticket lu : {count} articles"
+      }
+    }
+  ],
+  "parts_unread": "Je n’ai trouvé aucun article sur ce document. Tu peux les écrire à la main.",
+  "parts_read_do": "Lire les articles",
+  "parts_photo": "Ajouter le ticket en photo",
+  "parts_by_hand": "Écrire les articles",
+  "share_part": "Partager",
+  "share_mine": "À moi",
+  "share_with": "Avec {name}",
+  "share_someone": "Avec quelqu’un",
+  "share_name": "Son prénom",
+  "share_do": "Partager",
+  "share_each": "{sum} chacun",
+  "share_with_done": "Partagée avec {name}",
+  "share_mine_done": "Elle est à toi",
+  "share_settled_on": "réglé le {day}",
+  "share_not_settled": "Pas encore réglé",
+  "owed_to_you": "{name} te doit {sum}.",
+  "owed_by_you": "Tu dois {sum} à {name}.",
+  "owed_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Une somme partagée en deux.",
+        "countPlural=other": "{count} sommes partagées en deux."
+      }
+    }
+  ],
+  "owed_do": "C’est réglé",
+  "owed_done": "C’est réglé entre vous.",
+  "came_title": "D’où ça vient",
+  "came_receipt": "Le ticket donne les articles",
+  "ready_alone": "Seulement moi",
+  "ready_with": "Avec quelqu’un"
 }

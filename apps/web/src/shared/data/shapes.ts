@@ -1,5 +1,7 @@
 import type {
   Names,
+  Parts,
+  Split,
   DateStep,
   Where,
   Looks,
@@ -101,9 +103,11 @@ export type Field = FieldBase &
         colors?: Record<string, OptionColor>;
         default?: string;
         done?: string | null;
+        /** Whoever is chosen shares an amount (spec 140). */
+        split?: Split;
       }
     | { kind: 'file'; multiple: boolean }
-    | { kind: 'link'; target: string; multiple: boolean }
+    | { kind: 'link'; target: string; multiple: boolean; parts?: Parts }
     | { kind: 'person'; multiple: boolean; default?: 'me' }
     | ({
         kind: 'rollup';

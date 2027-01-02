@@ -43,17 +43,29 @@ describe('ready apps, as data (spec 094)', () => {
           asks: [
             { key: 'most', kind: 'amount', label: 'x', value: 10, currency: 'EUR' },
             { key: 'kinds', kind: 'options', label: 'x', value: ['A', 'B', 'C'] },
+            { key: 'who', kind: 'names', label: 'x' },
           ],
-          ops: [{ op: 'x', most: '#most', cur: '#most.currency', kinds: '#kinds', color: '#fff' }],
+          ops: [
+            {
+              op: 'x',
+              most: '#most',
+              cur: '#most.currency',
+              kinds: '#kinds',
+              who: '#who',
+              color: '#fff',
+            },
+          ],
         },
       ]),
     ),
   }).fr;
   it('A6: an answer takes its place; what was not proposed is never written', () => {
-    expect(withAnswers(app, undefined)![0]).toEqual({ op: 'x', most: 10, cur: 'EUR', kinds: ['A', 'B', 'C'], color: '#fff' }); // prettier-ignore
+    expect(withAnswers(app, undefined)![0]).toEqual({ op: 'x', most: 10, cur: 'EUR', kinds: ['A', 'B', 'C'], who: [], color: '#fff' }); // prettier-ignore
     const said = { most: { value: 900, currency: 'XOF' }, kinds: ['C', 'A', 'Z'] };
     expect(withAnswers(app, said)![0]).toMatchObject({ most: 900, cur: 'XOF', kinds: ['A', 'C'] });
+    expect(withAnswers(app, { who: [' Zoé  B ', 'zoé b', 'Tom'] })![0]).toMatchObject({ who: ['zoé b', 'Tom'] }); // prettier-ignore
     for (const wrong of [
+      { who: [' '] },
       { most: { value: -1, currency: 'EUR' } },
       { most: ['A', 'B'] },
       { kinds: ['A', 'Z'] },
@@ -149,7 +161,11 @@ describe.skipIf(!adminUrl)('ready apps, added to a space (spec 094)', () => {
     const now = await readStructure(db, account, space);
     const mine = now.types.filter((t) => !before.types.some((b) => b.id === t.id));
     const fields = mine.flatMap((t) => t.fields);
-    expect(fields.filter((f) => f.kind === 'money').map((f) => f.currency)).toEqual(['XOF', 'XOF']);
+    expect(fields.filter((f) => f.kind === 'money').map((f) => f.currency)).toEqual([
+      'XOF',
+      'XOF',
+      'XOF',
+    ]);
     expect(fields.find((f) => f.kind === 'choice')?.options).toEqual(keep);
     expect(JSON.stringify(now.views)).toContain('"target":250000');
     await undoChange(db, account, space, made.id);

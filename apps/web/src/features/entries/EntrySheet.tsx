@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BRANDS, Icon } from '@trame/design';
+import { Icon } from '@trame/design';
 import { call } from '@/shared/data/api.ts';
 import {
   canApply,
@@ -35,6 +35,9 @@ import { EntryOrigin } from './EntryOrigin.tsx';
 import { FileField } from '@/features/files/index.ts';
 import { HolderMark, holderOfType } from '@/shared/words/holders.tsx';
 import { MoveForm } from './MoveForm.tsx';
+import { PartsPaper, partsOf } from './PartsPaper.tsx';
+import { SharePart, splitOf } from './SharePart.tsx';
+import { CameFrom } from './CameFrom.tsx';
 import { RecordField, RecordHead, stepsOf, Way, type Gesture } from './Record.tsx';
 import { SheetHead, useClose } from '@/shared/ui/SheetHead.tsx';
 import { Unsure } from './Unsure.tsx';
@@ -60,7 +63,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
  * linked to, where it comes from and its history.
  */
 function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
-  const { viewer, space, structure, files, submit, revision, toast, refresh } = useConsole();
+  const { viewer, space, structure, files, submit, revision } = useConsole();
   const close = useClose();
   const cover = useCover();
   const [big, setBig] = useState(false);
@@ -131,7 +134,13 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
   }
   async function remove() {
     const change = await submit(
-      { ops: [{ op: 'entry.delete', entry: entry.id }] },
+      {
+        // Its parts go with it, and come back with it.
+        ops: [
+          ...(made ? (linkedHere.find((g) => g.typeId === made.list.id)?.entries ?? []) : []),
+          entry,
+        ].map((e) => ({ op: 'entry.delete', entry: e.id })),
+      },
       m.toast_entry_deleted(),
     );
     if (change?.state === 'applied') close();
@@ -139,10 +148,16 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
 
   const may = !deleted && canPropose(space.role);
   const title = fields.find((f) => f.key === 'title');
+  const made = type && partsOf(structure.types, type.id);
+  const split = splitOf(fields);
+  // The figure its parts add up to, or that is shared, stands at the top (spec 140).
+  const whole = fields.find((f) => f.key === (made?.link.parts.total ?? split?.split.of));
+  const apart = [title, whole, split, fields.find((f) => f.key === split?.split.settled)];
   const steps = stepsOf(fields);
   const placed = dateOf(fields);
   const when = placed && entry.values[placed.key];
-  const picture = cover(fields, entry)?.src;
+  // A receipt is read on its paper, not shown as a picture of the amount.
+  const picture = made?.link.parts.from ? null : cover(fields, entry)?.src;
   const sheet = editing || moving || modelling;
   const gestures: Gesture[] = [
     ...(may && !sheet
@@ -196,45 +211,27 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
               </p>
             </div>
           </div>
+          {whole && !editing ? (
+            <dl className="rec-f rec-sum">
+              <RecordField entry={entry} field={whole} writes={may} linked={linked} />
+            </dl>
+          ) : null}
           {steps && !editing ? (
             <Way field={steps} entry={entry} writes={may} onDone={reread} />
           ) : null}
           {type && !deleted && !editing ? (
             <EntryButtons id={entry.id} type={type} onDone={reread} />
           ) : null}
-          {found?.origins.map((o) => (
-            <p className="came" key={`${o.tool} ${o.place}`}>
-              <Icon name={BRANDS[o.tool]?.icon ?? 'i-plug'} />
-              <span>
-                {o.gone
-                  ? m.origin_gone({ tool: o.name })
-                  : m.origin_from({ tool: o.name, place: o.place })}
-              </span>
-              {o.link && !o.gone ? (
-                <a className="lk" href={o.link} target="_blank" rel="noreferrer">
-                  {m.origin_open()}
-                </a>
-              ) : null}
-              {o.joined && may ? (
-                <button
-                  className="lk"
-                  type="button"
-                  onClick={() =>
-                    void call('POST', `/v1/me/follows/${o.follow}/part/${entry.id}`).then(
-                      () => {
-                        toast(m.same_parted());
-                        again();
-                        return refresh();
-                      },
-                      (e: unknown) => toast(failure(e), { refused: true }),
-                    )
-                  }
-                >
-                  {m.same_part()}
-                </button>
-              ) : null}
-            </p>
-          ))}
+          <CameFrom
+            id={entry.id}
+            origins={found?.origins ?? []}
+            writes={may}
+            receipt={Boolean(
+              made &&
+              linkedHere.some((g) => g.field === made.link.key && g.typeId === made.list.id),
+            )}
+            onApart={again}
+          />
           {found ? <Clashes clashes={found.clashes} titled={false} onSettled={again} /> : null}
           {editing ? (
             <EntryForm
@@ -248,7 +245,7 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
             <>
               <dl className="rec-f">
                 {shortFields
-                  .filter((f) => f !== title && f !== steps)
+                  .filter((f) => !apart.includes(f) && f !== steps)
                   .map((f) => (
                     <RecordField key={f.key} entry={entry} field={f} writes={may} linked={linked} />
                   ))}
@@ -278,10 +275,25 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
                 </p>
               ) : null}
               {fields
-                .filter((f) => f.kind === 'file')
+                .filter((f) => f.kind === 'file' && f.key !== made?.link.parts.from)
                 .map((f) => (
                   <FileField key={f.key} field={f} entry={entry} writes={may} onChanged={reread} />
                 ))}
+              {made && type ? (
+                <PartsPaper
+                  entry={entry}
+                  type={type}
+                  {...made}
+                  group={linkedHere.find(
+                    (g) => g.typeId === made.list.id && g.field === made.link.key,
+                  )}
+                  writes={may}
+                  onDone={reread}
+                />
+              ) : null}
+              {split && type ? (
+                <SharePart entry={entry} type={type} field={split} writes={may} onDone={reread} />
+              ) : null}
             </>
           )}
           {moving && type ? (

@@ -50,6 +50,10 @@ export function noticeLine(
     const sum = `${n.amount}${n.currency ? ` ${n.currency}` : ''}`;
     if (n.kind === 'twice') return `${n.name} ${sum} twice around ${n.day}`;
     if (n.kind === 'more') return `${n.name} went from ${n.was} to ${sum}, next on ${n.day}`;
+    if (n.kind === 'owed')
+      return n.amount > 0
+        ? `${n.name} owes them ${sum} for ${n.ids.length} shared entries not settled yet${n.settled ? ` (settled: fill ${n.settled} on each)` : ''}`
+        : `they owe ${n.name} ${sum.slice(1)}`;
     return `${n.name} comes back every ${n.every} month(s), ${sum}, next on ${n.day}, not in ${back?.type.name} yet`;
   };
   return `${title} (${found.length}): ${found.map(say).join('; ') || 'nothing unusual'}`;

@@ -14,6 +14,7 @@ type Asked = { key: string; label: string; hint?: string };
 export type Ask =
   | (Asked & { kind: 'amount'; value: number; currency: string })
   | (Asked & { kind: 'options'; value: string[] })
+  | (Asked & { kind: 'names' })
   | (Asked & {
       kind: 'source';
       tool: string;
@@ -86,6 +87,8 @@ export function ReadySetup({
             said={answers[a.key] as string[]}
             onSay={(v) => setAnswers({ ...answers, [a.key]: v })}
           />
+        ) : a.kind === 'names' ? (
+          <Names key={a.key} ask={a} onSay={(v) => setAnswers({ ...answers, [a.key]: v })} />
         ) : (
           <Places key={a.key} ask={a} fills={fills} onSay={setFills} />
         ),
@@ -176,6 +179,47 @@ function Options({
       <p className="muted" role="status">
         {said.length < 2 ? m.ready_keep_one() : ask.hint}
       </p>
+    </fieldset>
+  );
+}
+
+/** Alone, or with someone who is named. */
+function Names({ ask, onSay }: Readonly<{ ask: Ask; onSay: (said: string[]) => void }>) {
+  const [shared, setShared] = useState(false);
+  const [name, setName] = useState('');
+  const say = (on: boolean, who: string) => {
+    setShared(on);
+    setName(who);
+    onSay(on && who.trim() ? [who.trim()] : []);
+  };
+  return (
+    <fieldset>
+      <legend>{ask.label}</legend>
+      <div className="ready-acc">
+        {[false, true].map((on) => (
+          <label key={String(on)}>
+            <input
+              type="radio"
+              name={ask.key}
+              checked={shared === on}
+              onChange={() => say(on, name)}
+            />
+            <span>{on ? m.ready_with() : m.ready_alone()}</span>
+          </label>
+        ))}
+      </div>
+      {shared ? (
+        <input
+          className="finp"
+          autoFocus
+          maxLength={60}
+          aria-label={m.share_name()}
+          placeholder={m.share_name()}
+          value={name}
+          onChange={(e) => say(true, e.target.value)}
+        />
+      ) : null}
+      {ask.hint ? <p className="muted">{ask.hint}</p> : null}
     </fieldset>
   );
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DATE_STEPS, Where, TOPIC_MARKS, rollupWhereProblem } from '@trame/contracts';
+import { DATE_STEPS, Parts, Split, Where, TOPIC_MARKS, rollupWhereProblem } from '@trame/contracts';
 import { ROLLUP_OPS, type FormulaProblem, formulasProblem } from './domain-formula.ts';
 
 /**
@@ -109,18 +109,22 @@ export const Field = z.discriminatedUnion('kind', [
     default: z.number().optional(),
     ...bounds,
   }),
-  z.object({
-    ...base,
-    kind: z.literal('choice'),
-    options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
-    multiple: z.boolean().default(false),
-    /** A colour per option, by its text. */
-    colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
-    /** One of the options. */
-    default: z.string().trim().min(1).max(60).optional(),
-    /** The option that means done, or null when none does (spec 043). Left out, Trame guesses. */
-    done: z.string().trim().min(1).max(60).nullable().optional(),
-  }),
+  z
+    .object({
+      ...base,
+      kind: z.literal('choice'),
+      options: z.array(z.string().trim().min(1).max(60)).max(60),
+      multiple: z.boolean().default(false),
+      /** Whoever is chosen shares an amount (spec 140): the options are people, none at first. */
+      split: Split.optional(),
+      /** A colour per option, by its text. */
+      colors: z.record(z.string(), z.enum(OPTION_COLORS)).optional(),
+      /** One of the options. */
+      default: z.string().trim().min(1).max(60).optional(),
+      /** The option that means done, or null when none does (spec 043). Left out, Trame guesses. */
+      done: z.string().trim().min(1).max(60).nullable().optional(),
+    })
+    .refine((f) => f.options.length > 0 || f.split !== undefined),
   z.object({ ...base, kind: z.literal('checkbox'), default: z.boolean().optional() }),
   z.object({ ...base, kind: z.literal('file'), multiple: z.boolean().default(true) }),
   z.object({
@@ -128,6 +132,8 @@ export const Field = z.discriminatedUnion('kind', [
     kind: z.literal('link'),
     target: z.uuid(),
     multiple: z.boolean().default(false),
+    /** These entries are the parts of the one they point to, and add up to its total (spec 140). */
+    parts: Parts.optional(),
   }),
   /** Members of the space (spec 037); `me` is whoever makes the entry. */
   z.object({
@@ -266,7 +272,15 @@ export type FieldProblem =
   | { code: 'duplicate_option'; key: string; option: string }
   | { code: 'link_outside_space'; key: string }
   | {
-      code: 'rollup_link' | 'rollup_of' | 'rollup_where' | 'default' | 'done' | 'bounds';
+      code:
+        | 'rollup_link'
+        | 'rollup_of'
+        | 'rollup_where'
+        | 'default'
+        | 'done'
+        | 'bounds'
+        | 'split'
+        | 'parts';
       key: string;
     }
   | (FormulaProblem & { key: string });
@@ -310,6 +324,27 @@ export function fieldsProblem(
     if (field.kind === 'link' && !typesInSpace.has(field.target)) {
       return { code: 'link_outside_space', key: field.key };
     }
+    if (field.kind === 'choice' && field.split) {
+      const { of, settled } = field.split;
+      if (
+        !isFigure(fields, of) ||
+        (settled && !fields.some((f) => f.key === settled && f.kind === 'date'))
+      )
+        return { code: 'split', key: field.key };
+    }
+    if (field.kind === 'link' && field.parts) {
+      const { of, size, total, from } = field.parts;
+      const whole = field.target === self ? fields : others.get(field.target);
+      const lost = (key: string | undefined, list: Field[], kind: string) =>
+        key !== undefined && !list.some((f) => f.key === key && f.kind === kind);
+      if (
+        field.multiple ||
+        !isFigure(fields, of) ||
+        lost(size, fields, 'text') ||
+        (whole && (!isFigure(whole, total) || lost(from, whole, 'file')))
+      )
+        return { code: 'parts', key: field.key };
+    }
     if (field.kind === 'rollup') {
       const problem = rollupProblem(field, fields, others, self);
       if (problem) return { code: problem, key: field.key };
@@ -346,6 +381,9 @@ export function copiedFields(
     out = left;
   }
 }
+
+const isFigure = (fields: Field[], key: string) =>
+  fields.some((f) => f.key === key && (f.kind === 'money' || f.kind === 'number'));
 
 /** Kinds a rollup can read: amounts and numbers; dates for the minimum and the maximum. */
 function rollupProblem(

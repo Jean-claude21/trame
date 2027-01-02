@@ -10,6 +10,8 @@ export const Ask = z.discriminatedUnion('kind', [
     currency: z.string(),
   }),
   z.object({ ...ask, kind: z.literal('options'), value: z.array(z.string().min(1)).min(2) }),
+  /** Names the person gives, or none: « alone ». */
+  z.object({ ...ask, kind: z.literal('names'), value: z.array(z.string()).max(0).default([]) }),
   /** Places of another tool that fill one of its lists, once it is made. */
   z.object({
     ...ask,
@@ -75,7 +77,7 @@ const Answers = z.record(
   z.string(),
   z.union([
     z.object({ value: z.number().positive().max(1e9), currency: z.string().regex(/^[A-Z]{3}$/) }),
-    z.array(z.string()).min(2).max(60),
+    z.array(z.string()).max(60),
   ]),
 );
 /** The operations with each answer in its place; what was not answered keeps what was proposed. */
@@ -94,6 +96,11 @@ export function withAnswers(app: Ready['fr'], input: unknown): Ready['fr']['ops'
       const kept = answer ? a.value.filter((o) => answer.includes(o)) : a.value;
       if (kept.length < 2) return null;
       said.set(a.key, kept);
+    } else if (a.kind === 'names') {
+      if (answer && !Array.isArray(answer)) return null;
+      const names = (answer ?? []).map((n) => n.replace(/\s+/g, ' ').trim());
+      if (names.length > 8 || names.some((n) => !n || n.length > 60)) return null;
+      said.set(a.key, [...new Map(names.map((n) => [n.toLowerCase(), n])).values()]);
     }
   }
   const written = JSON.stringify(app.ops).replace(/"#([a-z.]+)"/g, (as, key: string) =>
