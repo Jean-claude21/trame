@@ -43,7 +43,7 @@
 .tools li{background:var(--card);border-radius:30px;padding:18px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .tools li>a{color:var(--text);text-decoration:none;display:block;width:100%}.tools .hmark{background:var(--panel);margin-bottom:12px}.tools b,.tools small{display:block}.tools b{font-weight:550;font-size:16px}.tools a:hover b{text-decoration:underline;text-underline-offset:4px}.tools small{color:var(--text-2);font-size:14px}.tools .pin{margin-left:-14px}
 @media (min-width:761px){.frame>.top{display:none}}
-@media (max-width:760px){.dock,.page::after{display:none}.page{min-height:0}.menu{bottom:auto;left:auto;right:10px;top:56px}.vbody{padding-bottom:76px}.shelf{grid-template-columns:1fr}.tools{grid-template-columns:1fr 1fr}.pin{min-height:44px}}
+@media (max-width:760px){.dock,.page::after{display:none}.page{min-height:0}.menu{bottom:auto;left:auto;right:10px;top:56px}.vbody{padding-bottom:76px}.shelf{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:1fr 1fr}.pin{min-height:44px}}
 @media (prefers-reduced-motion:reduce){.dock{transition:none}}
 /* A topic's top: its name and one action, then its views; the rest behind « ⋯ ». */
 .iconbtn.soft{background:var(--sec)}.iconbtn.soft:hover{background:var(--sec-h)}
@@ -151,7 +151,7 @@
 .look-i button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--text-2)}
 .look-i button .ico{width:20px;height:20px}.look-i button b{font:600 16px/1 var(--head)}
 .look-i button:hover{background:var(--sec)}.look-i button[aria-pressed=true]{background:var(--acc-fill);color:var(--on-acc,#fff)}
-@media (max-width:760px){.look-box{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;border-radius:var(--r4) var(--r4) 0 0;padding-bottom:28px}.look-i{grid-template-columns:repeat(7,1fr)}.look-i button{width:44px;height:44px}.look-h button{width:32px;height:32px;margin:6px 2px}}
+@media (max-width:760px){.look-box{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;border-radius:var(--r4) var(--r4) 0 0;max-height:min(76dvh,640px);overflow-y:auto;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.look-i{grid-template-columns:repeat(7,1fr)}.look-i button{width:44px;height:44px}.look-h button{width:32px;height:32px;margin:6px 2px}}
 
 /* A dashboard (spec 120): each list has its colour, a figure with an aim is a ring, what comes is on
    the thread, outside any box. */
@@ -244,3 +244,13 @@
 .dash-b.w-s,.dash-b.w-m{grid-column:span 3}.dash-b:has(.f-progress),.dash-b:has(.ch-bars),.dash-b:has(.ch-plot),.dash-b:has(.ahead){grid-column:1/-1}
 .vrow{flex-wrap:wrap}.vrow .vts{flex:1 1 100%}.vtools{width:100%}.vtools .dash-top{justify-content:flex-start;margin-left:-12px}.vtools .dash-top .sp{display:none}
 }
+/* 136: what a thing looks like, at every level. */
+.hmark.small{width:24px;height:24px;font-size:12px}.hmark.small .ico{width:14px;height:14px}
+.vopt.drawn,:is(.grid,.rec,.dash-c) .vopt.drawn{background:none;padding:0;gap:8px;color:var(--text);font-size:14.5px;font-weight:450}.vopt.drawn::before,:is(.grid,.rec,.dash-c) .vopt.drawn::before{display:none!important}
+.look-3{display:flex;gap:8px;justify-content:center;padding-bottom:14px}.look-3 button{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:oklch(91% .06 var(--hue));color:oklch(40% .12 var(--hue));transition:transform var(--dur-fast)}.look-3 button:hover{transform:scale(1.06)}.look-3 button .ico{width:26px;height:26px}.look-3 button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+:root:not([data-theme=light]) .look-3 button{background:oklch(37% .07 var(--hue));color:oklch(88% .08 var(--hue))}
+.look-auto{width:100%;margin-top:10px;justify-content:center}
+.named{display:flex;align-items:center;gap:12px}.named .finp{flex:1;min-width:0}
+.seg-types button{display:inline-flex;align-items:center;gap:8px}.about{display:flex;align-items:center;gap:12px}
+.option-looks{display:flex;flex-wrap:wrap;gap:8px 18px;width:100%}.option-looks>span{display:inline-flex;align-items:center;gap:8px;font-size:14.5px}
+@media (max-width:760px){.option-looks .look>button{padding:7px}}

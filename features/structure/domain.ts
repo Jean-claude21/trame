@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DATE_STEPS, Where, TOPIC_ICONS, rollupWhereProblem } from '@trame/contracts';
+import { DATE_STEPS, Where, TOPIC_MARKS, rollupWhereProblem } from '@trame/contracts';
 import { ROLLUP_OPS, type FormulaProblem, formulasProblem } from './domain-formula.ts';
 
 /**
@@ -247,8 +247,8 @@ export const AppInput = z.object({
   description: z.string().trim().max(400).default(''),
   /** Left out, the next colour of the space's topics. */
   hue: z.number().int().min(0).max(359).optional(),
-  /** Its picture; none: its first letter. */
-  icon: z.enum(TOPIC_ICONS).nullable().default(null),
+  /** Its picture, or its first letter; none: what its name calls (spec 136). */
+  icon: z.enum(TOPIC_MARKS).nullable().default(null),
 });
 export type AppInput = z.input<typeof AppInput>;
 
@@ -257,7 +257,7 @@ export const AppPatch = z.object({
   name: Label.optional(),
   description: z.string().trim().max(400).optional(),
   hue: z.number().int().min(0).max(359).optional(),
-  icon: z.enum(TOPIC_ICONS).nullable().optional(),
+  icon: z.enum(TOPIC_MARKS).nullable().optional(),
 });
 
 export type FieldProblem =

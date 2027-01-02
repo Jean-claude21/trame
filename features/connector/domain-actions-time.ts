@@ -111,6 +111,21 @@ export const TIME: Record<string, TrameAction> = {
     yes: true,
   },
   space_create: { does: 'a new shared space', route: 'POST /v1/spaces', input: '{name}' },
+  look_set: {
+    does: 'gives a list (type) or a name, as a category, its picture and its colour across the space',
+    route: 'PUT /v1/spaces/:space/looks',
+    input:
+      '{type:<list id> or name, icon:<as shape takes them for an app>, hue?:85|277|155|45|350|245|200|315}',
+  },
+  look_forget: {
+    does: 'lets Trame choose the picture of a list (type) or of a name again',
+    route: 'DELETE /v1/spaces/:space/looks',
+    input: '{type} or {name}',
+  },
+  look_find: {
+    does: 'looks for pictures for the names that have none; done by itself when the page opens',
+    route: 'POST /v1/spaces/:space/looks/find',
+  },
   space_rename: { does: 'renames a space', route: 'PATCH /v1/spaces/:space', input: '{name}' },
   space_delete: {
     does: 'deletes a shared space and all it holds, for everyone, for good',

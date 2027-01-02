@@ -3,6 +3,7 @@ import { requireMember } from '@/account/guards.ts';
 import { readSpace } from '@/shared/data/api.ts';
 import { TableSettings } from '@trame/contracts';
 import { ConsoleProvider } from '@/shared/data/context.tsx';
+import { LookFinder } from '@/shared/data/LookFinder.tsx';
 import { AddSheet, EntrySheet } from '@/features/entries/index.ts';
 import { TalkProvider } from '@/features/talk/index.ts';
 import { Shell } from '@/features/frame/index.ts';
@@ -130,6 +131,7 @@ function Layout() {
       mail={mail}
     >
       <ArrivedTrial />
+      <LookFinder />
       <TalkProvider>
         <Shell sheet={part ? <SharedScope part={part}>{sheet}</SharedScope> : sheet}>
           <Outlet />

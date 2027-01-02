@@ -9,6 +9,7 @@ import {
 } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { ROLLUP_NAME, SAME_SPAN } from './RollupSettings.tsx';
+import { ListLook } from '@/shared/ui/ListLook.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** A change waiting in the editor until « Appliquer » (mockup `S.spend`). */
@@ -92,6 +93,7 @@ export function About({
   if (!draft)
     return (
       <div className="about">
+        <ListLook type={type} />
         <p>
           {type.description ? <span className="about-d">{type.description}</span> : null}
           {said.filter(Boolean).join(' · ')}

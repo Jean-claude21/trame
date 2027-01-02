@@ -65,6 +65,10 @@ export const TOPIC_ICONS = [
 ] as const;
 export type TopicIcon = (typeof TOPIC_ICONS)[number];
 
+/** What a topic may be told to wear: a picture, or its first letter; nothing: what its name calls (spec 136). */
+export const TOPIC_MARKS = [...TOPIC_ICONS, 'letter'] as const;
+export type TopicMark = (typeof TOPIC_MARKS)[number];
+
 /** The colours topics take in turn: the least used one comes next. */
 export const TOPIC_HUES = [85, 277, 155, 45, 350, 245, 200, 315] as const;
 /** The colour of each list of a topic, from the topic's own: the same list keeps the same one. */

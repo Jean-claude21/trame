@@ -147,3 +147,5 @@ export {
 } from './visual.ts';
 export { baseSkills, type BaseSkill } from './base-skills.ts';
 export * from './aim.ts';
+/** The picture and the colour a name wears by itself (spec 136). */
+export * from './looks.ts';

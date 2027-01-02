@@ -8,6 +8,7 @@ import { KindSelect } from './KindSelect.tsx';
 import { AskForApp } from '@/features/home/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { ReadyApps } from './ReadyApps.tsx';
+import { Mark, wornByName } from '@/shared/words/looks.tsx';
 import { keyFrom } from '@/shared/words/views.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -95,26 +96,32 @@ export function NewAppView() {
               {alone ? null : (
                 <label className="field">
                   <span>{m.app_name()}</span>
-                  <input
-                    className="finp"
-                    value={app}
-                    onChange={(e) => setApp(e.target.value)}
-                    maxLength={60}
-                    required
-                    placeholder={m.app_name_example()}
-                  />
+                  <span className="named">
+                    <Mark size="big" plain="i-layers" worn={wornByName(app, structure)} />
+                    <input
+                      className="finp"
+                      value={app}
+                      onChange={(e) => setApp(e.target.value)}
+                      maxLength={60}
+                      required
+                      placeholder={m.app_name_example()}
+                    />
+                  </span>
                 </label>
               )}
               <label className="field">
                 <span>{m.type_name()}</span>
-                <input
-                  className="finp"
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  maxLength={60}
-                  required={alone}
-                  placeholder={m.type_name_example()}
-                />
+                <span className="named">
+                  <Mark size="big" worn={wornByName(type, structure)} />
+                  <input
+                    className="finp"
+                    value={type}
+                    onChange={(e) => setType(e.target.value)}
+                    maxLength={60}
+                    required={alone}
+                    placeholder={m.type_name_example()}
+                  />
+                </span>
               </label>
               <div className="sh-sec">{m.fields_title()}</div>
               <p className="hint">{m.fields_hint()}</p>

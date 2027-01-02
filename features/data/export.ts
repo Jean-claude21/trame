@@ -99,6 +99,9 @@ export async function exportArchive(
         habits: await q<{ text: string }>(
           'select text from habits where space_id = $1 order by created_at, id',
         ),
+        looks: await q<{ key: string; icons: string[]; hue: number | null }>(
+          'select key, icons, hue from looks where space_id = $1 and own order by key',
+        ),
         entries: await q<{
           id: string;
           typeId: string;
@@ -240,6 +243,7 @@ export async function exportArchive(
           views: data.views,
           skills: data.skills,
           habits: data.habits.map((h) => h.text),
+          looks: data.looks,
           routines: data.routines,
           entries: data.entries,
           files: data.files.map((f) => ({

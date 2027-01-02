@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { doneOption } from '@trame/contracts';
+import { doneOption, type Look } from '@trame/contracts';
 import { mapPage } from '@trame/adapter-maps';
 import { plain } from '@trame/render';
 import { fileUrl } from '@/shared/data/api.ts';
@@ -14,6 +14,7 @@ import {
 } from '@/shared/data/shapes.ts';
 import { filesOf } from '@/shared/words/files.ts';
 import { useConsole } from '@/shared/data/context.tsx';
+import { Mark, wornByOptions } from '@/shared/words/looks.tsx';
 import { formatValue, isNumeric } from '@/shared/words/format.ts';
 import { siteOf } from '@/shared/words/links.ts';
 import * as m from '@/paraglide/messages.js';
@@ -21,17 +22,35 @@ import * as m from '@/paraglide/messages.js';
 const isAmount = (v: unknown): v is { amount: string } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && 'amount' in v;
 
+type ChoiceField = Extract<Field, { kind: 'choice' }>;
 /** Colours given in turn to options nobody coloured; red is left out: it warns. */
 const TURN: OptionColor[] = ['blue', 'violet', 'orange', 'gray'];
 /** The colour of an option: its own, green for the one that means done, else its turn. */
-export function optionColor(
-  field: Extract<Field, { kind: 'choice' }>,
-  option: string,
-): OptionColor {
+export function optionColor(field: ChoiceField, option: string): OptionColor {
   if (field.colors) return field.colors[option] ?? 'gray';
   if (doneOption(field) === option) return 'green';
   const at = field.options.indexOf(option);
   return at < 0 ? 'gray' : TURN[at % TURN.length]!;
+}
+
+/** An option: its picture when it says what a thing is, else its colour. */
+function OptionView({
+  field,
+  option,
+  look,
+}: Readonly<{ field: ChoiceField; option: string; look: Look | undefined }>) {
+  // Among pictures, one that has none shows its first letter: the column stays even.
+  const worn = look && {
+    icon: look.icons[0],
+    letter: option[0]?.toUpperCase(),
+    hue: look.hue ?? 277,
+  };
+  return (
+    <span className={`vopt c-${optionColor(field, option)}${worn ? ' drawn' : ''}`}>
+      {worn ? <Mark worn={worn} size="small" /> : null}
+      {option}
+    </span>
+  );
 }
 
 /** Where a short text opens, by its format, and what it reads as; a web address reads as its site. */
@@ -132,12 +151,11 @@ export function ValueView({
   }
   if (field.kind === 'choice' && value !== undefined) {
     const list = Array.isArray(value) ? (value as string[]) : [String(value)];
+    const looks = wornByOptions(field, structure.looks);
     return (
       <span className="val-opts">
         {list.map((o) => (
-          <span key={o} className={`vopt c-${optionColor(field, o)}`}>
-            {o}
-          </span>
+          <OptionView key={o} field={field} option={o} look={looks?.[o]} />
         ))}
       </span>
     );

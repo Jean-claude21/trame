@@ -21,6 +21,7 @@ export {
 } from './application.ts';
 export { fitFields } from './fitting.ts';
 export { fileNames } from './guessing.ts';
+export { pictureNames } from './picturing.ts';
 export { understandingRoutes } from './server.ts';
 
 export const UNDERSTANDING_MIGRATIONS: MigrationSource = {

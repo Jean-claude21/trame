@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  type TopicIcon,
+  type TopicMark,
   keptEntries,
   pruneSettings,
   tableProblem,
@@ -72,7 +72,7 @@ interface AnEntry {
   createdAt: Date;
 }
 export interface Shape<T extends AType = AType, V extends AView = AView> {
-  apps: { id: string; name: string; hue: number; icon: TopicIcon | null }[];
+  apps: { id: string; name: string; hue: number; icon: TopicMark | null }[];
   types: T[];
   views: V[];
 }
