@@ -16,8 +16,8 @@ import { readStructure, STRUCTURE_MIGRATIONS } from '@trame/structure';
 import { ENTRIES_MIGRATIONS, listEntries, submitChange } from '@trame/entries';
 import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { localTool, merge, runFollow, SYNC_MIGRATIONS, type SyncDeps } from './index.ts';
+import { byKey } from './keys.ts';
 import {
-  byKey,
   keepKey,
   listClashes,
   listFollows,

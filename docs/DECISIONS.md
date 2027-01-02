@@ -1296,3 +1296,14 @@ Pris le 02/01/2027 (spec 131).
 - **La photo est prise par la page, pas par la bonne volonté de l'IA.** Dès que le travail porte sur ce qui est montré, une photo nette part avec lui.
 - **Plusieurs choses à la fois passent par la moitié qui lit d'abord la collection** : ce qui y est déjà est mis à jour, jamais écrit deux fois.
 - **La caméra ouverte se voit toujours**, même sur un autre écran de Trame.
+
+## D-122 — La banque est un service comme les autres
+
+Pris le 02/01/2027 (spec 130).
+
+- **Aucun module à part.** La banque passe par le moteur qui relie déjà les autres outils. Ce qu'elle a demandé (accord sur la page de l'outil, plusieurs preuves pour une fiche, correspondance des informations) sert à tout autre service.
+- **Lecture seule.** Rien dans le code ne sait payer ni virer.
+- **N'importe quelle liste.** Trame propose quelle information va où, la personne confirme, puis des règles fixes s'appliquent, sans IA. Ce qui n'a pas de place est dit, jamais forcé.
+- **Une fiche, plusieurs preuves.** Montant égal, date proche et nom qui concorde : reliées seules. Un doute : une question, une seule fois, parmi ce qui attend un oui. La banque décide du montant et du jour, la personne du reste.
+- **Séparer rend tout.** La personne retrouve ce qu'elle avait écrit.
+- **Rien de gardé sans besoin.** La page lit chez la banque et n'enregistre rien ; seul ce qui entre dans une liste est gardé.

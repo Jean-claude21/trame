@@ -1,0 +1,12 @@
+{
+  "name": "@trame/adapter-follow-bank",
+  "private": true,
+  "type": "module",
+  "description": "Bank accounts, read only, as the sync engine reads them, through Enable Banking.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

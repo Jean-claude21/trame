@@ -1,3 +1,4 @@
+import type { Same } from '@/console/follows.ts';
 import { createFileRoute } from '@tanstack/react-router';
 import { read, readEntries, type Change, type Routine } from '@/console/api.ts';
 import { readAccesses } from '@/console/access.ts';
@@ -20,6 +21,7 @@ export const Route = createFileRoute('/s/$space/')({
       { ideas },
       { works },
       { held },
+      { sames },
     ] = await Promise.all([
       read<{ changes: Change[] }>(`${base}/changes?state=proposed`),
       readEntries(params.space),
@@ -30,11 +32,13 @@ export const Route = createFileRoute('/s/$space/')({
       read<{ ideas: Idea[] }>('/v1/me/ideas'),
       read<{ works: Work[] }>(`/v1/me/works?open=1&space=${params.space}`),
       read<{ held: Held[] }>(`/v1/me/held?space=${params.space}`),
+      read<{ sames: Same[] }>('/v1/me/follows/sames'),
     ]);
     const since = Date.now() - 24 * 3600 * 1000;
     return {
       // Those of a work are decided on its card.
       calls: calls.filter((c) => !works.some((w) => w.steps.some((s) => s.calls.includes(c.id)))),
+      sames,
       works,
       held,
       ideas,
@@ -49,6 +53,7 @@ export const Route = createFileRoute('/s/$space/')({
     return (
       <Home
         calls={data.calls}
+        sames={data.sames}
         ideas={data.ideas}
         works={data.works}
         held={data.held}

@@ -41,6 +41,10 @@ const Env = z.object({
   TRAME_DRIVE_CLIENT_ID: optional,
   TRAME_DRIVE_CLIENT_SECRET: optional,
   TRAME_FILES_DIR: z.string().default('.files'),
+  // Bank accounts, read only (spec 130): the application registered for them, and its private key.
+  TRAME_BANK_APP: optional,
+  /** The key in PEM, or the same in base64 on one line. */
+  TRAME_BANK_KEY: optional,
   // Telegram bot (spec 015): without it, the messenger door says it is not connected here.
   TRAME_TELEGRAM_TOKEN: optional,
   // The store that sells Plus (spec 064). Without it nobody is limited and nothing is sold here.

@@ -58,7 +58,7 @@ export function EntrySheet({ id }: Readonly<{ id: string }>) {
  * linked to, where it comes from and its history.
  */
 function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
-  const { viewer, space, structure, files, submit, revision } = useConsole();
+  const { viewer, space, structure, files, submit, revision, toast, refresh } = useConsole();
   const close = useClose();
   const cover = useCover();
   const [big, setBig] = useState(false);
@@ -212,6 +212,24 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
                 <a className="lk" href={o.link} target="_blank" rel="noreferrer">
                   {m.origin_open()}
                 </a>
+              ) : null}
+              {o.joined && may ? (
+                <button
+                  className="lk"
+                  type="button"
+                  onClick={() =>
+                    void call('POST', `/v1/me/follows/${o.follow}/part/${entry.id}`).then(
+                      () => {
+                        toast(m.same_parted());
+                        again();
+                        return refresh();
+                      },
+                      (e: unknown) => toast(failure(e), { refused: true }),
+                    )
+                  }
+                >
+                  {m.same_part()}
+                </button>
               ) : null}
             </p>
           ))}

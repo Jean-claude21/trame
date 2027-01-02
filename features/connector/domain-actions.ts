@@ -224,7 +224,7 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'GET /v1/me/sources',
   },
   source_places: {
-    does: 'the places of one of them: lists, databases, folders',
+    does: 'the places of one of them: lists, databases, folders, accounts with what each holds',
     route: 'GET /v1/me/sources/:tool/places',
     input: '{tool:<id from sources>}',
   },
@@ -232,6 +232,16 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'what one place holds now, read there and kept nowhere',
     route: 'GET /v1/me/sources/:tool/look',
     input: '{tool, place:<id from source_places>}',
+  },
+  source_fit: {
+    does: 'which field of one of their collections could take each detail of a place: a proposal to show them, and what would be missing',
+    route: 'POST /v1/me/sources/:tool/fit',
+    input: `{tool, place, type:${ID}}`,
+    spaceInBody: true,
+  },
+  follow_sames: {
+    does: 'what came from a tool and may already be in their collection, both sides: only the person says whether it is the same, on the page of the services',
+    route: 'GET /v1/me/follows/sames',
   },
   follows: {
     does: 'the collections that go with a place of an outside tool, when each last succeeded and what is wrong',
@@ -245,7 +255,7 @@ export const ACTIONS: Record<string, TrameAction> = {
     does: 'takes in a place of an outside tool, as a collection of its own',
     route: 'POST /v1/me/follows',
     input:
-      '{tool, place, way:"reference" (only the title, the date and the link of each) | "copy" (every detail, once) | "follow" (every detail, kept up to date), sends?:true only when they ask that their changes here be written there, name?:<of the new collection>, type?:<id, only when they named one of their collections to put it in>, timeZone}',
+      '{tool, place, way:"reference" (only the title, the date and the link of each) | "copy" (every detail, once) | "follow" (every detail, kept up to date), sends?:true only when they ask that their changes here be written there, name?:<of the new collection>, type?:<id, only when they named one of their collections to put it in>, fields?:{<detail>:<field key>} (from source_fit, once they agreed), since?:"YYYY-MM-DD" (nothing older), timeZone}',
     yesWith: ['sends', 'type'],
     spaceInBody: true,
   },
@@ -750,6 +760,14 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'DELETE /v1/me/browser': { why: 'their sign-ins are theirs', page: 'accounts' },
   'PUT /v1/me/sources/:/key': { why: 'a key is a secret', page: 'services' },
   'DELETE /v1/me/sources/:/key': { why: 'their keys are theirs', page: 'services' },
+  'GET /v1/me/sources/:/choices': { why: 'only fills the choice of a bank', page: 'services' },
+  'POST /v1/me/sources/:/open': {
+    why: 'only the person agrees, on the page of their bank',
+    page: 'services',
+  },
+  'DELETE /v1/me/sources/:/opened/:': { why: 'their agreements are theirs', page: 'services' },
+  'POST /v1/me/follows/:/same': { why: 'only the person says if two are one', page: 'services' },
+  'POST /v1/me/follows/:/part/:': { why: 'only the person takes two apart', page: 'services' },
   'POST /v1/me/follows/:/settle': { why: 'only the person chooses a version', page: 'services' },
   'POST /v1/me/follows/opened/:': { why: 'only tells that a screen was opened' },
   'GET /v1/me/origins/:': { why: 'only shows on an entry where it comes from' },

@@ -2,6 +2,8 @@ import { call, canApply, type Change } from './api.ts';
 import { ActorAvatar } from './ActorAvatar.tsx';
 import { failure, useConsole } from './context.tsx';
 import { summaryOf, VIA_TEXT, whoOf } from './format.ts';
+import type { Same } from './follows.ts';
+import { WaitingSame } from './Sames.tsx';
 import { ServicesAsked } from './ServiceWork.tsx';
 import type { ToolCall } from './tools.ts';
 import { WaitingCall } from './ToolSheet.tsx';
@@ -14,7 +16,8 @@ const held = (text: string) => text.replaceAll('« ', '«\u00a0').replaceAll(' �
 export function Decisions({
   proposed,
   calls,
-}: Readonly<{ proposed: Change[]; calls: ToolCall[] }>) {
+  sames = [],
+}: Readonly<{ proposed: Change[]; calls: ToolCall[]; sames?: Same[] }>) {
   const { viewer, space, structure, files, refresh, toast } = useConsole();
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
@@ -39,6 +42,9 @@ export function Decisions({
     <>
       {calls.map((c) => (
         <WaitingCall key={c.id} waiting={c} onDecided={() => void refresh()} />
+      ))}
+      {sames.map((s) => (
+        <WaitingSame key={`${s.follow} ${s.item}`} same={s} onSaid={() => undefined} />
       ))}
       {proposed.map((change) => (
         <div className="dc" key={change.id}>

@@ -16,6 +16,7 @@ import { Ideas, type Idea } from './Ideas.tsx';
 import { ReadingTold } from './ReadingTold.tsx';
 import { useWelcome, Welcome } from './Welcome.tsx';
 import { Decisions } from './Decisions.tsx';
+import type { Same } from './follows.ts';
 import type { ToolCall } from './tools.ts';
 import { CallCard } from './Calling.tsx';
 import { RemindHere } from './RemindHere.tsx';
@@ -48,6 +49,7 @@ export function Home({
   today,
   plugged,
   calls,
+  sames,
   ideas,
   works,
   held,
@@ -58,6 +60,8 @@ export function Home({
   held: Held[];
   /** What a connected tool would do, waiting for the person's word (spec 048). */
   calls: ToolCall[];
+  /** What came from a tool and may be already here (spec 130). */
+  sames: Same[];
   proposed: Change[];
   entries: Entry[];
   today: number;
@@ -73,7 +77,7 @@ export function Home({
   const checks = toCheck(entries, structure);
   const hour = new Date().getHours();
   const hello = hour < 5 || hour >= 18 ? m.home_evening() : m.home_morning();
-  const waiting = proposed.length + calls.length;
+  const waiting = proposed.length + calls.length + sames.length;
   const mine = ideas.filter((i) => i.spaceId === space.id);
   // Who can apply decides; who can only propose sees their suggestions wait.
   const decides = canApply(space.role);
@@ -92,7 +96,7 @@ export function Home({
               <span className="n">{waiting}</span>
             </div>
             <section className="blk">
-              <Decisions proposed={proposed} calls={calls} />
+              <Decisions proposed={proposed} calls={calls} sames={sames} />
             </section>
           </>
         ) : null}
@@ -240,7 +244,7 @@ export function Home({
             ) : null}
           </div>
           <aside>
-            <HomeDeck proposed={proposed} calls={calls} />
+            <HomeDeck proposed={proposed} calls={calls} sames={sames} />
             {coming}
           </aside>
         </div>

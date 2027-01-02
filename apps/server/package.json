@@ -20,6 +20,7 @@
     "@trame/adapter-chariow": "workspace:*",
     "@trame/adapter-dev-mailer": "workspace:*",
     "@trame/adapter-gemini": "workspace:*",
+    "@trame/adapter-follow-bank": "workspace:*",
     "@trame/adapter-follow-google": "workspace:*",
     "@trame/adapter-follow-notion": "workspace:*",
     "@trame/adapter-follow-todoist": "workspace:*",

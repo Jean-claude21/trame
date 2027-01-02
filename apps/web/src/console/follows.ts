@@ -8,6 +8,11 @@ export interface Source {
   open: boolean;
   keyAt: string | null;
   receives: boolean;
+  /** Opened on its own page, with what it already opened. */
+  signsIn: boolean;
+  opened: { id: string; name: string; until: string }[];
+  /** What it brings has a day: the person says from when. */
+  dated: boolean;
 }
 export interface Follow {
   id: string;
@@ -22,6 +27,8 @@ export interface Follow {
   problem: string | null;
   problemAt: string | null;
   toSettle: number;
+  /** What may already be there, and waits for a word. */
+  toSay: number;
 }
 export type ClashValue = string | number | boolean | string[] | null;
 export interface Clash {
@@ -40,6 +47,20 @@ export interface Origin {
   place: string;
   link: string | null;
   gone: boolean;
+  follow: string;
+  /** Two things kept as one: they can be taken apart. */
+  joined: boolean;
+}
+export type Told = { label: string; value: ClashValue; unit?: string }[];
+/** What came from a tool and may be an entry already here (spec 130). */
+export interface Same {
+  follow: string;
+  /** The tool, by its identifier and by its name. */
+  source: string;
+  tool: string;
+  item: string;
+  there: Told;
+  entries: { id: string; title: string; values: Told }[];
 }
 
 export const settleClash = (c: Clash, keep: 'here' | 'there') =>

@@ -2,6 +2,7 @@ import type { Database, Vault } from '@trame/platform';
 import { byKey, localTool, type Followed } from '@trame/sync';
 import { accessThrough, type Tools } from '@trame/tools';
 import { googleFolders, googleTasks } from '@trame/adapter-follow-google';
+import { bank } from '@trame/adapter-follow-bank';
 import { notion } from '@trame/adapter-follow-notion';
 import { todoist } from '@trame/adapter-follow-todoist';
 import { TOOL_PRESETS } from '@trame/adapter-tool-presets';
@@ -16,6 +17,8 @@ export function followedTools(
   tools: Tools,
   vault: Vault | null,
   sample: boolean,
+  /** Bank accounts, read only, through the application registered for them. */
+  banks: { app?: string | undefined; key?: string | undefined } = {},
 ): Followed[] {
   const preset = (id: string) => TOOL_PRESETS.find((p) => p.id === id)!;
   const through = (id: string) => (accountId: string) =>
@@ -27,7 +30,22 @@ export function followedTools(
     stand.touch('t2', { title: 'Rendre les livres', due: null, notes: 'Au comptoir', done: false });
     stand.touch('t3', { title: 'Payer la cantine', due: '2027-01-05', notes: null, done: true });
   }
+  const BANK_BACK = '/v1/banks/return';
   return [
+    ...(banks.app && banks.key && vault
+      ? [
+          {
+            id: 'bank',
+            name: 'Banque',
+            english: 'Bank',
+            ...bank({ app: banks.app, key: banks.key, back: BANK_BACK }),
+            access: byKey(db, vault, 'bank'),
+            rests: true as const,
+            dated: true as const,
+            linkless: true as const,
+          },
+        ]
+      : []),
     sample
       ? { ...named('gtasks'), translation: stand, access: async () => 'sample' }
       : { ...named('gtasks'), translation: googleTasks(), access: through('gtasks') },

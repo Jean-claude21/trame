@@ -6,16 +6,23 @@ import { useConsole } from './context.tsx';
 import { Decisions } from './Decisions.tsx';
 import { titleOf, typeById } from './format.ts';
 import { holderOfType, HolderLink } from './holders.tsx';
+import type { Same } from './follows.ts';
 import type { ToolCall } from './tools.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** What waits for a yes, as a pile: the one on top is decided, and the next comes up (spec 118). */
-export function HomeDeck({ proposed, calls }: Readonly<{ proposed: Change[]; calls: ToolCall[] }>) {
+export function HomeDeck({
+  proposed,
+  calls,
+  sames,
+}: Readonly<{ proposed: Change[]; calls: ToolCall[]; sames: Same[] }>) {
   const { space, viewer } = useConsole();
   const [passed, setPassed] = useState(0);
+  const none = { calls: [] as ToolCall[], proposed: [] as Change[], sames: [] as Same[] };
   const all = [
-    ...calls.map((c) => ({ id: c.id, calls: [c], proposed: [] as Change[] })),
-    ...proposed.map((c) => ({ id: c.id, calls: [] as ToolCall[], proposed: [c] })),
+    ...calls.map((c) => ({ ...none, id: c.id, calls: [c] })),
+    ...sames.map((s) => ({ ...none, id: `${s.follow} ${s.item}`, sames: [s] })),
+    ...proposed.map((c) => ({ ...none, id: c.id, proposed: [c] })),
   ];
   const top = all.length ? all[passed % all.length]! : null;
   return (
@@ -34,7 +41,7 @@ export function HomeDeck({ proposed, calls }: Readonly<{ proposed: Change[]; cal
       {top ? (
         <div className={`pile n${Math.min(all.length, 3)}`} aria-live="polite">
           <div className="pile-c" key={top.id}>
-            <Decisions proposed={top.proposed} calls={top.calls} />
+            <Decisions proposed={top.proposed} calls={top.calls} sames={top.sames} />
           </div>
         </div>
       ) : (

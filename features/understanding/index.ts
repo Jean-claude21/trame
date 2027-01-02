@@ -19,6 +19,7 @@ export {
   type LearnDeps,
   type Reader,
 } from './application.ts';
+export { fitFields } from './fitting.ts';
 export { understandingRoutes } from './server.ts';
 
 export const UNDERSTANDING_MIGRATIONS: MigrationSource = {

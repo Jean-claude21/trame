@@ -3,14 +3,17 @@ import { accountById, type Account } from '@trame/accounts';
 import { listEntries, submitChange, type Entry } from '@trame/entries';
 import { requireRole } from '@trame/spaces';
 import { readStructure, type Type } from '@trame/structure';
+import { doubtsOf, joinable, type Doubt } from './proofs.ts';
 import {
   fitDate,
   merge,
   same,
+  type Asker,
   type Detail,
   type Followed,
   type Item,
   type Translation,
+  type Value,
   type Values,
   type Way,
 } from './domain.ts';
@@ -25,6 +28,11 @@ export interface SyncDeps {
   tools: Followed[];
   vault: Vault | null;
   publicUrl: string;
+  /** Says which field of a list takes what a place brings, when the rules cannot tell. */
+  fit?: (
+    account: Account,
+    ask: { type: Type; details: Detail[]; taken: string[] },
+  ) => Promise<Record<string, string>>;
   now?: (() => number) | undefined;
   onError?: ((error: unknown) => void) | undefined;
 }
@@ -42,6 +50,7 @@ export interface Follow {
   brings: boolean;
   fields: Record<string, string>;
   timeZone: string;
+  since: string | null;
   cursor: string | null;
   channel: string | null;
   channelResource: string | null;
@@ -51,7 +60,8 @@ export interface Follow {
   problemAt: Date | null;
 }
 export const FOLLOW = `id, account_id as "accountId", space_id as "spaceId", type_id as "typeId", tool,
-  place, place_name as "placeName", way, sends, brings, fields, time_zone as "timeZone", cursor,
+  place, place_name as "placeName", way, sends, brings, fields, time_zone as "timeZone",
+  since::text as since, cursor,
   channel, channel_resource as "channelResource", channel_expires as "channelExpires",
   last_at as "lastAt", problem, problem_at as "problemAt"`;
 
@@ -66,6 +76,8 @@ export interface Original {
   seen: Values;
   clashes: string[];
   version: number;
+  /** What joining changed here, field by field: kept from the day it was joined. */
+  before?: Record<string, { was: unknown; made: unknown }>;
 }
 export const ORIGINAL = `entry_id as "entryId", item, link, born, state, here, there, seen, clashes, version`;
 
@@ -81,7 +93,7 @@ export const toolOf = (deps: SyncDeps, id: string): Followed => {
 const running = new Map<string, Promise<void>>();
 const again = new Set<string>();
 /** One run at a time per follow; asked again meanwhile, it runs once more. */
-export function runFollow(deps: SyncDeps, id: string): Promise<void> {
+export function runFollow(deps: SyncDeps, id: string, asker?: Asker): Promise<void> {
   const now = running.get(id);
   if (now) {
     again.add(id);
@@ -90,14 +102,14 @@ export function runFollow(deps: SyncDeps, id: string): Promise<void> {
   const run = (async () => {
     do {
       again.delete(id);
-      await once(deps, id);
+      await once(deps, id, asker);
     } while (again.has(id));
   })().finally(() => running.delete(id));
   running.set(id, run);
   return run;
 }
 
-async function once(deps: SyncDeps, id: string): Promise<void> {
+async function once(deps: SyncDeps, id: string, asker?: Asker): Promise<void> {
   const row = await withSystem(
     deps.db,
     async (c) =>
@@ -111,10 +123,12 @@ async function once(deps: SyncDeps, id: string): Promise<void> {
   if (!row || (row.way === 'copy' && row.lastAt)) return;
   let problem: string | null;
   try {
-    problem = await pass(deps, row);
+    problem = await pass(deps, row, asker);
   } catch (error) {
-    deps.onError?.(error);
     problem = problemOf(error);
+    // It allows no more for now: nothing is wrong, the next hour tries again.
+    if (problem === 'follow_busy') return;
+    deps.onError?.(error);
   }
   await withSystem(deps.db, (c) =>
     c.query(
@@ -133,6 +147,7 @@ export function problemOf(error: unknown): string {
   if (status === 401) return 'follow_closed';
   if (status === 403) return 'follow_not_allowed';
   if (status === 404 || status === 410) return 'follow_place_gone';
+  if (status === 429) return 'follow_busy';
   return 'follow_unreachable';
 }
 
@@ -155,14 +170,20 @@ export async function detailsOf(
   locale: 'fr' | 'en',
 ): Promise<Detail[]> {
   const details = await tool.translation.details(access, place, locale);
-  if (tool.own || details.some((d) => d.key === LINK)) return details;
+  if (tool.own || tool.linkless || details.some((d) => d.key === LINK)) return details;
   const label = LINK_LABEL[locale];
   return [...details, { key: LINK, label, kind: 'text', settings: { format: 'url' }, reads: true }];
 }
 
 /** What an entry says, in the tool's own details. */
 const inDetails = (entry: Entry, pairs: [string, string][]): Values =>
-  Object.fromEntries(pairs.map(([key, field]) => [key, (entry.values[field] ?? null) as never]));
+  Object.fromEntries(
+    pairs.map(([key, field]) => {
+      const value = entry.values[field] ?? null;
+      const amount = (value as { amount?: unknown } | null)?.amount;
+      return [key, (amount === undefined ? value : Number(amount)) as Value];
+    }),
+  );
 
 /** Everything a run works on. */
 interface Pass {
@@ -180,7 +201,7 @@ interface Pass {
 }
 
 /** Reads what changed on both sides, then writes each change on the other. */
-async function pass(deps: SyncDeps, row: Follow): Promise<string | null> {
+async function pass(deps: SyncDeps, row: Follow, asker?: Asker): Promise<string | null> {
   const { db } = deps;
   const tool = toolOf(deps, row.tool);
   const account = await accountById(db, row.accountId);
@@ -240,6 +261,8 @@ async function pass(deps: SyncDeps, row: Follow): Promise<string | null> {
         .filter((o) => o.state === 'live' && !o.item.startsWith(WAITING))
         .map((o) => [o.item, o.seen]),
     ),
+    since: row.since,
+    asker,
   });
   const items = read.items.map((i) => ({
     ...i,
@@ -290,8 +313,8 @@ async function save(at: Pass, o: Original): Promise<void> {
   await withSystem(at.deps.db, (c) =>
     c.query(
       `insert into originals
-         (follow_id, entry_id, item, link, born, state, here, there, seen, clashes, version)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         (follow_id, entry_id, item, link, born, state, here, there, seen, clashes, version, before)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        on conflict (follow_id, entry_id) do update set item = excluded.item, link = excluded.link,
          born = excluded.born, state = excluded.state, here = excluded.here, there = excluded.there,
          seen = excluded.seen, clashes = excluded.clashes, version = excluded.version`,
@@ -307,6 +330,7 @@ async function save(at: Pass, o: Original): Promise<void> {
         JSON.stringify(o.seen),
         o.clashes,
         o.version,
+        o.before ? JSON.stringify(o.before) : null,
       ],
     ),
   );
@@ -319,7 +343,7 @@ async function forget(at: Pass, o: Original): Promise<void> {
 }
 
 interface Step {
-  op: Record<string, unknown>;
+  ops: Record<string, unknown>[];
   entry: string;
   done: (now: Entry | undefined) => Promise<void>;
 }
@@ -328,7 +352,6 @@ interface Step {
 async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
   const { row, entries, known, pairs } = at;
   const byItem = new Map([...known.values()].map((o) => [o.item, o]));
-  const fieldOf = new Map(pairs);
   const steps: Step[] = [];
   const before = new Map([...known.values()].map((o) => [o.entryId, JSON.stringify(o)]));
   const agree = (o: Original, entry: Entry, keys: string[]): Original => {
@@ -354,6 +377,49 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
     clashes: [],
     version: 0,
   });
+
+  const how = at.way.meets;
+  const doubts = how ? await doubtsOf(at.deps.db, row.id) : new Map<string, Doubt>();
+  const join = how ? await joinable(at.deps.db, { row, how, entries, pairs, inDetails }) : null;
+  /** One entry for two proofs: the tool decides what it knows best and fills what is empty. */
+  const joined = (item: Item, entry: Entry, before?: Original): Step => {
+    const now = inDetails(entry, pairs);
+    const o = fresh(item, entry.id, 'here');
+    const filled = Object.fromEntries(
+      pairs.flatMap(([key]) => {
+        const there = item.values[key] ?? null;
+        const takes = how!.decides.includes(key) || same(now[key], null);
+        return takes && !same(there, null) && !same(there, now[key]) ? [[key, there]] : [];
+      }),
+    );
+    const changed = valuesOf(filled, at);
+    return {
+      ops: [
+        ...(before ? [{ op: 'entry.delete', entry: before.entryId }] : []),
+        ...(Object.keys(filled).length
+          ? [{ op: 'entry.update', entry: entry.id, values: changed }]
+          : []),
+      ],
+      entry: entry.id,
+      done: async (written) => {
+        if (!written) return;
+        if (before) await forget(at, before);
+        const was = Object.keys(changed).map((field) => [
+          field,
+          { was: entry.values[field] ?? null, made: written.values[field] ?? null },
+        ]);
+        await save(at, {
+          ...agree(o, written, all),
+          before: Object.fromEntries(was) as NonNullable<Original['before']>,
+        });
+      },
+    };
+  };
+  // What waited for a word, or got one, is looked at again even when the tool says nothing of it now.
+  const said = new Set(items.map((i) => i.id));
+  for (const d of doubts.values())
+    if (!said.has(d.item) && !byItem.has(d.item))
+      items.push({ id: d.item, values: d.seen, link: d.link, gone: false });
 
   let room = MAX_ORIGINALS - known.size;
   for (const item of items) {
@@ -383,8 +449,21 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
       continue;
     }
     if (!row.brings || item.passing || item.entry || room <= 0) continue;
+    const doubt = doubts.get(item.id);
+    const found = join?.find(item, doubt?.answer);
+    if (found && 'sure' in found) {
+      const entry = entries.get(found.sure.entry)!;
+      join!.take(entry.id);
+      steps.push(joined(item, entry));
+      continue;
+    }
+    if (found) {
+      await join!.ask(item, found.ask, doubt);
+      continue;
+    }
     room--;
-    const id = entryIdFor(row.id, item.id);
+    // Said to be another one, it may have been here under the first name and gone to the trash.
+    const id = entryIdFor(row.id, doubt?.answer === 'new' ? `${item.id} apart` : item.id);
     const o2 = fresh(item, id, 'there');
     const there = entries.get(id);
     if (there) {
@@ -392,12 +471,14 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
       continue;
     }
     steps.push({
-      op: {
-        op: 'entry.create',
-        id,
-        type: at.type.id,
-        values: valuesOf(item.values, fieldOf, at.type),
-      },
+      ops: [
+        {
+          op: 'entry.create',
+          id,
+          type: at.type.id,
+          values: valuesOf(item.values, at),
+        },
+      ],
       entry: id,
       done: (entry) => (entry ? save(at, agree(o2, entry, all)) : Promise.resolve()),
     });
@@ -409,8 +490,25 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
         known.set(o.entryId, { ...o, state: 'gone' });
   }
 
+  const gone = new Set<string>();
+  // Noted by hand after the tool said it: the person's own entry stays, the untouched copy leaves.
+  if (join)
+    for (const o of [...known.values()]) {
+      const copy = entries.get(o.entryId);
+      const doubt = doubts.get(o.item);
+      if (o.born !== 'there' || o.state !== 'live' || !copy || copy.version !== o.version) continue;
+      if (doubt?.answer === 'new') continue;
+      const item: Item = { id: o.item, values: o.seen, link: o.link, gone: false };
+      const found = join.find(item, doubt?.answer);
+      if (found && 'sure' in found) {
+        join.take(found.sure.entry);
+        gone.add(o.entryId);
+        steps.push(joined(item, entries.get(found.sure.entry)!, o));
+      } else if (found) await join.ask(item, found.ask, doubt);
+      else if (doubt && !doubt.answer) await join.drop(o.item);
+    }
   for (const o of [...known.values()]) {
-    if (o.item.startsWith(WAITING)) continue;
+    if (o.item.startsWith(WAITING) || gone.has(o.entryId)) continue;
     const entry = entries.get(o.entryId);
     if (!entry) continue;
     if (o.state === 'left') o.state = 'live';
@@ -431,15 +529,13 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
     // Worked on before this write, it stays worked on after.
     const untouched = entry.version === o.version;
     steps.push({
-      op: {
-        op: 'entry.update',
-        entry: entry.id,
-        values: valuesOf(
-          Object.fromEntries(toHere.map((k) => [k, o.seen[k] ?? null])),
-          fieldOf,
-          at.type,
-        ),
-      },
+      ops: [
+        {
+          op: 'entry.update',
+          entry: entry.id,
+          values: valuesOf(Object.fromEntries(toHere.map((k) => [k, o.seen[k] ?? null])), at),
+        },
+      ],
       entry: entry.id,
       done: async (written) => {
         if (!written) return;
@@ -456,7 +552,7 @@ function goneStep(at: Pass, o: Original, entry: Entry): Step | null {
   const clears = at.way.clears?.map((k) => at.type.fields.find((f) => f.key === at.row.fields[k])!);
   if (o.born === 'there' && entry.version === o.version)
     return {
-      op: { op: 'entry.delete', entry: entry.id },
+      ops: [{ op: 'entry.delete', entry: entry.id }],
       entry: entry.id,
       done: () => (clears ? forget(at, o) : save(at, o)),
     };
@@ -466,11 +562,13 @@ function goneStep(at: Pass, o: Original, entry: Entry): Step | null {
     return null;
   if (clears.some((f) => f.required)) return null;
   return {
-    op: {
-      op: 'entry.update',
-      entry: entry.id,
-      values: Object.fromEntries(clears.map((f) => [f.key, null])),
-    },
+    ops: [
+      {
+        op: 'entry.update',
+        entry: entry.id,
+        values: Object.fromEntries(clears.map((f) => [f.key, null])),
+      },
+    ],
     entry: entry.id,
     done: () => forget(at, o),
   };
@@ -479,14 +577,22 @@ function goneStep(at: Pass, o: Original, entry: Entry): Step | null {
 /** The longest texts a field holds. */
 const SHORT = 500;
 const LONG = 20_000;
-const valuesOf = (values: Values, fieldOf: Map<string, string>, type: Type) => {
+const valuesOf = (values: Values, { pairs, type, details }: Pass) => {
+  const fieldOf = new Map(pairs);
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(values)) {
     const field = fieldOf.get(key);
     // An empty text, or no choice at all, is no value here.
     const none = typeof value === 'string' ? !value.trim() : Array.isArray(value) && !value.length;
     const long = type.fields.some((f) => f.key === field && f.kind === 'text' && f.long);
-    const fit = typeof value === 'string' ? value.slice(0, long ? LONG : SHORT) : value;
+    const money = type.fields.find((f) => f.key === field && f.kind === 'money');
+    const unit = details.find((d) => d.key === key)?.settings?.currency;
+    const fit =
+      typeof value === 'string'
+        ? value.slice(0, long ? LONG : SHORT)
+        : money && typeof value === 'number'
+          ? { amount: value.toFixed(2), ...(unit ? { currency: unit } : {}) }
+          : value;
     if (field) out[field] = key === 'title' ? (none || !value ? '…' : fit) : none ? null : fit;
   }
   return out;
@@ -499,7 +605,7 @@ async function submit(at: Pass, steps: Step[]): Promise<number> {
     await submitChange(db, at.account, at.row.spaceId, {
       via: at.row.tool === 'calendar' ? 'calendar' : 'sync',
       said: at.row.placeName,
-      ops: batch.map((s) => s.op),
+      ops: batch.flatMap((s) => s.ops),
     });
     const now = new Map(
       (await listEntries(db, at.account, at.row.spaceId, { type: at.type.id, limit: 5000 })).map(
