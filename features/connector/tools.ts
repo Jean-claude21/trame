@@ -1485,8 +1485,12 @@ function proposalGap(
     return fresh.file
       ? `Nothing was proposed: the file just kept, « ${fresh.title} » (${fresh.id}), is not in this list, so their yes would file nothing. Keep what was read in it with remember {note}, then propose the same list with that note moved in it (entry.move), its values, the file in a file field ([{"file":"${fresh.id}"}]) and the reminders of its dates. Only if this structure has nothing to do with that file, give its id in unrelated.`
       : `Nothing was proposed: the note just kept, « ${fresh.title.slice(0, 60)} » (${fresh.id}), is not in this list, so their yes would file nothing. Add what it says: entry.move for that note, entry.create for the other things it names (a link says the other’s title). Only if this structure has nothing to do with that note, give its id in unrelated.`;
-  // What they gave would vanish: an app alone is right only when nothing was given with it.
-  if (own && made.size && !filed.length && !fresh && !kept && !args.nothing)
+  // What they gave would vanish: an app alone is right only when nothing was given with it. A whole topic
+  // shown with its examples is one they asked for (spec 125): the answer still says that it files nothing.
+  const topic =
+    ops.some((o) => o.op === 'app.create') &&
+    ops.every((o) => o.op !== 'type.create' || Array.isArray(o.examples));
+  if (own && made.size && !filed.length && !fresh && !kept && !args.nothing && !topic)
     return 'Nothing was proposed: this list files nothing. If they gave something to keep (a fact, a thing done, a document), keep their words first with remember {note}, then propose the same list with that note moved in it (entry.move) and its reminders. If they only asked for the structure, say nothing:true.';
   if (!kept && filed.length && !filed.some((o) => o.op === 'entry.move'))
     return fresh && !fresh.file
@@ -2546,9 +2550,9 @@ async function run(
           await freshNote(db, account, space, person.own),
           person.own,
         );
-      if (gap) return fail(gap);
       const plain = name === 'shape' && known && topicGap(ops as Record<string, unknown>[], known, args.large === true); // prettier-ignore
-      if (plain) return fail(plain);
+      // Said together: one at a time, the assistant gave up before the last one (spec 125).
+      if (gap || plain) return fail([gap, plain].filter(Boolean).join('\n'));
       if (name === 'shape')
         for (const op of ops as Record<string, unknown>[])
           if (op.op === 'routine.create')

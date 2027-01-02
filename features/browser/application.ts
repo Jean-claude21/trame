@@ -203,7 +203,16 @@ export async function browse(
       };
   }
   await deps.check(account.id);
-  const row = await machineOf(deps, account.id);
+  // No machine could be made: the rest of the answer goes on without it (spec 125).
+  const row = await machineOf(deps, account.id).catch((error: unknown) => {
+    deps.onError?.(error);
+    return null;
+  });
+  if (!row)
+    return {
+      text: 'Refused: browser_down. The browser cannot be opened for now: nothing was read there. Say so, and answer another way if one exists (search_web, read a page), naming what you used.',
+      seen: null,
+    };
   if (row.who === 'person')
     return { text: waitText('hand'), seen: { at: '', title: '', wait: 'hand' } };
   const held = row.heldBy && row.heldBy !== by && Number(row.heldUntil) > Date.now();

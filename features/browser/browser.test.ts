@@ -101,6 +101,18 @@ describe.skipIf(!adminUrl)('a browser for each person (spec 109)', { timeout: 60
     at = 'https://shop.example/';
   });
 
+  it('says that no machine could be made, and lets the rest of the answer go on (spec 125)', async () => {
+    const errors: unknown[] = [];
+    const down = {
+      ...deps,
+      machines: { ...machines, make: () => Promise.reject(new Error('machines: 402')) },
+      onError: (error: unknown) => void errors.push(error),
+    };
+    const answer = await browse(down, bob, { do: 'open', url: 'shop.example' }, { by: 'talk-9' });
+    expect(answer).toMatchObject({ text: expect.stringContaining('browser_down'), seen: null });
+    expect(errors).toHaveLength(1);
+  });
+
   it('B9 B10: makes one machine for each, once, and counts its time', async () => {
     const two = await Promise.all([
       browse(deps, ada, { do: 'open', url: 'shop.example' }, by),
