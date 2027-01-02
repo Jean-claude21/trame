@@ -1276,3 +1276,13 @@ Pris le 02/01/2027 (spec 128).
 - **Tout, un espace, un sujet ou quelques listes** ; chaque liste en Markdown, en tableau CSV, ou les deux.
 - **Les fichiers suivent leurs entrées** ; compétences, routines, historique et copie complète viennent si on les demande.
 - **Un seul code écrit les tableaux**, sur l'écran et sur le serveur : mêmes montants, mêmes noms, mêmes totaux.
+
+## D-120 — Trame voit ce qu'on lui montre, et chacun règle ses appels
+
+Pris le 02/01/2027 (spec 129).
+
+- **La caméra s'ouvre par la personne, jamais seule**, et seulement pendant un appel. Micro coupé, aucune image ne part.
+- **Une image par seconde au plus**, et seulement quand quelque chose a changé. Aucune n'est gardée.
+- **Pour écrire, une photo nette** : ce que Trame voit en passant sert à parler ; ce qu'il range vient d'une photo gardée avec la conversation.
+- **Tout a un réglage par défaut, tout se change** : voix, patience, réflexion, interruption, finesse des images, parler de lui-même. Ce dernier est éteint, car il utilise plus l'IA.
+- **Le coût d'un appel compte aussi ce que la voix relit à chaque tour** ; cela se voit dans l'administration, sans rien prendre sur la journée de la personne.

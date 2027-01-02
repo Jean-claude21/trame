@@ -78,7 +78,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     },
     get: async (ref) => drive.get(ref) ?? null,
   };
-  const tickets: { instructions: string; tools: ToolDef[] }[] = [];
+  const tickets: { instructions: string; tools: ToolDef[]; set?: Json; locale?: string }[] = [];
   const outbox: OutgoingMail[] = [];
   const brain: Brain = {
     think: async (ask) => {
@@ -145,6 +145,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
           return { addresses: ['wss://voice.test', 'wss://spare.test'] };
         },
         price: (heard, spoken) => heard * 1000 + spoken * 2000,
+        context: (_, used) => used.seen * 100 + used.text,
       },
       connector: { db, originals: { kind: 'local', local }, publicUrl: PUBLIC },
       office: async (d, format) => ({
@@ -753,6 +754,61 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       ((await refused.json()) as { error: { code: string } }).error.code,
     ]).toEqual([429, 'calls_spent']);
     delete deps.callSeconds;
+  });
+
+  it('129: calls go as the person chose, one person at a time, and Trame’s choice comes back', async () => {
+    const usual = {
+      voice: 'Kore',
+      patience: 'normal',
+      thinking: 'fast',
+      cuts: true,
+      detail: 'normal',
+      watches: false,
+    };
+    expect(await json('GET', '/v1/me/calls')).toEqual(usual);
+    const mine = { voice: 'Puck', watches: true, cuts: false };
+    expect(await json('PUT', '/v1/me/calls', mine)).toEqual({ ...usual, ...mine });
+    await json('PUT', '/v1/me/calls', { patience: 'long' });
+    const theirs = await call('GET', '/v1/me/calls', undefined, other);
+    expect(await theirs.json()).toEqual(usual);
+    for (const wrong of [{ voice: 'Nobody' }, { patience: 3 }, { speed: 'fast' }])
+      expect((await call('PUT', '/v1/me/calls', wrong)).status).toBe(400);
+    await json('POST', `/v1/spaces/${space}/talk/call`, {});
+    const ticket = tickets.at(-1)!;
+    expect(ticket.set).toEqual({ ...usual, ...mine, patience: 'long' });
+    expect(ticket.tools.map((t) => t.name)).toContain('take_photo');
+    const back = { voice: null, watches: null, cuts: null, patience: null };
+    expect(await json('PUT', '/v1/me/calls', back)).toEqual(usual);
+    await json('POST', `/v1/spaces/${space}/talk/call`, {});
+    expect(tickets.at(-1)!.set).toEqual(usual);
+    expect(tickets.at(-1)!.instructions).not.toBe(ticket.instructions);
+    // Written, nothing has a camera.
+    asked.length = 0;
+    await say({ text: 'Bonjour' });
+    expect(asked[0]!.tools.map((t) => t.name)).not.toContain('take_photo');
+  });
+
+  it('129: what a call reads again and sees is paid for, and never taken from the day', async () => {
+    const { talk } = await json('POST', `/v1/spaces/${space}/talk/call`, {});
+    const spent = async () =>
+      (
+        await withSystem(db, (c) =>
+          c.query<{ cost: string }>(
+            'select cost from assistant_days where account_id = $1 and day = current_date',
+            [ada],
+          ),
+        )
+      ).rows.reduce((n, r) => n + Number(r.cost), 0);
+    const hear = (used?: Json) =>
+      json('POST', `/v1/me/talks/${talk}/heard`, { said: [], heard: 2, spoken: 1, used });
+    const day = async () => (await json('GET', '/v1/me/assistant')).used as number;
+    const start = [await spent(), await day()] as const;
+    await hear();
+    const plain = [await spent(), await day()] as const;
+    await hear({ seen: 30, text: 50_000, audio: 10, image: 20, kept: 0, door: 0 });
+    const seen = [await spent(), await day()] as const;
+    expect(seen[0] - plain[0]).toBe(plain[0] - start[0] + 30 * 100 + 50_000);
+    expect(seen[1] - plain[1]).toBeCloseTo(plain[1] - start[1]);
   });
 
   it('087: minutes a plan counts are never cut by the day’s limit, nor taken from it', async () => {

@@ -3131,3 +3131,16 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .exp-h{min-height:40px}.exp-l{display:flex;align-items:center;gap:12px;min-height:40px;padding-left:26px}.exp-l>label{flex:1;align-self:stretch}.exp-l .finp{width:auto;flex:none}
 .exp-l span{overflow-wrap:anywhere}.sheet.export .check{margin:18px 4px}
 @media (max-width:760px){.exp-h,.exp-l{min-height:48px}.exp-l{padding-left:12px}}
+
+/* The camera of a call (spec 129): what Trame sees, and the photo one touch away. */
+.eyes{position:relative;flex:1 1 220px;min-height:160px;border-radius:24px;overflow:hidden;background:var(--section);display:grid;place-items:center}
+.eyes video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.eyes video.front{transform:scaleX(-1)}.eyes.off video{opacity:.35}
+.eyes small{position:absolute;top:12px;left:12px;padding:4px 12px;border-radius:99px;background:var(--panel);color:var(--text);font-size:14px;box-shadow:0 1px 6px rgb(0 0 0/.18)}
+.eyes>div{position:absolute;inset:auto 12px 12px;display:flex;justify-content:center;gap:8px}.eyes>div .btn{min-height:44px}.eyes>div .btn:not(.pri){background:var(--panel);color:var(--text);box-shadow:0 1px 6px rgb(0 0 0/.18)}
+.talk-say .eyes{flex:0 0 220px;margin:8px 14px}
+.callv .surface+.eyes{flex:0 0 180px}
+.callv-acts .seeing,.iconbtn.seeing{background:var(--acc-soft);color:var(--acc-ink)}
+.callv>.err{text-align:center}
+.callv.ended .callv-acts .btn{flex:1 1 auto;padding-inline:14px}.callv.ended .callv-acts .one{flex:0 0 52px}
+.calls-set{margin:26px 0}.calls-set>.muted{margin:0 0 12px}.calls-pick{display:flex;gap:8px;flex:none}.calls-pick .finp{width:220px}
+@media (max-width:760px){.calls-set .srow:has(.calls-pick){flex-direction:column;align-items:stretch}.calls-pick .finp{flex:1;width:auto;min-width:0;min-height:44px}.calls-pick .btn{min-height:44px}}

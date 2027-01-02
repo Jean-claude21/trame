@@ -65,7 +65,7 @@ export const SETTINGS_FOUND: Record<SettingsTab, (() => string)[]> = {
   access: [m.assistant_add, brand('claude'), brand('chatgpt'), m.access_program, m.access_title],
   accounts: [m.settings_tab_accounts],
   routines: [m.morning_title, m.ideas_title, m.settings_routines],
-  'my-ai': [m.settings_own_ai, m.meanings_title],
+  'my-ai': [m.calls_title, m.settings_own_ai, m.meanings_title],
   account: [
     m.account_name,
     m.photo_title,

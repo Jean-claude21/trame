@@ -456,6 +456,11 @@ const assistant: AssistantDeps | null = db
             models: [config.TRAME_VOICE_MODEL, config.TRAME_VOICE_SPARE],
             voice: config.TRAME_VOICE_NAME,
             price: { heard: 0.005, spoken: 0.018 },
+            // Read on 02/01/2027: the main voice sees for less, the spare one keeps what it read for less.
+            each: [config.TRAME_VOICE_MODEL, config.TRAME_VOICE_SPARE].map((name) =>
+              name === 'gemini-live-1' ? { seen: 0.015, kept: 0.05 } : { seen: 0.002, kept: 1 },
+            ),
+            again: { text: 0.75, audio: 3, image: 1 },
           })
         : null,
       mouth: config.TRAME_VOICE_KEY

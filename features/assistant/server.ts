@@ -20,6 +20,7 @@ import {
   usageOf,
   type AssistantDeps,
 } from './application.ts';
+import { callSettingsOf, setCallSettings } from './call-settings.ts';
 import { MAX_HEARD_BYTES } from './domain.ts';
 import { giveFile, openPicture, renderFile } from './give.ts';
 import { chooseOwnAi, forgetOwnAi, listOwnModels, readOwnAi } from './own.ts';
@@ -49,6 +50,11 @@ export function assistantRoutes(
       calls,
     });
   });
+  // How their calls go (spec 129).
+  app.get('/v1/me/calls', member, async (c) => c.json(await callSettingsOf(db, c.get('account'))));
+  app.put('/v1/me/calls', member, async (c) =>
+    c.json(await setCallSettings(db, c.get('account'), await c.req.json().catch(() => null))),
+  );
   // The person's own AI, with their own key (spec 089).
   app.get('/v1/me/ai', member, async (c) => c.json(await readOwnAi(deps, c.get('account'))));
   app.get('/v1/me/ai/:maker/models', member, async (c) =>

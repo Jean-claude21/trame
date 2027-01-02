@@ -19,6 +19,7 @@ import { DriveCopy } from './DriveCopy.tsx';
 import { Habits } from './Habits.tsx';
 import { Meanings } from './Meanings.tsx';
 import { Tidy } from './Tidy.tsx';
+import { CallSettings } from './CallSettings.tsx';
 import { OwnAiSection } from './OwnAiSection.tsx';
 import { FollowsSection } from './FollowsSection.tsx';
 import { ServicesSection } from './ServicesSection.tsx';
@@ -302,6 +303,7 @@ export function SettingsView({
         {tab === 'my-ai' ? (
           <>
             <Meanings />
+            <CallSettings />
             <OwnAiSection />
           </>
         ) : null}

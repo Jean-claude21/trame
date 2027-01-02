@@ -1,3 +1,4 @@
+import type { Eyes, Side } from '@trame/adapter-voice/browser';
 import { createContext, useContext } from 'react';
 import { figuresOf, type Visual } from '@trame/contracts';
 import { picturesIn, placedOnce, unplaced, unsaid, unwritten } from '@trame/render';
@@ -260,6 +261,8 @@ export interface Call {
   /** How much was said before it. */
   from: number;
   muted: boolean;
+  /** The open camera, with its picture; `opening` while the browser asks. */
+  eyes: Eyes | 'opening' | null;
   who: () => 'person' | 'trame' | null;
   level: () => number;
 }
@@ -294,7 +297,7 @@ export interface Talk extends TalkState {
   dropNote: () => void;
   /** The answer being said, by its words alone. */
   saying: { words: string; state: 'opening' | 'on' } | null;
-  sayAloud: (words: string) => void;
+  sayAloud: (words: string, voice?: string) => void;
   hush: () => void;
   /** Whether one can speak here. */
   voice: boolean;
@@ -305,6 +308,10 @@ export interface Talk extends TalkState {
   startCall: () => Promise<void>;
   hangUp: () => void;
   mute: (muted: boolean) => void;
+  /** Opens the camera of the call on one side, or closes it. */
+  see: (side: Side | null) => void;
+  /** Gives what the camera sees now. */
+  snap: () => void;
   open: boolean;
   setOpen: (open: boolean) => void;
   /** Whether the installation has an AI: undefined until known. */

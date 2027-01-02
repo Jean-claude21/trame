@@ -23,6 +23,7 @@ import { summaryOf } from './format.ts';
 import { Markdown } from '@/render/Markdown.tsx';
 import { useOpenEntry } from './open.ts';
 import { CallEnd, CallView } from './Calling.tsx';
+import { EyesButton, EyesView } from './Eyes.tsx';
 import { Strand } from './Strand.tsx';
 import {
   drawings,
@@ -65,6 +66,7 @@ const WORK: Record<string, () => string> = {
   delegate: m.talk_w_delegate,
   upload: m.talk_w_write,
   keep_file: m.talk_w_write,
+  take_photo: m.talk_w_photo,
   decide: m.talk_w_write,
   shape: m.talk_w_shape,
   manage: m.talk_w_manage,
@@ -125,6 +127,7 @@ export function TalkView({ page = false }: Readonly<{ page?: boolean }>) {
         ) : null}
         <div className="talk-say">
           <Words />
+          <EyesView />
           <AiNearEnd />
           <Field />
         </div>
@@ -229,6 +232,7 @@ function CallBar({ call: c }: Readonly<{ call: Call }>) {
       >
         <Icon name={c.muted ? 'i-micoff' : 'i-mic'} />
       </button>
+      <EyesButton className="iconbtn" />
       <button
         className="iconbtn hang"
         type="button"
