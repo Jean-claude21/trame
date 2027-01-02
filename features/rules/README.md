@@ -12,10 +12,10 @@ Une routine faite de règles (spec 104) : **quand**, **si**, **faire**, avec que
 - L'essai relit trente jours avec la même lecture que le vrai passage. Il n'écrit rien et n'envoie rien.
 - Dix accords de suite : Trame propose de la laisser faire seule. Une erreur, un refus ou une annulation ramène à demander.
 
-| Fichier          | Ce qu'il contient                                    |
-| ---------------- | ---------------------------------------------------- |
-| `domain.ts`      | Les décisions pures                                  |
-| `sources.ts`     | Ce qui a réveillé une règle, pour l'essai ou en vrai |
+| Fichier          | Ce qu'il contient                                     |
+| ---------------- | ----------------------------------------------------- |
+| `domain.ts`      | Les décisions pures                                   |
+| `sources.ts`     | Ce qui a réveillé une règle, pour l'essai ou en vrai  |
 | `application.ts` | Ce qui réveille les règles, leur départ, la confiance |
-| `taking.ts`      | Un cas pris, une seule fois, dans ses limites        |
-| `press.ts`       | L'essai, les boutons, les cas qui attendent un oui   |
+| `taking.ts`      | Un cas pris, une seule fois, dans ses limites         |
+| `press.ts`       | L'essai, les boutons, les cas qui attendent un oui    |
