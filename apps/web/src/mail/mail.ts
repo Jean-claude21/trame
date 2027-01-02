@@ -134,22 +134,6 @@ export function useSorting(space: string, boxes: number, onFound: () => Promise<
   return { reading, last, sort };
 }
 
-/** The number of messages that wait for an answer, read again after a write. */
-export function useWaitingMail(revision: number): number {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let here = true;
-    call<{ count: number }>('GET', '/v1/me/mail/waiting').then(
-      (r) => here && setCount(r.count),
-      () => undefined,
-    );
-    return () => {
-      here = false;
-    };
-  }, [revision]);
-  return count;
-}
-
 export const groupsOf = (items: MailItem[]) =>
   [
     { name: m.mail_to_answer(), items: items.filter((i) => i.kind === 'reply') },

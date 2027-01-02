@@ -4,6 +4,7 @@ export {
   aboutRead,
   GESTURES,
   LEVELS,
+  SAID,
   Step,
   WorkInput,
   wrongStep,

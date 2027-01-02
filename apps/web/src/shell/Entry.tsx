@@ -73,7 +73,7 @@ export function Entry({
         <LangSwitch signedIn={signedIn} />
       </header>
       <main className={wide ? 'auth-card wide' : 'auth-card'}>
-        <Mascot kind="weaver" mood="listen" className="auth-bird" />
+        <Mascot kind="panda" mood="listen" className="auth-pal" />
         {children}
       </main>
       <LegalFoot />

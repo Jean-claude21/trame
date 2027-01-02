@@ -24,6 +24,8 @@ import {
   type Structure,
   type FileItem,
   fileUrl,
+  type MailState,
+  NO_MAIL,
 } from './api.ts';
 import { openTrame } from '@/companion/desk.ts';
 import { errorText } from '@/account/errors.ts';
@@ -56,6 +58,7 @@ export interface Console {
   files: FileItem[];
   /** What other people share with the person (spec 086). */
   shared: SharedRow[];
+  mail: MailState;
   /** Reloads every loader of the screen after a write. */
   refresh: () => Promise<void>;
   /** Counts the reloads: a sheet that reads on its own follows a write or an undo. */
@@ -102,6 +105,7 @@ export function ConsoleProvider({
   structure,
   files,
   shared = [],
+  mail = NO_MAIL,
   children,
 }: Readonly<{
   viewer: MeResponse;
@@ -110,6 +114,7 @@ export function ConsoleProvider({
   structure: Structure;
   files: FileItem[];
   shared?: SharedRow[];
+  mail?: MailState;
   children: ReactNode;
 }>) {
   const router = useRouter();
@@ -209,6 +214,7 @@ export function ConsoleProvider({
         structure,
         files,
         shared,
+        mail,
         refresh,
         revision,
         toast: show,

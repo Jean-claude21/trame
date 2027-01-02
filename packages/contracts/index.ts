@@ -27,7 +27,7 @@ export const MeResponse = z.object({
   name: z.string().nullable(),
   role: z.enum(['member', 'admin']),
   locale: z.enum(['fr', 'en']),
-  mascot: z.enum(['weaver', 'ball', 'cat']),
+  mascot: z.enum(['panda', 'weaver', 'ball', 'cat']),
   /** The faces of a shared space beside its name, and which photo they gave (spec 119). */
   faces: z.boolean(),
   photo: z.string().nullable(),

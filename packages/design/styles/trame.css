@@ -2909,7 +2909,7 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .vrow{flex-wrap:wrap}.vrow .vts{flex:1 1 100%}.vtools{width:100%}.vtools .dash-top{justify-content:flex-start;margin-left:-12px}.vtools .dash-top .sp{display:none}
 }
 
-/* 122 talk: one reading column, the bird beside what it says, cards without lines, the same field as the dock */
+/* 122 talk: one reading column, the mascot beside what it says, cards without lines, the same field as the dock */
 .talk{--col:750px;--in:62px;--side:max(18px,calc((100% - var(--col))/2))}
 .talk-h{height:auto;min-height:58px;gap:8px;padding:10px 10px 6px 18px;border-bottom:0}
 .page.talk>.talk-h{padding:26px var(--side) 10px}.talk.shows{--side:28px}
@@ -2920,16 +2920,16 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .talk-past{top:calc(100% - 2px);right:max(10px,calc(var(--side) - 0px));width:min(380px,calc(100% - 20px));max-height:min(480px,60vh);padding:10px;border:0;border-radius:26px}
 .talk-find{border:0;background:var(--popover);box-shadow:inset 0 0 0 40px var(--section);border-radius:var(--pill);padding:0 14px}.talk-find:focus-within{outline:2px solid var(--focus)}
 .talk-past li{border-radius:16px}
-.talk-bird{display:block;flex:none}.talk-bird svg{display:block;width:100%;height:100%}
+.talk-pal{display:block;flex:none}.talk-pal svg{display:block;width:100%;height:100%}
 .words{scrollbar-gutter:stable both-edges;padding:14px max(8px,calc(var(--side) - 10px)) 34px;mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
 .wlist{gap:28px}
 .words .me{max-width:min(78%,560px);padding:12px 20px;border-radius:24px 24px 8px;background:var(--acc-fill);color:var(--on-acc);font-size:16.5px;line-height:1.45}
 .words .me .gave{color:inherit}
 .itsays:not(.alone){position:relative;gap:16px;padding-left:var(--in)}
-.itsays>.talk-bird{position:absolute;left:-4px;top:-12px;width:52px;height:52px}
+.itsays>.talk-pal{position:absolute;left:-4px;top:-12px;width:52px;height:52px}
 .itsays+.itsays{margin-top:-10px}
 .itsays .mdown{font-size:17px;line-height:1.6}
-.words .job{gap:12px;margin-top:22px;font-size:16px;color:var(--text-2)}.words .job .talk-bird{width:52px;height:52px;margin:-8px 2px -8px -4px}
+.words .job{gap:12px;margin-top:22px;font-size:16px;color:var(--text-2)}.words .job .talk-pal{width:52px;height:52px;margin:-8px 2px -8px -4px}
 .drawn{width:100%;border:0;border-radius:var(--r4);background:var(--section)}.drawn-in{padding:22px 24px}
 .drawn .vis h3{font:600 18px/1.35 var(--head);letter-spacing:0}
 .drawn .acts-d{border-top:0;padding:0 18px 14px}
@@ -2950,14 +2950,14 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .ans-acts{flex-wrap:wrap;gap:2px;margin:-4px 0 0 -12px}.ans-acts .btn{padding:0 12px;color:var(--text-2);font-weight:450}.ans-acts .ico{width:16px;height:16px}
 .followed{margin-top:0}.followed-wrong{padding:16px 20px;border-radius:var(--r3);background:var(--butter)}
 .talk-start{min-height:100%;align-items:center;justify-content:center;text-align:center;gap:10px;padding-bottom:20px}
-.talk-start .talk-bird{width:112px;height:112px}
+.talk-start .talk-pal{width:112px;height:112px}
 .talk-start h1{font:600 30px/1.2 var(--head);letter-spacing:-.01em;margin:0}
 .talk-start p{font-size:16.5px;letter-spacing:0;color:var(--text-2);margin:0 0 12px}
 .talk-start button{border:0;border-radius:var(--pill);padding:12px 20px;background:var(--section);color:var(--text);font-size:15.5px}.talk-start button:hover{background:var(--sec)}
 .words:has(.talk-start) .wlist{display:none}
 .tfield{align-items:center;gap:2px;margin:0 14px 14px;padding:8px 8px 8px 12px;border:0;border-radius:30px;background:var(--popover);box-shadow:var(--sh-pop)}
 .tfield:focus-within{outline:2px solid var(--focus);outline-offset:0}
-.tfield .talk-bird{width:38px;height:38px;margin-right:4px}
+.tfield .talk-pal{width:38px;height:38px;margin-right:4px}
 .tfield textarea{font-size:16px;padding:8px 6px}
 .tfield .iconbtn[type=submit]{width:42px;height:42px;margin-left:4px}.tfield .iconbtn[type=submit] .ico{transform:rotate(180deg)}
 .page.talk .tfield,.talk:not(.shows).page .tfield{width:min(690px,calc(100% - 28px));margin:0 auto 24px}
@@ -2967,10 +2967,10 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 @container talk (min-width:860px){.talk:not(.shows) :is(.words){width:100%;margin:0}.shows .talk-see{border-color:var(--line)}}
 @container talk (max-width:620px){
 .talk-h,.page.talk>.talk-h{padding:10px 10px 6px 18px}.talk-b{width:40px;padding:0;min-height:40px;background:none}.talk-b span{display:none}.talk-h{gap:0}
-.words{padding-inline:8px}.itsays:not(.alone){padding-left:0}.itsays>.talk-bird{position:static;width:40px;height:40px;margin:-4px 0 -12px -4px}
+.words{padding-inline:8px}.itsays:not(.alone){padding-left:0}.itsays>.talk-pal{position:static;width:40px;height:40px;margin:-4px 0 -12px -4px}
 .words .me{max-width:88%;font-size:16px;padding:10px 17px}.itsays .mdown{font-size:16px}.drawn-in{padding:16px 18px}
-.talk-start .talk-bird{width:88px;height:88px}.talk-start h1{font-size:24px}
-.tfield .talk-bird{display:none}.tfield{padding-left:8px}.tfield textarea{flex:1 0 100%;order:-1;padding:6px 10px}.tfield .iconbtn:nth-of-type(2){margin-right:auto}
+.talk-start .talk-pal{width:88px;height:88px}.talk-start h1{font-size:24px}
+.tfield .talk-pal{display:none}.tfield{padding-left:8px}.tfield textarea{flex:1 0 100%;order:-1;padding:6px 10px}.tfield .iconbtn:nth-of-type(2){margin-right:auto}
 }
 @media (max-width:760px){.talk.page{--side:16px}.page.talk .tfield{margin:0 auto 10px;width:calc(100% - 20px)}.talkbox{border-radius:0}.talk-b{width:44px;min-height:44px}.ans-acts .btn{min-height:44px}}
 .home .lines{grid-template-columns:minmax(0,1fr)}
@@ -2991,7 +2991,7 @@ button.val-file:hover span{text-decoration:underline;text-underline-offset:3px}
 .set{--set-bg:color-mix(in oklab,var(--acc-fill) 6%,var(--panel))}
 .set-autos{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:4px}.set-autos li{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:1.35}.set-autos li>span{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .set .sw,.settings .sw,.set-autos .sw{width:44px;height:26px;border-radius:13px}.set .sw::after,.settings .sw::after{top:3px;left:21px;width:20px;height:20px}.set .sw.off::after,.settings .sw.off::after{left:3px}
-.set-bird{width:120px;height:120px;margin:0 auto;border-radius:50%;background:var(--peach);display:grid;place-items:center}.set-bird svg{width:104px;height:104px}
+.set-pal{width:120px;height:120px;margin:0 auto;border-radius:50%;background:var(--peach);display:grid;place-items:center}.set-pal svg{width:104px;height:104px}
 .set .face{width:72px;height:72px;font-size:28px}.set .faces .face{width:62px;height:62px;font-size:22px;box-shadow:0 0 0 4px var(--set-bg)}.set .faces .face+.face{margin-left:-14px}
 .set-who{display:grid;gap:8px;justify-items:start;min-width:0}.set-who b{font:600 19px/1.3 var(--head);overflow-wrap:anywhere}.set-who small{color:var(--text-2);font-size:14.5px}.set .seg{background:var(--panel)}.set .seg button.on{background:var(--lav)}
 .set .ring .ring-d{stroke:var(--green)}
@@ -3060,7 +3060,7 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .askapp-pick i{display:grid;place-items:center;width:60px;height:60px;border-radius:50%}.askapp-pick .ico{width:26px;height:26px}
 .first-day>.askapp{justify-items:center;text-align:center;margin-bottom:34px}.first-day .askapp-f{text-align:left}.first-day .askapp-pick{justify-content:center}
 .wsteps{border:0;background:none}.wsteps .wstep{border:0;padding:12px 0;gap:18px}.wstep .wn{width:36px;height:36px;border:0;border-radius:50%;background:var(--sec);font:600 16px var(--head)}.wstep.ok .wn{background:var(--green);color:var(--on-acc)}.wstep b{font-size:16px}.wstep small{font-size:14.5px;color:var(--text-2)}
-.auth-card{border:0;border-radius:var(--r4);padding:30px 34px 32px;box-shadow:none}.auth-card h1{font:600 30px/1.15 var(--head)}.auth-bird{display:block;width:84px;height:84px;margin:0 0 8px -8px}
+.auth-card{border:0;border-radius:var(--r4);padding:30px 34px 32px;box-shadow:none}.auth-card h1{font:600 30px/1.15 var(--head)}.auth-pal{display:block;width:84px;height:84px;margin:0 0 8px -8px}
 @media (max-width:760px){.auth-card{padding:24px 22px}.askapp-pick{display:grid;grid-template-columns:1fr 1fr}.askapp-pick button{width:auto}}
 .askapp{justify-items:center;text-align:center}.askapp>.mascot{display:block;width:120px;height:120px}.askapp>h1{display:grid;gap:2px;margin:0;font:600 40px/1.15 var(--head);letter-spacing:-.02em;text-wrap:balance}.askapp>h1 label{font:inherit}
 .askapp-f{text-align:left}.askapp-pick{justify-content:center}.first-day>.lede{margin:-4px 0 10px;text-align:left}
@@ -3076,3 +3076,50 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 @media (max-width:760px){.filterbar{padding-inline:14px}}
 .apt-s{margin:0;color:var(--text-2);font-size:16px}.typesbar .field-inline .muted{white-space:nowrap}
 @media (max-width:760px){.dash-g>.dash-b:is(.w-s,.w-m,.w-l){grid-column:1}}
+
+/* The bar folded to its icons, and the name of what is pointed at beside it (spec 127). */
+.side{transition:width var(--dur-slow) var(--ease-enter)}
+.side-brand{flex:1}
+.fold{width:34px;height:34px;color:var(--text-2);margin-right:-4px}
+.yes>.ico{display:none}
+.yes>span:first-of-type{flex:1;text-align:left}
+.side.min{width:72px;padding-left:10px;padding-right:10px}
+.side.min .side-head{flex-direction:column;gap:6px;padding:0 0 8px}
+.side.min .fold{margin:0;width:40px;height:40px}
+.side.min :is(.side-brand,.spn,.side-sec>span,.ni small),.side.min .spsw>.ico,.side.min .queue>span{display:none}
+.side.min .ni{position:relative;justify-content:center;padding:0;gap:0}
+.side.min .ni>span:not(.cnt,.hmark,.face,.faces,.spdot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.side.min .ni>.ico,.side.min .fold .ico,.side.min .side-sec .ico{width:20px;height:20px}
+.side.min .ni>.cnt{position:absolute;top:1px;right:3px;margin:0}
+.side.min .spsw{justify-content:center;padding:4px 0}
+.side.min .side-sec{justify-content:center;padding:6px 0 2px}
+.side.min .side-sec a{margin:0}
+.side.min .side-me{flex-direction:column;gap:6px;padding-top:4px}
+.side.min .side-me .ni{flex:none}
+.side.min .yes{position:relative;width:42px;min-height:42px;align-self:center;justify-content:center;padding:0;border-radius:50%}
+.side.min .yes>.ico{display:block}
+.side.min .yes>span:first-of-type{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.side.min .yes>.cnt{position:absolute;top:-4px;right:-6px;margin:0;box-shadow:0 0 0 2px var(--bg)}
+.side.min .spl{position:fixed;left:80px;top:62px;width:260px;max-height:calc(100vh - 90px);overflow-y:auto;margin:0;padding:8px;border:0;border-radius:var(--r3);background:var(--popover);box-shadow:var(--sh-pop);z-index:46}
+.side.min .spl .ni{justify-content:flex-start;gap:11px;padding:2px 12px}
+.side.min .spl .ni>span:not(.cnt,.hmark,.face,.faces,.spdot){position:static;width:auto;height:auto;clip-path:none}
+.side-name{position:fixed;z-index:47;left:78px;transform:translateY(-50%);max-width:260px;padding:7px 12px;border-radius:12px;background:var(--text);color:var(--bg);font-size:14px;line-height:1.3;font-weight:500;pointer-events:none}
+@media (max-width:760px){.side-name{display:none}}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+/* A message to answer on the home page, its answer ready under it. */
+/* Mail: each message is a card of its own, and its ready answer a lighter card inside. */
+.blk.mail{display:grid;gap:10px;padding:0;border:0;background:none;overflow:visible}
+.blk.mail>.ml,.blk.mail>.mail-wait{border:0;border-radius:24px;background:var(--section)}
+.blk.mail a.ml:hover,.blk.mail button.ml:hover{background:var(--sec)}.blk.mail>.mail-wait>.ml{border:0;border-radius:24px}
+.mail-ans{margin:0 14px 14px 44px;padding:12px 14px;border-radius:18px;background:var(--panel);display:grid;gap:10px}
+.mail-ans p{white-space:pre-line;max-width:68ch;line-height:1.5;color:var(--text)}
+.mail-ans p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
+.mail-ans .acts{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:760px){.mail-ans{margin-left:14px}.mail-ans .btn{min-height:44px}}
+
+/* Cards of one panel stand apart, and one outline is enough for a field. */
+.sheet.mail .sh-b>.boxc+.boxc,.sheet.mail .sh-b>.boxc+.any{margin-top:10px}
+.srows+.srows,.srows+.srow,.srow+.srows{margin-top:10px}
+.tfield textarea:focus-visible,.comp-type input:focus-visible{outline:0}
+.srows+.blk{margin-top:10px}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
-import { useWaitingMail } from '@/mail/index.ts';
 import { useConsole } from './context.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { PINS_TOLD, useToolPins, useTopicPins } from './pins.ts';
@@ -17,10 +16,10 @@ const EVERY_DAY = [
   { key: 'home', to: '/s/$space', icon: 'i-home', name: m.nav_home },
   { key: 'talk', to: '/s/$space/talk', icon: 'i-chat', name: m.nav_talk },
   { key: 'agenda', to: '/s/$space/agenda', icon: 'i-cal', name: m.nav_agenda },
-  { key: 'mail', to: '/s/$space/mail', icon: 'i-mail', name: m.nav_mail },
 ] as const satisfies readonly Page[];
 /** On the page « Everything else »: each can be pinned in the bar (specs 095, 117). */
 export const TOOLS = [
+  { key: 'mail', to: '/s/$space/mail', icon: 'i-mail', name: m.nav_mail, hint: m.nav_mail_hint },
   { key: 'all', to: '/s/$space/all', icon: 'i-layers', name: m.nav_views, hint: m.nav_views_hint },
   { key: 'map', to: '/s/$space/map', icon: 'i-merge', name: m.nav_map, hint: m.nav_map_hint },
   {
@@ -39,6 +38,9 @@ export const TOOLS = [
   },
 ] as const satisfies readonly (Page & { hint: () => string })[];
 
+/** Pinned by themselves: the mail, once a mailbox is connected. */
+export const ownTools = (mail: { boxes: number }) => (mail.boxes ? ['mail'] : []);
+
 /** A pin set on « Everything else » shows at once in the bar. */
 function useTold() {
   const [, again] = useState(0);
@@ -51,10 +53,9 @@ function useTold() {
 
 /** The pages of every day, and the tools pinned. */
 export function BarPages({ path }: Readonly<{ path: string }>) {
-  const { space, revision } = useConsole();
+  const { space, mail } = useConsole();
   const base = `/s/${space.id}`;
-  const waiting = useWaitingMail(revision);
-  const tools = useToolPins();
+  const tools = useToolPins(ownTools(mail));
   useTold();
   const at = (key: string) =>
     path.replace(/\/$/, '') === (key === 'home' ? base : `${base}/${key}`);
@@ -70,9 +71,9 @@ export function BarPages({ path }: Readonly<{ path: string }>) {
         >
           <Icon name={p.icon} />
           <span>{p.name()}</span>
-          {p.key === 'mail' && waiting ? (
+          {p.key === 'mail' && mail.count ? (
             <span className="cnt" title={m.mail_to_answer()}>
-              {waiting}
+              {mail.count}
             </span>
           ) : null}
         </Link>

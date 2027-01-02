@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { useConsole } from './context.tsx';
@@ -10,6 +10,8 @@ import { PhoneBar, PhoneTitle } from './Phone.tsx';
 import { initial, NewSpace, SpaceRows } from './Spaces.tsx';
 import { CallButton, Plus } from './Plus.tsx';
 import { BarPages, BarTopics } from './Bar.tsx';
+import { FoldButton, FoldedName } from './Fold.tsx';
+import { useFolded } from './pins.ts';
 import { Dock, DOCK } from './Dock.tsx';
 import { Face, Faces, myPhoto } from './Face.tsx';
 import { Yes } from './Yes.tsx';
@@ -85,6 +87,8 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const [palette, setPalette] = useState(false);
   const [mac, setMac] = useState(false);
   const base = `/s/${space.id}`;
+  const { folded, fold } = useFolded();
+  const side = useRef<HTMLElement>(null);
 
   const talk = useTalk();
   const { open: talking, setOpen: setTalking } = talk;
@@ -206,14 +210,20 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   return (
     <>
       <div className="win">
-        <aside className="side" aria-label={m.nav_label()}>
+        <aside
+          id="side"
+          ref={side}
+          className={`side${folded ? ' min' : ''}`}
+          aria-label={m.nav_label()}
+        >
           <div className="side-head">
             <Link className="mark" to="/" aria-label={m.brand_home()}>
               <svg aria-hidden="true">
                 <use href="#m-trame" />
               </svg>
             </Link>
-            Trame
+            <span className="side-brand">Trame</span>
+            <FoldButton folded={folded} onFold={fold} />
           </div>
           <div className="side-scroll">
             <div>
@@ -231,6 +241,9 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 <span className="spn">{space.name}</span>
                 <Icon name="i-down" />
               </button>
+              {switcher && folded ? (
+                <div className="menu-catch" onClick={() => setSwitcher(false)} />
+              ) : null}
               {switcher ? (
                 <div className="spl">
                   <SpaceRows
@@ -312,6 +325,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
             </div>
           </div>
         </aside>
+        {folded ? <FoldedName bar={side} /> : null}
         <div className="frame">
           <header className="top">
             {top ? (

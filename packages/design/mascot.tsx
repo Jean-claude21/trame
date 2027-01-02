@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
-/** Trame's faces (validated drawings, 2026-12-24) and what each is doing. */
-export const MASCOT_KINDS = ['weaver', 'ball', 'cat'] as const;
+/** Trame's faces (validated drawings, 2026-12-24; the panda, 2027-01-02) and what each is doing. */
+export const MASCOT_KINDS = ['panda', 'weaver', 'ball', 'cat'] as const;
 export type MascotKind = (typeof MASCOT_KINDS)[number];
 /** `quiet`: in the middle of speaking, the mouth closed between two sounds. */
 export type Mood = 'rest' | 'listen' | 'think' | 'speak' | 'quiet' | 'joy';
@@ -183,7 +183,91 @@ const Cat = ({ mood }: Readonly<{ mood: Mood }>) => (
   </>
 );
 
-const DRAWN = { weaver: Weaver, ball: Ball, cat: Cat };
+/** What holds its dark parts apart from a dark page. */
+const RIM = '#5a60c4';
+const EDGE = '#c9cbf3';
+const FUR = '#ffffff';
+
+function PandaMouth({ mood }: Readonly<{ mood: Mood }>) {
+  if (mood === 'speak')
+    return (
+      <>
+        <path
+          d="M90 115 h20 a10 12 0 0 1 -20 0z"
+          fill={NIGHT}
+          stroke={NIGHT}
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+        <ellipse cx="100" cy="122.5" rx="5" ry="2.8" fill={ORANGE} />
+      </>
+    );
+  if (mood === 'think')
+    return <path d="M95 118 h10" stroke={NIGHT} strokeWidth="4.5" strokeLinecap="round" />;
+  if (mood === 'listen') return <circle cx="100" cy="119" r="4.5" fill={NIGHT} />;
+  return (
+    <path
+      d="M100 109 v4 M89 113 q5.5 8 11 0 q5.5 8 11 0"
+      fill="none"
+      stroke={NIGHT}
+      strokeWidth="4.2"
+      {...round}
+    />
+  );
+}
+
+/** The panda: a woven scarf, and its thread that goes on. */
+const Panda = ({ mood }: Readonly<{ mood: Mood }>) => {
+  const arms =
+    mood === 'joy'
+      ? 'M62 148 C42 146 28 136 22 122 M138 148 C158 146 172 136 178 122'
+      : 'M62 144 C48 149 43 159 49 169 M138 144 C152 149 157 159 151 169';
+  const dark = { fill: NIGHT, stroke: RIM, strokeWidth: 2.5 };
+  const light = { fill: FUR, stroke: EDGE, strokeWidth: 3 };
+  return (
+    <>
+      <path d="M58 134 C44 176 66 186 100 186 C134 186 156 176 142 134z" {...light} />
+      <ellipse cx="100" cy="164" rx="25" ry="17" fill="#e6e7fb" />
+      <ellipse cx="74" cy="182" rx="17" ry="9.5" {...dark} />
+      <ellipse cx="126" cy="182" rx="17" ry="9.5" {...dark} />
+      <path d={arms} fill="none" stroke={RIM} strokeWidth="23" {...round} />
+      <path d={arms} fill="none" stroke={NIGHT} strokeWidth="18" {...round} />
+      <path d="M58 130 C74 144 126 144 142 130 L146 142 C128 157 72 157 54 142z" fill={YELLOW} />
+      <path
+        d="M70 141 l-2 8 M85 145 l-1 8 M100 146 v8 M115 145 l1 8 M130 141 l2 8"
+        stroke={ORANGE}
+        strokeWidth="3"
+        {...round}
+      />
+      <path
+        d="M142 137 C158 148 180 138 175 126 C170 116 157 124 165 136 C172 147 184 147 194 139"
+        fill="none"
+        stroke={INDIGO}
+        strokeWidth="5.5"
+        {...round}
+      />
+      <circle cx="52" cy="42" r="21" {...dark} />
+      <circle cx="148" cy="42" r="21" {...dark} />
+      <circle cx="53" cy="44" r="10" fill={INDIGO} />
+      <circle cx="147" cy="44" r="10" fill={INDIGO} />
+      <path
+        d="M100 28 C142 28 166 56 166 88 C166 120 138 138 100 138 C62 138 34 120 34 88 C34 56 58 28 100 28z"
+        {...light}
+      />
+      <path
+        d="M58 76 C64 64 84 64 89 78 C93 92 84 106 70 107 C55 108 50 90 58 76z M142 76 C136 64 116 64 111 78 C107 92 116 106 130 107 C145 108 150 90 142 76z"
+        fill={NIGHT}
+      />
+      <ellipse cx="51" cy="113" rx="8.5" ry="5.5" fill="#ffb9a3" />
+      <ellipse cx="149" cy="113" rx="8.5" ry="5.5" fill="#ffb9a3" />
+      <Eyes y={86} gap={25} r={12.5} mood={mood} />
+      <path d="M92.5 101.5 q7.5 -4.5 15 0 q-1.5 7 -7.5 8 q-6 -1 -7.5 -8z" fill={NIGHT} />
+      <PandaMouth mood={mood} />
+    </>
+  );
+};
+
+const DRAWN = { panda: Panda, weaver: Weaver, ball: Ball, cat: Cat };
 
 /** The face, at the size its place gives it. What it is doing is also said in words beside it. */
 export function Mascot({

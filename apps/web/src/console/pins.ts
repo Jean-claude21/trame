@@ -30,13 +30,30 @@ function usePins(name: string) {
   };
 }
 
-/** The tools pinned in the bar: views, map, files, skills. */
-export function useToolPins() {
+/**
+ * The tools pinned in the bar. Those of `own` are there by themselves, such as the mail once a mailbox is
+ * connected: for them the cookie keeps the « no ».
+ */
+export function useToolPins(own: readonly string[] = []) {
   const { pins, set } = usePins('trame_bar');
-  const on = (key: string) => (pins ?? []).includes(key);
+  const all = pins ?? [];
+  const kept = (key: string) => (own.includes(key) ? `no${key}` : key);
   return {
-    on,
-    toggle: (key: string) => set(on(key) ? pins!.filter((k) => k !== key) : [...(pins ?? []), key]),
+    on: (key: string) => all.includes(kept(key)) !== own.includes(key),
+    toggle: (key: string) =>
+      set(all.includes(kept(key)) ? all.filter((k) => k !== kept(key)) : [...all, kept(key)]),
+  };
+}
+
+/** The bar folded to its icons (spec 127). */
+export function useFolded() {
+  const [folded, setFolded] = useState(() => kept('trame_side')?.[0] === 'min');
+  return {
+    folded,
+    fold(next: boolean) {
+      document.cookie = `trame_side=${next ? 'min' : ''}; path=/; max-age=34560000; samesite=lax`;
+      setFolded(next);
+    },
   };
 }
 

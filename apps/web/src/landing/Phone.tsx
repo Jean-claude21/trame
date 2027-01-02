@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { c, useFirstSight, useStill } from './motion.ts';
 import {
   BarList,
-  Bird,
+  Pal,
   Find,
   Mark,
   Mic,
@@ -122,7 +122,7 @@ export function PhoneCall({ t }: Readonly<{ t: LandingTexts }>) {
               </div>
               <div className={c('call')} aria-live={playing ? 'off' : 'polite'}>
                 <div className={c('cv-top')}>
-                  <Bird mood={(['listen', 'think', 'speak'] as const)[at.beat]!} />
+                  <Pal mood={(['listen', 'think', 'speak'] as const)[at.beat]!} />
                   <div>
                     <p className={at.beat ? undefined : c('asks')}>
                       {[turn.q, turn.think, turn.say][at.beat]}

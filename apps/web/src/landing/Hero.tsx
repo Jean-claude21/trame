@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Ask } from './Ask.tsx';
 import { c, useStill } from './motion.ts';
-import { Bird, Down } from './parts.tsx';
+import { Pal, Down } from './parts.tsx';
 import type { LandingTexts } from './texts.ts';
 import { TrialCard, type Trial } from './trial/index.ts';
 
@@ -50,7 +50,7 @@ export function Hero({
 }>) {
   return (
     <section className={c('hero', trial && 'on')}>
-      <Bird mood={!trial ? 'rest' : trial.tried ? 'speak' : 'listen'} />
+      <Pal mood={!trial ? 'rest' : trial.tried ? 'speak' : 'listen'} />
       <h1>
         <span>{t.h1}</span> <span className={c('vh')}>{t.words[0]}</span>
         <Turning words={t.words} held={held} />

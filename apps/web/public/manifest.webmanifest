@@ -5,8 +5,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f3f3f1",
-  "theme_color": "#4a50d6",
+  "background_color": "#f0f0fd",
+  "theme_color": "#4b50d9",
   "shortcuts": [
     {
       "name": "Appeler · Call",

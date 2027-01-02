@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { AppError, withAccount, withSystem, type Database, type Vault } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import {
+  AGAIN,
   awakeUntil,
   BoxState,
   compared,
@@ -10,6 +11,7 @@ import {
   hostOf,
   IDLE_SECONDS,
   KEPT_DAYS,
+  notThereYet,
   pageText,
   readAnswer,
   SitePatch,
@@ -229,7 +231,12 @@ export async function browse(
       seen: { at: state?.at ?? '', title: state?.title ?? '', wait: 'asked' },
     };
   }
-  const answer = readAnswer(await ask(deps, account.id, row, '/do', gesture));
+  let answer = readAnswer(await ask(deps, account.id, row, '/do', gesture));
+  // A machine just made answers before its network does: the page is opened again (spec 127).
+  for (let n = 0; n < AGAIN && gesture.do === 'open' && notThereYet(answer); n++) {
+    await new Promise((done) => setTimeout(done, 1500));
+    answer = readAnswer(await ask(deps, account.id, row, '/do', gesture));
+  }
   // The page may have led elsewhere: a paused site is not read by a detour.
   if (answer?.ok) {
     const there = hostOf(answer.at);

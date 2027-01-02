@@ -8,7 +8,7 @@ import {
   AIS,
   Back,
   BarList,
-  Bird,
+  Pal,
   Face,
   Faq,
   Head,
@@ -286,7 +286,7 @@ export function HowPage({
         <div className={c('two flip')}>
           <div className={c('res callr')} aria-live="polite">
             <div className={c('callb')}>
-              <Bird mood="speak" />
+              <Pal mood="speak" />
               <p>{t.asks[asked]!.say}</p>
             </div>
             <Answer asked={t.asks[asked]!} />

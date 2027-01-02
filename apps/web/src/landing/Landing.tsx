@@ -4,7 +4,7 @@ import type { Capabilities } from './caps.ts';
 import { PublicFrame } from './Frame.tsx';
 import { Hero } from './Hero.tsx';
 import { c } from './motion.ts';
-import { AIS, Bird, Clip, Face, Faq, Go, Head, Plans, Row, Thing, Tick } from './parts.tsx';
+import { AIS, Pal, Clip, Face, Faq, Go, Head, Plans, Row, Thing, Tick } from './parts.tsx';
 import { PhoneCall } from './Phone.tsx';
 import { takeSaid } from './said.ts';
 import { LANDING, type LandingTexts, type Lang } from './texts.ts';
@@ -188,7 +188,7 @@ function YourYes({ t }: Readonly<{ t: LandingTexts }>) {
 /** The end of the public pages: the first question again. */
 export const End = ({ t, onAsk }: Readonly<{ t: LandingTexts; onAsk: (said: string) => void }>) => (
   <section className={c('end')}>
-    <Bird mood="listen" />
+    <Pal mood="listen" />
     <h2>{t.end}</h2>
     <Ask t={t} onAsk={onAsk} />
   </section>

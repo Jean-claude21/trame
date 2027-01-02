@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@trame/design';
 import { call, canApply, type Change } from './api.ts';
 import { useConsole } from './context.tsx';
 import { Decisions } from './Decisions.tsx';
@@ -52,7 +53,8 @@ export function Yes() {
         aria-haspopup="dialog"
         onClick={() => setOpen(!open)}
       >
-        {name}
+        <Icon name="i-check" />
+        <span>{name}</span>
         <span className="cnt">{count}</span>
       </button>
       {open ? (

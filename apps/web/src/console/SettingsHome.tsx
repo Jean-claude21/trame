@@ -290,7 +290,7 @@ function MyAi() {
             : m.settings_ai_trame()
       }
     >
-      <span className="set-bird">
+      <span className="set-pal">
         <Mascot kind={viewer.mascot} mood="listen" />
       </span>
     </Tile>

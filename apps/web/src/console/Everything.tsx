@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { SharedLink } from '@/shares/SharedLink.tsx';
 import { canApply } from './api.ts';
-import { TOOLS } from './Bar.tsx';
+import { ownTools, TOOLS } from './Bar.tsx';
 import { useConsole } from './context.tsx';
 import { allHolders, HolderLink, HolderMark } from './holders.tsx';
 import { useToolPins, useTopicPins } from './pins.ts';
@@ -25,13 +25,13 @@ function Pin({ on, name, onPin }: Readonly<{ on: boolean; name: string; onPin: (
 
 /** Every topic and list, what is shared, and the tools; each to pin in the bar (spec 117). */
 export function Everything() {
-  const { space, structure, shared } = useConsole();
+  const { space, structure, shared, mail } = useConsole();
   const holders = allHolders(structure);
   const topics = useTopicPins(
     space.id,
     holders.map((h) => h.id),
   );
-  const tools = useToolPins();
+  const tools = useToolPins(ownTools(mail));
   return (
     <>
       <PageHead title={m.nav_rest()}>

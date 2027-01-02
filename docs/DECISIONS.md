@@ -1258,3 +1258,13 @@ Pris le 02/01/2027 (spec 125).
 - **Un nouveau sujet montré avec ses exemples se propose**, même s'il ne range encore rien : c'est ce qui était demandé.
 - **Tout ce qui ne va pas est dit en une seule réponse** : une remarque à la fois, l'assistant abandonnait avant la dernière.
 - **Un outil en panne se dit**, il n'arrête pas la réponse.
+
+## D-118 — Une barre courte qui se replie, et un assistant qui ne décide pas seul
+
+Pris le 02/01/2027 (spec 127).
+
+- **Trois pages de tous les jours dans la barre** : Accueil, Parler, Agenda. Le courrier n'y vient qu'avec une boîte branchée.
+- **La barre se replie sur ses icônes**, le choix est gardé par l'appareil.
+- **Une routine qui agit seule demande les mots de la personne** : sans eux, l'assistant la règle sur « demande-moi ».
+- **Une routine sans condition le dit** : « à chaque entrée » ne peut plus arriver par oubli.
+- **Le panda est le visage par défaut** ; les trois autres restent au choix.

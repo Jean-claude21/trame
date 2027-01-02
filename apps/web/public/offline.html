@@ -3,129 +3,197 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#4a50d6" />
+    <meta name="theme-color" content="#f0f0fd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14152a" media="(prefers-color-scheme: dark)" />
     <title>Trame</title>
+    <link rel="icon" href="/favicon.svg" />
     <style>
+      @font-face {
+        font-family: Gabarito;
+        font-weight: 400 900;
+        font-display: swap;
+        src: url('/fonts/gabarito-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Inter;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+      }
       :root {
-        color-scheme: light dark;
-        --bg: #f3f3f1;
-        --panel: #fcfcfb;
-        --line: #d9d9d5;
-        --text: #1d1d1f;
-        --soft: #5c5c58;
-        --acc: #4a50d6;
+        color-scheme: light;
+        --bg: #f0f0fd;
+        --panel: #fff;
+        --field: #f5f5fe;
+        --text: #1f2044;
+        --soft: #4f5072;
+        --acc: #4b50d9;
+        --quiet: #4b50d91f;
+        --focus: #4b50d9;
+        --seat: #fff0c9;
       }
       @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0e0e0f;
-          --panel: #171718;
-          --line: #333336;
-          --text: #ededef;
-          --soft: #a8a8ae;
-          --acc: #5a60e6;
+        :root:not([data-theme='light']) {
+          color-scheme: dark;
+          --bg: #14152a;
+          --panel: #1c1d37;
+          --field: #262846;
+          --text: #f3f3fd;
+          --soft: #bcbdd8;
+          --acc: #5a5fe0;
+          --quiet: #b9bcff1f;
+          --focus: #aab0ff;
+          --seat: #2d2f55;
         }
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+        --bg: #14152a;
+        --panel: #1c1d37;
+        --field: #262846;
+        --text: #f3f3fd;
+        --soft: #bcbdd8;
+        --acc: #5a5fe0;
+        --quiet: #b9bcff1f;
+        --focus: #aab0ff;
+        --seat: #2d2f55;
       }
       * {
         box-sizing: border-box;
+        margin: 0;
       }
       body {
-        margin: 0;
         min-height: 100dvh;
-        padding: max(20px, env(safe-area-inset-top)) 16px 20px;
+        display: grid;
+        place-items: center;
+        padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
         background: var(--bg);
         color: var(--text);
+        caret-color: var(--acc);
         font:
-          16px/1.5 Inter,
+          17px/1.5 Inter,
           system-ui,
           sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: var(--quiet);
       }
       main {
-        max-width: 520px;
-        margin: 0 auto;
+        width: min(560px, 100%);
+        padding: 36px 36px 32px;
+        border-radius: 32px;
+        background: var(--panel);
+      }
+      .seat {
+        width: 124px;
+        height: 124px;
+        border-radius: 50%;
+        background: var(--seat);
         display: grid;
-        gap: 14px;
+        place-items: center;
       }
-      header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      img {
-        width: 40px;
-        height: 40px;
-        border-radius: 4px;
+      .seat img {
+        width: 108px;
+        height: 108px;
       }
       h1 {
-        margin: 0;
-        font-size: 20px;
-        line-height: 1.25;
+        margin: 20px 0 8px;
+        font:
+          600 34px/1.1 Gabarito,
+          Inter,
+          sans-serif;
         letter-spacing: -0.02em;
+        text-wrap: balance;
       }
-      p {
-        margin: 0;
+      #lead {
+        max-width: 42ch;
         color: var(--soft);
+        text-wrap: pretty;
+      }
+      form {
+        margin-top: 22px;
       }
       textarea {
+        display: block;
         width: 100%;
-        min-height: 160px;
-        padding: 12px;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        background: var(--panel);
+        min-height: 136px;
+        padding: 16px 18px;
+        border: 0;
+        border-radius: 24px;
+        background: var(--field);
         color: inherit;
         font: inherit;
         resize: vertical;
       }
+      textarea::placeholder {
+        color: var(--soft);
+        opacity: 1;
+      }
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+      }
       button {
         min-height: 48px;
-        padding: 0 18px;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        background: var(--panel);
+        padding: 0 22px;
+        border: 0;
+        border-radius: 99px;
+        background: var(--quiet);
         color: inherit;
         font:
-          600 16px/1 Inter,
+          550 16px/1 Inter,
           system-ui,
           sans-serif;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.94);
       }
       button.main {
-        border-color: var(--acc);
         background: var(--acc);
         color: #fff;
       }
       :focus-visible {
-        outline: 3px solid var(--acc);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
-      form {
-        display: grid;
-        gap: 12px;
-      }
-      div {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
+      #said:not(:empty) {
+        margin-top: 14px;
+        font-weight: 550;
       }
       [hidden] {
         display: none;
+      }
+      @media (max-width: 520px) {
+        main {
+          padding: 26px 22px 24px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .acts button {
+          flex: 1;
+        }
       }
     </style>
   </head>
   <body>
     <main>
-      <header>
-        <img src="/icons/icon-192.png" alt="" />
-        <h1 id="title"></h1>
-      </header>
+      <div class="seat"><img src="/panda.svg" alt="" width="108" height="108" /></div>
+      <h1 id="title"></h1>
       <p id="lead"></p>
       <form id="form" hidden>
         <textarea id="text" maxlength="5000" required></textarea>
-        <div>
-          <button class="main" type="submit" id="keep"></button>
-        </div>
       </form>
+      <div class="acts">
+        <button class="main" type="submit" form="form" id="keep" hidden></button>
+        <button type="button" id="again"></button>
+      </div>
       <p id="said" role="status"></p>
-      <div><button type="button" id="again"></button></div>
     </main>
     <script src="/outbox.js"></script>
     <script src="/offline.js"></script>
