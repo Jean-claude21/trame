@@ -6,7 +6,8 @@ export interface Candidate {
   values: Values;
 }
 
-const words = (v: unknown) =>
+/** The words of a name that count: no accent, no figure, nothing too short. */
+export const words = (v: unknown) =>
   String(v ?? '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

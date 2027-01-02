@@ -64,7 +64,7 @@ export const TIME: Record<string, TrameAction> = {
     input: '{tool:<id from sources>}',
   },
   source_look: {
-    does: 'what one place holds now, read there and kept nowhere',
+    does: 'what one place holds now, read there and kept nowhere; each line with what it is (sort) and what makes it alike others (like)',
     route: 'GET /v1/me/sources/:tool/look',
     input: '{tool, place:<id from source_places>}',
   },
@@ -73,6 +73,11 @@ export const TIME: Record<string, TrameAction> = {
     route: 'POST /v1/me/sources/:tool/fit',
     input: `{tool, place, type:${ID}}`,
     spaceInBody: true,
+  },
+  source_say: {
+    does: 'gives a line of a place its name or what it is, for all those alike, past and to come; neither: back as it was',
+    route: 'PUT /v1/me/sources/:tool/said',
+    input: '{tool, like:<from source_look>, name?, sort?:<id among its sorts>}',
   },
   follow_sames: {
     does: 'what came from a tool and may already be in their collection, both sides: only the person says whether it is the same, on the page of the services',

@@ -12,6 +12,7 @@ import {
   type Place,
   type Detail,
   type Item,
+  type Sort,
   FollowInput,
   REFERENCE,
   keyFor,
@@ -30,6 +31,7 @@ import {
   ORIGINAL,
 } from './kept.ts';
 import { problemOf, runFollow } from './engine.ts';
+import { sayingsOf } from './sayings.ts';
 
 /** A follow as its person sees it. */
 export interface FollowSeen {
@@ -78,7 +80,7 @@ export async function listFollows(
     c.query<Follow & { toSettle: number; toSay: number }>(
       `select ${FOLLOW}, (select coalesce(sum(cardinality(o.clashes)), 0)::int from originals o
          where o.follow_id = follows.id and o.state = 'live') as "toSettle",
-         (select count(*)::int from doubts d where d.follow_id = follows.id and d.answer is null) as "toSay"
+         (select count(distinct coalesce(d.alike, d.item))::int from doubts d where d.follow_id = follows.id and d.answer is null) as "toSay"
        from follows where account_id = $1 and stopped_at is null order by created_at`,
       [account.id],
     ),
@@ -169,7 +171,7 @@ export async function lookAt(
   id: string,
   place: string,
   asker?: Asker,
-): Promise<{ details: Detail[]; items: Omit<Item, 'gone'>[] }> {
+): Promise<{ details: Detail[]; items: Omit<Item, 'gone'>[]; sorts: Sort[] }> {
   const tool = toolOf(deps, id);
   return said(
     (async () => {
@@ -184,13 +186,15 @@ export async function lookAt(
         known: new Map(),
         look: true,
         asker,
+        said: tool.translation.sorts ? await sayingsOf(deps.db, account.id, id) : undefined,
       });
       return {
         details,
+        sorts: tool.translation.sorts?.(account.locale) ?? [],
         items: items
           .filter((i) => !i.gone)
           .slice(0, 200)
-          .map(({ id: item, values, link }) => ({ id: item, values, link })),
+          .map(({ gone: _gone, entry: _entry, passing: _passing, ...item }) => item),
       };
     })(),
   );
@@ -324,6 +328,8 @@ export async function startFollow(
     fields,
     timeZone: ask.timeZone,
     since: ask.since,
+    // The person said again what goes where: an open link takes the new places.
+    again: Boolean(ask.type && ask.fields),
   });
   if (!id) throw new AppError('sync_exists', 409);
   await runFollow(deps, id, asker);
@@ -345,6 +351,7 @@ export async function keep(
     fields: Record<string, string>;
     timeZone: string;
     since?: string | undefined;
+    again?: boolean;
   },
 ): Promise<string | null> {
   const row = await withSystem(
@@ -359,7 +366,7 @@ export async function keep(
              place_name = excluded.place_name, way = excluded.way, sends = excluded.sends,
              brings = excluded.brings, fields = excluded.fields, time_zone = excluded.time_zone, since = excluded.since,
              stopped_at = null, cursor = null, last_at = null, problem = null, problem_at = null
-           where follows.stopped_at is not null returning id`,
+           where follows.stopped_at is not null or $13 returning id`,
           [
             account.id,
             f.space,
@@ -373,6 +380,7 @@ export async function keep(
             JSON.stringify(f.fields),
             f.timeZone,
             f.since ?? null,
+            f.again ?? false,
           ],
         )
       ).rows[0],

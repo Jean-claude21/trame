@@ -1,4 +1,17 @@
-import { createHash, createPrivateKey, createSign } from 'node:crypto';
+import { createPrivateKey, createSign } from 'node:crypto';
+import {
+  CATEGORIES,
+  PARTS,
+  SORTS,
+  WORDS,
+  clear,
+  isCash,
+  likeOf,
+  print,
+  readable,
+  sortOf,
+  tidy,
+} from './lines.ts';
 
 /**
  * Bank accounts in the words of the sync engine (`Translation` and `SignIn` of features/sync), through
@@ -14,6 +27,8 @@ interface Reading {
   since?: string | null;
   look?: true;
   asker?: Record<string, string> | undefined;
+  details?: { key: string; settings?: Record<string, unknown> }[];
+  said?: Map<string, { name: string | null; sort: string | null }> | undefined;
 }
 
 const API = 'https://api.enablebanking.com';
@@ -56,7 +71,11 @@ interface Movement {
   creditor_account?: Record<string, unknown> | null;
   debtor?: { name?: string | null } | null;
   debtor_account?: Record<string, unknown> | null;
-  bank_transaction_code?: { description?: string | null } | null;
+  bank_transaction_code?: {
+    description?: string | null;
+    code?: string | null;
+    sub_code?: string | null;
+  } | null;
   credit_debit_indicator: 'CRDT' | 'DBIT';
   status: string;
   booking_date?: string | null;
@@ -65,14 +84,6 @@ interface Movement {
   remittance_information?: string[] | null;
 }
 
-const WORDS = {
-  fr: { title: 'Libellé', date: 'Date', amount: 'Montant', account: 'Compte', note: 'Détail' },
-  en: { title: 'Name', date: 'Date', amount: 'Amount', account: 'Account', note: 'Detail' },
-};
-const PARTS = {
-  fr: { out: 'ce qui sort', in: 'ce qui entre' },
-  en: { out: 'what goes out', in: 'what comes in' },
-};
 const PSU: Record<string, string> = {
   address: 'psu-ip-address',
   'user-agent': 'psu-user-agent',
@@ -81,12 +92,13 @@ const PSU: Record<string, string> = {
   'accept-encoding': 'psu-accept-encoding',
   referer: 'psu-referer',
 };
+/** The half each kind of line is for; money moved between one's own accounts is for none. */
+const PART_OF: Record<string, string> = { spent: 'out', back: 'out', received: 'in', cash: 'cash' };
 /** The balance one can spend first, then what is written. */
 const BALANCES = ['ITAV', 'CLAV', 'XPCD', 'ITBD', 'CLBD', 'OTHR'];
 /** An agreement over, whatever the reason: the person opens the bank again. */
 const CLOSED = /SESSION/;
 
-const print = (text: string) => createHash('sha256').update(text).digest('base64url').slice(0, 22);
 const bare = (text: string) => text.replace(/\s/g, '').toUpperCase();
 /** Every number an account goes by: IBAN, or the bank's own. */
 const numbersOf = (account: Record<string, unknown> | null | undefined): string[] =>
@@ -99,7 +111,6 @@ const numbersOf = (account: Record<string, unknown> | null | undefined): string[
         ? [print(bare((v as { identification: string }).identification))]
         : [],
   );
-const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export interface BankOptions {
   app: string;
@@ -283,6 +294,7 @@ export function bank(options: BankOptions) {
   };
 
   const translation = {
+    sorts: (locale: 'fr' | 'en') => SORTS[locale],
     meets: {
       same: 'amount',
       near: { key: 'date', days: 4 },
@@ -303,7 +315,7 @@ export function bank(options: BankOptions) {
             } = {
               id: a.hash,
               name: nameOf(s, a),
-              parts: (['out', 'in'] as const).map((p) => ({
+              parts: (['out', 'in', 'cash'] as const).map((p) => ({
                 id: `${a.hash}:${p}`,
                 name: `${nameOf(s, a)}, ${PARTS[locale][p]}`,
               })),
@@ -347,6 +359,24 @@ export function bank(options: BankOptions) {
           kind: 'money' as const,
           settings: { currency: account.currency, ...(part ? {} : { signed: true }) },
         },
+        {
+          key: 'category',
+          label: w.category,
+          kind: 'choice' as const,
+          settings: { options: CATEGORIES[locale] },
+          guessed: true as const,
+        },
+        // A half holds one kind of thing: what it is goes without saying.
+        ...(part
+          ? []
+          : [
+              {
+                key: 'sort',
+                label: w.sort,
+                kind: 'choice' as const,
+                settings: { options: SORTS[locale].map((s) => s.name) },
+              },
+            ]),
         { key: 'account', label: w.account, kind: 'text' as const },
         { key: 'note', label: w.note, kind: 'text' as const, settings: { long: true } },
       ];
@@ -392,38 +422,57 @@ export function bank(options: BankOptions) {
             t.bank_transaction_code?.description ||
             '',
         );
+      const sorts = want.details?.find((d) => d.key === 'sort')?.settings?.options as
+        string[] | undefined;
       const twins = new Map<string, number>();
       const items = found.flatMap((t) => {
         const final = t.status === 'BOOK';
         const date = dayOf(t);
         if (!date || (!want.look && !final) || date < from) return [];
-        const out = t.credit_debit_indicator === 'DBIT';
         const amount = Math.abs(Number(t.transaction_amount.amount));
+        // A card being checked: nothing moved.
+        if (!amount && want.look) return [];
+        const out = t.credit_debit_indicator === 'DBIT';
         const title = titleOf(t);
+        const note = tidy((t.remittance_information ?? []).join(' '));
         const between = numbersOf(out ? t.creditor_account : t.debtor_account).some((n) =>
           own.has(n),
         );
-        // A merchant gives back: it counts against what was spent, never as an income.
-        const back = !out && Boolean(t.merchant_category_code);
-        if (part && (between || (part === 'out' ? !out && !back : out || back))) return [];
+        const like = likeOf(out, title, amount);
+        const said = want.said?.get(like);
+        const sort =
+          SORTS.en.find((s) => s.id === said?.sort && s.side !== (out ? 1 : -1))?.id ??
+          sortOf({
+            out,
+            between,
+            merchant: t.merchant_category_code ?? null,
+            cash: isCash(t.merchant_category_code, t.bank_transaction_code, [title, note]),
+          });
+        const kept = amount > 0 && (!part || PART_OF[sort] === part);
         const shape = `${date} ${out} ${amount} ${title}`;
         const nth = (twins.get(shape) ?? 0) + 1;
         twins.set(shape, nth);
-        const note = tidy((t.remittance_information ?? []).join(' '));
         return [
           {
             // Without a number from the bank, what it says is its number, and its rank among its twins.
             id: t.entry_reference || `~${print(`${shape} ${nth}`)}`,
             values: {
-              title,
+              title: said?.name ?? clear(title),
               date,
               amount: part === 'out' ? (out ? amount : -amount) : part || !out ? amount : -amount,
+              ...(sorts ? { sort: sorts[SORTS.en.findIndex((s) => s.id === sort)] ?? null } : {}),
               account: nameOf(session, account),
               note: note && note !== title ? note : null,
               ...(want.look && !final ? { waiting: true } : {}),
             } as Values,
             link: null,
-            gone: false,
+            // Not for here, or no longer: what it had filled leaves, unless someone worked on it.
+            gone: !kept,
+            like,
+            sort,
+            side: out ? (-1 as const) : (1 as const),
+            ...(said ? { said } : {}),
+            ...(said || between || readable(title) ? {} : { unclear: true as const }),
           },
         ];
       });

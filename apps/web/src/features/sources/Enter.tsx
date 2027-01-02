@@ -8,7 +8,7 @@ import * as m from '@/paraglide/messages.js';
 import type { Place } from './places.ts';
 
 interface Fit {
-  details: { key: string; label: string; could: string[] }[];
+  details: { key: string; label: string; could: string[]; guessed: boolean }[];
   fields: Record<string, string>;
   missing: string[];
 }
@@ -60,6 +60,7 @@ export function Enter({
   const taken = Object.values(fields).map(nameOf);
   const places = fit?.details.filter((d) => d.could.length) ?? [];
   const without = fit?.details.filter((d) => !d.could.length).map((d) => d.label) ?? [];
+  const guessed = fit?.details.find((d) => d.guessed && fields[d.key]);
   const missing = fit?.missing.filter((label) => !taken.includes(label)) ?? [];
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -177,6 +178,9 @@ export function Enter({
               </select>
             </label>
           ))}
+          {guessed ? (
+            <p className="muted">{m.source_guess_hint({ field: nameOf(fields[guessed.key]!) })}</p>
+          ) : null}
           {without.length ? (
             <p className="muted">{m.source_without({ details: without.join(', ') })}</p>
           ) : null}

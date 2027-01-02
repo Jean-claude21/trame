@@ -14,7 +14,7 @@ import {
   stopFollow,
 } from './follows.ts';
 import { listClashes, settle } from './clashes.ts';
-import { listSames, partOne, saySame } from './sames.ts';
+import { listSames, partOne, say, saySame } from './sames.ts';
 import { fitPlace } from './fit.ts';
 import { beginSignIn, choicesOf, closeOne, endSignIn } from './signin.ts';
 import type { Asker } from './domain.ts';
@@ -75,6 +75,16 @@ export function syncRoutes(
     ),
   );
 
+  app.put('/v1/me/sources/:tool/said', member, async (c) => {
+    await say(
+      deps,
+      c.get('account'),
+      c.req.param('tool'),
+      await body(c),
+      askerOf(c.req.raw.headers),
+    );
+    return c.body(null, 204);
+  });
   app.get('/v1/me/sources/:tool/choices', member, async (c) =>
     c.json(await choicesOf(deps, c.req.param('tool'), c.req.query('region') ?? '')),
   );

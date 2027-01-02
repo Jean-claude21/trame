@@ -1325,3 +1325,14 @@ Pris le 02/01/2027 (spec 134).
 - **La barre ne bouge pas** quand on ouvre une page qui n'y est pas épinglée : « Tout le reste » s'allume.
 - **Un outil ouvert dans Trame s'épingle avec les sujets.** Il reste rangé dans « Listes reliées à tes outils ».
 - **Un long bloc se replie, sans cacher un problème** : ce qui est en panne ou attend une réponse reste visible.
+
+## D-125 — Une ligne de banque dit ce qu'elle est
+
+Pris le 02/01/2027 (spec 135).
+
+- **Des règles fixes d'abord** : dépense, entre ses comptes, remboursement, argent reçu, espèces retirées. L'IA ne décide jamais de la nature d'une ligne.
+- **Les espèces retirées ne sont pas une dépense.** Elles peuvent remplir leur propre liste.
+- **Un nom que personne ne peut lire attend.** Une question, une fois, pour toutes les lignes semblables ; rien n'entre dans une liste sous un nom illisible.
+- **La parole de la personne vaut pour le passé et l'avenir**, et se reprend en un geste. Ce qu'elle a changé dans une fiche n'est jamais réécrit.
+- **La catégorie suit sa façon de classer.** Ce qu'elle a déjà rangé sous le même nom décide ; l'IA ne lit que les noms jamais vus, sans montant ni date, et choisit parmi les options de la liste.
+- **Le moteur reste général.** Un outil dit ce que ses lignes peuvent être et ce qui les rend semblables ; rien dans Trame ne connaît la banque.

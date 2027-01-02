@@ -21,3 +21,5 @@ dossier, un agenda). Chaque outil n'apporte que sa traduction (`Translation`, é
 Spec : `specs/110-one-sync`.
 
 Autour : `bring.ts` écrit ici ce qui vient de là-bas, `send.ts` l'inverse ; `meet.ts` et `sames.ts` reconnaissent ce qui existe déjà, `clashes.ts` garde les deux versions à trancher, `fit.ts` associe les champs, `kept.ts` est la mémoire des liens.
+
+Ce que la personne dit d’une ligne vaut pour toutes celles qui lui ressemblent (`sayings.ts`, spec 135) ; `guess.ts` propose ce que l’outil ne dit pas, en suivant d’abord ce qu’elle a déjà classé.

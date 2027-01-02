@@ -362,6 +362,9 @@ describe.skipIf(!adminUrl)('a list and a place of a tool go together (spec 110)'
     tool.touch('b', { title: 'Après' });
     await runFollow(deps, f.id);
     expect(await entries(f.typeId)).toHaveLength(1);
+    // Linked again, what had gone to the trash comes back.
+    expect((await start({ type: f.typeId })).problem).toBeNull();
+    expect((await named(f.typeId, 'Après'))!.id).toBeTruthy();
   });
 
   it('Y13: a key is tried before it is kept, sealed, and opens only its person’s tool', async () => {

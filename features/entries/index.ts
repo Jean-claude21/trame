@@ -26,6 +26,7 @@ export {
   readEntry,
   nearEntry,
   search,
+  trashedIn,
   type Gaps,
   type SearchResult,
 } from './reading.ts';

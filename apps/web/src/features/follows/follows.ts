@@ -51,6 +51,14 @@ export interface Same {
   item: string;
   there: Told;
   entries: { id: string; title: string; values: Told }[];
+  /** Nothing beside it: what is this? One answer for all those alike (spec 135). */
+  what?: { like: string; count: number; sorts: Sort[] };
+}
+/** What a line of a tool can be; `side`: only when it goes out, or only when it comes in. */
+export interface Sort {
+  id: string;
+  name: string;
+  side?: -1 | 1;
 }
 
 export const settleClash = (c: Clash, keep: 'here' | 'there') =>

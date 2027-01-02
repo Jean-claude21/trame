@@ -3,6 +3,7 @@ import { BRANDS, Icon } from '@trame/design';
 import * as m from '@/paraglide/messages.js';
 import { call } from '@/shared/data/api.ts';
 import { said } from './Clashes.tsx';
+import { SayForm } from './SayForm.tsx';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import type { Same, Told } from './follows.ts';
 import { formatMoney } from '@/shared/words/format.ts';
@@ -22,6 +23,7 @@ export function WaitingSame({ same, onSaid }: Readonly<{ same: Same; onSaid: () 
   const { toast, refresh } = useConsole();
   const [busy, setBusy] = useState(false);
   const one = same.entries.length === 1;
+  if (same.what) return <WaitingWhat same={same} what={same.what} onSaid={onSaid} />;
   async function say(answer: string) {
     setBusy(true);
     try {
@@ -72,6 +74,35 @@ export function WaitingSame({ same, onSaid }: Readonly<{ same: Same; onSaid: () 
           {m.same_none()}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** « What is this? »: a line whose name nobody can read, answered once for all those alike (spec 135). */
+function WaitingWhat({
+  same,
+  what,
+  onSaid,
+}: Readonly<{ same: Same; what: NonNullable<Same['what']>; onSaid: () => void }>) {
+  return (
+    <div className="dc same what">
+      <span className="av">
+        <Icon name={BRANDS[same.source]?.icon ?? 'i-plug'} />
+      </span>
+      <div className="body">
+        <b>{m.say_what()}</b>
+        <small>
+          {same.tool} : {sayAll(same.there)}
+        </small>
+        {what.count > 1 ? <small>{m.say_what_more({ count: what.count })}</small> : null}
+      </div>
+      <SayForm
+        tool={same.source}
+        like={what.like}
+        name={String(same.there[0]?.value ?? '')}
+        sorts={what.sorts}
+        onSaid={onSaid}
+      />
     </div>
   );
 }

@@ -3,8 +3,8 @@ import type { Account } from '@trame/accounts';
 import { listEntries, submitChange } from '@trame/entries';
 import { requireRole } from '@trame/spaces';
 import { Field, readStructure } from '@trame/structure';
-import { type Value, SameInput } from './domain.ts';
-import type { SyncDeps, Original } from './kept.ts';
+import { type Asker, type Sort, type Value, SameInput, SayInput } from './domain.ts';
+import { toolOf, type SyncDeps, type Original } from './kept.ts';
 import { runFollow } from './engine.ts';
 import { nameOf, own } from './follows.ts';
 
@@ -23,9 +23,16 @@ export interface Same {
   /** What the tool says of it, under the names of the list's fields. */
   there: Said[];
   entries: { id: string; title: string; values: Said[] }[];
+  /** No entry beside it: what is this? Answered once for all those alike (spec 135). */
+  what?: { like: string; count: number; sorts: Sort[] };
 }
 
 const unitOf = (f: Field) => (f.kind === 'money' ? { unit: f.currency } : {});
+/** What one item can be, by which way its figure goes. */
+function sortsFor(deps: SyncDeps, account: Account, tool: string, side: unknown): Sort[] {
+  const sorts = deps.tools.find((t) => t.id === tool)?.translation.sorts?.(account.locale) ?? [];
+  return sorts.filter((s) => !s.side || !side || s.side === side);
+}
 /** What waits for « the same one » or « another »: both sides, side by side. */
 export async function listSames(deps: SyncDeps, account: Account): Promise<Same[]> {
   const rows = (
@@ -34,17 +41,22 @@ export async function listSames(deps: SyncDeps, account: Account): Promise<Same[
         item: string;
         seen: Record<string, Value>;
         entries: string[];
+        alike: string | null;
+        count: number;
         follow: string;
         space: string;
         type: string;
         tool: string;
         fields: Record<string, string>;
       }>(
-        `select d.item, d.seen, d.entries, f.id as follow, f.space_id as space, f.type_id as type,
+        `select distinct on (coalesce(d.alike, d.follow_id || d.item))
+           d.item, d.seen, d.entries, d.alike,
+           count(*) over (partition by coalesce(d.alike, d.follow_id || d.item))::int as count,
+           f.id as follow, f.space_id as space, f.type_id as type,
            f.tool, f.fields
          from doubts d join follows f on f.id = d.follow_id
          where f.account_id = $1 and f.stopped_at is null and d.answer is null
-         order by d.created_at limit 100`,
+         order by coalesce(d.alike, d.follow_id || d.item), d.created_at limit 100`,
         [account.id],
       ),
     )
@@ -67,7 +79,7 @@ export async function listSames(deps: SyncDeps, account: Account): Promise<Same[
         // Its name first, whatever order the pairs were given in.
         shown.sort((a, b) => Number(b.key === 'title') - Number(a.key === 'title'));
         const here = entries.filter((e) => r.entries.includes(e.id));
-        if (!here.length) continue;
+        if (!here.length && !r.alike) continue;
         out.push({
           follow: r.follow,
           source: r.tool,
@@ -87,6 +99,15 @@ export async function listSames(deps: SyncDeps, account: Account): Promise<Same[
               };
             }),
           })),
+          ...(r.alike
+            ? {
+                what: {
+                  like: r.alike,
+                  count: r.count,
+                  sorts: sortsFor(deps, account, r.tool, r.seen.side),
+                },
+              }
+            : {}),
         });
       }
     } catch (error) {
@@ -165,4 +186,42 @@ export async function partOne(
       ],
     });
   await runFollow(deps, id);
+}
+
+/** One word for every item alike, past and to come: what they filled is read again and follows. */
+export async function say(
+  deps: SyncDeps,
+  account: Account,
+  id: string,
+  input: unknown,
+  asker?: Asker,
+): Promise<void> {
+  const parsed = SayInput.safeParse(input);
+  if (!parsed.success) throw new AppError('invalid_sync', 400);
+  const tool = toolOf(deps, id);
+  const { like, name, sort } = parsed.data;
+  const sorts = tool.translation.sorts?.(account.locale);
+  if (!sorts || (sort && !sorts.some((s) => s.id === sort)))
+    throw new AppError('invalid_sync', 400, { path: 'sort' });
+  const follows = await withSystem(deps.db, async (c) => {
+    await (name || sort
+      ? c.query(
+          `insert into sayings (account_id, tool, alike, name, sort) values ($1, $2, $3, $4, $5)
+           on conflict (account_id, tool, alike) do update set name = excluded.name,
+             sort = excluded.sort, said_at = now()`,
+          [account.id, id, like, name || null, sort ?? null],
+        )
+      : c.query('delete from sayings where account_id = $1 and tool = $2 and alike = $3', [
+          account.id,
+          id,
+          like,
+        ]));
+    // From its first day again: what is alike may be far behind.
+    return c.query<{ id: string }>(
+      `update follows set cursor = null where account_id = $1 and tool = $2 and stopped_at is null
+       returning id`,
+      [account.id, id],
+    );
+  });
+  for (const f of follows.rows) await runFollow(deps, f.id, asker);
 }

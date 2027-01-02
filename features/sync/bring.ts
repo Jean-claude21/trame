@@ -89,13 +89,24 @@ export async function bring(at: Pass, items: Item[], whole: boolean): Promise<nu
   // What waited for a word, or got one, is looked at again even when the tool says nothing of it now.
   const said = new Set(items.map((i) => i.id));
   for (const d of doubts.values())
-    if (!said.has(d.item) && !byItem.has(d.item))
+    if (!said.has(d.item) && !byItem.has(d.item) && !d.alike)
       items.push({ id: d.item, values: d.seen, link: d.link, gone: false });
 
   let room = MAX_ORIGINALS - known.size;
   for (const item of items) {
     const o = byItem.get(item.id);
-    if (o) {
+    const before = doubts.get(item.id);
+    // Named since, or no longer for this list: the question has its answer.
+    if (before?.alike && (!item.unclear || item.gone)) {
+      await join?.drop(item.id);
+      doubts.delete(item.id);
+    } else if (o && item.unclear && !item.gone && !before?.answer)
+      await join?.ask(item, [], before);
+    if (o && o.state === 'gone' && o.born === 'there' && !item.gone && !entries.has(o.entryId)) {
+      // It had left with its copy, and it is for this list again: it comes back as new.
+      byItem.delete(item.id);
+      await forget(at, o);
+    } else if (o) {
       const next: Original = {
         ...o,
         link: item.link ?? o.link,
@@ -132,9 +143,13 @@ export async function bring(at: Pass, items: Item[], whole: boolean): Promise<nu
       await join!.ask(item, found.ask, doubt);
       continue;
     }
+    if (item.unclear && join && !doubt?.answer) {
+      await join.ask(item, [], doubt);
+      continue;
+    }
     room--;
     // Said to be another one, it may have been here under the first name and gone to the trash.
-    const id = entryIdFor(row.id, doubt?.answer === 'new' ? `${item.id} apart` : item.id);
+    const id = freeId(at, doubt?.answer === 'new' ? `${item.id} apart` : item.id);
     const o2 = fresh(item, id, 'there');
     const there = entries.get(id);
     if (there) {
@@ -168,7 +183,7 @@ export async function bring(at: Pass, items: Item[], whole: boolean): Promise<nu
       const copy = entries.get(o.entryId);
       const doubt = doubts.get(o.item);
       if (o.born !== 'there' || o.state !== 'live' || !copy || copy.version !== o.version) continue;
-      if (doubt?.answer === 'new') continue;
+      if (doubt?.answer === 'new' || doubt?.alike) continue;
       const item: Item = { id: o.item, values: o.seen, link: o.link, gone: false };
       const found = join.find(item, doubt?.answer);
       if (found && 'sure' in found) {
@@ -190,7 +205,12 @@ export async function bring(at: Pass, items: Item[], whole: boolean): Promise<nu
       continue;
     }
     const now = inDetails(entry, pairs);
-    const { toHere, clashes, settled } = merge(o, now, o.seen, all);
+    const { toHere: moved, clashes, settled } = merge(o, now, o.seen, all);
+    // Two proofs in one entry: what the tool does not decide stays as the person wrote it.
+    const theirs = (k: string) =>
+      Boolean(how) && o.born === 'here' && !how!.decides.includes(k) && !same(now[k], null);
+    const toHere = moved.filter((k) => !theirs(k));
+    settled.push(...moved.filter(theirs));
     const next = { ...o, clashes };
     if (!toHere.length) {
       const end = settled.length ? { ...agree(next, entry, settled), version: o.version } : next;
@@ -216,6 +236,14 @@ export async function bring(at: Pass, items: Item[], whole: boolean): Promise<nu
     });
   }
   return submit(at, steps);
+}
+
+/** Its entry's name; one in the trash under that name leaves it there, and comes back under another. */
+function freeId(at: Pass, item: string): string {
+  for (let n = 1; ; n++) {
+    const id = entryIdFor(at.row.id, n === 1 ? item : `${item} again ${n}`);
+    if (!at.trashed.has(id)) return id;
+  }
 }
 
 /** Gone there. Untouched, the copy goes to the trash; worked on or born here, it stays. */
