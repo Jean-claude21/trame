@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LANDING, LANGS } from '@/landing/texts.ts';
+import { LANDING, LANGS } from '../texts.ts';
 import { EXAMPLES } from './examples.ts';
 import { dayOf, dropTrial, keepTrial, readTrial, trialOf, trialOps } from './trial.ts';
 

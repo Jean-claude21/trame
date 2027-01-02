@@ -1,4 +1,4 @@
-import { isLang, type Lang } from '@/landing/texts.ts';
+import { isLang, type Lang } from '../texts.ts';
 import { EXAMPLES, wordsOf, type Day } from './examples.ts';
 
 /** What a visitor tried before having an account (spec 099). Only choices: never what to run. */
