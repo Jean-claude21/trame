@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Names, Period } from '@trame/contracts';
-import { canPropose, type Entry, type View } from '@/shared/data/api.ts';
+import { canPropose, type Entry, type View } from '@/shared/data/shapes.ts';
 import { ChartView } from './ChartView.tsx';
 import { TimelineView } from './TimelineView.tsx';
 import { TreeView } from './TreeView.tsx';

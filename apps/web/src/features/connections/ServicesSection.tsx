@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type DriveStatus } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { DriveStatus } from '@/shared/data/shapes.ts';
 import { CalendarSection, type CalendarStatus } from '@/features/calendar/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { DriveSection } from '@/features/files/index.ts';

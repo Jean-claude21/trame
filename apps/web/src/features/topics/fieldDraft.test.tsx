@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Field } from '@/shared/data/api.ts';
-import { changedField, draftOf } from './fieldDraft.tsx';
+import type { Field } from '@/shared/data/shapes.ts';
+import { changedField, draftOf } from './draft.ts';
 
 const all = [
   { key: 'title', label: 'T', kind: 'text', long: false, unique: false },

@@ -1,6 +1,8 @@
 import type { Same } from '@/features/follows/index.ts';
 import { createFileRoute } from '@tanstack/react-router';
-import { read, readEntries, type Change, type Routine } from '@/shared/data/api.ts';
+import { read, readEntries } from '@/shared/data/api.ts';
+import type { Change } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { readAccesses } from '@/features/connections/index.ts';
 import type { ToolCall } from '@/shared/data/tools.ts';
 import { type Idea, Home } from '@/features/home/index.ts';

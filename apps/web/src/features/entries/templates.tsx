@@ -2,16 +2,7 @@ import { useState } from 'react';
 import { fillTemplate, ME } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
-import {
-  canApply,
-  canPropose,
-  isComputed,
-  type Entry,
-  type Field,
-  type Template,
-  type Type,
-  type Value,
-} from '@/shared/data/api.ts';
+import { canApply, canPropose, isComputed, type Entry, type Field, type Template, type Type, type Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { dayText } from '@/features/fields/index.ts';
 import { EntryForm } from './EntryForm.tsx';

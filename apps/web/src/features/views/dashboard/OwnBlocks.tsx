@@ -8,7 +8,7 @@ import {
   type TableSettings,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { Entry, Field, Type } from '@/shared/data/api.ts';
+import type { Entry, Field, Type } from '@/shared/data/shapes.ts';
 import { daysUntil, formatDate, relative, titleOf } from '@/shared/words/format.ts';
 import { openProps } from '@/shared/ui/press.ts';
 import { SUMMARY_NAME, summaryText } from '@/shared/words/table.ts';

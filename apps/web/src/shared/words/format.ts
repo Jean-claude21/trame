@@ -1,17 +1,7 @@
 import { entryName } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import type {
-  Change,
-  Entry,
-  Field,
-  FileItem,
-  Person,
-  Shown,
-  Structure,
-  Type,
-  Value,
-} from '@/shared/data/api.ts';
+import type { Change, Entry, Field, FileItem, Person, Shown, Structure, Type, Value } from '@/shared/data/shapes.ts';
 import { routineSentence, routineWhen } from './routines.ts';
 
 const tag = () => (getLocale() === 'fr' ? 'fr-FR' : 'en-GB');

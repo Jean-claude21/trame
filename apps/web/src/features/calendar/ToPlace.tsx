@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react';
 import { doneOf, isDone } from '@trame/contracts';
-import type { Entry, Field, Type } from '@/shared/data/api.ts';
+import type { Entry, Field, Type } from '@/shared/data/shapes.ts';
 import { formatDate, titleOf } from '@/shared/words/format.ts';
 import * as m from '@/paraglide/messages.js';
 

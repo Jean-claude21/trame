@@ -1,4 +1,4 @@
-import type { Role } from '@/shared/data/api.ts';
+import type { Role } from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** The role's name, and what it lets do. */

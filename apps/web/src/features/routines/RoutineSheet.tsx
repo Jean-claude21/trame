@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { canApply, type RoutineInput, type RoutineWhat, type Way } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
+import type { RoutineInput, RoutineWhat, Way } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { SheetHead, useClose } from '@/shared/ui/SheetHead.tsx';
 import { Hours } from '@/shared/ui/Hours.tsx';

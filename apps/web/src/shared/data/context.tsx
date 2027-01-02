@@ -11,22 +11,8 @@ import { useRouter } from '@tanstack/react-router';
 import type { MeResponse } from '@trame/contracts';
 import { formatValue, whereOf } from '@/shared/words/format.ts';
 import { keepForLater, unreached } from './outbox.ts';
-import {
-  ApiError,
-  type Field,
-  type Impact,
-  call,
-  canApply,
-  type Change,
-  type Space,
-  type SharedRow,
-  rootOf,
-  type Structure,
-  type FileItem,
-  fileUrl,
-  type MailState,
-  NO_MAIL,
-} from './api.ts';
+import { ApiError, call, fileUrl } from './api.ts';
+import { type Field, type Impact, canApply, type Change, type Space, type SharedRow, rootOf, type Structure, type FileItem, type MailState, NO_MAIL } from './shapes.ts';
 import { openTrame } from './desk.ts';
 import { errorText } from '@/account/errors.ts';
 import { AskHow } from '@/shared/ui/AskHow.tsx';

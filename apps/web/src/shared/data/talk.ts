@@ -1,5 +1,5 @@
 import type { Eyes, Side } from '@trame/adapter-voice/browser';
-import type { GivenFile } from './api.ts';
+import type { GivenFile } from './shapes.ts';
 import { createContext, useContext } from 'react';
 import { figuresOf, type Visual } from '@trame/contracts';
 import { picturesIn, placedOnce, unplaced, unsaid, unwritten } from '@trame/render';

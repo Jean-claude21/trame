@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
-import { call, canApply, type Member, type Routine } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply, type Member } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import {
   formatMoment,

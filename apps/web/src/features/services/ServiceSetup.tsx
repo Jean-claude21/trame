@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isComplete, type Condition } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { call, type RoutineWhat } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { RoutineWhat } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { actionTitle, fieldWords } from './house.ts';
 import { myTimeZone } from '@/shared/words/routines.ts';

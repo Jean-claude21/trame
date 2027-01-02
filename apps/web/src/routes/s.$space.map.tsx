@@ -1,6 +1,8 @@
 import type { MapInput } from '@trame/contracts';
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type DriveStatus, type Routine } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { DriveStatus } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import type { CalendarState } from '@/features/calendar/index.ts';
 import { readAccesses } from '@/features/connections/index.ts';
 import { MapView } from '@/features/map/index.ts';

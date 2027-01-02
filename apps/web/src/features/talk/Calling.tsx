@@ -7,7 +7,7 @@ import { EyesButton, EyesError, EyesView } from './Eyes.tsx';
 import { Drawing } from '@/features/drawings/index.ts';
 import { drawings, paperOf, secondsLeft, useTalk, wordsOf, type Call } from '@/shared/data/talk.ts';
 import { Working } from './AtWork.tsx';
-import { Beside, Turn } from './TalkView.tsx';
+import { Beside, Turn } from './Turn.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

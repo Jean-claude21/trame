@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@trame/design';
-import type { View } from '@/shared/data/api.ts';
+import type { View } from '@/shared/data/shapes.ts';
 import type { Holder } from '@/shared/words/holders.tsx';
 import { ShareModal } from './ShareModal.tsx';
 import type { Part } from './shares.ts';

@@ -1,5 +1,5 @@
 import { type ListSettings, type OwnCard, dateOf } from '@trame/contracts';
-import type { Structure, Type } from '@/shared/data/api.ts';
+import type { Structure, Type } from '@/shared/data/shapes.ts';
 import { ChartFields } from '../ChartFields.tsx';
 import { cardName, ORDER_NAME } from './dashText.ts';
 import * as m from '@/paraglide/messages.js';

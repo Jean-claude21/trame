@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { readModelLink } from '@/account/invitation.ts';
-import { canPropose, call, read, type Change, type Space } from '@/shared/data/api.ts';
+import { canPropose, type Change, type Space } from '@/shared/data/shapes.ts';
+import { call, read } from '@/shared/data/api.ts';
 import { failure } from '@/shared/data/context.tsx';
 import { ModelDrawing } from '@/features/topics/index.ts';
 import { Entry, ErrorLine } from '@/account/Entry.tsx';

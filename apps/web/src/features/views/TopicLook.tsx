@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { TOPIC_HUES, TOPIC_ICONS } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { canShape, type App } from '@/shared/data/api.ts';
+import { canShape, type App } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { HolderMark, type Holder } from '@/shared/words/holders.tsx';
 import * as m from '@/paraglide/messages.js';

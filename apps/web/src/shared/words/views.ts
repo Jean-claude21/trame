@@ -6,14 +6,7 @@ import {
   type Names,
   type TableSettings,
 } from '@trame/contracts';
-import {
-  isRequired,
-  type Entry,
-  type Field,
-  type Structure,
-  type Type,
-  type ViewFilter,
-} from '@/shared/data/api.ts';
+import { isRequired, type Entry, type Field, type Structure, type Type, type ViewFilter } from '@/shared/data/shapes.ts';
 import { formatValue, titleOf } from './format.ts';
 import { isNamed, linkText } from './table.ts';
 import { iso } from './time.ts';

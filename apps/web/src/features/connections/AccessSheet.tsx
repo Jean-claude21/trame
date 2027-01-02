@@ -11,7 +11,8 @@ import {
   type AccessSettings,
   type Right,
 } from './access.ts';
-import { call, canApply, type Change } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply, type Change } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { SheetHead, useClose } from '@/shared/ui/SheetHead.tsx';
 import { STATE_TEXT, summaryOf } from '@/shared/words/format.ts';

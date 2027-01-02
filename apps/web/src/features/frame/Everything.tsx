@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { SharedLink } from '@/features/received/index.ts';
-import { canApply } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
 import { ownTools, TOOLS } from './Bar.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { allHolders, HolderLink, HolderMark } from '@/shared/words/holders.tsx';

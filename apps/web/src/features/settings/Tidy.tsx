@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
-import { call, canApply, type Routine } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import {
   formatMoment,

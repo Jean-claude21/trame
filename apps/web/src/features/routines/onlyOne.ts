@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
-import { call, type Routine, type RoutineInput } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Routine, RoutineInput } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import * as m from '@/paraglide/messages.js';
 import { useDevices } from '@/shared/data/push.ts';

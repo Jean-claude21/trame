@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Field } from '@/shared/data/api.ts';
+import type { Field } from '@/shared/data/shapes.ts';
 import { defaultsOf, toPatch } from './FieldInput.tsx';
 
 const amount = [{ key: 'p', label: 'P', kind: 'money', currency: 'EUR' }] as Field[];

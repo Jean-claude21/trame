@@ -9,7 +9,8 @@ import {
   type VoiceSession,
 } from '@trame/adapter-voice/browser';
 import { aloudParts } from '@trame/render';
-import { ApiError, call, giveFile, type GivenFile } from '@/shared/data/api.ts';
+import { ApiError, call, giveFile } from '@/shared/data/api.ts';
+import type { GivenFile } from '@/shared/data/shapes.ts';
 import { onAsked } from '@/shared/ui/AskHow.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import {

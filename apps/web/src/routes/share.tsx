@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import {
-  ApiError,
-  call,
-  canApply,
-  canPropose,
-  dropFile,
-  read,
-  readSpace,
-  type Space,
-} from '@/shared/data/api.ts';
+import { ApiError, call, dropFile, read, readSpace } from '@/shared/data/api.ts';
+import { canApply, canPropose, type Space } from '@/shared/data/shapes.ts';
 import { failure } from '@/shared/data/context.tsx';
 import { formatSize, quickValues, typeById } from '@/shared/words/format.ts';
 import { outbox, type Shared } from '@/shared/data/outbox.ts';

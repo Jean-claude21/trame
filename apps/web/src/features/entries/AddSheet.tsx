@@ -1,7 +1,7 @@
 import { SheetHead, useClose } from '@/shared/ui/SheetHead.tsx';
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { canApply, type Field, type Type, type Value } from '@/shared/data/api.ts';
+import { canApply, type Field, type Type, type Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { defaultsOf } from '@/features/fields/index.ts';

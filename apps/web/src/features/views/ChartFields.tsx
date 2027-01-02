@@ -12,7 +12,7 @@ import {
   type DateStep,
   type MeasureOp,
 } from '@trame/contracts';
-import type { Structure, Type } from '@/shared/data/api.ts';
+import type { Structure, Type } from '@/shared/data/shapes.ts';
 import { FORM_FOR, FORM_NAME, OP_NAME } from './chartText.ts';
 import { STEP_NAME } from './TableTools.tsx';
 import { TypeOptions } from '@/shared/ui/TypeOptions.tsx';

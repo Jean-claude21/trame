@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { mailLogo } from '@trame/design';
-import { call, type Value } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Value } from '@/shared/data/shapes.ts';
 import { myTimeZone } from '@/shared/words/routines.ts';
 import type { Tool } from '@/shared/data/tools.ts';
 import { getLocale } from '@/paraglide/runtime.js';

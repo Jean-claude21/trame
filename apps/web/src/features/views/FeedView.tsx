@@ -8,7 +8,7 @@ import {
   type Names,
   type TableSettings,
 } from '@trame/contracts';
-import { canPropose, type Entry, type Type } from '@/shared/data/api.ts';
+import { canPropose, type Entry, type Type } from '@/shared/data/shapes.ts';
 import { CardFields, useCover, LinkPicture } from '@/features/fields/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatDay, formatWhen, titleOf } from '@/shared/words/format.ts';

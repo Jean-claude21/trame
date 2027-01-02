@@ -1,6 +1,6 @@
 import type { Condition } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { Field } from '@/shared/data/api.ts';
+import type { Field } from '@/shared/data/shapes.ts';
 import { ConditionRow, starting } from '@/features/views/index.ts';
 import * as m from '@/paraglide/messages.js';
 

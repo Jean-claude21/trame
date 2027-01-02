@@ -1,4 +1,5 @@
-import type { Change, FileItem, RoutineWhat, Structure } from '@/shared/data/api.ts';
+import type { Change, FileItem, Structure } from '@/shared/data/shapes.ts';
+import type { RoutineWhat } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { euros } from '@/shared/words/credit.ts';
 import { actionTitle, fieldWords } from './house.ts';

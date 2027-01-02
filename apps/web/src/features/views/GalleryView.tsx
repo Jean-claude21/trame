@@ -1,5 +1,5 @@
 import { coverFields, type Names, type TableSettings } from '@trame/contracts';
-import type { Entry, Type } from '@/shared/data/api.ts';
+import type { Entry, Type } from '@/shared/data/shapes.ts';
 import { CardFields, Cover, useCover } from '@/features/fields/index.ts';
 import { titleOf } from '@/shared/words/format.ts';
 import { useOpenEntry } from '@/shared/data/open.ts';

@@ -1,34 +1,16 @@
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useNavigate, Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import {
-  pruneSettings,
-  sortEntries,
-  groupEntries,
-  type Group,
-  stageOf,
-  type Names,
-  type TableSettings,
-  viewKindsFor,
-} from '@trame/contracts';
-import {
-  canApply,
-  canAddIn,
-  canPropose,
-  MAX_ENTRIES,
-  type EntriesRead,
-  type Entry,
-  type Field,
-  type Type,
-  type View,
-} from '@/shared/data/api.ts';
+import { type TableSettings, viewKindsFor, pruneSettings, sortEntries, type Group, groupEntries, stageOf } from '@trame/contracts';
+import { type Field, type View, canPropose, canAddIn, type Type, type Entry, canApply } from '@/shared/data/shapes.ts';
+import { type EntriesRead, MAX_ENTRIES } from '@/shared/data/api.ts';
 import { AppHead } from './AppHead.tsx';
 import { AskHow } from '@/shared/ui/AskHow.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { useOpened } from '@/features/follows/index.ts';
 import { formatValue } from '@/shared/words/format.ts';
-import { viewScope, viewsOf, type Holder } from '@/shared/words/holders.tsx';
-import { filterEntries, linkedIn, viewEntries } from '@/shared/words/views.ts';
+import { type Holder, viewsOf, viewScope } from '@/shared/words/holders.tsx';
+import { linkedIn, filterEntries, viewEntries } from '@/shared/words/views.ts';
 import { ChartView } from './ChartView.tsx';
 import { Dashboard } from './dashboard/Dashboard.tsx';
 import { FeedView } from './FeedView.tsx';
@@ -37,102 +19,14 @@ import { TimelineView } from './TimelineView.tsx';
 import { TreeView } from './TreeView.tsx';
 import { TrackerView } from './TrackerView.tsx';
 import { KanbanView } from './KanbanView.tsx';
-import { columnsOf, isNamed, linkText, omit } from '@/shared/words/table.ts';
+import { omit, columnsOf, isNamed, linkText } from '@/shared/words/table.ts';
 import { csvOf, saveText } from '@/shared/words/csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from '@/features/calendar/index.ts';
-import { TypeTable } from './Grid.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
-
-/** The views that read today's date. */
-const CLOCKED = new Set<string>(['calendar', 'timeline', 'tracker', 'chart', 'overview']);
-
-/** The holder's own table, first tab when no saved view is a table (mockup's first tab). */
-const tableView = (holder: Holder): View => ({
-  id: '',
-  ...viewScope(holder),
-  name: m.view_table(),
-  kind: 'table',
-  filter: {},
-  tables: {},
-  mode: null,
-  layout: {},
-  pinned: false,
-});
-
-const countBy = (entries: Entry[]) => {
-  const counts: Record<string, number> = {};
-  for (const e of entries) counts[e.typeId] = (counts[e.typeId] ?? 0) + 1;
-  return counts;
-};
-
-/** A dashboard one tab away, proposed and kept only once saved (spec 088). */
-const DASH = 'dashboard';
-const dashView = (holder: Holder): View => ({
-  ...tableView(holder),
-  id: DASH,
-  name: m.dash_tab(),
-  kind: 'overview',
-});
-
-function TableView({
-  types,
-  entries,
-  selected,
-  filtered,
-  tables,
-  names,
-  tools,
-  onSettings,
-}: Readonly<{
-  types: Type[];
-  entries: Entry[];
-  selected: string | undefined;
-  filtered: boolean;
-  tables: Record<string, TableSettings>;
-  names: Names;
-  /** The settings of one collection, shown over its table when there are several. */
-  tools: (type: Type) => ReactNode;
-  onSettings: (type: string, next: TableSettings) => void;
-}>) {
-  const { space } = useConsole();
-  return (
-    <>
-      {types.map((type) => (
-        <section key={type.id} className="type-block">
-          {types.length > 1 ? (
-            <div className="sec-h">
-              <h3>{type.name}</h3>
-              <div className="sp" />
-              {canAddIn(space, type.id) ? (
-                <Link
-                  className="lk"
-                  to="."
-                  search={(p: Record<string, unknown>) => ({ ...p, add: type.id, e: undefined })}
-                >
-                  <Icon name="i-plus" />
-                  {m.add()}
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
-          {types.length > 1 ? tools(type) : null}
-          <TypeTable
-            type={type}
-            entries={entries.filter((e) => e.typeId === type.id)}
-            selected={selected}
-            filtered={filtered || Boolean(tables[type.id]?.where)}
-            settings={tables[type.id] ?? {}}
-            onSettings={(next) => onSettings(type.id, next)}
-            names={names}
-          />
-        </section>
-      ))}
-    </>
-  );
-}
+import { tableView, dashView, DASH, TableView, countBy, CLOCKED } from './TableView.tsx';
 
 type Choice = Extract<Field, { kind: 'choice' }>;
 

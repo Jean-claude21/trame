@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ME } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
-import { call, type Entry, type Field, type Value } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Entry, Field, Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { DayInput } from './DayInput.tsx';
 import { titleOf } from '@/shared/words/format.ts';

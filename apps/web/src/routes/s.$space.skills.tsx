@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Routine } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { SkillsView } from '@/features/skills/index.ts';
 
 /** The skills of the space (spec 024); `?k=` opens one. */

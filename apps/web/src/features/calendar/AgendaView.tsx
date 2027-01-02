@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
-import { call, type CalendarSync, type Entry, type Routine } from '@/shared/data/api.ts';
-import { Calendar, type OuterEvent, type RoutineMark } from './Calendar.tsx';
+import { call } from '@/shared/data/api.ts';
+import type { CalendarSync, Entry } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
+import { Calendar } from './Calendar.tsx';
+import type { OuterEvent, RoutineMark } from './items.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatTime } from '@/shared/words/format.ts';
 import { keepFresh } from './fresh.ts';

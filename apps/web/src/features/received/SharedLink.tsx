@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
-import type { SharedPart, SharedRow } from '@/shared/data/api.ts';
+import type { SharedPart, SharedRow } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import * as m from '@/paraglide/messages.js';
 

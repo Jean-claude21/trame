@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@trame/design';
-import { isLocked, isRequired, type Field, type Value } from '@/shared/data/api.ts';
+import { isLocked, isRequired, type Field, type Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { FieldInput, toPatch, titleOfPage } from '@/features/fields/index.ts';
 import { siteOf } from '@/shared/words/links.ts';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, iso, moveValue, valueAt } from './time.ts';
 import { keptBy } from './views.ts';
 import { routineTimes } from './routines.ts';
-import type { Entry, Type } from '@/shared/data/api.ts';
+import type { Entry, Type } from '@/shared/data/shapes.ts';
 
 describe('moving and placing dates (spec 023)', () => {
   it('moves a value to another day and hour, keeping its length', () => {

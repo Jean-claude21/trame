@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { clocksOf } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { RoutineWhat } from '@/shared/data/api.ts';
+import type { RoutineWhat } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Hours } from '@/shared/ui/Hours.tsx';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';

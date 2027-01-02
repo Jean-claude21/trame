@@ -1,8 +1,8 @@
 import type { ListSettings, OwnBlock, OwnCard, Period } from '@trame/contracts';
 import * as m from '@/paraglide/messages.js';
-import type { Type } from '@/shared/data/api.ts';
+import type { Type } from '@/shared/data/shapes.ts';
 import { fieldOf, measureName } from '../chartText.ts';
-import { STEP_NAME } from '../TableTools.tsx';
+import { STEP_NAME } from '@/features/views/TableTools.tsx';
 
 /** What the cards of a dashboard are called (spec 088). */
 export const OWN_NAME: Record<OwnBlock, () => string> = {

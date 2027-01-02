@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@trame/design';
-import { ApiError, call, canPropose, dropFile, takeMade } from '@/shared/data/api.ts';
+import { ApiError, call, dropFile, takeMade } from '@/shared/data/api.ts';
+import { canPropose } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { saveFile } from '@/shared/words/csv.ts';
 import { formatSize } from '@/shared/words/format.ts';

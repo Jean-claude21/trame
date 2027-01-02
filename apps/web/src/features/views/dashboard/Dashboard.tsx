@@ -18,7 +18,7 @@ import {
   type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { canApply, canPropose, type Entry, type View } from '@/shared/data/api.ts';
+import { canApply, canPropose, type Entry, type View } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { DashCard } from './DashCard.tsx';
 import { DashCatalogue } from './DashCatalogue.tsx';

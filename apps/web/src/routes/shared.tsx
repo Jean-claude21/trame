@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { readShareLink } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import type { Space } from '@/shared/data/api.ts';
+import type { Space } from '@/shared/data/shapes.ts';
 import { silenceHere } from '@/shared/data/push.ts';
 import { Entry, ErrorLine } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';

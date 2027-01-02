@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import {
-  call,
-  canApply,
-  canPropose,
-  type App,
-  type Routine,
-  type Type,
-} from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canApply, canPropose, type App, type Type } from '@/shared/data/shapes.ts';
+import type { Routine } from '@/shared/data/routineShapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { ModelDrawing, type ModelShown } from './ModelDrawing.tsx';
 import { formatDay } from '@/shared/words/format.ts';

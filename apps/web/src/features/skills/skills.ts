@@ -1,4 +1,4 @@
-import type { Skill } from '@/shared/data/api.ts';
+import type { Skill } from '@/shared/data/shapes.ts';
 import { fold } from '@/shared/words/fold.ts';
 
 export interface SkillGroup {

@@ -19,7 +19,7 @@ import {
   type Names,
   type TableSettings,
 } from '@trame/contracts';
-import { canPropose, type Entry, type Type } from '@/shared/data/api.ts';
+import { canPropose, type Entry, type Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { titleOf } from '@/shared/words/format.ts';
 import { CardFields } from '@/features/fields/index.ts';

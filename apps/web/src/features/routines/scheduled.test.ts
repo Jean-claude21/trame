@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entry, Structure } from '@/shared/data/api.ts';
+import type { Entry, Structure } from '@/shared/data/shapes.ts';
 import { scheduledPrompt, SCHEDULERS } from './scheduled.ts';
 import { toCheck } from '@/shared/words/views.ts';
 

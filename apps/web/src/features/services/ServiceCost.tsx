@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { limitFor, runsAMonth } from '@trame/contracts';
-import type { Routine, RoutineInput, RoutineWhat } from '@/shared/data/api.ts';
+import type { Routine, RoutineInput, RoutineWhat } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { costOf, euros, isHouse, limitHolds, typedNumber } from '@/shared/words/credit.ts';
 import { usePlan } from '@/shared/data/plan.ts';

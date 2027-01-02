@@ -1,4 +1,4 @@
-import type { Field } from '@/shared/data/api.ts';
+import type { Field } from '@/shared/data/shapes.ts';
 import { FieldInput } from '@/features/fields/index.ts';
 import * as m from '@/paraglide/messages.js';
 

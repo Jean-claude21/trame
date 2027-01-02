@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Type } from '@/shared/data/api.ts';
+import type { Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { SheetHead } from '@/shared/ui/SheetHead.tsx';
 import * as m from '@/paraglide/messages.js';

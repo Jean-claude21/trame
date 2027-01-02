@@ -1,4 +1,4 @@
-import type { FileItem } from '@/shared/data/api.ts';
+import type { FileItem } from '@/shared/data/shapes.ts';
 
 /** The files a value points to, those still known. */
 export function filesOf(value: unknown, known: FileItem[]): FileItem[] {

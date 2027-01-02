@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
 import { clockOf, momentsBetween, waysOf, type Moment, type MomentUnit } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import {
-  call,
-  canPropose,
-  type Entry,
-  type Routine,
-  type Type,
-  type Way,
-} from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canPropose, type Entry, type Type } from '@/shared/data/shapes.ts';
+import type { Routine, Way } from '@/shared/data/routineShapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { titleOf } from '@/shared/words/format.ts';
 import { formatClock, isWay, myTimeZone, nowClock, settled } from '@/shared/words/routines.ts';

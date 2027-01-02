@@ -1,7 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { Icon } from '@trame/design';
 import { errorText } from '@/account/errors.ts';
-import type { GivenFile } from '@/shared/data/api.ts';
+import type { GivenFile } from '@/shared/data/shapes.ts';
 import { useTalk } from '@/shared/data/talk.ts';
 import * as m from '@/paraglide/messages.js';
 

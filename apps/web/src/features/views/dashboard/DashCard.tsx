@@ -12,9 +12,9 @@ import {
   type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { Entry, Type } from '@/shared/data/api.ts';
+import type { Entry, Type } from '@/shared/data/shapes.ts';
 import { CardFields } from '@/features/fields/index.ts';
-import { ChartView } from '../ChartView.tsx';
+import { ChartView } from '@/features/views/ChartView.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { cardName } from './dashText.ts';
 import { formatWhen, spokenDay, titleOf } from '@/shared/words/format.ts';

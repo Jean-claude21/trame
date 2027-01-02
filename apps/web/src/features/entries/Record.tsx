@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
 import { doneOption } from '@trame/contracts';
-import { isComputed, isLocked, type Entry, type Field, type Value } from '@/shared/data/api.ts';
+import { isComputed, isLocked, type Entry, type Field, type Value } from '@/shared/data/shapes.ts';
 import { CellEditor, LinkCard, ValueView } from '@/features/fields/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 

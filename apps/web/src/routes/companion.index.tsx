@@ -4,7 +4,8 @@ import { requireMember } from '@/account/guards.ts';
 import { errorText } from '@/account/errors.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { Frame, Mark, SPACE_KEY } from '@/features/companion/index.ts';
-import { read, type Space } from '@/shared/data/api.ts';
+import { read } from '@/shared/data/api.ts';
+import type { Space } from '@/shared/data/shapes.ts';
 import { EmailField, ErrorLine, LangSwitch, PasswordField } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 

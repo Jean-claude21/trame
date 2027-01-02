@@ -1,6 +1,6 @@
 import { BRANDS, Icon } from '@trame/design';
 import { toolLogo } from '@/shared/data/tools.ts';
-import { workText } from './TalkView.tsx';
+import { workText } from './Turn.tsx';
 import type { Service, Shown } from '@/shared/data/talk.ts';
 import * as m from '@/paraglide/messages.js';
 

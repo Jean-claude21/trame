@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon, type IconName } from '@trame/design';
-import { call, canPropose, type Entry } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import { canPropose, type Entry } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { quickValues, titleOf, typeById } from '@/shared/words/format.ts';
 import { unaccented, words } from '@/shared/words/fold.ts';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@trame/design';
-import type { Entry, Field } from '@/shared/data/api.ts';
+import type { Entry, Field } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { EntryForm } from './EntryForm.tsx';
 import { formatValue, isNumeric } from '@/shared/words/format.ts';

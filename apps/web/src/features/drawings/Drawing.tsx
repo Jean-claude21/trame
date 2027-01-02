@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Icon } from '@trame/design';
 import { asDocument, fileFormats, loneFence, type FileFormat } from '@trame/contracts';
-import { ApiError, canApply, canPropose, dropFile, makeFile } from '@/shared/data/api.ts';
+import { ApiError, dropFile, makeFile } from '@/shared/data/api.ts';
+import { canApply, canPropose } from '@/shared/data/shapes.ts';
 import { Drop } from '@/shared/ui/Drop.tsx';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { saveFile } from '@/shared/words/csv.ts';

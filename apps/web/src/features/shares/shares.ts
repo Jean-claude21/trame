@@ -1,4 +1,4 @@
-import type { SharedPart } from '@/shared/data/api.ts';
+import type { SharedPart } from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
 
 export type Right = SharedPart['right'];

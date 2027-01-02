@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Visual } from '@trame/contracts';
-import type { Field } from '@/shared/data/api.ts';
+import type { Field } from '@/shared/data/shapes.ts';
 import { FieldInput } from '@/features/fields/index.ts';
 import { formatDateShown } from '@/shared/words/format.ts';
 import { useTalk } from '@/shared/data/talk.ts';

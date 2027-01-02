@@ -1,23 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { type ReactNode, useState, useRef, useEffect } from 'react';
+import { useNavigate, useRouterState, Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { useConsole } from '@/shared/data/context.tsx';
 import { LangSwitch } from '@/account/Entry.tsx';
 import { useTalk } from '@/shared/data/talk.ts';
-import { TalkView, EyesFloat } from '@/features/talk/index.ts';
+import { EyesFloat, TalkView } from '@/features/talk/index.ts';
 import { Palette } from './Palette.tsx';
-import { PhoneBar, PhoneTitle } from './Phone.tsx';
-import { initial, NewSpace, SpaceRows } from './Spaces.tsx';
-import { CallButton, Plus } from './Plus.tsx';
+import { PhoneTitle, PhoneBar } from './Phone.tsx';
+import { initial, SpaceRows, NewSpace } from './Spaces.tsx';
+import { Plus, CallButton } from './Plus.tsx';
 import { BarPages, BarTopics } from './Bar.tsx';
 import { FoldButton, FoldedName } from './Fold.tsx';
 import { useFolded } from './pins.ts';
-import { Dock, DOCK } from './Dock.tsx';
-
-import { Face, Faces, myPhoto } from '@/shared/ui/Face.tsx';
+import { DOCK, Dock } from './Dock.tsx';
+import { Faces, myPhoto, Face } from '@/shared/ui/Face.tsx';
 import { Yes } from './Yes.tsx';
 import { Waiting } from './Outbox.tsx';
-import { appColor } from '@/shared/words/format.ts';
 import { InviteModal } from '@/features/shares/index.ts';
 import { ROLE_NAME } from '@/shared/words/roles.ts';
 import { outbox } from '@/shared/data/outbox.ts';
@@ -27,33 +25,7 @@ import { getLocale } from '@/paraglide/runtime.js';
 import { SharedLink } from '@/features/received/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { setTheme } from '@/shared/ui/theme.ts';
-
-/** The colour dot of an app (mockup `dot`). */
-export function Dot({ hue }: Readonly<{ hue: number }>) {
-  return <span className="dotc" style={{ background: appColor(hue) }} />;
-}
-
-/** The person's letter: the account menu, in the bar or on the phone's top line. */
-function AccountButton({
-  name,
-  src,
-  open,
-  onOpen,
-}: Readonly<{ name: string; src: string | null; open: boolean; onOpen: (open: boolean) => void }>) {
-  return (
-    <button
-      className="avatar"
-      type="button"
-      aria-haspopup="menu"
-      aria-expanded={open}
-      aria-label={m.account_menu()}
-      title={m.account_menu()}
-      onClick={() => onOpen(!open)}
-    >
-      <Face name={name} src={src} className="" />
-    </button>
-  );
-}
+import { AccountButton } from './AccountButton.tsx';
 
 /** The mockup's window: side bar, top bar, the panel and the sheet beside it, the phone bar. */
 export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet: ReactNode }>) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { call, type Invitation, type Space } from '@/shared/data/api.ts';
+import { call } from '@/shared/data/api.ts';
+import type { Invitation, Space } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 import { formatDate } from '@/shared/words/format.ts';
 import { ROLE_NAME } from '@/shared/words/roles.ts';
