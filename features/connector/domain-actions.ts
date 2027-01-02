@@ -501,14 +501,14 @@ export const ACTIONS: Record<string, TrameAction> = {
     needs: { mascot: ['panda', 'weaver', 'ball', 'cat'] },
   },
   call_settings: {
-    does: 'how their calls go: voice, patience before answering, thinking, whether speaking over stops it, detail of the camera, whether it speaks by itself about what it sees',
+    does: 'how their calls go: voice, patience before answering, thinking, whether speaking over stops it, detail of the camera, whether it speaks by itself about what it sees, which camera a video call opens with',
     route: 'GET /v1/me/calls',
   },
   call_set: {
     does: 'changes how their calls go, from the next call; null goes back to the usual',
     route: 'PUT /v1/me/calls',
     input:
-      '{voice?:"Kore"|"Aoede"|"Leda"|"Puck"|"Charon"|"Orus", patience?:"normal"|"quick"|"long", thinking?:"fast"|"deep", cuts?:true|false, detail?:"normal"|"light", watches?:true|false}',
+      '{voice?:"Kore"|"Aoede"|"Leda"|"Puck"|"Charon"|"Orus", patience?:"normal"|"quick"|"long", thinking?:"fast"|"deep", cuts?:true|false, detail?:"normal"|"light", watches?:true|false, camera?:"auto"|"back"|"front"}',
   },
   works: {
     does: 'the works in steps of the person: each step, how far it is, what it waits for',

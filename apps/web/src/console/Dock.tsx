@@ -196,6 +196,7 @@ export function Dock({ path, mac }: Readonly<{ path: string; mac: boolean }>) {
           </button>
         ) : null}
         <CallButton />
+        <CallButton video />
       </span>
       <button
         className="dock-go"

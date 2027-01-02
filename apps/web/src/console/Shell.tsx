@@ -13,6 +13,7 @@ import { BarPages, BarTopics } from './Bar.tsx';
 import { FoldButton, FoldedName } from './Fold.tsx';
 import { useFolded } from './pins.ts';
 import { Dock, DOCK } from './Dock.tsx';
+import { EyesFloat } from './Eyes.tsx';
 import { Face, Faces, myPhoto } from './Face.tsx';
 import { Yes } from './Yes.tsx';
 import { Waiting } from './Outbox.tsx';
@@ -97,11 +98,12 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
   const { voice, startCall } = talk;
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.get('call') !== '1' || !voice) return;
+    const asked = url.searchParams.get('call');
+    if (!asked || !voice) return;
     url.searchParams.delete('call');
     window.history.replaceState(window.history.state, '', url);
     setTalking(true);
-    void startCall();
+    void startCall(asked === 'video');
   }, [voice, startCall, setTalking]);
   // « Inviter », in the bar of a shared space, and right after the space is made (spec 077).
   const invites = space.kind === 'shared' && space.role === 'owner';
@@ -361,6 +363,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
             {/\/(app|c)\//.test(path) ? null : <Plus key={space.id} />}
             <Waiting />
             <CallButton />
+            <CallButton video />
             {onTalk ? null : (
               <button
                 className={`askb${talking ? ' on' : ''}`}
@@ -389,6 +392,7 @@ export function Shell({ children, sheet }: Readonly<{ children: ReactNode; sheet
                 {children}
               </main>
               {docked ? <Dock path={path} mac={mac} /> : null}
+              {docked ? <EyesFloat onBack={() => setTalking(true)} /> : null}
             </div>
             {sheet}
             {talking && !onTalk ? (

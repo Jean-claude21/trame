@@ -263,6 +263,8 @@ export interface Call {
   muted: boolean;
   /** The open camera, with its picture; `opening` while the browser asks. */
   eyes: Eyes | 'opening' | null;
+  /** The side it opens with, as they chose. */
+  first: Side;
   who: () => 'person' | 'trame' | null;
   level: () => number;
 }
@@ -305,11 +307,14 @@ export interface Talk extends TalkState {
   calls: Calls;
   recap: Recap | null;
   closeRecap: () => void;
-  startCall: () => Promise<void>;
+  /** With `video`, the camera opens with it. */
+  startCall: (video?: boolean) => Promise<void>;
   hangUp: () => void;
   mute: (muted: boolean) => void;
   /** Opens the camera of the call on one side, or closes it. */
-  see: (side: Side | null) => void;
+  see: (side: Side | null, camera?: string) => void;
+  /** The lamp and the zoom of that camera; false when it does not follow. */
+  tune: (how: { light?: boolean; zoom?: number }) => Promise<boolean>;
   /** Gives what the camera sees now. */
   snap: () => void;
   open: boolean;
