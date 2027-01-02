@@ -22,7 +22,8 @@ describe('ready apps, as data (spec 094)', () => {
     expect(fr!.map((a) => [a.id, a.makes.map((x) => x.kind), a.starts.length])).toEqual(
       en!.map((a) => [a.id, a.makes.map((x) => x.kind), a.starts.length]),
     );
-    const asked = (a: (typeof fr)[0]) => a!.asks.map((x) => [x.key, x.kind, 'type' in x && x.type]);
+    const asked = (a: ReturnType<typeof offeredApps>[number]) =>
+      a.asks.map((x) => [x.key, x.kind, 'type' in x && x.type]);
     expect(fr!.map(asked)).toEqual(en!.map(asked));
   });
 
