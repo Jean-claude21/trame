@@ -8,7 +8,7 @@ import { AIS, Pal, Clip, Face, Faq, Go, Head, Plans, Row, Thing, Tick } from './
 import { PhoneCall } from './Phone.tsx';
 import { takeSaid } from './said.ts';
 import { LANDING, type LandingTexts, type Lang } from './texts.ts';
-import { EXAMPLES, trialOf, type Trial } from '@/landing/trial/index.ts';
+import { EXAMPLES, trialOf, type Trial } from './trial/index.ts';
 
 const MOMENTS = ['cv', 'badge', 'boxes'];
 const THINGS = ['cake', 'case', 'ticket', 'tap', 'passport', 'book', 'car', 'bag'];
