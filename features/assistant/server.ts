@@ -3,23 +3,12 @@ import { streamSSE } from 'hono/streaming';
 import { AppError, toErrorBody } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import { MAX_FILE_BYTES } from '@trame/files';
-import {
-  doAloud,
-  forgetTalk,
-  keepHeard,
-  openCall,
-  hearNote,
-  sayAloud,
-  listTalks,
-  nameCalls,
-  nameTalk,
-  readTalk,
-  seeTalk,
-  talk,
-  callsOf,
-  usageOf,
-  type AssistantDeps,
-} from './application.ts';
+import { doAloud, keepHeard, openCall } from './calls.ts';
+import { forgetTalk, listTalks, nameCalls, nameTalk, readTalk, seeTalk } from './talks.ts';
+import { hearNote, sayAloud } from './alone.ts';
+import { talk } from './application.ts';
+import { callsOf, usageOf } from './money.ts';
+import type { AssistantDeps } from './turn.ts';
 import { callSettingsOf, setCallSettings } from './call-settings.ts';
 import { MAX_HEARD_BYTES } from './domain.ts';
 import { giveFile, openPicture, renderFile } from './give.ts';

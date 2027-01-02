@@ -1,6 +1,7 @@
 import { AppError, recordJournal, withAccount, withSystem } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { checkLimit, spend, type AssistantDeps } from './application.ts';
+import { checkLimit, spend } from './money.ts';
+import type { AssistantDeps } from './turn.ts';
 import {
   OWN_LIMITS,
   OwnAiInput,

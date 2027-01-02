@@ -2,24 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   doneOf,
   doneOption,
-  groupEntries,
   isDone,
-  pruneSettings,
   stageOf,
-  sortEntries,
-  spanOf,
-  stepStart,
-  summarize,
   TableSettings,
-  tableProblem,
   Where,
-  whereEntries,
   type Condition,
   type TableEntry,
   type TableField,
   coverFields,
   shownFields,
 } from './table.ts';
+import {
+  groupEntries,
+  sortEntries,
+  spanOf,
+  stepStart,
+  summarize,
+  whereEntries,
+} from './table-rows.ts';
+import { pruneSettings, tableProblem } from './table-check.ts';
 
 const F: TableField[] = [
   { key: 'title', label: 'Name', kind: 'text' },

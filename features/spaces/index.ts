@@ -6,28 +6,32 @@ export { inviteMail } from './mail.ts';
 export {
   acceptInvitation,
   cancelInvitation,
-  createSpace,
   declineInvitation,
-  deleteSpace,
-  ensurePersonalSpace,
   invitationInfo,
   invite,
-  listMembers,
-  listPeople,
+  type InvitationInfo,
+} from './invitations.ts';
+export {
+  createSpace,
+  deleteSpace,
+  ensurePersonalSpace,
   memberRoleIn,
-  peopleIn,
   listSpaces,
-  removeMember,
   renameSpace,
   setCapture,
   captureTypeOf,
   requireRole,
   roleIn,
+} from './application.ts';
+export {
+  listMembers,
+  listPeople,
+  peopleIn,
+  removeMember,
   setRole,
-  type InvitationInfo,
   type Person,
   type PendingInvitation,
-} from './application.ts';
+} from './members.ts';
 export { spacesRoutes, type SpacesRoutesOptions } from './server.ts';
 
 export const SPACES_MIGRATIONS: MigrationSource = {

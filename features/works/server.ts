@@ -1,13 +1,7 @@
 import { Hono } from 'hono';
 import { requireSession, type AccountEnv } from '@trame/accounts';
-import {
-  decideWork,
-  listWorks,
-  startWork,
-  watchWork,
-  readWork,
-  type WorksDeps,
-} from './application.ts';
+import { decideWork, listWorks, startWork, watchWork, readWork } from './application.ts';
+import type { WorksDeps } from './kept.ts';
 
 /** The person's works (`/v1/me/works`), and a new one in a space. */
 export function worksRoutes(deps: WorksDeps): Hono<AccountEnv> {

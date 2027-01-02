@@ -1,5 +1,5 @@
 import { AppError, withSystem, type Database } from '@trame/platform';
-import type { SyncDeps } from './engine.ts';
+import type { SyncDeps } from './kept.ts';
 
 const keyContext = (account: string, tool: string) => `follow-key:${account}:${tool}`;
 

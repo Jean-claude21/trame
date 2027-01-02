@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import { changeHabit, dropHabit, keepHabit, listHabits } from './habits.ts';
-import { previewType, readStructure } from './application.ts';
+import { previewType } from './types.ts';
+import { readStructure } from './application.ts';
 
 /**
  * `GET /v1/spaces/:id/structure`: the map. `POST /v1/spaces/:id/types/check`: the guard's answer

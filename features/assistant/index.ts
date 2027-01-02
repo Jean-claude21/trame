@@ -1,25 +1,14 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
-export {
-  doTool,
-  instructionsOf,
-  talk,
-  toolsFor,
-  callsOf,
-  checkLimit,
-  spend,
-  usageOf,
-  hearNote,
-  lookAlone,
-  readAlone,
-  sayAloud,
-  tidyAlone,
-  workAlone,
-  type AssistantDeps,
-  type TalkMessage,
-  type Turn,
-} from './application.ts';
+export * from './domain-tools.ts';
+export * from './domain-words.ts';
+export { doTool } from './gesture.ts';
+export { instructionsOf, toolsFor, type AssistantDeps, type Turn } from './turn.ts';
+export { talk } from './application.ts';
+export { callsOf, checkLimit, spend, usageOf } from './money.ts';
+export { hearNote, lookAlone, readAlone, sayAloud, tidyAlone, workAlone } from './alone.ts';
+export type { TalkMessage } from './talks.ts';
 export { handsOf, tellWork } from './hands.ts';
 export { weighOf } from './checking.ts';
 export { judgeOf, wordsOf } from './rules.ts';

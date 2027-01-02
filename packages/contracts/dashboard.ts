@@ -17,10 +17,10 @@ import {
   happenedOn,
   isDone,
   stageOf,
-  stepStart,
   type TableEntry,
   type TableField,
 } from './table.ts';
+import { stepStart } from './table-rows.ts';
 
 /**
  * A dashboard that composes itself (spec 088). Every rule reads the kinds of the fields and what the

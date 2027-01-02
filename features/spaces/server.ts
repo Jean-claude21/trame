@@ -5,20 +5,13 @@ import { photoResponse, requireSession, type AccountEnv } from '@trame/accounts'
 import {
   acceptInvitation,
   cancelInvitation,
-  createSpace,
   declineInvitation,
-  deleteSpace,
   invitationInfo,
   linkInvitation,
   invite,
-  listMembers,
-  listSpaces,
-  memberPhoto,
-  removeMember,
-  renameSpace,
-  setCapture,
-  setRole,
-} from './application.ts';
+} from './invitations.ts';
+import { createSpace, deleteSpace, listSpaces, renameSpace, setCapture } from './application.ts';
+import { listMembers, memberPhoto, removeMember, setRole } from './members.ts';
 import type { Mailer } from './ports.ts';
 
 export interface SpacesRoutesOptions {

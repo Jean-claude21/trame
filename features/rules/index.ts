@@ -4,13 +4,11 @@ export {
   decideHeld,
   heldFor,
   press,
-  startRules,
   tryRule,
   type Button,
   type HeldRow,
-  type Rules,
-  type RulesDeps,
-  type Said,
   type Trial,
-} from './application.ts';
+} from './press.ts';
+export { startRules, type Rules } from './application.ts';
+export type { RulesDeps, Said } from './taking.ts';
 export { rulesRoutes } from './server.ts';

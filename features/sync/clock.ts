@@ -1,6 +1,7 @@
 import { withSystem } from '@trame/platform';
 import type { Asker } from './domain.ts';
-import { runFollow, type SyncDeps } from './engine.ts';
+import { runFollow } from './engine.ts';
+import type { SyncDeps } from './kept.ts';
 
 const HOUR = 3_600_000;
 /** What was read less than this ago is not read again when a list is opened. */

@@ -1,14 +1,13 @@
 import { z } from 'zod';
 import {
   DATE_STEPS,
-  rollupWhereProblem,
-  TableSettings,
-  TOPIC_ICONS,
+  Where,
   VIEW_KINDS,
   ViewLayout,
-  Where,
+  TOPIC_ICONS,
+  rollupWhereProblem,
 } from '@trame/contracts';
-import { formulasProblem, ROLLUP_OPS, type FormulaProblem } from './domain-formula.ts';
+import { ROLLUP_OPS, type FormulaProblem, formulasProblem } from './domain-formula.ts';
 
 /**
  * The kinds of field (the mockup's `NAT`, plus `link`: a value pointing to another entry,
@@ -30,7 +29,7 @@ export const KINDS = [
 export type Kind = (typeof KINDS)[number];
 
 const Key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
-const Label = z.string().trim().min(1).max(60);
+export const Label = z.string().trim().min(1).max(60);
 /** `required` left out: only the title is required. */
 const base = { key: Key, label: Label, required: z.boolean().optional() };
 
@@ -233,52 +232,6 @@ export const TypePatch = z.object({
 
 export { VIEW_KINDS, viewKindsFor, type ViewKind, type ViewLayout } from '@trame/contracts';
 
-/** How a calendar view opens (spec 034); without one, each person's last choice. */
-export const CALENDAR_MODES = ['day', 'week', 'month', 'list'] as const;
-export type CalendarMode = (typeof CALENDAR_MODES)[number];
-
-/** When a view's dated entries fall, against today. */
-export const VIEW_WHEN = ['past', 'today', 'week', 'future'] as const;
-
-/**
- * What a view keeps, read by field kind so it holds across collections: some collections only;
- * entries with a box left unticked; entries dated in a window (any date field counts).
- */
-export const ViewFilter = z.object({
-  types: z.array(z.uuid()).max(200).optional(),
-  open: z.boolean().optional(),
-  /** Keeps entries with a value read or deduced that no person confirmed yet (spec 026). */
-  unsure: z.boolean().optional(),
-  when: z.enum(VIEW_WHEN).optional(),
-});
-export type ViewFilter = z.infer<typeof ViewFilter>;
-
-/**
- * How a view reads each of its collections (spec 033), by collection: conditions, order, groups,
- * summaries, columns, stages. The conditions hold in every layout; the rest is for tables, the stage
- * for columns and the overview.
- */
-export const ViewTables = z.record(z.uuid(), TableSettings);
-export type ViewTables = z.infer<typeof ViewTables>;
-
-/**
- * A view shows an app's collections, one collection on its own (`typeId`), or the whole space
- * (neither). It may keep a filter and be pinned to the home page.
- */
-export const ViewInput = z.object({
-  appId: z.uuid().nullable().default(null),
-  typeId: z.uuid().nullable().default(null),
-  name: Label,
-  kind: z.enum(VIEW_KINDS),
-  filter: ViewFilter.default({}),
-  tables: ViewTables.default({}),
-  mode: z.enum(CALENDAR_MODES).nullable().default(null),
-  /** What its layout needs besides: a chart, the blocks of a dashboard (spec 042). */
-  layout: ViewLayout.default({}),
-  pinned: z.boolean().default(false),
-});
-export type ViewInput = z.input<typeof ViewInput>;
-
 /** A skill (spec 024): how to do one thing, in Markdown; its description says when to use it. */
 export const SkillInput = z.object({
   name: z.string().trim().min(1).max(80),
@@ -294,18 +247,6 @@ export const SkillPatch = z.object({
   description: z.string().trim().max(400).optional(),
   body: z.string().max(100_000).optional(),
   category: z.string().trim().max(40).optional(),
-});
-
-/** A view's change: what it leaves out stays as it is (no default fills it in). */
-export const ViewPatch = z.object({
-  name: Label.optional(),
-  kind: z.enum(VIEW_KINDS).optional(),
-  filter: ViewFilter.optional(),
-  /** Collections named here take these settings; the others keep theirs. */
-  tables: ViewTables.optional(),
-  mode: z.enum(CALENDAR_MODES).nullable().optional(),
-  layout: ViewLayout.optional(),
-  pinned: z.boolean().optional(),
 });
 
 export const AppInput = z.object({

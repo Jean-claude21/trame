@@ -2,20 +2,10 @@ import { Hono } from 'hono';
 import { AppError } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import { validTimeZone } from '@trame/routines';
-import {
-  countMail,
-  keepFile,
-  openMail,
-  patchMail,
-  readMail,
-  searchMail,
-  sendMail,
-  setMail,
-  sortMail,
-  takeMail,
-  writeMail,
-  type MailDeps,
-} from './application.ts';
+import { countMail, openMail, readMail, searchMail, takeMail } from './reading.ts';
+import { keepFile, patchMail, sendMail, setMail, writeMail } from './sending.ts';
+import { sortMail } from './sorting.ts';
+import type { MailDeps } from './application.ts';
 
 const zone = (said: unknown) =>
   typeof said === 'string' && validTimeZone(said) ? said : 'Europe/Paris';

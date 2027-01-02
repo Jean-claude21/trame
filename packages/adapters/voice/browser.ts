@@ -1,7 +1,10 @@
-/**
- * A spoken conversation in the browser: the microphone goes out as it is heard, the voice plays as it
- * comes and stops as soon as the person speaks over it. It resumes by itself when the line drops.
- */
+import { type Side, type Eyes, openEyes } from './eyes.ts';
+import { OUT_RATE, IN_RATE, WORKLET, toBase64, fromBase64 } from './sound.ts';
+
+export type { Side, Eyes } from './eyes.ts';
+export { openSpeaker } from './sound.ts';
+export { type Note, recordNote } from './note.ts';
+
 export interface VoiceSession {
   /** Written words, in the middle of the call. */
   say: (text: string) => void;
@@ -18,17 +21,6 @@ export interface VoiceSession {
   /** What the camera sees now, in full; null when it is closed. */
   photo: () => Promise<Blob | null>;
   close: () => void;
-}
-export type Side = 'front' | 'back';
-/** The open camera: its picture to show, what it can do, and where one can turn to. */
-export interface Eyes {
-  stream: MediaStream;
-  side: Side;
-  camera: string;
-  /** The other side of a phone, or the next camera of a computer; null when it is alone. */
-  next: { side: Side; camera?: string } | null;
-  light: boolean;
-  zoom: { min: number; max: number } | null;
 }
 export interface VoiceSpent {
   /** Seconds listened and spoken. */
@@ -57,28 +49,6 @@ export interface VoiceEvents {
   ended: (why: 'microphone' | 'full' | 'lost') => void;
 }
 
-const IN_RATE = 16_000;
-const OUT_RATE = 24_000;
-// The microphone's own thread: 40 ms pieces of 16-bit sound.
-const WORKLET = `registerProcessor('trame-mic', class extends AudioWorkletProcessor {
-  constructor() { super(); this.out = new Int16Array(${IN_RATE * 0.04}); this.n = 0; }
-  process([input]) {
-    const sound = input[0];
-    if (sound) for (const v of sound) {
-      this.out[this.n++] = Math.max(-1, Math.min(1, v)) * 32767;
-      if (this.n === this.out.length) { this.port.postMessage(this.out.slice().buffer); this.n = 0; }
-    }
-    return true;
-  }
-});`;
-
-const toBase64 = (buffer: ArrayBuffer) => {
-  let text = '';
-  for (const byte of new Uint8Array(buffer)) text += String.fromCharCode(byte);
-  return btoa(text);
-};
-const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-
 interface ServerMessage {
   usageMetadata?: {
     promptTokensDetails?: { modality: string; tokenCount?: number }[];
@@ -96,132 +66,6 @@ interface ServerMessage {
   toolCallCancellation?: { ids: string[] };
   sessionResumptionUpdate?: { newHandle?: string; resumable?: boolean };
   goAway?: object;
-}
-
-/** The service takes a picture a second at most; one that shows nothing new waits this long. */
-const LOOK_EVERY = 1000;
-const STILL_FOR = 5000;
-const LOOK_SIDE = 768;
-/** A coarse view of the picture, and how far two are apart: a hand that trembles is not a change. */
-const COARSE = 16;
-const MOVED = 5;
-
-/** The camera of a call: a small picture a second while something changes, and a whole one on demand. */
-async function openEyes(
-  side: Side,
-  camera: string | undefined,
-  send: (jpeg: string) => void,
-  ended: () => void,
-) {
-  const open = (which: MediaTrackConstraints) =>
-    navigator.mediaDevices.getUserMedia({
-      video: { ...which, width: { ideal: 1920 }, height: { ideal: 1080 } },
-    });
-  const facing = { facingMode: side === 'back' ? 'environment' : 'user' };
-  // The camera asked for may have been unplugged since: another one does.
-  const stream = await (
-    camera
-      ? open({ deviceId: { exact: camera } }).catch((error: unknown) => {
-          if ((error as Error).name === 'NotAllowedError') throw error;
-          return open(facing);
-        })
-      : open(facing)
-  ).catch(() => {
-    throw new Error('camera');
-  });
-  const video = document.createElement('video');
-  video.muted = true;
-  video.playsInline = true;
-  video.srcObject = stream;
-  await video.play().catch(() => undefined);
-  const canvas = document.createElement('canvas');
-  const small = document.createElement('canvas');
-  small.width = small.height = COARSE;
-  const coarse = small.getContext('2d', { willReadFrequently: true })!;
-  const draw = (most: number) => {
-    const ratio = Math.min(1, most / Math.max(video.videoWidth, video.videoHeight));
-    canvas.width = Math.round(video.videoWidth * ratio);
-    canvas.height = Math.round(video.videoHeight * ratio);
-    canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height);
-  };
-  let last: Uint8ClampedArray | null = null;
-  let at = 0;
-  const look = () => {
-    if (!video.videoWidth) return;
-    coarse.drawImage(video, 0, 0, COARSE, COARSE);
-    const now = coarse.getImageData(0, 0, COARSE, COARSE).data;
-    const apart = last ? now.reduce((n, v, i) => n + Math.abs(v - last![i]!), 0) / now.length : 255;
-    if (apart < MOVED && Date.now() - at < STILL_FOR) return;
-    last = now;
-    at = Date.now();
-    draw(LOOK_SIDE);
-    send(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]!);
-  };
-  const timer = setInterval(look, LOOK_EVERY);
-  const close = () => {
-    clearInterval(timer);
-    video.srcObject = null;
-    for (const track of stream.getTracks()) track.stop();
-  };
-  const track = stream.getVideoTracks()[0]!;
-  track.addEventListener('ended', () => {
-    close();
-    ended();
-  });
-  const cameras = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(
-    (d) => d.kind === 'videoinput',
-  );
-  const is = track.getSettings();
-  // Lamp and zoom: not in the browser's types yet.
-  const can = (track.getCapabilities?.() ?? {}) as {
-    torch?: boolean;
-    zoom?: { min: number; max: number };
-  };
-  const rank = Math.max(
-    0,
-    cameras.findIndex((d) => d.deviceId === is.deviceId),
-  );
-  // A phone says which way its cameras look; a computer does not, and the first one looks at the person.
-  const sided = is.facingMode === 'user' || is.facingMode === 'environment';
-  const now: Side = sided
-    ? is.facingMode === 'environment'
-      ? 'back'
-      : 'front'
-    : rank > 0
-      ? 'back'
-      : side;
-  const after = cameras[(rank + 1) % cameras.length];
-  return {
-    eyes: {
-      stream,
-      side: now,
-      camera: is.deviceId ?? '',
-      next:
-        cameras.length < 2
-          ? null
-          : sided
-            ? { side: now === 'back' ? 'front' : 'back' }
-            : { side: 'front', camera: after!.deviceId },
-      light: can.torch === true,
-      zoom: can.zoom && can.zoom.max > can.zoom.min ? can.zoom : null,
-    } satisfies Eyes,
-    tune: ({ light, zoom }: { light?: boolean; zoom?: number }) =>
-      track.applyConstraints({
-        advanced: [
-          {
-            ...(light === undefined ? {} : { torch: light }),
-            ...(zoom === undefined ? {} : { zoom }),
-          } as MediaTrackConstraintSet,
-        ],
-      }),
-    photo: () =>
-      new Promise<Blob | null>((resolve) => {
-        if (!video.videoWidth) return resolve(null);
-        draw(Infinity);
-        canvas.toBlob(resolve, 'image/jpeg', 0.9);
-      }),
-    close,
-  };
 }
 
 export async function openVoice(
@@ -507,157 +351,5 @@ export async function openVoice(
     },
     photo: async () => (await camera?.photo()) ?? null,
     close,
-  };
-}
-
-/** A message being recorded. */
-export interface Note {
-  level: () => number;
-  /** Its sound, or null when nothing was heard in it. */
-  stop: () => Promise<Blob | null>;
-  cancel: () => void;
-}
-/** Under this, a recording is a click or a silent room. */
-const NOTE_LEAST = { seconds: 0.4, peak: 0.02 };
-
-const wav = (pieces: Int16Array[], rate: number): Blob => {
-  const size = pieces.reduce((n, p) => n + p.byteLength, 0);
-  const head = new DataView(new ArrayBuffer(44));
-  const word = (at: number, text: string) =>
-    [...text].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
-  word(0, 'RIFF');
-  head.setUint32(4, 36 + size, true);
-  word(8, 'WAVEfmt ');
-  head.setUint32(16, 16, true);
-  head.setUint16(20, 1, true);
-  head.setUint16(22, 1, true);
-  head.setUint32(24, rate, true);
-  head.setUint32(28, rate * 2, true);
-  head.setUint16(32, 2, true);
-  head.setUint16(34, 16, true);
-  word(36, 'data');
-  head.setUint32(40, size, true);
-  return new Blob([head.buffer, ...(pieces as Int16Array<ArrayBuffer>[])], { type: 'audio/wav' });
-};
-
-/** Records a message, the same way in every browser. Throws `microphone` when it is refused. */
-export async function recordNote(): Promise<Note> {
-  const recorder = new AudioContext({ sampleRate: IN_RATE });
-  let stream: MediaStream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
-  } catch {
-    void recorder.close();
-    throw new Error('microphone');
-  }
-  const close = () => {
-    for (const track of stream.getTracks()) track.stop();
-    if (recorder.state !== 'closed') void recorder.close();
-  };
-  const pieces: Int16Array[] = [];
-  let peak = 0;
-  let level = 0;
-  try {
-    const module = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await recorder.audioWorklet.addModule(module);
-    URL.revokeObjectURL(module);
-    await recorder.resume();
-    const cutter = new AudioWorkletNode(recorder, 'trame-mic', { numberOfOutputs: 1 });
-    cutter.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-      const piece = new Int16Array(event.data);
-      pieces.push(piece);
-      let sum = 0;
-      for (const v of piece) sum += (v / 32768) ** 2;
-      const loud = Math.sqrt(sum / piece.length);
-      peak = Math.max(peak, loud);
-      level = Math.min(1, loud * 5);
-    };
-    const silence = recorder.createGain();
-    silence.gain.value = 0;
-    recorder.createMediaStreamSource(stream).connect(cutter);
-    cutter.connect(silence).connect(recorder.destination);
-  } catch (error) {
-    close();
-    throw error;
-  }
-  return {
-    level: () => level,
-    stop: async () => {
-      close();
-      const seconds = pieces.reduce((n, p) => n + p.length, 0) / IN_RATE;
-      return seconds < NOTE_LEAST.seconds || peak < NOTE_LEAST.peak ? null : wav(pieces, IN_RATE);
-    },
-    cancel: close,
-  };
-}
-
-/** Sound asked ahead of the ear, in seconds: past it, the next piece waits. */
-const AHEAD = 6;
-
-/**
- * Says pieces one after the other as they come. Made at the person's own click, since browsers give
- * sound only then; `begin` may come later. Resolves once all is heard, or stopped.
- */
-export function openSpeaker() {
-  const player = new AudioContext({ sampleRate: OUT_RATE });
-  void player.resume();
-  const stopped = new AbortController();
-  const close = () => {
-    stopped.abort();
-    if (player.state !== 'closed') void player.close();
-  };
-  const wait = (ms: number) =>
-    new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, ms);
-      stopped.signal.addEventListener('abort', () => (clearTimeout(t), resolve()), { once: true });
-    });
-  return {
-    stop: close,
-    async begin(
-      parts: string[],
-      get: (part: string, signal: AbortSignal) => Promise<ReadableStream<Uint8Array>>,
-      onSound: () => void,
-    ): Promise<void> {
-      let next = 0;
-      let started = false;
-      try {
-        for (const part of parts) {
-          await wait(Math.max(0, next - player.currentTime - AHEAD) * 1000);
-          if (stopped.signal.aborted) return;
-          const reader = (await get(part, stopped.signal)).getReader();
-          // A chunk may end in the middle of a sample.
-          let rest = new Uint8Array(0);
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done || stopped.signal.aborted) break;
-            const bytes = new Uint8Array(rest.length + value.length);
-            bytes.set(rest);
-            bytes.set(value, rest.length);
-            const whole = bytes.length - (bytes.length % 2);
-            rest = bytes.slice(whole);
-            if (!whole) continue;
-            const samples = new Int16Array(bytes.buffer, 0, whole / 2);
-            const buffer = player.createBuffer(1, samples.length, OUT_RATE);
-            const channel = buffer.getChannelData(0);
-            for (let i = 0; i < samples.length; i++) channel[i] = samples[i]! / 32768;
-            const node = player.createBufferSource();
-            node.buffer = buffer;
-            node.connect(player.destination);
-            next = Math.max(next, player.currentTime + 0.08);
-            node.start(next);
-            next += buffer.duration;
-            if (!started) onSound();
-            started = true;
-          }
-        }
-        await wait(Math.max(0, next - player.currentTime) * 1000);
-      } catch (error) {
-        if (!stopped.signal.aborted) throw error;
-      } finally {
-        close();
-      }
-    },
   };
 }

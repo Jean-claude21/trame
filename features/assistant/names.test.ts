@@ -20,14 +20,9 @@ import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { ACCESS_MIGRATIONS } from '@trame/access';
 import { CONNECTOR_MIGRATIONS } from '@trame/connector';
 import { ASSISTANT_MIGRATIONS } from './index.ts';
-import {
-  keepHeard,
-  listTalks,
-  nameCalls,
-  nameTalk,
-  readTalk,
-  type AssistantDeps,
-} from './application.ts';
+import { keepHeard } from './calls.ts';
+import { listTalks, nameCalls, nameTalk, readTalk } from './talks.ts';
+import type { AssistantDeps } from './turn.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;
 

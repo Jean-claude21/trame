@@ -4,18 +4,14 @@ import {
   canGroup,
   DATE_STEPS,
   dateOf,
-  groupEntries,
   happenedOn,
   stageOf,
-  stepStart,
-  summarize,
   summaryOps,
-  valueOf,
   type DateStep,
-  type ReadOptions,
   type TableEntry,
   type TableField,
 } from './table.ts';
+import { groupEntries, stepStart, summarize, valueOf, type ReadOptions } from './table-rows.ts';
 
 /**
  * Charts (spec 042): one collection read as a figure, a line, columns, ranked bars, a grid of days or

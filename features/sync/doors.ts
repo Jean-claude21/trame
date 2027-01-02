@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { withSystem } from '@trame/platform';
 import type { Translation } from './domain.ts';
-import type { Follow, SyncDeps } from './engine.ts';
+import type { Follow, SyncDeps } from './kept.ts';
 
 /** A door a service knocks on is renewed this long before it closes. */
 const RENEW_BEFORE = 2 * 86_400_000;

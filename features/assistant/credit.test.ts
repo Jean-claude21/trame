@@ -18,7 +18,9 @@ import {
   servicesUsed,
   spendingFor,
 } from '@trame/plans';
-import { checkLimit, readAlone, spend, type AssistantDeps } from './application.ts';
+import { checkLimit, spend } from './money.ts';
+import { readAlone } from './alone.ts';
+import type { AssistantDeps } from './turn.ts';
 import { ASSISTANT_MIGRATIONS } from './index.ts';
 
 const adminUrl = process.env.TRAME_TEST_DATABASE_URL;

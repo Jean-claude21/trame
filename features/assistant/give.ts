@@ -4,7 +4,7 @@ import { asDocument, fileFormats, Visual, type FileFormat } from '@trame/contrac
 import type { Account } from '@trame/accounts';
 import { cleanName, isImage, isPdf, MAX_FILE_BYTES, readFile, wordsOf } from '@trame/files';
 import { sheetRows } from '@trame/connector';
-import { spaceFor, type AssistantDeps, type Turn } from './application.ts';
+import { spaceFor, type AssistantDeps, type Turn } from './turn.ts';
 import { aiOf, type AiDeps } from './own.ts';
 import { MAX_LOOK_BYTES, partOf, RenderInput, type GivenFile } from './domain.ts';
 import { Answers, Held } from './held.ts';

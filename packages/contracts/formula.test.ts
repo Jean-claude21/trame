@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  computeEntry,
-  evaluate,
-  formulasProblem,
-  parseFormula,
-  rollup,
-  type Cv,
-  type FieldLike,
-} from './formula.ts';
+import { computeEntry, evaluate, rollup } from './formula.ts';
+import { formulasProblem, parseFormula, type Cv, type FieldLike } from './formula-parse.ts';
 
 const TODAY = '2026-12-21';
 const money = (cents: number, cur = 'EUR'): Cv => ({ t: 'money', cents, cur });

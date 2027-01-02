@@ -1,20 +1,10 @@
 import { Hono } from 'hono';
 import type { Database } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
-import {
-  addTool,
-  beginSignIn,
-  callTool,
-  connectTogether,
-  decideCall,
-  finishSignIn,
-  listCalls,
-  listTools,
-  patchTool,
-  refreshTool,
-  removeTool,
-  type Tools,
-} from './application.ts';
+import { addTool, patchTool, refreshTool, removeTool } from './plugging.ts';
+import { beginSignIn, connectTogether, finishSignIn } from './signing.ts';
+import { callTool, decideCall, listCalls } from './calls.ts';
+import { listTools, type Tools } from './application.ts';
 import { HOUSE } from './house.ts';
 
 export interface ToolsRoutesOptions {

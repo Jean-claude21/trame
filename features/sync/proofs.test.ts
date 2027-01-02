@@ -17,15 +17,8 @@ import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { runFollow, SYNC_MIGRATIONS, type Detail, type Item, type SyncDeps } from './index.ts';
 import { fitPlace } from './fit.ts';
 import { alike, meet } from './meet.ts';
-import {
-  listFollows,
-  listSames,
-  originOf,
-  partOne,
-  placesOf,
-  saySame,
-  startFollow,
-} from './follows.ts';
+import { listFollows, originOf, placesOf, startFollow } from './follows.ts';
+import { listSames, partOne, saySame } from './sames.ts';
 import { beginSignIn, closeOne, endSignIn } from './signin.ts';
 import { byKey } from './keys.ts';
 
