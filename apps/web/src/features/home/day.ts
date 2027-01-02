@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { AimedAt, Progress, Reason, Doable } from '@trame/contracts';
+import type { AimedAt, Doable, Gap, Progress, Reason, Worn } from '@trame/contracts';
 import { call } from '@/shared/data/api.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatAmount, formatNumber } from '@/shared/words/format.ts';
@@ -9,13 +9,23 @@ import * as m from '@/paraglide/messages.js';
 export type Who = 'you' | 'trame' | 'both';
 export type First = Doable & { who: Who | null; how: string };
 export interface Day {
-  events: { title: string; at: string | null; to: string | null }[];
+  events: {
+    title: string;
+    at: string | null;
+    to: string | null;
+    place?: string;
+    meet?: string;
+    look: Worn;
+  }[];
   free: number | null;
+  gaps: Gap[];
   priorities: First[];
   later: Doable[];
   someday: Doable[];
   aims: AimedAt[];
   reached: number;
+  /** What the entries of each list wear. */
+  looks: Record<string, Worn>;
   lists: { doable: boolean; aimed: boolean };
 }
 
@@ -90,11 +100,20 @@ export const spanText = (minutes: number) =>
       ? m.day_hours_minutes({ hours: Math.floor(minutes / 60), minutes: two(minutes % 60) })
       : m.day_hours({ hours: minutes / 60 });
 
-export function progressText(p: Progress): string {
-  if (p.by === 'done') return m.aim_done_of({ done: p.now, of: p.target });
-  const said = (n: number) =>
-    p.currency
+const figureText = (p: Progress, n: number) =>
+  p.by === 'done'
+    ? formatNumber(n)
+    : p.currency
       ? formatAmount({ amount: String(n), currency: p.currency })
       : formatNumber(n, p.unit ? { unit: p.unit } : {});
-  return m.aim_figure({ now: said(p.now), target: said(p.target) });
-}
+export const progressText = (p: Progress): string =>
+  p.by === 'done'
+    ? m.aim_done_of({ done: p.now, of: p.target })
+    : m.aim_figure({ now: figureText(p, p.now), target: figureText(p, p.target) });
+/** What the ring holds: the figure, then what it goes to; the unit is said once. */
+export const ringText = (p: Progress) => ({
+  now: p.by === 'figure' && p.currency ? figureText(p, p.now) : formatNumber(p.now),
+  target: m.aim_of({
+    target: p.by === 'figure' && p.currency ? formatNumber(p.target) : figureText(p, p.target),
+  }),
+});

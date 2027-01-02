@@ -74,6 +74,7 @@ const MESSAGES: Record<string, () => string> = {
   service_credit: m.error_credit_spent,
   day_nowhere: m.error_day_nowhere,
   day_no_end: m.error_day_no_end,
+  day_no_hour: m.error_day_no_hour,
   rule_not_tried: m.error_rule_not_tried,
   work_not_found: m.error_work_not_found,
   invalid_work: m.error_invalid_work,

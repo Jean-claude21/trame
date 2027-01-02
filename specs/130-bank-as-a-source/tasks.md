@@ -6,5 +6,5 @@
 - [x] Details matched to fields: rules first, then a proposal, then the person
 - [x] Page, entering a list, questions among what waits for a yes
 - [x] Connector, privacy page, texts FR and EN, tests, captures
-- [ ] Staging, online
+- [x] Staging, online
 - [ ] A real bank (by the owner: only they can agree)

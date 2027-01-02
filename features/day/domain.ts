@@ -16,6 +16,12 @@ export const minutesOf = (clock: string) =>
 export const DayWord = z.discriminatedUnion('answer', [
   z.object({ answer: z.literal('done'), said: z.string().max(400).optional() }),
   z.object({ answer: z.literal('later'), on: z.iso.date(), said: z.string().max(400).optional() }),
+  z.object({
+    answer: z.literal('at'),
+    on: z.iso.date(),
+    at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    said: z.string().max(400).optional(),
+  }),
 ]);
 
 const plus = (day: string, n: number) =>
@@ -28,6 +34,13 @@ export function movedTo(value: unknown, on: string): string {
   if (!to) return start;
   const by = Math.round((Date.parse(on) - Date.parse(from.slice(0, 10))) / 86_400_000);
   return `${start}/${plus(to.slice(0, 10), by)}${to.slice(10)}`;
+}
+
+/** The same value at an hour of that day; an end that would come before it is let go. */
+export function setAt(value: unknown, on: string, at: string): string {
+  const [, to] = movedTo(value, on).split('/');
+  const start = `${on}T${at}`;
+  return to && to > start ? `${start}/${to}` : start;
 }
 
 export const StartInput = z.object({

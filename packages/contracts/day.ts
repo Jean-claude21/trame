@@ -15,6 +15,8 @@ export interface DayField extends TableField {
   max?: number | undefined;
   unit?: string | undefined;
   toward?: Toward | undefined;
+  /** For a date: it may hold an hour. */
+  time?: boolean | undefined;
 }
 export interface DayType {
   id: string;
@@ -62,6 +64,8 @@ export interface Doable {
   done: { key: string; value: unknown };
   /** Where another day is written; null when the list has no date. */
   date: string | null;
+  /** That date may hold an hour. */
+  timed: boolean;
   aim: { id: string; title: string } | null;
   pushed: number;
   reasons: Reason[];
@@ -212,22 +216,6 @@ export function figureOf(fields: DayField[], values: Record<string, unknown>): P
   return null;
 }
 
-/** How much of the day is left between what the calendar holds, in minutes. */
-export function freeMinutes(
-  busy: { from: number; to: number }[],
-  now: number,
-  end = 21 * 60,
-): number {
-  let at = now;
-  let free = 0;
-  for (const b of [...busy].sort((a, c) => a.from - c.from)) {
-    if (b.to <= at || b.from >= end) continue;
-    free += Math.max(0, b.from - at);
-    at = Math.max(at, b.to);
-  }
-  return free + Math.max(0, end - at);
-}
-
 /** Less time, fewer priorities; at least one. */
 const roomFor = (free: number | null) =>
   free === null || free >= 180 ? MOST_PRIORITIES : free >= 60 ? 2 : 1;
@@ -300,6 +288,7 @@ export function readDay(ask: {
       days,
       done: closes(type.fields)!,
       date: field?.key ?? null,
+      timed: Boolean(field?.time),
       aim: aim && { id: aim.id, title: titleOf(aim.values) },
       pushed,
       reasons: [

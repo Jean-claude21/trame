@@ -4180,5 +4180,12 @@
         "countPlural=other": "{count} messages to answer"
       }
     }
-  ]
+  ],
+  "error_day_no_hour": "The date of this list holds no hour. Add it in the structure, or ask Trame.",
+  "day_free_until": "Free until {to}",
+  "day_free_then": "Nothing planned after",
+  "day_room": "Room for “{title}”?",
+  "day_put": "Set for {at}",
+  "day_put_said": "Set for {at}.",
+  "aim_of": "of {target}"
 }

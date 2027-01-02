@@ -71,6 +71,43 @@ export function lookOf(name: string, looks: Looks = {}, id?: string): Look {
   return own ?? { icons: [], hue: null };
 }
 
+/** What a mark wears: a picture or a letter, on a colour; without colour, a plain sign. */
+export interface Worn {
+  icon?: TopicIcon | undefined;
+  letter?: string | undefined;
+  hue?: number | undefined;
+}
+export const firstLetter = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '';
+
+interface Topic {
+  name: string;
+  icon: string | null;
+  hue: number;
+}
+/** A topic: what was chosen for it, else what its name calls, else its first letter. */
+export function wornByTopic({ name, icon, hue }: Topic, looks: Looks = {}): Worn {
+  const found =
+    icon === 'letter' ? undefined : ((icon as TopicIcon) ?? lookOf(name, looks).icons[0]);
+  return { icon: found, letter: firstLetter(name), hue };
+}
+/** An entry wears its topic's; in no topic, its list's. */
+export function wornByEntry(
+  list: { id: string; name: string },
+  topic: Topic | null,
+  looks: Looks = {},
+): Worn {
+  if (topic) return wornByTopic(topic, looks);
+  const look = lookOf(list.name, looks, list.id);
+  return { icon: look.icons[0], hue: look.hue ?? undefined };
+}
+/** What its title calls, in the colour of the topic that has that picture; nothing when it calls none. */
+export function wornByTitle(title: string, topics: Worn[]): Worn {
+  const icons = picturesOf(title);
+  const topic = topics.find((t) => t.icon && icons.includes(t.icon));
+  const icon = topic?.icon ?? icons[0];
+  return icon ? { icon, hue: topic?.hue ?? hueOfPicture(icon) } : {};
+}
+
 /** Three pictures to offer first: what the name calls, then what is close to it. */
 export function offered(name: string, looks: Looks = {}): TopicIcon[] {
   const first = [...new Set([...picturesOf(name), ...(looks[lookKey(name)]?.icons ?? [])])];

@@ -4,4 +4,4 @@
 - [x] `Folding`, for services and linked lists
 - [x] An opened tool: named in « Tes branchements », pinned, its places over the topic it fills
 - [x] French and English, tests, documents
-- [ ] Staging, online
+- [x] Staging, online

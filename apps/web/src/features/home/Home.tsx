@@ -27,6 +27,8 @@ import { Pinned } from '@/features/views/index.ts';
 import { HomeMail } from '@/features/mail/index.ts';
 import * as m from '@/paraglide/messages.js';
 
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** Deadlines in the next 14 days: date fields marked « échéance » in the space's types. */
 function comingUp(entries: Entry[], structure: ReturnType<typeof useConsole>['structure']) {
   const rows: { entry: Entry; label: string; date: string; days: number }[] = [];
@@ -207,7 +209,7 @@ export function Home({
           </p>
         ) : null}
         <p className="lede">
-          <OnDevice>{formatDay(new Date().toISOString())}. </OnDevice>
+          <OnDevice>{capital(formatDay(new Date().toISOString()))}. </OnDevice>
           {day?.events.length ? `${m.home_events({ count: day.events.length })} ` : null}
           {day && day.free !== null ? m.day_free({ span: spanText(day.free) }) : null}
           {waiting ? (

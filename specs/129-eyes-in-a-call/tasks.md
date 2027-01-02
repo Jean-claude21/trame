@@ -5,5 +5,5 @@
 - [x] Settings of calls, with a sample of each voice
 - [x] Cost of the context and of the pictures
 - [x] Privacy page, tests, real calls, captures
-- [ ] Staging, online
+- [x] Staging, online
 - [ ] A real phone: both cameras (by the owner)
