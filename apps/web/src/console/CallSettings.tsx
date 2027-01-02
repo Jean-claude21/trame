@@ -12,6 +12,7 @@ interface Choices {
   cuts: boolean;
   detail: 'normal' | 'light';
   watches: boolean;
+  camera: 'auto' | 'back' | 'front';
 }
 type Key = keyof Choices;
 type Chosen = { [K in Key]: Choices[K] extends boolean ? never : K }[Key];
@@ -22,6 +23,7 @@ const DEFAULT: Choices = {
   cuts: true,
   detail: 'normal',
   watches: false,
+  camera: 'auto',
 };
 const LISTS: {
   key: Chosen;
@@ -59,6 +61,16 @@ const LISTS: {
     options: [
       ['fast', m.calls_thinking_fast],
       ['deep', m.calls_thinking_deep],
+    ],
+  },
+  {
+    key: 'camera',
+    title: m.calls_camera,
+    hint: m.calls_camera_hint,
+    options: [
+      ['auto', m.calls_camera_auto],
+      ['back', m.calls_camera_back],
+      ['front', m.calls_camera_front],
     ],
   },
   {

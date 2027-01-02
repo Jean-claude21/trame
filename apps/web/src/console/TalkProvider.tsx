@@ -78,7 +78,15 @@ const photoFile = (picture: Blob) =>
     type: 'image/jpeg',
   });
 const MOST_FILES = 6;
+/** A photo taken as they were asking is still what they show. */
+const FRESH_MS = 20_000;
+const CLOSED = 'Their camera is closed: ask them to touch the camera button, then try again.';
 const IDLE_MS = 3 * 60_000;
+/** Showing something, one may say nothing for a while. */
+const IDLE_SEEING_MS = 10 * 60_000;
+/** In the hand, one shows what is in front; at a desk, the only camera looks at the person. */
+const sideOf = (chosen: 'auto' | Side): Side =>
+  chosen !== 'auto' ? chosen : matchMedia('(pointer: coarse)').matches ? 'back' : 'front';
 
 interface Tape {
   mic?: Note;
@@ -118,7 +126,9 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const line = useRef<Line | null>(null);
   // The side the camera looks at: a call that goes on with a new ticket opens it again.
   const side = useRef<Side | null>(null);
-  const restart = useRef<(() => Promise<void>) | null>(null);
+  // And which of several cameras, when they turned to it.
+  const which = useRef<string | undefined>(undefined);
+  const restart = useRef<((video?: boolean) => Promise<void>) | null>(null);
   const sendNote = useRef<(() => Promise<void>) | null>(null);
   const [spoken, setSpoken] = useState<Call | null>(null);
   const [note, setNote] = useState<Recording | null>(null);
@@ -291,27 +301,30 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       }
       return !failed;
     };
-    const see = async (want: Side | null) => {
+    const see = async (want: Side | null, camera?: string) => {
       const live = line.current?.session;
       if (!live) return;
       side.current = want;
+      which.current = camera;
+      const asked = `${want} ${camera}`;
+      const still = () => asked === `${side.current} ${which.current}`;
       const show = (eyes: Call['eyes']) =>
         line.current?.session === live && setSpoken((c) => c && { ...c, eyes });
       show(want && 'opening');
       setState((s) => (s.error === 'camera' ? { ...s, error: null } : s));
       try {
-        const eyes = await live.look(want);
+        const eyes = await live.look(want, camera);
         // Closed, or turned, while the browser was asking.
-        if (side.current === want) show(eyes);
+        if (still()) show(eyes);
       } catch {
-        if (side.current !== want) return;
+        if (!still()) return;
         side.current = null;
         show(null);
         setState((s) => ({ ...s, error: 'camera' }));
       }
     };
     /** Opens the microphone and the line; every word and gesture lands in the same conversation. */
-    const startCall = async () => {
+    const startCall = async (video = false) => {
       if (line.current) return;
       stop();
       hush();
@@ -380,7 +393,7 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         },
       };
       const watch = setInterval(() => {
-        if (Date.now() - active > IDLE_MS) mine.end('voice_idle');
+        if (Date.now() - active > (side.current ? IDLE_SEEING_MS : IDLE_MS)) mine.end('voice_idle');
       }, 5000);
       line.current = mine;
       setState((s) => ({ ...s, error: null, work: null }));
@@ -391,16 +404,19 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         since,
         from,
         muted: false,
-        eyes: null,
+        eyes: video || side.current ? 'opening' : null,
+        first: sideOf('auto'),
         who: () => null,
         level: () => 0,
       });
+      let first = sideOf('auto');
       let services: { name: string; preset: string | null }[] = [];
       const ticket = post<{
         talk: string;
         title: string;
         addresses: string[];
         services: { name: string; preset: string | null }[];
+        camera: 'auto' | Side;
       }>('call', {
         on,
         timeZone,
@@ -408,10 +424,23 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
       }).then((r) => {
         talkId = r.talk;
         ({ services } = r);
+        first = sideOf(r.camera);
         if (!ended) setState((s) => ({ ...s, id: r.talk, title: r.title }));
         return r;
       });
       let working = 0;
+      let photo: { at: number; got: GivenFile } | null = null;
+      /** What the camera shows now, kept in the conversation; null when it is closed. */
+      const shoot = async () => {
+        const picture = await mine.session?.photo();
+        if (!picture) return null;
+        const file = photoFile(picture);
+        const got = await giveFile(space.id, file);
+        previews.current.set(got.id, URL.createObjectURL(file));
+        mine.hear('person', { shown: { kind: 'file', ...got } });
+        photo = { at: Date.now(), got };
+        return got;
+      };
       // What they look at, for the quiet half: it is asked for work without having seen it.
       const seen = () => inMind(sight.current);
       try {
@@ -433,18 +462,23 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
             setState((s) => ({ ...s, work: name, service }));
             try {
               if (name === 'take_photo') {
-                const picture = await mine.session?.photo();
-                if (!picture)
-                  return 'Their camera is closed: ask them to touch the camera button, then try again.';
-                const file = photoFile(picture);
-                const got = await giveFile(space.id, file);
-                previews.current.set(got.id, URL.createObjectURL(file));
-                mine.hear('person', { shown: { kind: 'file', ...got } });
+                const got = await shoot();
+                if (!got) return CLOSED;
                 return `The photo is taken: file id ${got.id}. ${readIn(got)}`;
+              }
+              // The written half has no eyes: it gets the photo just taken, or one taken now.
+              let given = args;
+              if (name === 'delegate' && args.seen === true) {
+                const got = photo && Date.now() - photo.at < FRESH_MS ? photo.got : await shoot();
+                if (!got) return CLOSED;
+                given = {
+                  ...args,
+                  work: `${String(args.work)}\n[Their camera: the photo « ${got.name} », file id ${got.id}. ${readIn(got)}]`,
+                };
               }
               const done = await post<{ text: string; shown: Shown[]; written?: string }>('do', {
                 name,
-                args,
+                args: given,
                 timeZone,
                 ...((name === 'delegate' || name === 'keep_file') && seen()
                   ? { drawing: seen() }
@@ -513,10 +547,12 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
           from,
           muted: false,
           eyes: null,
+          first,
           who: session.who,
           level: session.level,
         });
-        if (side.current) void see(side.current);
+        if (side.current) void see(side.current, which.current);
+        else if (video) void see(first);
       } catch (error) {
         mine.end(
           error instanceof ApiError
@@ -652,7 +688,15 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
         line.current?.session?.mute(muted);
         setSpoken((c) => c && { ...c, muted });
       },
-      see: (want) => void see(want),
+      see: (want, camera) => void see(want, camera),
+      tune: async (how) => {
+        try {
+          await line.current?.session?.tune(how);
+          return true;
+        } catch {
+          return false;
+        }
+      },
       snap: () =>
         void line.current?.session
           ?.photo()

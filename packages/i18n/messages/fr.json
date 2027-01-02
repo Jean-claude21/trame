@@ -4062,5 +4062,15 @@
   "settings_back": "Réglages",
   "idea_ask_how": "Dis-le avec tes mots",
   "welcome_next": "Ensuite, quand tu veux",
-  "idea_ask_first": "Que veux-tu suivre en premier ?"
+  "idea_ask_first": "Que veux-tu suivre en premier ?",
+  "call_video": "Appel vidéo",
+  "call_video_long": "Appeler Trame en vidéo",
+  "eyes_zoom": "Zoom : {times}×",
+  "eyes_times": "{times}×",
+  "eyes_light": "Lampe",
+  "calls_camera": "Caméra au départ",
+  "calls_camera_hint": "Celle qui s’ouvre quand tu lances un appel vidéo. Tu peux en changer pendant l’appel.",
+  "calls_camera_auto": "Au mieux",
+  "calls_camera_back": "Arrière",
+  "calls_camera_front": "Avant"
 }

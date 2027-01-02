@@ -4062,5 +4062,15 @@
   "settings_back": "Settings",
   "idea_ask_how": "Say it in your own words",
   "welcome_next": "Next, whenever you like",
-  "idea_ask_first": "What do you want to keep track of first?"
+  "idea_ask_first": "What do you want to keep track of first?",
+  "call_video": "Video call",
+  "call_video_long": "Video call with Trame",
+  "eyes_zoom": "Zoom: {times}×",
+  "eyes_times": "{times}×",
+  "eyes_light": "Light",
+  "calls_camera": "Starting camera",
+  "calls_camera_hint": "The one that opens when you start a video call. You can switch during the call.",
+  "calls_camera_auto": "Best choice",
+  "calls_camera_back": "Back",
+  "calls_camera_front": "Front"
 }

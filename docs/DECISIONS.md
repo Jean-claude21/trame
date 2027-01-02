@@ -1286,3 +1286,13 @@ Pris le 02/01/2027 (spec 129).
 - **Pour écrire, une photo nette** : ce que Trame voit en passant sert à parler ; ce qu'il range vient d'une photo gardée avec la conversation.
 - **Tout a un réglage par défaut, tout se change** : voix, patience, réflexion, interruption, finesse des images, parler de lui-même. Ce dernier est éteint, car il utilise plus l'IA.
 - **Le coût d'un appel compte aussi ce que la voix relit à chaque tour** ; cela se voit dans l'administration, sans rien prendre sur la journée de la personne.
+
+## D-121 — L'appel vidéo est un appel à part entière
+
+Pris le 02/01/2027 (spec 131).
+
+- **Deux boutons, partout où un appel commence** : appeler, ou appeler en vidéo. La caméra de départ se règle ; elle se change pendant l'appel.
+- **Montrer suffit pour ranger.** Ce que Trame voit devient des entrées dans la bonne collection, quel que soit le sujet : aucun cas d'usage n'est écrit dans le code.
+- **La photo est prise par la page, pas par la bonne volonté de l'IA.** Dès que le travail porte sur ce qui est montré, une photo nette part avec lui.
+- **Plusieurs choses à la fois passent par la moitié qui lit d'abord la collection** : ce qui y est déjà est mis à jour, jamais écrit deux fois.
+- **La caméra ouverte se voit toujours**, même sur un autre écran de Trame.

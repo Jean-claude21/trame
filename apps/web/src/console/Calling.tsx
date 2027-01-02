@@ -84,7 +84,7 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
       m.voice_listening()
     );
   return (
-    <div className={sees ? 'callv shows' : 'callv'}>
+    <div className={`callv${sees ? ' shows' : ''}${c.eyes && !shown && !paper ? ' sees' : ''}`}>
       <div className="callv-top">
         <Mascot kind={viewer.mascot} mood={mood} />
         <div className="callv-say" role="log" aria-live="polite">
@@ -218,18 +218,23 @@ export function CallCard() {
         <b>{m.call_title()}</b>
         <small>{minutesText(talk.calls)}</small>
       </div>
-      <button
-        className="btn pri lg full"
-        type="button"
-        disabled={left === 0}
-        onClick={() => {
-          talk.setOpen(true);
-          void talk.startCall();
-        }}
-      >
-        <Icon name="i-call" />
-        {m.call_start()}
-      </button>
+      <div className="callcard-acts">
+        {[false, true].map((video) => (
+          <button
+            key={String(video)}
+            className={video ? 'btn lg' : 'btn pri lg'}
+            type="button"
+            disabled={left === 0}
+            onClick={() => {
+              talk.setOpen(true);
+              void talk.startCall(video);
+            }}
+          >
+            <Icon name={video ? 'i-video' : 'i-call'} />
+            {video ? m.call_video() : m.call_start()}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

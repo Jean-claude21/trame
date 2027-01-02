@@ -928,15 +928,26 @@ function Field() {
         ) : (
           <>
             {talk.voice && !talk.call && !text.trim() && !talk.giving.length ? (
-              <button
-                className="iconbtn speak"
-                type="button"
-                aria-label={m.voice_start_title()}
-                title={m.voice_start_title()}
-                onClick={() => void talk.startCall()}
-              >
-                <Icon name="i-call" />
-              </button>
+              <>
+                <button
+                  className="iconbtn speak"
+                  type="button"
+                  aria-label={m.voice_start_title()}
+                  title={m.voice_start_title()}
+                  onClick={() => void talk.startCall()}
+                >
+                  <Icon name="i-call" />
+                </button>
+                <button
+                  className="iconbtn speak"
+                  type="button"
+                  aria-label={m.call_video_long()}
+                  title={m.call_video_long()}
+                  onClick={() => void talk.startCall(true)}
+                >
+                  <Icon name="i-video" />
+                </button>
+              </>
             ) : null}
             <button
               className="iconbtn"
