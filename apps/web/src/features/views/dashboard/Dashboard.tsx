@@ -18,7 +18,13 @@ import {
   type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import { canApply, canPropose, type Entry, type View } from '@/shared/data/shapes.ts';
+import {
+  canApply,
+  canPropose,
+  type Entry,
+  type Operation,
+  type View,
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { DashCard } from './DashCard.tsx';
 import { DashCatalogue } from './DashCatalogue.tsx';
@@ -167,6 +173,17 @@ export function Dashboard({
     if (view.id) return stop();
     const made = change.effects.find((e) => e.kind === 'view.created')?.id;
     show(change.state === 'applied' ? made : undefined);
+  }
+
+  /** An answer is kept on the card: what it writes and that it was given are one change. */
+  function answer(at: number, key: string, ops: Operation[], said: string) {
+    const next = blocks.map((b, j) =>
+      j === at && 'list' in b
+        ? { ...b, list: { ...b.list, seen: [...(b.list.seen ?? []), key].slice(-200) } }
+        : b,
+    );
+    const layout = { ...view.layout, blocks: next };
+    void submit({ ops: [...ops, { op: 'view.update', view: view.id, values: { layout } }] }, said);
   }
 
   const dated = types.some((t) => t.fields.some((f) => f.kind === 'date'));
@@ -363,6 +380,8 @@ export function Dashboard({
                   period={period}
                   hue={hueOf(own)}
                   editing={editing}
+                  onAnswer={direct ? (key, ops, said) => answer(i, key, ops, said) : undefined}
+                  onWrite={direct ? (ops, said) => void submit({ ops: [...ops] }, said) : undefined}
                   onChange={
                     editing
                       ? (next) => patch(key, next)

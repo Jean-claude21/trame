@@ -1,4 +1,4 @@
-import { chartOf, chartProblem, leftUnder, plannedOf } from '@trame/contracts';
+import { chartOf, chartProblem, inWhole, leftUnder, plannedOf } from '@trame/contracts';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
 import { fieldOf, wholeText } from './chartText.ts';
 import type { Entry, Structure, View } from '@/shared/data/shapes.ts';
@@ -29,8 +29,10 @@ export function TopicSay({
     chart.planned && from
       ? plannedOf(chart.planned, from.fields, of(from.id), today, data.span.to)
       : null;
-  const left = leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, today);
-  const say = (n: number) => `\u0001${wholeText(fieldOf(type, chart.measure.field), n)}\u0001`;
+  const exact = leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, today);
+  const measured = fieldOf(type, chart.measure.field);
+  const left = measured?.kind === 'money' ? inWhole(exact, chart.target ?? 0) : exact;
+  const say = (n: number) => `\u0001${wholeText(measured, n)}\u0001`;
   const end = longDay(left.end);
   const said = left.over
     ? m.topic_over({ over: say(left.over), end })

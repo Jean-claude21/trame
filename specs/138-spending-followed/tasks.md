@@ -6,4 +6,4 @@
 - [x] The settings of each, on the card itself
 - [x] What an assistant reads (`features/connector`)
 - [x] French and English, tests, documents
-- [ ] Staging, online
+- [x] Staging, online

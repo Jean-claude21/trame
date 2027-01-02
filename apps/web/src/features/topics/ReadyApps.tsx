@@ -52,7 +52,7 @@ export function ReadyApps() {
     const made = change.effects.flatMap((e) => (e.kind === 'type.created' && e.id ? [e.id] : []));
     const now = new Date();
     const since = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 2, 1));
-    for (const { tool, place, type } of fills)
+    for (const { tool, place, type, fields } of fills)
       try {
         await call('POST', '/v1/me/follows', {
           space: space.id,
@@ -60,6 +60,7 @@ export function ReadyApps() {
           place,
           way: 'follow',
           type: made[type],
+          fields,
           since: since.toISOString().slice(0, 10),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         });

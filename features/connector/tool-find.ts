@@ -43,7 +43,7 @@ import {
   summaryLine,
   groupLines,
 } from './tables.ts';
-import { chartOut, trackerOut } from './charts.ts';
+import { chartOut, noticeLine, trackerOut } from './charts.ts';
 
 /** What is in Trame: words, lists, charts, days, the map. */
 export async function findTool(asked: Asked): Promise<ToolResult> {
@@ -160,6 +160,13 @@ export async function findTool(asked: Asked): Promise<ToolResult> {
   }
   const period = seen?.kind === 'overview' ? seen.layout.period : undefined;
   if (args.chart || saved.length) {
+    /** The list a card names beside its own, when this person may read it. */
+    const planOf = async (id: string | undefined) => {
+      const plan = structure.types.find((t) => t.id === id);
+      if (!plan || !readsType(person, structure, plan.id)) return null;
+      const read = await readTables(deps, account, person, space, structure, { type: plan.id });
+      return 'problem' in read ? null : (read.tables[0] ?? null);
+    };
     const out = [];
     for (const one of args.chart ? [seen && { view: seen, name: seen.name }] : saved) {
       const v = one?.view;
@@ -197,12 +204,7 @@ export async function findTool(asked: Asked): Promise<ToolResult> {
         if (saved.length > 1) continue;
         return fail(`${problem?.code ?? 'chart_missing'}: field ${problem?.field ?? 'chart'}.`);
       }
-      const plan = chart.planned && structure.types.find((t) => t.id === chart!.planned!.type);
-      const other =
-        plan && readsType(person, structure, plan.id)
-          ? await readTables(deps, account, person, space, structure, { type: plan.id })
-          : null;
-      const planned = other && !('problem' in other) ? other.tables[0] : null;
+      const planned = await planOf(chart.planned?.type);
       const name = one && !args.chart ? one.name : table.type.name;
       out.push(chartOut(table, chart, name, period, planned));
     }
@@ -218,6 +220,11 @@ export async function findTool(asked: Asked): Promise<ToolResult> {
       const { type, entries } = read.tables[0]!;
       if (cardProblem(type.fields, b)) continue;
       const day = new Date().toISOString().slice(0, 10);
+      if (b.list.order === 'notice') {
+        const back = await planOf(b.list.planned?.type);
+        lists.push(noticeLine(b.name ?? type.name, b.list, type.fields, entries, day, back));
+        continue;
+      }
       const rows = listOf(b.list, type.fields, entries, day, period);
       lists.push(
         `${b.name ?? type.name}, ${b.list.order === 'coming' ? 'what comes next' : 'the latest'} (${rows.length}): ${rows

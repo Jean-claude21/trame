@@ -25,6 +25,10 @@ describe('ready apps, as data (spec 094)', () => {
     const asked = (a: ReturnType<typeof offeredApps>[number]) =>
       a.asks.map((x) => [x.key, x.kind, 'type' in x && x.type]);
     expect(fr!.map(asked)).toEqual(en!.map(asked));
+    // A list filled by a tool names its own fields: nothing is guessed from words of one language.
+    for (const l of LOCALES)
+      for (const a of offeredApps(l))
+        for (const x of a.asks) if (x.kind === 'source') expect(x.fields?.amount).toBeTruthy();
   });
 
   const app = Ready.parse({

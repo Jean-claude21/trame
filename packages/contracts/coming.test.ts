@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chartOf,
   comingOn,
+  inWhole,
   leftUnder,
   listOf,
   nextTime,
@@ -57,6 +58,8 @@ describe('what comes back, and what is left (spec 138)', () => {
     const c = { target: 1800, by: { field: 'day', step: 'month' as const } };
     expect(leftUnder(c, 1086, 64, '2027-01-10')).toMatchObject({ free: 650, over: 0, perDay: 650 / 21, end: '2027-01-31' }); // prettier-ignore
     expect(leftUnder(c, 1790, 64, '2027-01-10')).toMatchObject({ free: 0, over: 54, perDay: 0 });
+    const left = leftUnder(c, 834.8, 31.6, '2027-01-10');
+    expect(inWhole(left, 1800)).toMatchObject({ spent: 835, planned: 32, free: 933, over: 0 });
     expect(leftUnder(c, 1700, 0, '2027-01-31')).toMatchObject({ free: 100, perDay: 100 });
   });
   it('A5: bars of this month count this month only', () => {

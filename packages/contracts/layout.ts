@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ChartSettings } from './chart.ts';
+import { Planned, ChartSettings } from './chart.ts';
 import { TrackSettings } from './track.ts';
 import { feedFields, Spans } from './flow.ts';
 import { TreeSettings } from './tree.ts';
@@ -29,9 +29,25 @@ export type OwnBlock = (typeof OWN_BLOCKS)[number];
 /** A list on a dashboard (spec 088): the latest entries of a collection, or those that come next. */
 export const ListSettings = z.object({
   type: z.uuid(),
-  order: z.enum(['latest', 'coming']).default('latest'),
+  order: z.enum(['latest', 'coming', 'notice']).default('latest'),
   /** For what comes next: the field that says every how many months it comes back (spec 138). */
   every: z.string().min(1).max(60).optional(),
+  /** What comes back, with what it costs a month and a year above it (spec 139). */
+  totals: z.literal(true).optional(),
+  /** The date one wants it over: written a few days before the next time. */
+  stop: z.string().min(1).max(60).optional(),
+  /** For what is worth a look: the list that holds what comes back. */
+  planned: Planned.optional(),
+  /** Written here, with nothing like it in the tool that fills the list: what to ask, and to write. */
+  alone: z
+    .object({
+      field: z.string().min(1).max(60),
+      value: z.string().min(1).max(80),
+      ask: z.string().min(1).max(120),
+    })
+    .optional(),
+  /** What the person has already answered. */
+  seen: z.array(z.string().max(200)).max(200).optional(),
   /** The fields shown beside the name. */
   columns: z.array(z.string().min(1).max(60)).max(12).optional(),
 });

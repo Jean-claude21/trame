@@ -14,7 +14,13 @@ type Asked = { key: string; label: string; hint?: string };
 export type Ask =
   | (Asked & { kind: 'amount'; value: number; currency: string })
   | (Asked & { kind: 'options'; value: string[] })
-  | (Asked & { kind: 'source'; tool: string; part?: string; type: number });
+  | (Asked & {
+      kind: 'source';
+      tool: string;
+      part?: string;
+      type: number;
+      fields?: Record<string, string>;
+    });
 type SourceAsk = Extract<Ask, { kind: 'source' }>;
 /** A place that will fill a list of the topic, once it is made. */
 export interface Filled {
@@ -22,6 +28,8 @@ export interface Filled {
   place: string;
   /** The rank of the list among those made. */
   type: number;
+  /** Which of its fields takes each detail. */
+  fields?: Record<string, string> | undefined;
 }
 export interface Answered {
   answers: Record<string, { value: number; currency: string } | string[]>;
@@ -226,7 +234,10 @@ function Places({
                     onChange={(e) =>
                       onSay(
                         e.target.checked
-                          ? [...fills, { tool: ask.tool, place, type: ask.type }]
+                          ? [
+                              ...fills,
+                              { tool: ask.tool, place, type: ask.type, fields: ask.fields },
+                            ]
                           : fills.filter((f) => f.place !== place),
                       )
                     }

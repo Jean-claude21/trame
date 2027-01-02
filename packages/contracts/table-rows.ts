@@ -24,7 +24,8 @@ const isEmpty = (v: unknown) =>
   v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 export const list = (v: unknown): string[] =>
   (Array.isArray(v) ? v : isEmpty(v) ? [] : [v]).map(String);
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Words without accents nor capitals, to compare them. */
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const DAY = /^\d{4}-\d{2}-\d{2}/;
 
 /** A value as the exact engine reads it; a computed one by what it came out as. */

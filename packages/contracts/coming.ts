@@ -34,6 +34,9 @@ export interface Ahead {
   n: number;
   ids: string[];
 }
+/** What an entry adds each month, whatever the time between two: a year's worth, out of twelve. */
+export const monthly = (amount: number, every: unknown) => amount / monthsOf(every);
+
 /** What another collection adds after today and before the span ends; what is ended adds nothing. */
 export function plannedOf(
   p: Planned,
@@ -70,6 +73,12 @@ export interface Left {
   /** For each day that is left, today put aside. */
   perDay: number;
   end: string;
+}
+/** The same without decimals, the three parts still making the whole. */
+export function inWhole(left: Left, target: number): Left {
+  const [spent, planned] = [Math.round(left.spent), Math.round(left.planned)];
+  const rest = Math.round(target) - spent - planned;
+  return { ...left, spent, planned, free: Math.max(0, rest), over: Math.max(0, -rest) };
 }
 /** What is left under a limit until the span ends. */
 export function leftUnder(

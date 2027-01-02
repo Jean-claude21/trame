@@ -18,6 +18,8 @@ export const Ask = z.discriminatedUnion('kind', [
     /** Which half of each place. */
     part: z.string().optional(),
     type: z.string(),
+    /** Which field of the list takes each detail, whatever the language of the account. */
+    fields: z.record(z.string(), z.string()).optional(),
   }),
 ]);
 export type Ask = z.infer<typeof Ask>;

@@ -13,6 +13,7 @@ export const OWN_NAME: Record<OwnBlock, () => string> = {
 export const ORDER_NAME: Record<ListSettings['order'], () => string> = {
   latest: m.dash_latest,
   coming: m.overview_coming,
+  notice: m.notice_title,
 };
 export const PERIOD_NAME: Record<Period, () => string> = {
   '30d': m.dash_period_30d,

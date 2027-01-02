@@ -2,6 +2,9 @@ import {
   ChartSettings,
   type Period as DashPeriod,
   chartOf,
+  type ListSettings,
+  type Notice,
+  noticesOf,
   leftUnder,
   plannedOf,
   periodSpan,
@@ -30,6 +33,27 @@ import {
 } from './tables.ts';
 import { type ConnectorDeps, type Person, readsType, rightOnType } from './person.ts';
 import { titleOf } from './answer.ts';
+
+/** What is worth a look, in words (spec 139): the same as on the card, without what a tool alone knows. */
+export function noticeLine(
+  title: string,
+  list: ListSettings,
+  fields: Table['type']['fields'],
+  entries: Table['entries'],
+  today: string,
+  back: Table | null,
+): string {
+  const found = noticesOf(list, fields, entries, today, {
+    planned: back && { fields: back.type.fields, entries: back.entries },
+  });
+  const say = (n: Notice) => {
+    const sum = `${n.amount}${n.currency ? ` ${n.currency}` : ''}`;
+    if (n.kind === 'twice') return `${n.name} ${sum} twice around ${n.day}`;
+    if (n.kind === 'more') return `${n.name} went from ${n.was} to ${sum}, next on ${n.day}`;
+    return `${n.name} comes back every ${n.every} month(s), ${sum}, next on ${n.day}, not in ${back?.type.name} yet`;
+  };
+  return `${title} (${found.length}): ${found.map(say).join('; ') || 'nothing unusual'}`;
+}
 
 /** A chart (spec 042): its figures in words for the assistant, and drawn for the person. */
 export function chartOut(

@@ -1366,3 +1366,12 @@ Pris le 02/01/2027 (spec 138), d'après la maquette validée.
 - **Les questions d'un sujet prêt arrivent déjà remplies** : on peut ne rien changer. Elles sont des données, comme le sujet.
 - **Un seul élément parle fort** : avec un plafond, lui seul porte la couleur du sujet.
 - **Pas de prévision de fin de mois** : en début de mois, un seul loyer la fausse.
+
+## D-129 — « À regarder » suit des règles fixes, et chaque réponse est définitive
+
+Pris le 02/01/2027 (spec 139), d'après la maquette validée.
+
+- **Des règles, pas d'IA** : mêmes lignes, mêmes remarques, sans coût et sans rien envoyer dehors.
+- **Peu de fausses alertes** : deux montants égaux ou trois proches, à un rythme régulier, pour dire qu'une chose revient.
+- **Une question, une réponse, jamais deux fois.** La réponse est gardée sur la carte, avec ce qu'elle écrit.
+- **Trame n'arrête rien à la place de la personne** : il rappelle trois jours avant.

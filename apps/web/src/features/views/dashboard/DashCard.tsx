@@ -13,12 +13,15 @@ import {
   type Period,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
-import type { Entry, Type } from '@/shared/data/shapes.ts';
+import type { Entry, Operation, Type } from '@/shared/data/shapes.ts';
 import { CardFields } from '@/features/fields/index.ts';
 import { ChartView } from '@/features/views/ChartView.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { cardName } from './dashText.ts';
-import { formatWhen, shortMonth, spokenDay, titleOf } from '@/shared/words/format.ts';
+import { BackCard } from './BackCard.tsx';
+import { Leaf } from './Leaf.tsx';
+import { NoticeCard, type Answer } from './NoticeCard.tsx';
+import { formatWhen, spokenDay, titleOf } from '@/shared/words/format.ts';
 import { openProps } from '@/shared/ui/press.ts';
 import { iso } from '@/shared/words/time.ts';
 import { TypeOptions } from '@/shared/ui/TypeOptions.tsx';
@@ -34,8 +37,9 @@ interface CardData {
   period: Period | undefined;
 }
 
-/** What is to come is drawn on the thread, outside any box. */
+/** What is to come is drawn on the thread, outside any box; so is what is worth a look. */
 const coming = (card: OwnCard) => 'list' in card && card.list.order === 'coming';
+const bare = (card: OwnCard) => 'list' in card && card.list.order !== 'latest';
 
 /**
  * A card with its own settings (spec 088): its name, the collection it reads, changed right here, and
@@ -46,6 +50,8 @@ export function DashCard({
   onChange,
   hue,
   editing = false,
+  onAnswer,
+  onWrite,
   children,
   ...data
 }: CardData &
@@ -57,6 +63,9 @@ export function DashCard({
     hue?: number | undefined;
     /** Being arranged: a card that has its own name then says its list too. */
     editing?: boolean;
+    /** Set when this person may answer from the card. */
+    onAnswer?: Answer | undefined;
+    onWrite?: ((ops: Operation[], said: string) => void) | undefined;
     children?: ReactNode;
   }>) {
   const { structure } = useConsole();
@@ -66,7 +75,7 @@ export function DashCard({
   const name = cardName(card, type);
   return (
     <div
-      className={`blk dash-c${coming(card) ? ' ahead' : hue === undefined ? '' : ' tint'}${'chart' in card && !card.chart.split ? ' one' : ''}`}
+      className={`blk dash-c${bare(card) ? ' ahead' : hue === undefined ? '' : ' tint'}${'chart' in card && !card.chart.split ? ' one' : ''}`}
       style={hue === undefined ? undefined : ({ '--hue': hue } as CSSProperties)}
     >
       <div className="blk-h">
@@ -94,7 +103,19 @@ export function DashCard({
         )}
       </div>
       {children}
-      <CardBody card={card} type={type} {...data} />
+      {'list' in card && card.list.order === 'notice' ? (
+        <NoticeCard
+          list={card.list}
+          type={type}
+          types={types}
+          entries={data.entries}
+          onAnswer={onAnswer}
+        />
+      ) : 'list' in card && card.list.totals ? (
+        <BackCard list={card.list} type={type} entries={data.entries} onWrite={onWrite} />
+      ) : (
+        <CardBody card={card} type={type} {...data} />
+      )}
     </div>
   );
 }
@@ -130,14 +151,7 @@ const firstShown = (type: Type) =>
 
 /** When it comes: said in words on the thread; what comes back stands on a calendar's leaf. */
 const Day = ({ on, leaf }: Readonly<{ on: string; leaf: string | undefined }>) =>
-  leaf ? (
-    <time className="leaf" dateTime={on} aria-label={spokenDay(on)}>
-      <small>{shortMonth(on)}</small>
-      {Number(on.slice(8, 10))}
-    </time>
-  ) : (
-    <small className="num">{spokenDay(on)}</small>
-  );
+  leaf ? <Leaf on={on} /> : <small className="num">{spokenDay(on)}</small>;
 
 type ListCardProps = Omit<CardData, 'types'> & {
   card: Extract<OwnCard, { list: unknown }>;
