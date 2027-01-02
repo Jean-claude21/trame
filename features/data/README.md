@@ -6,6 +6,9 @@ The person's data as a whole (spec 011).
   space; one sheet per entry under `App/Type/`, with its markers (`trame_id`, type, dates) in a
   front matter; `Notes/`; `Fichiers/` with the originals Trame can read (250 MB at most, the rest
   listed); `Historique.md`. Written in the person's language.
+- `?space=<id>&lists=<list>:csv,<list>:both&rest=1` (spec 128): some lists only, each as Markdown sheets
+  (`md`), a table (`csv`) or `both`; their files come along, the rest of the space when asked. `?as=csv`
+  gives a format to everything.
 - `DELETE /v1/me` with `{ confirm: "SUPPRIMER" | "DELETE" }`: spaces where the person is alone are
   removed with their files; elsewhere the person leaves and the history keeps what was done, not
   who did it. Refused (`account_last_owner`) while the person is the last owner of a space shared

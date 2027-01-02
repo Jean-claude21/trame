@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
 import { deleteCookie } from 'hono/cookie';
-import type { Database } from '@trame/platform';
+import { AppError, type Database } from '@trame/platform';
 import { requireSession, SESSION_COOKIE, type Account, type AccountEnv } from '@trame/accounts';
 import type { Originals } from '@trame/files';
-import { deleteAccount, exportArchive } from './application.ts';
+import { deleteAccount } from './application.ts';
+import { ExportQuery } from './domain.ts';
+import { exportArchive } from './export.ts';
 import { copySpace } from './copy.ts';
 
 export interface DataRoutesOptions {
@@ -22,7 +24,9 @@ export function dataRoutes(options: DataRoutesOptions): Hono<AccountEnv> {
   const signedIn = requireSession(db);
 
   app.get('/v1/me/export', signedIn, async (c) => {
-    const { bytes, name } = await exportArchive(db, originals, c.get('account'));
+    const choice = ExportQuery.safeParse(c.req.query());
+    if (!choice.success) throw new AppError('invalid_request', 400);
+    const { bytes, name } = await exportArchive(db, originals, c.get('account'), choice.data);
     return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
       'content-type': 'application/zip',
       'content-disposition': `attachment; filename="${name}"`,

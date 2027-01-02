@@ -172,6 +172,20 @@ export function AppHead({
             {m.structure()}
           </HolderLink>
         )}
+        {space.shared ? null : (
+          <Link
+            className="btn sm ghost"
+            to="."
+            search={(p: Record<string, unknown>) => ({
+              ...p,
+              add: holder.whole ? 'export' : `export:${holder.id}`,
+              e: undefined,
+            })}
+          >
+            <Icon name="i-file" />
+            {m.table_export()}
+          </Link>
+        )}
         {picking ? (
           <button
             className="btn sm ghost ph-only"

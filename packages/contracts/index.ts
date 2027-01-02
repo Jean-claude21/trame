@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export * from './day.ts';
 export * from './topics.ts';
+export * from './csv.ts';
 
 /** `GET /health`: the process is up. Never touches the database. */
 /** `GET /health`: the server answers (never the database), with the version it runs. */

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** What the export needs of a field (the structure feature's `Field`, read as data). */
 export interface Field {
   key: string;
@@ -13,7 +15,7 @@ export const TEXTS = {
   fr: {
     readme: (date: string, spaces: string[]) =>
       `# Export Trame\n\nFait le ${date}.\n\nUn dossier par espace : ${spaces.join(', ')}.\n\n` +
-      '- une fiche Markdown par entrée, dans le dossier de sa collection (dans celui de son app quand elle en a une) ;\n' +
+      '- une fiche Markdown par entrée, dans le dossier de sa collection (dans celui de son app quand elle en a une), ou un tableau CSV par collection, selon ton choix ;\n' +
       '- `Fichiers/` : les originaux que Trame a pu lire ;\n' +
       '- `Historique.md` : qui a changé quoi, et par quel canal ;\n' +
       '- `Compétences/` : chaque compétence en SKILL.md ;\n' +
@@ -41,7 +43,7 @@ export const TEXTS = {
   en: {
     readme: (date: string, spaces: string[]) =>
       `# Trame export\n\nMade on ${date}.\n\nOne folder per space: ${spaces.join(', ')}.\n\n` +
-      '- one Markdown sheet per entry, in its collection’s folder (inside its app’s when it has one);\n' +
+      '- one Markdown sheet per entry, in its collection’s folder (inside its app’s when it has one), or one CSV table per collection, as you chose;\n' +
       '- `Files/`: the originals Trame could read;\n' +
       '- `History.md`: who changed what, and through what;\n' +
       '- `Skills/`: each skill as a SKILL.md;\n' +
@@ -67,6 +69,44 @@ export const TEXTS = {
       `# ${space}\n\nThis folder is the readable copy of the space “${space}” of Trame. One sheet per entry, in its collection’s folder.\n\nTrame writes it again each day: what you change here does not go back to Trame, and will be replaced. To edit: ${url}\n`,
   },
 } as const;
+
+export const ExportFormat = z.enum(['md', 'csv', 'both']);
+export type ExportFormat = z.infer<typeof ExportFormat>;
+
+/** What to export (spec 128): all of it, a space, or some of its lists, each in its format. */
+export interface ExportChoice {
+  space: string | null;
+  format: ExportFormat;
+  lists: Map<string, ExportFormat> | null;
+  /** With the skills, the routines, the history and the copy without loss. */
+  rest: boolean;
+}
+export const WHOLE: ExportChoice = { space: null, format: 'md', lists: null, rest: true };
+
+const List = z
+  .string()
+  .transform((s) => s.split(':'))
+  .pipe(z.tuple([z.uuid(), ExportFormat]));
+/** The address's words: `?space=…&as=csv` or `?space=…&lists=<list>:csv,<list>:both&rest=1`. */
+export const ExportQuery = z
+  .object({
+    space: z.uuid().optional(),
+    as: ExportFormat.default('md'),
+    lists: z
+      .string()
+      .transform((s) => s.split(','))
+      .pipe(z.array(List).min(1).max(300))
+      .optional(),
+    rest: z.enum(['0', '1']).optional(),
+  })
+  // A list belongs to a space.
+  .refine((q) => !q.lists || q.space)
+  .transform((q): ExportChoice => ({
+    space: q.space ?? null,
+    format: q.as,
+    lists: q.lists ? new Map(q.lists) : null,
+    rest: q.rest ? q.rest === '1' : !q.lists,
+  }));
 
 /** A name safe as a file or folder name on every system: no separators, no control characters. */
 export function safeName(name: string, fallback: string): string {

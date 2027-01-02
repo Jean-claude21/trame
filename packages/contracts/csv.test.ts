@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Entry, Field } from './api.ts';
-import { csvOf } from './csv.ts';
+import { csvOf, type CsvField, type CsvRow } from './csv.ts';
 
 const col = (key: string, kind: string, more: object = {}) =>
-  ({ key, label: key, kind, ...more }) as unknown as Field;
-const entry = (values: object) => ({ id: 'x', typeId: 't', values }) as unknown as Entry;
+  ({ key, label: key, kind, ...more }) as CsvField;
+const entry = (values: object) => ({ values }) as CsvRow;
 const words = (french: boolean) => ({
   french,
   yes: 'yes',
   no: 'no',
-  text: (_: Field, v: unknown) => `<${String(v)}>`,
+  text: (_: CsvField, v: unknown) => `<${String(v)}>`,
 });
 
 describe('a table as a CSV file (spec 035)', () => {

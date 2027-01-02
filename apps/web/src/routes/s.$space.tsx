@@ -8,6 +8,7 @@ import { EntrySheet } from '@/console/EntrySheet.tsx';
 import { TalkProvider } from '@/console/TalkProvider.tsx';
 import { Shell } from '@/console/Shell.tsx';
 import { ViewSheet } from '@/console/ViewSheet.tsx';
+import { ExportSheet } from '@/console/ExportSheet.tsx';
 import { FileSheet } from '@/console/FileSheet.tsx';
 import { AddToolSheet, ToolSheet } from '@/console/ToolSheet.tsx';
 import { RoutineSheet } from '@/console/RoutineSheet.tsx';
@@ -98,6 +99,8 @@ function Layout() {
     <NewMailSheet />
   ) : search.add === 'mail-boxes' ? (
     <BoxesSheet />
+  ) : search.add === 'export' || search.add?.startsWith('export:') ? (
+    <ExportSheet key={search.add} from={search.add.slice(7) || undefined} />
   ) : search.add === 'tool' ? (
     <AddToolSheet />
   ) : search.add?.startsWith('tool:') ? (
