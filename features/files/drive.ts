@@ -1,4 +1,11 @@
-import { type Vault, type Database, withAccount, AppError, withSystem, recordJournal } from '@trame/platform';
+import {
+  type Vault,
+  type Database,
+  withAccount,
+  AppError,
+  withSystem,
+  recordJournal,
+} from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { folderPath } from './domain.ts';
 import type { DriveClient, LocalStore, PdfReader, OfficeReader } from './ports.ts';

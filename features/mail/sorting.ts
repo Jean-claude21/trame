@@ -4,7 +4,19 @@ import { requireRole } from '@trame/spaces';
 import { readEntry, submitChange } from '@trame/entries';
 import { clockAt } from '@trame/routines';
 import type { Tool } from '@trame/tools';
-import { FRESH_FOR, FIRST_DAYS, AT_ONCE, type Letter, PAGES, type OpenLetter, Sorted, sortingFor, words, MAX_READ, SORT_TOOL } from './domain.ts';
+import {
+  FRESH_FOR,
+  FIRST_DAYS,
+  AT_ONCE,
+  type Letter,
+  PAGES,
+  type OpenLetter,
+  Sorted,
+  sortingFor,
+  words,
+  MAX_READ,
+  SORT_TOOL,
+} from './domain.ts';
 import { type MailDeps, settingsOf, boxesOf, open, ask } from './application.ts';
 
 const running = new Map<string, Promise<Sorting>>();

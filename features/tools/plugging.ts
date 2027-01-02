@@ -1,8 +1,25 @@
 import { type Database, withSystem, AppError, recordJournal, withAccount } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { type ToolLink, type ToolSecrets, withRights, doorReason, doorWords, NewTool, MAX_TOOLS, ToolPatch } from './domain.ts';
+import {
+  type ToolLink,
+  type ToolSecrets,
+  withRights,
+  doorReason,
+  doorWords,
+  NewTool,
+  MAX_TOOLS,
+  ToolPatch,
+} from './domain.ts';
 import { HOUSE } from './house.ts';
-import { type Tools, type ToolRow, vaultOf, contextOf, type Tool, rowOf, shown } from './application.ts';
+import {
+  type Tools,
+  type ToolRow,
+  vaultOf,
+  contextOf,
+  type Tool,
+  rowOf,
+  shown,
+} from './application.ts';
 
 /** The tool as the door takes it: its secrets open, and a way to keep what a sign-in renews. */
 export function linkOf(db: Database, tools: Tools, row: ToolRow): ToolLink {

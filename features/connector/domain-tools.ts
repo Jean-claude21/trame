@@ -1,5 +1,6 @@
 import { TOPIC_ICONS } from '@trame/contracts';
-import { ACTIONS, PAGES } from './domain-actions.ts';
+import { ACTIONS } from './domain-actions.ts';
+import { PAGES } from './domain-action.ts';
 
 export const INSTRUCTIONS = [
   'Trame is the person’s life system: spaces hold apps, apps hold types (what is kept, with fields), entries are the things themselves; originals stay in the person’s Drive.',

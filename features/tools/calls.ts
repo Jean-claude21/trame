@@ -1,6 +1,16 @@
 import { type Database, AppError, withSystem, withAccount } from '@trame/platform';
 import type { Account } from '@trame/accounts';
-import { type ToolVia, type Carrier, ToolCall, doorReason, doorWords, cut, MAX_KEPT, MAX_ANSWER, MAX_INNER } from './domain.ts';
+import {
+  type ToolVia,
+  type Carrier,
+  ToolCall,
+  doorReason,
+  doorWords,
+  cut,
+  MAX_KEPT,
+  MAX_ANSWER,
+  MAX_INNER,
+} from './domain.ts';
 import { theHouse, HOUSE } from './house.ts';
 import { type Tools, rowOf, listTools, type ToolRow } from './application.ts';
 import { inTurn, linkOf, setState, patchTool } from './plugging.ts';

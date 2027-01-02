@@ -4,7 +4,18 @@ import { requireRole } from '@trame/spaces';
 import { listRoutines } from '@trame/routines';
 import { listCalls } from '@trame/tools';
 import { FIRST_DAYS } from './domain.ts';
-import { type MailDeps, boxesOf, settingsOf, type Item, ITEMS, type Box, open, itemOf, boxOf, ask } from './application.ts';
+import {
+  type MailDeps,
+  boxesOf,
+  settingsOf,
+  type Item,
+  ITEMS,
+  type Box,
+  open,
+  itemOf,
+  boxOf,
+  ask,
+} from './application.ts';
 import { dated, keep } from './sorting.ts';
 
 /** Everything the page of the mail shows; `entry`: only what is tied to that one. */

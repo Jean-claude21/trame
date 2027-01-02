@@ -4,9 +4,28 @@ import { requireRole } from '@trame/spaces';
 import { readEntry, submitChange } from '@trame/entries';
 import { dropFile, fileContent } from '@trame/files';
 import { clockAt } from '@trame/routines';
-import { Settings, Sending, MAX_SENT, Written, Compose, writingFor, words, WRITE_TOOL } from './domain.ts';
+import {
+  Settings,
+  Sending,
+  MAX_SENT,
+  Written,
+  Compose,
+  writingFor,
+  words,
+  WRITE_TOOL,
+} from './domain.ts';
 import { TEXTS } from './texts.ts';
-import { type MailDeps, type Item, itemOf, settingsOf, boxOf, ask, sent, open, answering } from './application.ts';
+import {
+  type MailDeps,
+  type Item,
+  itemOf,
+  settingsOf,
+  boxOf,
+  ask,
+  sent,
+  open,
+  answering,
+} from './application.ts';
 import { propose } from './sorting.ts';
 import { openMail } from './reading.ts';
 

@@ -67,7 +67,10 @@ export const ITEMS = `select m.id, m.space_id as "spaceId", m.tool_id as box, m.
   from mail_items m`;
 
 /** The mailboxes among what they connected, each with the way to speak to it. */
-export async function boxesOf(deps: MailDeps, account: Account): Promise<{ tool: Tool; way: MailWay }[]> {
+export async function boxesOf(
+  deps: MailDeps,
+  account: Account,
+): Promise<{ tool: Tool; way: MailWay }[]> {
   return (await listTools(deps.db, account)).flatMap((tool) => {
     const way = deps.ways.find((w) => w.is(tool));
     return way ? [{ tool, way }] : [];

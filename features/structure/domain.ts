@@ -1,12 +1,5 @@
 import { z } from 'zod';
-import {
-  DATE_STEPS,
-  Where,
-  VIEW_KINDS,
-  ViewLayout,
-  TOPIC_ICONS,
-  rollupWhereProblem,
-} from '@trame/contracts';
+import { DATE_STEPS, Where, TOPIC_ICONS, rollupWhereProblem } from '@trame/contracts';
 import { ROLLUP_OPS, type FormulaProblem, formulasProblem } from './domain-formula.ts';
 
 /**

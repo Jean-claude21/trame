@@ -28,7 +28,7 @@ import { ACCESS_MIGRATIONS } from '@trame/access';
 import fr from '@trame/i18n/messages/fr.json' with { type: 'json' };
 import en from '@trame/i18n/messages/en.json' with { type: 'json' };
 import { CONNECTOR_MIGRATIONS, connectorRoutes } from './index.ts';
-import type { SharedWith } from './tools.ts';
+import type { SharedWith } from './person.ts';
 
 const messages = { fr, en };
 
