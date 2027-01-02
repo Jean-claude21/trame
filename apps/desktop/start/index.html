@@ -6,14 +6,14 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #fcfcfb;
-        --t: #5c5c58;
-        --a: #4a50d6;
+        --bg: #f0f0fd;
+        --t: #4c4e78;
+        --a: #4b50d9;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #131313;
-          --t: #a8a8ae;
+          --bg: #15163a;
+          --t: #b9bbe6;
           --a: #5a60e6;
         }
       }
@@ -36,7 +36,7 @@
       span {
         width: 36px;
         height: 36px;
-        border-radius: 4px;
+        border-radius: 11px;
         background: var(--a);
         display: grid;
         place-items: center;
@@ -47,15 +47,16 @@
         height: 24px;
         fill: none;
         stroke: #fff;
-        stroke-width: 1.8;
+        stroke-width: 6.5;
         stroke-linecap: round;
       }
     </style>
   </head>
   <body>
     <span
-      ><svg viewBox="0 0 24 24">
-        <path d="M4 7H20M12 4V5.2M12 8.8V20M7.5 13H10.4M13.6 13H16.5" /></svg
+      ><svg viewBox="8 7 48 48">
+        <path d="M29 25V49" />
+        <path d="M12 24H38C48 24 50 12 43 12C36 12 37 24 52 24" stroke="#f6b93b" /></svg
     ></span>
     <p id="say"></p>
     <script>

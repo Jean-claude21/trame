@@ -12,7 +12,7 @@ const IDEAS = [
   [m.idea_d, m.idea_d_say, 't-car', 'sky'],
 ] as const;
 
-/** The page that begins a topic: the bird, the question, the field and what others start with. */
+/** The page that begins a topic: the mascot, the question, the field and what others start with. */
 export function AskForApp({ hello, mood }: Readonly<{ hello?: string; mood: Mood }>) {
   const talk = useTalk();
   const { toast, viewer } = useConsole();

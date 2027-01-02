@@ -68,9 +68,9 @@ const Env = z.object({
   TRAME_AI_RATE: z.coerce.number().min(0.1).max(20).default(1),
   // The spoken conversation (spec 051): without the key, only writing is offered.
   TRAME_VOICE_KEY: optional,
-  TRAME_VOICE_MODEL: z.string().default('gemini-live-1'),
+  TRAME_VOICE_MODEL: z.string().default('gemini-4-live'),
   // Speaks when the first one is at its provider's ceiling.
-  TRAME_VOICE_SPARE: z.string().default('gemini-4-live'),
+  TRAME_VOICE_SPARE: z.string().default('gemini-live-1'),
   TRAME_VOICE_NAME: z.string().default('Kore'),
   // Writes out the recorded messages, with the same key (spec 062).
   TRAME_EAR_MODEL: z.string().default('gemini-transcribe-1'),

@@ -339,7 +339,10 @@ export const ACTIONS: Record<string, TrameAction> = {
     route: 'GET /v1/spaces/:space/mail/search',
     input: '{q: words}',
   },
-  mail_count: { does: 'how many messages wait for an answer', route: 'GET /v1/me/mail/waiting' },
+  mail_count: {
+    does: 'how many messages wait for an answer, and how many mailboxes are connected',
+    route: 'GET /v1/me/mail/waiting',
+  },
   mail_sort: {
     does: 'reads what just came in every mailbox and sorts it, a part at a time: again while it answers more: true, then see mails',
     route: 'POST /v1/spaces/:space/mail/sort',
@@ -494,8 +497,8 @@ export const ACTIONS: Record<string, TrameAction> = {
   mascot: {
     does: 'the face of Trame',
     route: 'POST /v1/me/mascot',
-    input: '{mascot:"weaver"|"ball"|"cat"}',
-    needs: { mascot: ['weaver', 'ball', 'cat'] },
+    input: '{mascot:"panda"|"weaver"|"ball"|"cat"}',
+    needs: { mascot: ['panda', 'weaver', 'ball', 'cat'] },
   },
   works: {
     does: 'the works in steps of the person: each step, how far it is, what it waits for',

@@ -2377,6 +2377,7 @@
   "remind_later": "Pas maintenant",
   "mascot_title": "Ta mascotte",
   "mascot_hint": "Le visage à qui tu parles, sur tous tes appareils.",
+  "mascot_panda": "Le panda",
   "mascot_weaver": "Le tisserin",
   "mascot_ball": "La pelote",
   "mascot_cat": "Le chat",
@@ -3154,6 +3155,9 @@
   "setup_tell_add": "Ajouter une condition",
   "setup_tell_hint": "Par exemple, un montant sous 40. Sans condition, tu es prévenu à chaque nouveauté si tu le choisis plus bas.",
   "nav_mail": "Courrier",
+  "nav_mail_hint": "Ce qui attend une réponse, dans toutes tes boîtes",
+  "nav_fold": "Replier la barre (Ctrl B)",
+  "nav_unfold": "Ouvrir la barre (Ctrl B)",
   "nav_more": "Plus",
   "nav_pin": "Épingler {name}",
   "nav_unpin": "Détacher {name}",
@@ -3210,7 +3214,6 @@
   "mail_file_keep": "Garder dans Fichiers",
   "mail_file_kept": "Gardé dans Fichiers",
   "mail_file_there": "Ce fichier s’ouvre dans la boîte.",
-  "mail_ready": "Réponse préparée",
   "mail_answer": "Répondre",
   "mail_done": "Déjà réglé",
   "mail_put_away": "Rangé : il reste dans ta boîte",
@@ -3236,6 +3239,9 @@
   "mail_from_which": "Boîte d’envoi",
   "mail_leaves_at": "Part le",
   "mail_send": "Envoyer",
+  "mail_ready": "Réponse préparée",
+  "mail_send_to": "Envoyer la réponse à {name}",
+  "mail_read_send": "Lire et envoyer",
   "mail_sending": "Envoi…",
   "mail_schedule": "Programmer l’envoi",
   "mail_later": "Programmer",
@@ -3435,6 +3441,8 @@
   ],
   "rule_or": "ou",
   "rule_if": "Si",
+  "rule_every_entry": "Sans condition : à chaque élément ajouté ou changé",
+  "rule_every_mail": "Sans condition : à chaque mail reçu",
   "rule_do": "Faire",
   "rule_level": "Accord",
   "rule_exact": "exacte",
@@ -3442,30 +3450,33 @@
   "rule_trial_found": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "selectors": ["count", "countPlural"],
       "match": {
-        "countPlural=one": "Un cas en trente jours",
-        "countPlural=other": "{count} cas en trente jours"
+        "count=0, countPlural=*": "Aucun cas en trente jours",
+        "count=*, countPlural=one": "Un cas en trente jours",
+        "count=*, countPlural=other": "{count} cas en trente jours"
       }
     }
   ],
   "rule_trial_now": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "selectors": ["count", "countPlural"],
       "match": {
-        "countPlural=one": "Un cas en ce moment",
-        "countPlural=other": "{count} cas en ce moment"
+        "count=0, countPlural=*": "Aucun cas en ce moment",
+        "count=*, countPlural=one": "Un cas en ce moment",
+        "count=*, countPlural=other": "{count} cas en ce moment"
       }
     }
   ],
   "rule_trial_seen": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
+      "selectors": ["count", "countPlural"],
       "match": {
-        "countPlural=one": "Un élément regardé. Rien n’a été écrit ni envoyé.",
-        "countPlural=other": "{count} éléments regardés. Rien n’a été écrit ni envoyé."
+        "count=0, countPlural=*": "Rien à regarder pour l’instant. Rien n’a été écrit ni envoyé.",
+        "count=*, countPlural=one": "Un élément regardé. Rien n’a été écrit ni envoyé.",
+        "count=*, countPlural=other": "{count} éléments regardés. Rien n’a été écrit ni envoyé."
       }
     }
   ],

@@ -28,6 +28,9 @@ const start = (item?: MailItem): Draft => ({
   files: [],
   key: crypto.randomUUID(),
 });
+/** The answer the person began to change, when there is one. */
+export const begun = (item: MailItem) => drafts.get(item.id);
+export const answered = (item: MailItem) => drafts.delete(item.id);
 const addresses = (said: string) => said.split(/[\s,;]+/).filter(Boolean);
 const two = (n: number) => String(n).padStart(2, '0');
 const clock = (d: Date) =>

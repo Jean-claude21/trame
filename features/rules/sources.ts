@@ -10,6 +10,9 @@ import {
   type Routine,
   type RoutineWhat,
 } from '@trame/routines';
+import type { TableField } from '@trame/contracts';
+import { listPeople } from '@trame/spaces';
+import { SAID } from '@trame/works';
 import { becomes, meets, readBy, type Woken } from './domain.ts';
 
 export type Rule = Omit<Routine, 'what'> & { what: Extract<RoutineWhat, { kind: 'rule' }> };
@@ -17,6 +20,69 @@ export type Rule = Omit<Routine, 'what'> & { what: Extract<RoutineWhat, { kind: 
 const hash = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 24);
 const day = (at: Date | string) => new Date(at).toISOString().slice(0, 10);
+
+/** What a value is called in a sentence: an amount with its currency, who or what it names. */
+function saidOf(
+  value: unknown,
+  kind: string,
+  locale: string,
+  names: Map<string, string>,
+): string | null {
+  const tag = locale === 'en' ? 'en-GB' : 'fr-FR';
+  if (value && typeof value === 'object' && 'amount' in value && 'currency' in value) {
+    const { amount, currency } = value as { amount: string; currency: string };
+    try {
+      return new Intl.NumberFormat(tag, { style: 'currency', currency }).format(Number(amount));
+    } catch {
+      return `${amount} ${currency}`;
+    }
+  }
+  const list = (Array.isArray(value) ? value : [value]).map(String);
+  if (kind === 'link' || kind === 'person')
+    return (
+      list
+        .map((id) => names.get(id) ?? '')
+        .filter(Boolean)
+        .join(', ') || null
+    );
+  if (kind === 'checkbox') return null;
+  return Array.isArray(value) ? list.join(', ') : null;
+}
+
+/** Each case with its values in words, beside the values themselves (spec 127). */
+async function told(
+  db: Database,
+  account: Account,
+  rule: Rule,
+  fields: TableField[],
+  woken: Woken[],
+): Promise<Woken[]> {
+  const ids = (kind: string) => [
+    ...new Set(
+      fields
+        .filter((f) => f.kind === kind)
+        .flatMap((f) => woken.flatMap((w) => [w.about[f.key] ?? []].flat().map(String))),
+    ),
+  ];
+  const links = ids('link').slice(0, 2000);
+  const names = new Map<string, string>();
+  if (links.length)
+    for (const e of await entriesNow(db, account, rule.spaceId, links))
+      names.set(e.id, titled(e.values));
+  if (ids('person').length)
+    for (const p of await listPeople(db, rule.spaceId)) names.set(p.id, p.name);
+  return woken.map((w) => {
+    const said = Object.fromEntries(
+      fields.flatMap((f) => {
+        const value = w.about[f.key];
+        if (value === undefined || value === null) return [];
+        const words = saidOf(value, f.kind, account.locale, names);
+        return words === null ? [] : [[f.key, words]];
+      }),
+    );
+    return Object.keys(said).length ? { ...w, about: { ...w.about, [SAID]: said } } : w;
+  });
+}
 
 /** An entry as the conditions and the steps read it: its values, the days it was added and changed. */
 function valuesOf(entry: Entry, stored?: Record<string, unknown>, at?: string) {
@@ -100,7 +166,7 @@ async function fromEntries(db: Database, account: Account, rule: Rule, since: Da
       at,
     });
   }
-  return { seen, woken };
+  return { seen, woken: await told(db, account, rule, fields, woken) };
 }
 
 /** The entries that meet the conditions now, each one a case named by what the conditions read of it. */
@@ -128,7 +194,7 @@ async function atHour(db: Database, account: Account, rule: Rule, now: Date, url
       },
     ];
   });
-  return { seen: entries.length, woken };
+  return { seen: entries.length, woken: await told(db, account, rule, fields, woken) };
 }
 
 async function fromMail(db: Database, rule: Rule, since: Date) {
@@ -196,12 +262,17 @@ export async function pressedOn(
   const values = valuesOf(entry);
   const { where } = rule.what.if;
   if (!meets(values, fields, where && dated(where, today), today)) return null;
-  return {
-    title: titled(values),
-    about: aboutEntry(rule, entry.id, values, url),
-    chain: [],
-    at: now.toISOString(),
-  };
+  const [case_] = await told(db, account, rule, fields, [
+    {
+      key: entry.id,
+      title: titled(values),
+      about: aboutEntry(rule, entry.id, values, url),
+      chain: [],
+      at: now.toISOString(),
+    },
+  ]);
+  const { title, about, chain, at } = case_!;
+  return { title, about, chain, at };
 }
 
 /** Everything that wakes a rule since a moment, or at this hour: the same reading for its trial and for real. */

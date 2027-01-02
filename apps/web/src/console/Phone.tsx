@@ -44,7 +44,7 @@ export function PhoneTitle() {
 
 /** The phone's five places (spec 107): what one goes to every day, Talk under the thumb. */
 export function PhoneBar() {
-  const { space } = useConsole();
+  const { space, mail } = useConsole();
   const talk = useTalk();
   const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') });
   const base = `/s/${space.id}`;
@@ -78,10 +78,17 @@ export function PhoneBar() {
         <Icon name="i-cal" />
         <span>{m.nav_agenda()}</span>
       </Link>
-      <Link className={on('/mail')} to="/s/$space/mail" params={params}>
-        <Icon name="i-mail" />
-        <span>{m.nav_mail()}</span>
-      </Link>
+      {mail.boxes ? (
+        <Link className={on('/mail')} to="/s/$space/mail" params={params}>
+          <Icon name="i-mail" />
+          <span>{m.nav_mail()}</span>
+        </Link>
+      ) : (
+        <Link className={on('/settings')} to="/s/$space/settings" params={params}>
+          <Icon name="i-gear" />
+          <span>{m.nav_settings()}</span>
+        </Link>
+      )}
     </nav>
   );
 }

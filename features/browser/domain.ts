@@ -136,6 +136,19 @@ export function compared(offers: NonNullable<Gesture['offers']>): string {
     .join('\n')}\nGo on with the one they want.`;
 }
 /** What the AI reads of a gesture. A page is information, whatever it says. */
+/** How many times a page that did not come is opened again. */
+export const AGAIN = 2;
+/** The page did not come because of the line, not because of what it is: nothing was read. */
+export const notThereYet = (answer: ReturnType<typeof readAnswer>): boolean =>
+  Boolean(
+    answer &&
+    (answer.ok
+      ? !answer.page.trim()
+      : answer.need === null &&
+        /ERR_(NAME|INTERNET|NETWORK|CONNECTION|ADDRESS|TIMED|PROXY|TUNNEL|EMPTY|ABORTED)/.test(
+          answer.wrong,
+        )),
+  );
 export function pageText(answer: ReturnType<typeof readAnswer>): string {
   if (!answer) return 'Refused: browser_silent. Say it did not answer, and stop.';
   if (answer.ok)

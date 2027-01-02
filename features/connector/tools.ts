@@ -148,6 +148,7 @@ import {
 import { confirm, manage, type AskTrame } from './manage.ts';
 import { heldCall } from './confirm.ts';
 import { planSays, topicGap, withExamples } from './topics.ts';
+import { levelHeld, ruleGap } from './rule-said.ts';
 
 /** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
 /** The skill that files: what it learns is a habit. */
@@ -1328,6 +1329,17 @@ async function servicesProved(
       };
     if (parsed.data.kind === 'rule') {
       const on = (holder?.when as { on?: string } | undefined)?.on;
+      const kept =
+        op.op === 'routine.update'
+          ? (await listRoutines(deps.db, account, spaceId)).find((r) => r.id === String(op.routine))
+          : undefined;
+      const wrong = ruleGap(holder as { what: Record<string, unknown> }, parsed.data, on ?? (kept?.when as { on?: string } | undefined)?.on); // prettier-ignore
+      if (wrong) return { refused: fail(wrong), said };
+      const level = levelHeld(
+        holder as { what: Record<string, unknown> },
+        kept?.what.kind === 'rule' ? kept.what.level : 'ask',
+      );
+      if (level) said.push(level);
       if (on === 'press')
         said.push(
           'Once they say yes, this button is on each entry its conditions meet: nothing to try, nothing to turn on. What it sends is shown to them each time before it leaves.',

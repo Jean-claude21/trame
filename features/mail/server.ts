@@ -60,7 +60,7 @@ export function mailRoutes(
     );
   });
   app.get('/v1/me/mail/waiting', member, async (c) =>
-    c.json({ count: await countMail(deps, c.get('account')) }),
+    c.json(await countMail(deps, c.get('account'))),
   );
   app.get('/v1/me/mail/:item{[0-9a-f-]{36}}', member, async (c) =>
     c.json(await openMail(deps, c.get('account'), c.req.param('item'))),

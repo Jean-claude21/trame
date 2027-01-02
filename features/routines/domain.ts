@@ -209,6 +209,8 @@ export const RoutineWhat = z.discriminatedUnion('kind', [
         where: Conditions.optional(),
         /** What no field says, in words: answered yes, no or unsure by Trame's AI. */
         judged: z.string().trim().min(3).max(600).optional(),
+        /** Said by an assistant when it means each one, without any condition (spec 127). */
+        every: z.literal(true).optional(),
       })
       .default({}),
     steps: z.array(z.record(z.string(), z.unknown())).min(1).max(20),

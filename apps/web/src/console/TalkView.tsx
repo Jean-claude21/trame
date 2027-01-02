@@ -517,11 +517,11 @@ export function toTheEnd(box: HTMLElement, aloud: boolean) {
   box.scrollTop = aloud ? box.scrollHeight : Math.min(box.scrollHeight, top);
 }
 
-/** The person's bird, beside what Trame says. */
+/** The person's mascot, beside what Trame says. */
 function Bird({ mood }: Readonly<{ mood: 'rest' | 'think' | 'joy' }>) {
   const { viewer } = useConsole();
   return (
-    <span className="talk-bird" aria-hidden="true">
+    <span className="talk-pal" aria-hidden="true">
       <Mascot kind={viewer.mascot} mood={mood} />
     </span>
   );
@@ -567,7 +567,7 @@ export function Turn({
   // A program put right is one work: its last try is shown.
   const ran = said.shown.filter((s) => s.kind === 'computer').at(-1);
   const followed = said.shown.some((s) => s.kind === 'followed');
-  // The bird stands where Trame starts to answer, not at each line of a same answer.
+  // The mascot stands where Trame starts to answer, not at each line of a same answer.
   const starts = !whole && talk.said[at - 1]?.who !== 'trame';
   return (
     <div className={`itsays${whole ? ' alone' : ''}`}>

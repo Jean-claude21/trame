@@ -217,8 +217,14 @@ async function settle(
 }
 
 /** How many messages wait for an answer: the number beside the name of the page. */
-export async function countMail({ db }: MailDeps, account: Account): Promise<number> {
-  return withAccount(
+/** What the bar shows: the messages to answer, and whether any mailbox is connected at all. */
+export async function countMail(
+  deps: MailDeps,
+  account: Account,
+): Promise<{ count: number; boxes: number }> {
+  const { db } = deps;
+  const boxes = (await boxesOf(deps, account)).length;
+  const count = await withAccount(
     db,
     account.id,
     async (c) =>
@@ -230,6 +236,7 @@ export async function countMail({ db }: MailDeps, account: Account): Promise<num
         )
       ).rows[0]!.n,
   );
+  return { count, boxes };
 }
 
 /** The subject of an answer, as every mailbox writes it. */

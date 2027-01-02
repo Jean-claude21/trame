@@ -38,6 +38,8 @@ describe.skipIf(!adminUrl)('a browser for each person (spec 109)', { timeout: 60
   let signed: string[] = [];
   let at = 'https://shop.example/';
   let full = false;
+  /** What the machine answers first, before it reads pages. */
+  let first: object[] = [];
   let made = 0;
   const machines: Machines = {
     make: async () => `m${++made}`,
@@ -48,7 +50,7 @@ describe.skipIf(!adminUrl)('a browser for each person (spec 109)', { timeout: 60
         status: 200,
         body:
           path === '/do'
-            ? { ok: true, at, title: 'Shop', page: '- button "Add" [ref=e2]' }
+            ? (first.shift() ?? { ok: true, at, title: 'Shop', page: '- button "Add" [ref=e2]' })
             : { who: 'trame', at, title: 'Shop', signed },
       };
     },
@@ -194,5 +196,17 @@ describe.skipIf(!adminUrl)('a browser for each person (spec 109)', { timeout: 60
     await eraseBrowser(deps, ada.id);
     expect(erased).toEqual(['m2', 'm1']);
     expect((await readBrowser(db, ada)).made).toBe(false);
+  });
+
+  it('R5 (spec 127): a page that did not come is opened again, one that refuses is not', async () => {
+    const off = { ok: false, need: null, wrong: 'page.goto: net::ERR_NAME_NOT_RESOLVED' };
+    first = [off, { ok: true, at, title: '', page: '' }];
+    expect((await browse(deps, ada, { do: 'open', url: at }, by)).text).toContain('button "Add"');
+    first = [{ ok: false, need: null, wrong: 'not an address of the web' }];
+    expect((await browse(deps, ada, { do: 'open', url: at }, by)).text).toContain('Refused');
+    first = [off, off, off, off];
+    expect((await browse(deps, ada, { do: 'open', url: at }, by)).text).toContain('Refused');
+    expect(first).toHaveLength(1);
+    first = [];
   });
 });

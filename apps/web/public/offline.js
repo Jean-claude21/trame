@@ -24,6 +24,8 @@
         waits: (n) => (n === 1 ? 'Kept. 1 note to send.' : `Kept. ${n} notes to send.`),
       };
   const at = (id) => document.getElementById(id);
+  const theme = /trame_theme=(light|dark)/.exec(document.cookie);
+  if (theme) document.documentElement.dataset.theme = theme[1];
   document.documentElement.lang = fr ? 'fr' : 'en';
   at('title').textContent = words.title;
   at('keep').textContent = words.keep;
@@ -39,6 +41,7 @@
   at('lead').textContent = here ? words.lead : words.nobody;
   if (!here) return;
   at('form').hidden = false;
+  at('keep').hidden = false;
   const count = async () => {
     const all = await trameOutbox.all(here.account);
     at('said').textContent = all.length ? words.waits(all.length) : '';

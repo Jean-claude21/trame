@@ -493,4 +493,14 @@ describe.skipIf(!adminUrl)('rules, on a real database (spec 104)', () => {
     const asked = await submitChange(db, ada, space, { via: 'chat', ops: [{ op: 'routine.create', routine: { when: at, what: { kind: 'rule', name: 'Autre', steps: [move] }, where: 'email', timeZone: 'Europe/Paris' } }] }); // prettier-ignore
     expect(asked.state).toBe('proposed');
   });
+
+  it('R1 (spec 127): what woke it is written as a person would, in a sentence', async () => {
+    const friends = await collection('Fournisseurs', []);
+    const ink = await entry(friends, { title: 'Encre & Cie' });
+    const type = await collection('Achats', [{ key: 'cost', label: 'Coût', kind: 'money' }, { key: 'from', label: 'Chez', kind: 'link', target: friends }]); // prettier-ignore
+    await make({ kind: 'event', on: 'entry', type }, { name: 'Dire', steps: [send('{0.title} : {0.cost}, {0.from}, {0.cost.amount}')] }); // prettier-ignore
+    await entry(type, { title: 'Papier', cost: { amount: '1150.00', currency: 'EUR' }, from: ink });
+    await calm();
+    expect(texts().map((t) => String(t).replace(/\s/g, ' '))).toEqual(['Papier : 1 150,00 €, Encre & Cie, 1150.00']); // prettier-ignore
+  });
 });

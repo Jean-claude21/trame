@@ -699,15 +699,23 @@ export interface Routine extends RoutineInput {
   trust?: number;
 }
 
+/** What the bar says of the person's mail: to answer, and whether a mailbox is connected. */
+export interface MailState {
+  count: number;
+  boxes: number;
+}
+export const NO_MAIL: MailState = { count: 0, boxes: 0 };
+
 /** What a screen of one space starts from; undefined when it is not the person's. */
 export async function readSpace(id: string) {
   const { spaces } = await read<{ spaces: Space[] }>('/v1/spaces');
   const space = spaces.find((s) => s.id === id);
   if (!space) return undefined;
-  const [structure, { files }, { shared }] = await Promise.all([
+  const [structure, { files }, { shared }, mail] = await Promise.all([
     read<Structure>(`/v1/spaces/${space.id}/structure`),
     read<{ files: FileItem[] }>(`/v1/spaces/${space.id}/files`),
     read<{ shared: SharedRow[] }>('/v1/shared'),
+    read<MailState>('/v1/me/mail/waiting').catch(() => NO_MAIL),
   ]);
-  return { spaces, space, structure, files, shared };
+  return { spaces, space, structure, files, shared, mail };
 }

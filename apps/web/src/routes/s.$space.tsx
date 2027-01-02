@@ -82,7 +82,7 @@ export const Route = createFileRoute('/s/$space')({
 
 function Layout() {
   const { viewer } = Route.useRouteContext();
-  const { spaces, space, structure, files, shared } = Route.useLoaderData();
+  const { spaces, space, structure, files, shared, mail } = Route.useLoaderData();
   // On something shared with them, a sheet reads that part, not their space.
   const part = useMatch({ from: '/s/$space/shared/$share', shouldThrow: false })?.loaderData;
   const search = Route.useSearch();
@@ -127,6 +127,7 @@ function Layout() {
       structure={structure}
       files={files}
       shared={shared}
+      mail={mail}
     >
       <ArrivedTrial />
       <TalkProvider>

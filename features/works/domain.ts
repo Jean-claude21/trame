@@ -104,6 +104,9 @@ export function at(value: unknown, path: string[]): unknown {
   return here;
 }
 
+/** What a value says inside a sentence, kept by what woke the work: `{cost: '150,00 €'}`. */
+export const SAID = '$said';
+
 const WORD = /\{(item|\d{1,2})((?:\.[^{}.\s]+)*)\}/g;
 export class Missing extends Error {
   constructor(readonly word: string) {
@@ -126,6 +129,8 @@ export function filled(input: unknown, given: Record<string, unknown>): unknown 
     const only = new RegExp(`^${WORD.source}$`).exec(input);
     if (only) return read(only[0], only[1]!, only[2]!);
     return input.replace(WORD, (word, from: string, rest: string) => {
+      const said = at(given[from], [SAID, rest.slice(1)]);
+      if (typeof said === 'string') return said;
       const found = read(word, from, rest);
       return typeof found === 'string' ? found : JSON.stringify(found);
     });

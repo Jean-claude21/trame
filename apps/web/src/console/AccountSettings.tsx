@@ -290,6 +290,7 @@ function IdentityRow() {
 }
 
 const MASCOT_NAME: Record<MascotKind, () => string> = {
+  panda: m.mascot_panda,
   weaver: m.mascot_weaver,
   ball: m.mascot_ball,
   cat: m.mascot_cat,

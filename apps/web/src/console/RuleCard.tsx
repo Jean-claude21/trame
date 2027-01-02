@@ -241,6 +241,11 @@ export function RuleCard({
                   </ul>
                 </dd>
               </div>
+            ) : r.when.kind === 'event' && (r.when.on === 'mail' || r.when.on === 'entry') ? (
+              <div>
+                <dt>{m.rule_if()}</dt>
+                <dd>{r.when.on === 'mail' ? m.rule_every_mail() : m.rule_every_entry()}</dd>
+              </div>
             ) : null}
             <div>
               <dt>{m.rule_do()}</dt>

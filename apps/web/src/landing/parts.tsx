@@ -39,14 +39,15 @@ export const Bars = () => line('M4 7h16M4 12h16M4 17h16');
 
 export const Mark = () => (
   <svg
-    viewBox="0 0 24 24"
+    viewBox="8 7 48 48"
     fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
+    strokeWidth="6.5"
     strokeLinecap="round"
+    strokeLinejoin="round"
     aria-hidden="true"
   >
-    <path d="M4 7H20M12 4V5.2M12 8.8V20M7.5 13H10.4M13.6 13H16.5" />
+    <path d="M29 25V49" stroke="currentColor" />
+    <path d="M12 24H38C48 24 50 12 43 12C36 12 37 24 52 24" stroke="#f6b93b" />
   </svg>
 );
 
@@ -81,13 +82,13 @@ export const Face = ({ who }: Readonly<{ who: string }>) =>
     </span>
   );
 
-export const Bird = ({ mood }: { mood: Mood }) => (
-  <div className={c('bird')} aria-hidden="true">
-    <Mascot kind="weaver" mood={mood} />
+export const Pal = ({ mood }: { mood: Mood }) => (
+  <div className={c('pal')} aria-hidden="true">
+    <Mascot kind="panda" mood={mood} />
   </div>
 );
 
-/** One thing of daily life, drawn in the bird's colours. */
+/** One thing of daily life, drawn in the mascot's colours. */
 export const Thing = ({ name }: { name: string }) => (
   <img
     className={c('obj')}

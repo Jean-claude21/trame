@@ -1,8 +1,16 @@
 // Trame's notifications (spec 038), what other apps share with it and the page to write on without a
 // network (spec 075). It keeps no page of Trame and no answer: online, everything comes from the network.
 importScripts('/outbox.js');
-const KEPT = 'trame-offline-1';
-const ALONE = ['/offline.html', '/offline.js', '/outbox.js', '/icons/icon-192.png'];
+const KEPT = 'trame-offline-2';
+const ALONE = [
+  '/offline.html',
+  '/offline.js',
+  '/outbox.js',
+  '/panda.svg',
+  '/favicon.svg',
+  '/fonts/gabarito-latin.woff2',
+  '/fonts/inter-latin-wght-normal.woff2',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(KEPT).then((c) => c.addAll(ALONE)));
