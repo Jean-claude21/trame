@@ -1,6 +1,6 @@
 import type { Account } from '@trame/accounts';
 import { faultsIn, unfounded, type Rule, type Weigh } from '@trame/skills';
-import { readAlone } from './alone.ts';
+import { readAlone } from './one-reading.ts';
 import type { AssistantDeps } from './turn.ts';
 
 const dayIn = (timeZone: string) => {

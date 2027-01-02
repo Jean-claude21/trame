@@ -2,7 +2,7 @@ import { WHERE, type Run } from '@trame/computer';
 import type { Account } from '@trame/accounts';
 import type { Outcome } from '@trame/works';
 import { keepIn } from './talks.ts';
-import { readAlone } from './alone.ts';
+import { readAlone } from './one-reading.ts';
 import type { AssistantDeps } from './turn.ts';
 import type { ToolDef } from './domain.ts';
 

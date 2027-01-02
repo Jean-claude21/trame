@@ -1,5 +1,5 @@
 import type { RulesDeps, Said, Verdict } from '@trame/rules';
-import { readAlone } from './alone.ts';
+import { readAlone } from './one-reading.ts';
 import type { AssistantDeps } from './turn.ts';
 import { endOf } from './hands.ts';
 

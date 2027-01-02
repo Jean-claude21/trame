@@ -16,3 +16,5 @@ person's words), and undoable. « À valider » and the history are the same Cha
 - `server.ts`: `/v1/spaces/:id/changes*`, `/v1/spaces/:id/entries*`, `/v1/spaces/:id/counts`.
 - `migrations/`: `changes`, `entries` (never removed, only marked deleted), forced row level
   security through `trame_member_role`.
+
+Around it: `operations.ts` (what a Change may contain), `applying.ts` (its operations done in one transaction), `undo.ts`, `impact.ts` (what it touches), `values.ts` (values checked), `reading.ts` (lists, one entry, search), `kept.ts` (rows and their shape).

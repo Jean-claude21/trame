@@ -17,3 +17,5 @@ My Drive › Trame › <App>; Trame keeps the reference, the fingerprint, the re
 
 A drop stores bytes, then the Change `file.add` makes the file exist (undoable, proposable). Trame
 never deletes anything in the person's Drive.
+
+Around it: `drive.ts` (the person's Drive and its shelf), `upload.ts` (a file given), `changes.ts` (a file in a Change, and its undo).

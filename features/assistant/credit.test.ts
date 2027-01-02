@@ -19,7 +19,7 @@ import {
   spendingFor,
 } from '@trame/plans';
 import { checkLimit, spend } from './money.ts';
-import { readAlone } from './alone.ts';
+import { readAlone } from './one-reading.ts';
 import type { AssistantDeps } from './turn.ts';
 import { ASSISTANT_MIGRATIONS } from './index.ts';
 

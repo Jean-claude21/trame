@@ -15,7 +15,7 @@ import {
   toChange,
 } from './kept.ts';
 import { withImpact } from './impact.ts';
-import { applyOps, followDates } from './ops.ts';
+import { applyOps, followDates } from './applying.ts';
 import { undoEffect } from './undo.ts';
 
 async function lockedChange(

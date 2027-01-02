@@ -15,3 +15,5 @@ members or leave. Roles: `read`, `propose`, `edit`, `owner` (`can(role, action)`
 
 A person reads directly only the spaces they belong to and their own memberships; Trame lists the
 other members after checking the membership. The last owner can neither leave nor be demoted.
+
+Around it: `members.ts` (people and their roles), `invitations.ts` (a person invited, from the link to the answer).

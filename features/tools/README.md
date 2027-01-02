@@ -21,3 +21,5 @@ Les outils reliés d'une personne (spec 048) : une adresse MCP, ou l'API web d'u
 `domain.ts` : formes, droits, port `ToolDoor`. `application.ts` : la porte. `server.ts` : `/v1/me/tools`,
 `/v1/me/tool-calls`, `/auth/tools/callback`. L'adaptateur `packages/adapters/mcp-client` parle aux services et
 refuse les adresses internes ; `packages/adapters/tool-presets` liste les outils offerts par leur nom.
+
+Autour : `signing.ts` (se connecter chez le service), `plugging.ts` (ajouter, régler, retirer un outil), `calls.ts` (un appel et l'accord qu'il attend), `saying.ts` (ce que l'IA lit des outils).

@@ -6,7 +6,7 @@ import { type Hands, type Outcome, type KeptStep, type WorkView } from '@trame/w
 import { computeStep } from './computing.ts';
 import { doTool } from './gesture.ts';
 import { keepIn } from './talks.ts';
-import { readAlone } from './alone.ts';
+import { readAlone } from './one-reading.ts';
 import { spaceFor, type AssistantDeps } from './turn.ts';
 
 const KIND = {

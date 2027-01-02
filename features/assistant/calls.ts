@@ -18,6 +18,7 @@ import {
 import { callsOf, checkLimit, noneLeft, spend, usageOf } from './money.ts';
 import { readTalk, openTalk, keep, nameCall } from './talks.ts';
 import { doTool } from './gesture.ts';
+import { work } from './work.ts';
 import { drawnIn } from './written.ts';
 
 /** Opens a spoken conversation, new or going on from one: its ticket, and where its words are kept. */
@@ -136,7 +137,7 @@ export async function doAloud(
     earlier: () => drawn,
     drawn: (id) => [...(drawing ? [drawing] : []), ...drawn].find((d) => d.id === id)?.visual,
   };
-  const done = await doTool(deps, turn, name, args, drawing);
+  const done = await doTool(deps, turn, name, args, drawing, work);
   // Said with each result: a voice that only looked something up believes it has shown it.
   return name === DELEGATE.name || results(done.shown).length
     ? done

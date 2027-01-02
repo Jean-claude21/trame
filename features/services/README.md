@@ -12,3 +12,5 @@ Un service au travail (spec 092) : il rapporte des lignes dans une collection, o
 - **Essayer** (`tryService`) : la vraie réponse, montrée sans rien écrire, avec un premier choix des champs.
 
 `domain.ts` : règles pures. `application.ts` : l'appel et l'écriture. `server.ts` : `/v1/spaces/:id/services/try`.
+
+`trying.ts` essaie un service sans rien garder, `sending.ts` prépare ce qui part.

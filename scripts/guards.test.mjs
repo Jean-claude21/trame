@@ -193,6 +193,18 @@ describe('checkTidy', () => {
     expect(said).toMatch(/needs files, mail, talk use each other/);
   });
 
+  it('refuses files that wait for each other to load, not those that share types (spec 133)', () => {
+    const root = repo({
+      'features/specs/a.ts': `import { type B, b } from './b.ts';\nexport const a = b;\n`,
+      'features/specs/b.ts': `import { a } from './a.ts';\nexport const b = a;\nexport type B = 1;\n`,
+      'features/specs/c.ts': `import { d } from './d.ts';\nexport type C = typeof d;\n`,
+      'features/specs/d.ts': `import { type C } from './c.ts';\nimport type { C as E } from './c.ts';\nexport const d = 1;\n`,
+    });
+    expect(checkTidy(root)).toEqual([
+      'features/specs/a.ts, features/specs/b.ts: these files import each other in a circle',
+    ]);
+  });
+
   it('refuses a file over 500 lines, lets the known ones only shrink (spec 132)', () => {
     const lines = (n) => `export const a = 1;\n`.repeat(n);
     const root = repo({

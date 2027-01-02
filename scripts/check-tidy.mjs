@@ -2,7 +2,8 @@
 //  1. a file of the console stands outside its folders (features/<need>/, shared/, and the few others);
 //  2. a need of the console is entered by anything but its index.ts;
 //  3. shared/ uses a need, or two needs use each other, directly or through others;
-//  4. a file goes over 500 lines. Those already over are in long-files.json: they may only shrink.
+//  4. two files wait for each other to load: they import each other in a circle, by more than types;
+//  5. a file goes over 500 lines. Those already over are in long-files.json: they may only shrink.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,9 +30,14 @@ const walk = (dir) =>
         return SIZED.test(name) && !GENERATED.test(name) ? [path] : [];
       });
 
+/** What a file really loads: types are gone once it runs. */
+const TYPES_ALONE =
+  /(?:import|export)\s+type\s[^;]*?from\s*['"][^'"]+['"]|(?:import|export)\s*\{(?:\s*type\s[^,}]+,?)+\s*\}\s*from\s*['"][^'"]+['"]/g;
+const LOADED = /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s+['"]([^'"]+)['"]/g;
+
 const needOf = (path) => new RegExp(`^${WEB}features/([^/]+)/`).exec(path)?.[1];
 
-/** The needs that come back to themselves by following who uses whom. */
+/** The needs, or files, that come back to themselves by following who uses whom. */
 function loops(uses) {
   const reached = (from) => {
     const seen = new Set();
@@ -78,6 +84,23 @@ export function checkTidy(root, longFiles = {}) {
   }
   const turning = loops(uses);
   if (turning.length) problems.push(`the needs ${turning.join(', ')} use each other in a loop`);
+
+  const loads = new Map();
+  for (const dir of ['apps', 'features', 'packages'])
+    for (const file of walk(join(root, dir))) {
+      if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
+      const code = readFileSync(file, 'utf8').replace(TYPES_ALONE, '');
+      const near = new Set();
+      for (const [, from, bare] of code.matchAll(LOADED)) {
+        const said = from ?? bare;
+        if (said.startsWith('.')) near.add(rel(resolve(dirname(file), said)));
+        else if (said.startsWith('@/')) near.add(WEB + said.slice(2));
+      }
+      loads.set(rel(file), near);
+    }
+  const circle = loops(loads);
+  if (circle.length)
+    problems.push(`${circle.join(', ')}: these files import each other in a circle`);
 
   const long = new Map();
   for (const dir of ['apps', 'features', 'packages', 'scripts'])

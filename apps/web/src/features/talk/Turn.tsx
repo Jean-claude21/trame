@@ -22,30 +22,6 @@ import { Used } from './AtWork.tsx';
 import { ServicesAsked } from '@/features/services/index.ts';
 import * as m from '@/paraglide/messages.js';
 
-const WORK: Record<string, () => string> = {
-  find: m.talk_w_find,
-  count: m.talk_w_find,
-  show: m.talk_w_show,
-  look: m.talk_w_show,
-  skill: m.talk_w_show,
-  draw: m.talk_w_draw,
-  tools: m.talk_w_tools,
-  search_web: m.talk_w_web,
-  remember: m.talk_w_write,
-  change: m.talk_w_write,
-  schedule: m.talk_w_write,
-  delegate: m.talk_w_delegate,
-  upload: m.talk_w_write,
-  keep_file: m.talk_w_write,
-  take_photo: m.talk_w_photo,
-  decide: m.talk_w_write,
-  shape: m.talk_w_shape,
-  manage: m.talk_w_manage,
-  confirm: m.talk_w_manage,
-};
-export const workText = (tool: string) =>
-  tool === '' ? m.talk_thinking() : (WORK[tool]?.() ?? m.talk_w_tool({ tool }));
-
 /** The person's mascot, beside what Trame says. */
 export function Bird({ mood }: Readonly<{ mood: 'rest' | 'think' | 'joy' }>) {
   const { viewer } = useConsole();

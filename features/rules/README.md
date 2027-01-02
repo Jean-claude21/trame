@@ -16,4 +16,6 @@ Une routine faite de règles (spec 104) : **quand**, **si**, **faire**, avec que
 | ---------------- | ---------------------------------------------------- |
 | `domain.ts`      | Les décisions pures                                  |
 | `sources.ts`     | Ce qui a réveillé une règle, pour l'essai ou en vrai |
-| `application.ts` | Le passage, l'essai, l'attente, la confiance         |
+| `application.ts` | Ce qui réveille les règles, leur départ, la confiance |
+| `taking.ts`      | Un cas pris, une seule fois, dans ses limites        |
+| `press.ts`       | L'essai, les boutons, les cas qui attendent un oui   |

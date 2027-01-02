@@ -44,7 +44,7 @@ import {
   TRAME,
   CALENDAR,
 } from './turn.ts';
-import { work } from './work.ts';
+import type { work } from './work.ts';
 import { blockMeant, written, drawnIn, passedOn } from './written.ts';
 
 /** Rows of a sheet shown before its file is made. */
@@ -65,8 +65,10 @@ export async function doTool(
   args: Record<string, unknown>,
   /** The drawing the person looks at, for work given aloud. */
   seen?: { id: string; visual: Visual },
+  /** Who writes what a call hands over; nobody else may ask for it. */
+  write?: typeof work,
 ): Promise<{ text: string; shown: Shown[]; written?: string; failed?: boolean }> {
-  const done = await gesture(deps, turn, name, args, seen);
+  const done = await gesture(deps, turn, name, args, seen, write);
   const refusal = refusedIn(done.text);
   if (refusal)
     deps.onRefused?.({ via: turn.via, tool: KNOWN.has(name) ? name : 'other', ...refusal });
@@ -91,6 +93,7 @@ async function gesture(
   name: string,
   args: Record<string, unknown>,
   seen?: { id: string; visual: Visual },
+  write?: typeof work,
 ): Promise<{ text: string; shown: Shown[]; written?: string }> {
   const { db } = deps;
   const { account, space, looks } = turn;
@@ -212,7 +215,7 @@ async function gesture(
         };
       }
       case 'delegate': {
-        if (turn.via !== 'voice') return { text: 'No tool delegate.', shown: [] };
+        if (turn.via !== 'voice' || !write) return { text: 'No tool delegate.', shown: [] };
         const answer = written();
         // What is shown is often shown again: the same shelf, a week later.
         const asked =
@@ -224,7 +227,7 @@ async function gesture(
           ...(seen ? { drawn: (id) => (id === seen.id ? seen.visual : turn.drawn?.(id)) } : {}),
           earlier: () => [...drawnIn(answer.shown, true), ...(turn.earlier?.() ?? [])],
         };
-        await work(
+        await write(
           deps,
           mine,
           'text',
