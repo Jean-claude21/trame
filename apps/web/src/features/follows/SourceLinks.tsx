@@ -1,21 +1,13 @@
-import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { BRANDS, Icon } from '@trame/design';
 import * as m from '@/paraglide/messages.js';
-import { call } from '@/shared/data/api.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-import type { Source } from './follows.ts';
+import { useSources } from '@/shared/data/sources.ts';
 
 /** The tools with a page of their own: what they hold is looked at before anything enters (spec 130). */
 export function SourceLinks() {
   const { space } = useConsole();
-  const [sources, setSources] = useState<Source[]>([]);
-  useEffect(() => {
-    call<{ sources: Source[] }>('GET', '/v1/me/sources').then(
-      (r) => setSources(r.sources.filter((s) => s.signsIn)),
-      () => undefined,
-    );
-  }, []);
+  const sources = useSources() ?? [];
   return sources.map((s) => (
     <Link
       key={s.id}

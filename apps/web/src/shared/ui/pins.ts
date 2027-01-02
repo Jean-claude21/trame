@@ -30,20 +30,17 @@ function usePins(name: string) {
   };
 }
 
-/**
- * The tools pinned in the bar. Those of `own` are there by themselves, such as the mail once a mailbox is
- * connected: for them the cookie keeps the « no ».
- */
-export function useToolPins(own: readonly string[] = []) {
+/** The tools pinned in the bar: pages of Trame, and tools with a page of their own. */
+export function useToolPins() {
   const { pins, set } = usePins('trame_bar');
   const all = pins ?? [];
-  const kept = (key: string) => (own.includes(key) ? `no${key}` : key);
   return {
-    on: (key: string) => all.includes(kept(key)) !== own.includes(key),
-    toggle: (key: string) =>
-      set(all.includes(kept(key)) ? all.filter((k) => k !== kept(key)) : [...all, kept(key)]),
+    on: (key: string) => all.includes(key),
+    toggle: (key: string) => set(all.includes(key) ? all.filter((k) => k !== key) : [...all, key]),
   };
 }
+/** How the page of an opened tool is named among the pins. */
+export const sourcePin = (tool: string) => `at${tool}`;
 
 /** The bar folded to its icons (spec 127). */
 export function useFolded() {

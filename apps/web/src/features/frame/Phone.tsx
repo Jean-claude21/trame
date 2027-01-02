@@ -4,6 +4,7 @@ import { useConsole } from '@/shared/data/context.tsx';
 import { allHolders } from '@/shared/words/holders.tsx';
 import { TAB_NAME, type SettingsTab } from '@/features/settings/index.ts';
 import { useTalk } from '@/shared/data/talk.ts';
+import { ToAnswer } from './Bar.tsx';
 import * as m from '@/paraglide/messages.js';
 
 const PAGE: Record<string, () => string> = {
@@ -57,6 +58,7 @@ export function PhoneBar() {
       <Link className={on('')} to="/s/$space" params={params}>
         <Icon name="i-home" />
         <span>{m.nav_home()}</span>
+        <ToAnswer count={mail.count} />
       </Link>
       <Link className={on('/apps', '/app', '/c', '/shared')} to="/s/$space/apps" params={params}>
         <Icon name="i-apps" />
@@ -79,17 +81,10 @@ export function PhoneBar() {
         <Icon name="i-cal" />
         <span>{m.nav_agenda()}</span>
       </Link>
-      {mail.boxes ? (
-        <Link className={on('/mail')} to="/s/$space/mail" params={params}>
-          <Icon name="i-mail" />
-          <span>{m.nav_mail()}</span>
-        </Link>
-      ) : (
-        <Link className={on('/settings')} to="/s/$space/settings" params={params}>
-          <Icon name="i-gear" />
-          <span>{m.nav_settings()}</span>
-        </Link>
-      )}
+      <Link className={on('/settings')} to="/s/$space/settings" params={params}>
+        <Icon name="i-gear" />
+        <span>{m.nav_settings()}</span>
+      </Link>
     </nav>
   );
 }

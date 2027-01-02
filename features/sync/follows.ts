@@ -44,6 +44,8 @@ export interface FollowSeen {
   lastAt: string | null;
   problem: string | null;
   problemAt: string | null;
+  /** Its tool is opened on a page of its own, where its places and figures are seen. */
+  ownPage: boolean;
   /** How many details wait for the person's choice. */
   toSettle: number;
   /** How many things may already be there, and wait for the person's word. */
@@ -94,6 +96,7 @@ export async function listFollows(
         placeName: f.placeName,
         way: f.way,
         sends: f.sends,
+        ownPage: Boolean(known?.signIn),
         lastAt: f.lastAt?.toISOString() ?? null,
         problem: f.problem,
         problemAt: f.problemAt?.toISOString() ?? null,

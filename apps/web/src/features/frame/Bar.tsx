@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Icon, type IconName } from '@trame/design';
+import { BRANDS, Icon, type IconName } from '@trame/design';
 import { useConsole } from '@/shared/data/context.tsx';
 import { allHolders, HolderLink, HolderMark } from '@/shared/words/holders.tsx';
-import { PINS_TOLD, useToolPins, useTopicPins } from './pins.ts';
+import { PINS_TOLD, sourcePin, useToolPins, useTopicPins } from '@/shared/ui/pins.ts';
+import { sourceName } from '@/shared/data/sources.ts';
 import * as m from '@/paraglide/messages.js';
 
 interface Page {
@@ -38,9 +39,6 @@ export const TOOLS = [
   },
 ] as const satisfies readonly (Page & { hint: () => string })[];
 
-/** Pinned by themselves: the mail, once a mailbox is connected. */
-export const ownTools = (mail: { boxes: number }) => (mail.boxes ? ['mail'] : []);
-
 /** A pin set on « Everything else » shows at once in the bar. */
 function useTold() {
   const [, again] = useState(0);
@@ -51,17 +49,26 @@ function useTold() {
   }, []);
 }
 
+/** The messages to answer, counted beside Home, where their answers wait. */
+export const ToAnswer = ({ count }: Readonly<{ count: number }>) =>
+  count ? (
+    <span className="cnt" title={m.mail_waiting({ count })}>
+      <span aria-hidden="true">{count}</span>
+      <span className="sr">{m.mail_waiting({ count })}</span>
+    </span>
+  ) : null;
+
 /** The pages of every day, and the tools pinned. */
 export function BarPages({ path }: Readonly<{ path: string }>) {
   const { space, mail } = useConsole();
   const base = `/s/${space.id}`;
-  const tools = useToolPins(ownTools(mail));
+  const tools = useToolPins();
   useTold();
   const at = (key: string) =>
     path.replace(/\/$/, '') === (key === 'home' ? base : `${base}/${key}`);
   return (
     <nav className="nav" aria-label={m.nav_label()}>
-      {[...EVERY_DAY, ...TOOLS.filter((t) => tools.on(t.key) || at(t.key))].map((p) => (
+      {[...EVERY_DAY, ...TOOLS.filter((t) => tools.on(t.key))].map((p) => (
         <Link
           key={p.key}
           className={`ni${at(p.key) ? ' on' : ''}`}
@@ -71,11 +78,7 @@ export function BarPages({ path }: Readonly<{ path: string }>) {
         >
           <Icon name={p.icon} />
           <span>{p.name()}</span>
-          {p.key === 'mail' && mail.count ? (
-            <span className="cnt" title={m.mail_to_answer()}>
-              {mail.count}
-            </span>
-          ) : null}
+          {p.key === 'home' ? <ToAnswer count={mail.count} /> : null}
         </Link>
       ))}
     </nav>
@@ -92,7 +95,10 @@ export function BarTopics({ path }: Readonly<{ path: string }>) {
   );
   useTold();
   const at = (id: string) => path.split('/').includes(id);
-  const rest = /\/apps\/?$/.test(path);
+  const tools = useToolPins();
+  // A page that is not pinned is found behind « Tout le reste »: the bar itself never moves.
+  const page = /\/([a-z-]+)\/?$/.exec(path)?.[1];
+  const rest = page === 'apps' || TOOLS.some((t) => t.key === page && !tools.on(t.key));
   return (
     <nav className="nav topics" aria-label={m.nav_apps_bar()}>
       {holders
@@ -116,6 +122,22 @@ export function BarTopics({ path }: Readonly<{ path: string }>) {
               </small>
             ) : null}
           </HolderLink>
+        ))}
+      {Object.entries(BRANDS)
+        .filter(([id]) => tools.on(sourcePin(id)))
+        .map(([id, brand]) => (
+          <Link
+            key={id}
+            className={`ni${path.endsWith(`/source/${id}`) ? ' on' : ''}`}
+            aria-current={path.endsWith(`/source/${id}`) ? 'page' : undefined}
+            to="/s/$space/source/$tool"
+            params={{ space: space.id, tool: id }}
+          >
+            <span className="hmark">
+              <Icon name={brand.icon} />
+            </span>
+            <span>{sourceName(id)}</span>
+          </Link>
         ))}
       <Link
         className={`ni${rest ? ' on' : ''}`}

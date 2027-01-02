@@ -2,18 +2,6 @@ import { useEffect, useState } from 'react';
 import { call } from '@/shared/data/api.ts';
 
 export type FollowWay = 'reference' | 'copy' | 'follow';
-export interface Source {
-  id: string;
-  name: string;
-  open: boolean;
-  keyAt: string | null;
-  receives: boolean;
-  /** Opened on its own page, with what it already opened. */
-  signsIn: boolean;
-  opened: { id: string; name: string; until: string }[];
-  /** What it brings has a day: the person says from when. */
-  dated: boolean;
-}
 export interface Follow {
   id: string;
   spaceId: string;
@@ -23,6 +11,8 @@ export interface Follow {
   placeName: string;
   way: FollowWay;
   sends: boolean;
+  /** Its tool has a page of its own, with its places and figures. */
+  ownPage: boolean;
   lastAt: string | null;
   problem: string | null;
   problemAt: string | null;

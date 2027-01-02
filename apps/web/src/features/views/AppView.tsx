@@ -40,6 +40,7 @@ import { csvOf, saveText } from '@/shared/words/csv.ts';
 import { TableTools } from './TableTools.tsx';
 import { Calendar } from '@/features/calendar/index.ts';
 import { getLocale } from '@/paraglide/runtime.js';
+import { TopicPlaces } from '@/features/sources/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
 import { tableView, dashView, DASH, TableView, countBy, CLOCKED } from './TableView.tsx';
@@ -409,6 +410,7 @@ export function AppView({
       {types.length === 1 && types[0]!.id === space.captureTypeId ? (
         <p className="capture-hint">{m.capture_page_hint()}</p>
       ) : null}
+      {space.shared ? null : <TopicPlaces types={holder.types.map((t) => t.id)} />}
       <div className={`vbody${picking ? ' picking' : ''}`}>
         {types.length === 0 ? (
           <div className="empty big">

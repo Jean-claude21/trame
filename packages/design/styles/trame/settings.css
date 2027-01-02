@@ -275,3 +275,22 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .source-enter .ways label:has(:checked){background:var(--acc-soft)}.source-enter .ways input{accent-color:var(--acc-fill);margin:0;flex:none}.source-enter .ways span{display:inline-block}.source-enter .ways span::first-letter{text-transform:uppercase}
 .sames{margin:0 0 16px;padding:14px 16px 4px;border-radius:24px;background:var(--section)}.sames>p{margin:0}.sames .dc{padding-inline:0;border:0;flex-wrap:wrap}.same .acts{flex-wrap:wrap}
 @media (max-width:760px){.ph:has(+.source){display:block}.ph:has(+.source) h1{position:static;width:auto;height:auto;clip-path:none}.source-back{display:none}.source-find,.source-two{grid-template-columns:1fr;gap:0}.source-places{grid-template-columns:1fr 1fr}.source-places button{padding:16px}.source-places button b{font-size:20px}.source-enter{padding:18px}.source .srow{flex-wrap:wrap}.source .srow .body{flex:1 1 100%}.source .btn{min-height:44px}}
+/* A block that folds under its title (spec 134). */
+.folding .sec-h{align-items:center;gap:8px}.folding .sec-h h3{min-width:0}
+.folding h3 button{display:flex;align-items:center;gap:8px;min-height:44px;margin-left:-10px;padding:4px 14px 4px 10px;border-radius:var(--pill);font:inherit;color:inherit;text-align:left}
+.folding h3 button .ico{width:18px;height:18px;color:var(--text-2);transition:transform .18s ease}.folding h3 button[aria-expanded=true] .ico{transform:rotate(90deg)}
+.folding h3 button:not(:disabled){cursor:pointer}.folding h3 button:not(:disabled):hover{background:var(--section)}
+.folding h3 .n{font:500 15px/1 var(--sans);color:var(--text-2)}.folding+.folding .sec-h,.folding:not(:first-child) .sec-h{margin-top:22px}
+@media (prefers-reduced-motion:reduce){.folding h3 button .ico{transition:none}}
+/* The places of a tool over the topic it fills: figures to touch, the latest of one under them (spec 134). */
+.tplaces{padding:0 36px 14px}.tplaces-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.tplaces-row>p{margin:0;align-self:center}
+.tplaces-row>button{display:grid;gap:3px;text-align:left;padding:10px 18px;border-radius:20px;background:var(--section);color:var(--text);cursor:pointer;min-height:44px}
+.tplaces-row>button span{font-size:13px;color:var(--text-2)}.tplaces-row>button b{font:600 18px/1.15 var(--head);font-variant-numeric:tabular-nums}
+.tplaces-row>button:hover{background:var(--sec)}.tplaces-row>button[aria-expanded=true]{background:var(--acc-soft)}.tplaces-row>button[aria-expanded=true] span{color:inherit}
+.tplaces-row>a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:20px;color:var(--text-2);text-decoration:none}.tplaces-row>a:hover{background:var(--section);color:var(--text)}
+.tplaces .moves{max-width:640px;max-height:min(340px,42vh);overflow-y:auto;margin-top:10px;padding-right:10px}
+/* Where the mail stands, each figure leading to its place (spec 134). */
+.mail-now{display:flex;flex-wrap:wrap;gap:8px;padding:0 36px 14px}
+.mail-now button{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:10px 18px;border-radius:20px;background:var(--section);color:var(--text);cursor:pointer}.mail-now button:hover{background:var(--sec)}
+.mail-now b{font:600 20px/1.1 var(--head);font-variant-numeric:tabular-nums}.mail-now span{color:var(--text-2);font-size:14px}
+@media (max-width:760px){.tplaces,.mail-now{padding-left:14px;padding-right:14px}.tplaces-row>button{flex:1 1 140px}}

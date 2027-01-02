@@ -1,37 +1,26 @@
 import { Link } from '@tanstack/react-router';
-import { Icon } from '@trame/design';
+import { BRANDS, Icon } from '@trame/design';
 import { SharedLink } from '@/features/received/index.ts';
 import { canApply } from '@/shared/data/shapes.ts';
-import { ownTools, TOOLS } from './Bar.tsx';
+import { TOOLS } from './Bar.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { allHolders, HolderLink, HolderMark } from '@/shared/words/holders.tsx';
-import { useToolPins, useTopicPins } from './pins.ts';
+import { Pin } from '@/shared/ui/Pin.tsx';
+import { sourcePin, useToolPins, useTopicPins } from '@/shared/ui/pins.ts';
+import { useSources } from '@/shared/data/sources.ts';
 import { PageHead } from '@/shared/ui/PageHead.tsx';
 import * as m from '@/paraglide/messages.js';
 
-function Pin({ on, name, onPin }: Readonly<{ on: boolean; name: string; onPin: () => void }>) {
-  return (
-    <button
-      className={`btn sm pin${on ? '' : ' ghost'}`}
-      type="button"
-      aria-pressed={on}
-      aria-label={on ? m.nav_unpin({ name }) : m.nav_pin({ name })}
-      onClick={onPin}
-    >
-      {on ? m.nav_pinned_short() : m.nav_pin_short()}
-    </button>
-  );
-}
-
 /** Every topic and list, what is shared, and the tools; each to pin in the bar (spec 117). */
 export function Everything() {
-  const { space, structure, shared, mail } = useConsole();
+  const { space, structure, shared } = useConsole();
   const holders = allHolders(structure);
   const topics = useTopicPins(
     space.id,
     holders.map((h) => h.id),
   );
-  const tools = useToolPins(ownTools(mail));
+  const tools = useToolPins();
+  const opened = useSources()?.filter((s) => s.opened.length) ?? [];
   return (
     <>
       <PageHead title={m.nav_rest()}>
@@ -98,6 +87,22 @@ export function Everything() {
                 <small>{t.hint()}</small>
               </Link>
               <Pin on={tools.on(t.key)} name={t.name()} onPin={() => tools.toggle(t.key)} />
+            </li>
+          ))}
+          {opened.map((s) => (
+            <li key={s.id}>
+              <Link to="/s/$space/source/$tool" params={{ space: space.id, tool: s.id }}>
+                <span className="hmark big">
+                  <Icon name={BRANDS[s.id]?.icon ?? 'i-plug'} />
+                </span>
+                <b>{s.name}</b>
+                <small>{s.opened.map((o) => o.name).join(', ')}</small>
+              </Link>
+              <Pin
+                on={tools.on(sourcePin(s.id))}
+                name={s.name}
+                onPin={() => tools.toggle(sourcePin(s.id))}
+              />
             </li>
           ))}
         </ul>

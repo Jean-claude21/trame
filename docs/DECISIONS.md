@@ -1316,3 +1316,12 @@ Pris le 02/01/2027 (spec 132).
 - **Aucune boucle entre besoins.** Ce que deux besoins partagent descend dans `shared/`.
 - **500 lignes au plus par fichier.** Au-delà, un fichier porte presque toujours plusieurs rôles. Les anciens ne peuvent que raccourcir.
 - **La CI le garde**, pas la bonne volonté.
+
+## D-124 — La barre ne montre que ce qu'on y met
+
+Pris le 02/01/2027 (spec 134).
+
+- **Courrier n'est plus dans la barre**, même avec une boîte connectée : ce qui demande une réponse est sur l'accueil, avec son compte. La page reste dans « Tout le reste » et sert à contrôler.
+- **La barre ne bouge pas** quand on ouvre une page qui n'y est pas épinglée : « Tout le reste » s'allume.
+- **Un outil ouvert dans Trame s'épingle avec les sujets.** Il reste rangé dans « Listes reliées à tes outils ».
+- **Un long bloc se replie, sans cacher un problème** : ce qui est en panne ou attend une réponse reste visible.

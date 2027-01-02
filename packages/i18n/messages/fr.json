@@ -3316,7 +3316,7 @@
   "mail_sending": "Envoi…",
   "mail_schedule": "Programmer l’envoi",
   "mail_later": "Programmer",
-  "mail_now": "Plutôt maintenant",
+  "mail_now": "Où en est ton courrier",
   "mail_left": "Envoyé depuis {box}",
   "mail_will_leave": "Partira le {when} depuis {box}",
   "mail_add": "Ajouter une boîte mail",
@@ -4129,5 +4129,38 @@
   "same_parted": "Séparées : chacune a sa fiche.",
   "error_source_late": "La page est restée ouverte trop longtemps. Recommence.",
   "error_source_declined": "Tu n’as pas donné ton accord : rien n’est ouvert.",
-  "error_source_refused": "La banque n’a pas terminé l’ouverture. Réessaie dans un moment."
+  "error_source_refused": "La banque n’a pas terminé l’ouverture. Réessaie dans un moment.",
+  "source_bank": "Banque",
+  "source_silent": "{name} ne répond pas",
+  "mail_now_answer": "à répondre",
+  "mail_now_later": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "envoi programmé",
+        "countPlural=other": "envois programmés"
+      }
+    }
+  ],
+  "mail_now_boxes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "boîte ouverte",
+        "countPlural=other": "boîtes ouvertes"
+      }
+    }
+  ],
+  "mail_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} courrier à répondre",
+        "countPlural=other": "{count} courriers à répondre"
+      }
+    }
+  ]
 }

@@ -177,6 +177,7 @@ describe.skipIf(!adminUrl)('a list and a place of a tool go together (spec 110)'
     const f = await start();
     expect(failures).toEqual([]);
     expect(f).toMatchObject({ problem: null, placeName: 'Maison', toolName: 'Outil' });
+    expect(f.ownPage).toBe(false);
     const type = (await readStructure(db, ada, space)).types.find((t) => t.id === f.typeId)!;
     expect(type.name).toBe('Maison');
     expect(type.fields.map((x) => [x.key, x.label, x.kind])).toEqual([

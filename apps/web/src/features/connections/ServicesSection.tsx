@@ -7,6 +7,7 @@ import { useConsole } from '@/shared/data/context.tsx';
 import { DriveSection } from '@/features/files/index.ts';
 import { MessengerSection, type MessengerStatus } from './MessengerSection.tsx';
 import { IdeasOffer } from '@/features/routines/index.ts';
+import { Folding } from '@/shared/ui/Folding.tsx';
 import { fold } from '@/shared/words/fold.ts';
 import { aboutTool, AccountRow, OfferedRow, ToolRow, useSheet } from './ToolRows.tsx';
 import { toolName, useTools } from '@/shared/data/tools.ts';
@@ -17,8 +18,24 @@ interface Service {
   /** What the search reads. */
   words: string;
   on: boolean;
+  /** In trouble: it stays in sight when its block is folded. */
+  broken?: boolean;
   row: ReactNode;
 }
+
+/** More connected services than this start folded: what follows them is then in sight. */
+const MANY = 4;
+
+const Rows = ({ of }: Readonly<{ of: Service[] }>) =>
+  of.length ? (
+    <div className="blk">
+      {of.map((s) => (
+        <div key={s.id} className="srv-row">
+          {s.row}
+        </div>
+      ))}
+    </div>
+  ) : null;
 
 /** One place's state: undefined while it is read, null when it could not be. */
 function useStatus<T>(path: string, version: number) {
@@ -90,6 +107,7 @@ export function ServicesList({
             id: 'calendar',
             words: `${m.calendar_brand()} ${m.calendar_lead()}`,
             on: calendar.state === 'connected' || calendar.state === 'broken',
+            broken: calendar.state === 'broken',
             row: <CalendarSection status={calendar} setStatus={setCalendar} />,
           },
         ]
@@ -108,6 +126,7 @@ export function ServicesList({
       id: t.id,
       words: `${toolName(t)} ${aboutTool(t.preset)} ${t.address}`,
       on: t.state !== 'sign_in',
+      broken: t.state === 'broken',
       row: <ToolRow tool={t} account={accountOf(t.preset)} back={back} />,
     })),
     ...accounts.map((account) => {
@@ -131,8 +150,8 @@ export function ServicesList({
   const wanted = fold(query).split(/\s+/).filter(Boolean);
   const found = all.filter((s) => wanted.every((w) => fold(s.words).includes(w)));
   const groups = [
-    { name: m.services_on(), rows: found.filter((s) => s.on) },
-    { name: m.services_off(), rows: found.filter((s) => !s.on) },
+    { key: 'on', name: m.services_on(), rows: found.filter((s) => s.on) },
+    { key: 'off', name: m.services_off(), rows: found.filter((s) => !s.on) },
   ].filter((g) => g.rows.length);
 
   return (
@@ -158,19 +177,17 @@ export function ServicesList({
       </div>
       {tools.tools.some((t) => t.state === 'connected') ? <IdeasOffer /> : null}
       {groups.map((g) => (
-        <section key={g.name} aria-label={g.name}>
-          <div className="sec-h">
-            <h3>{g.name}</h3>
-            <span className="n">{g.rows.length}</span>
-          </div>
-          <div className="blk">
-            {g.rows.map((s) => (
-              <div key={s.id} className="srv-row">
-                {s.row}
-              </div>
-            ))}
-          </div>
-        </section>
+        <Folding
+          key={g.key}
+          name={`services.${g.key}`}
+          title={g.name}
+          count={g.rows.length}
+          folded={g.key === 'on' && g.rows.length > MANY}
+          open={wanted.length > 0}
+          always={<Rows of={g.rows.filter((s) => s.broken)} />}
+        >
+          <Rows of={g.rows} />
+        </Folding>
       ))}
       {groups.length ? null : (
         <p className="muted srv-none" role="status">

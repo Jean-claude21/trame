@@ -27,6 +27,7 @@ import {
 } from './settingsTabs.ts';
 import { fold } from '@/shared/words/fold.ts';
 import { secondsLeft, useTalk } from '@/shared/data/talk.ts';
+import { isOver, useSources } from '@/shared/data/sources.ts';
 import { toolLogo, toolName, useTools } from '@/shared/data/tools.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -136,6 +137,7 @@ interface Linked {
 function useLinked(accesses: Access[]): Linked[] | null {
   const { revision } = useConsole();
   const tools = useTools(revision);
+  const sources = useSources();
   const [own, setOwn] = useState<Linked[] | null>(null);
   useEffect(() => {
     let here = true;
@@ -160,8 +162,16 @@ function useLinked(accesses: Access[]): Linked[] | null {
       here = false;
     };
   }, [revision]);
-  if (!tools || !own) return null;
-  return [
+  if (!tools || !own || !sources) return null;
+  const all: Linked[] = [
+    ...sources
+      .filter((s) => s.opened.length)
+      .map((s) => ({
+        key: s.id,
+        name: s.name,
+        icon: BRANDS[s.id]?.icon ?? ('i-plug' as const),
+        broken: isOver(s),
+      })),
     ...tools.tools
       .filter((t) => t.state !== 'sign_in')
       .map((t) => ({
@@ -175,6 +185,8 @@ function useLinked(accesses: Access[]): Linked[] | null {
       .filter((a) => a.kind === 'assistant')
       .map((a) => ({ key: a.id, name: a.name, icon: assistantLogo(a.name), broken: false })),
   ];
+  // What needs a hand is named first, then what has a page of its own: the rest may be counted.
+  return [...all.filter((l) => l.broken), ...all.filter((l) => !l.broken)];
 }
 
 function Links({ linked }: Readonly<{ linked: Linked[] | null }>) {

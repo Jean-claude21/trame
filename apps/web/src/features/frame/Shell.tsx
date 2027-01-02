@@ -11,7 +11,7 @@ import { initial, SpaceRows, NewSpace } from './Spaces.tsx';
 import { Plus, CallButton } from './Plus.tsx';
 import { BarPages, BarTopics } from './Bar.tsx';
 import { FoldButton, FoldedName } from './Fold.tsx';
-import { useFolded } from './pins.ts';
+import { useFolded } from '@/shared/ui/pins.ts';
 import { DOCK, Dock } from './Dock.tsx';
 import { Faces, myPhoto, Face } from '@/shared/ui/Face.tsx';
 import { Yes } from './Yes.tsx';
