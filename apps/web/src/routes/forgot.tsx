@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { postJson } from '@/account/viewer.ts';
-import { EmailField, Entry } from '@/shell/Entry.tsx';
+import { EmailField, Entry } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 

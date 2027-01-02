@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type Routine } from '@/console/api.ts';
-import { SkillsView } from '@/console/SkillsView.tsx';
+import { read, type Routine } from '@/shared/data/api.ts';
+import { SkillsView } from '@/features/skills/index.ts';
 
 /** The skills of the space (spec 024); `?k=` opens one. */
 export const Route = createFileRoute('/s/$space/skills')({

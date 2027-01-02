@@ -5,7 +5,7 @@ import { requireVisitor } from '@/account/guards.ts';
 import { joinAfterEntry, readInvitation, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { EmailField, Entry, ErrorLine, IdentityEntry, PasswordField } from '@/shell/Entry.tsx';
+import { EmailField, Entry, ErrorLine, IdentityEntry, PasswordField } from '@/account/Entry.tsx';
 import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 

@@ -1,12 +1,11 @@
-import type { Same } from '@/console/follows.ts';
+import type { Same } from '@/features/follows/index.ts';
 import { createFileRoute } from '@tanstack/react-router';
-import { read, readEntries, type Change, type Routine } from '@/console/api.ts';
-import { readAccesses } from '@/console/access.ts';
-import type { ToolCall } from '@/console/tools.ts';
-import type { Idea } from '@/console/Ideas.tsx';
-import type { Work } from '@/console/WorkCard.tsx';
-import type { Held } from '@/console/RuleCard.tsx';
-import { Home } from '@/console/Home.tsx';
+import { read, readEntries, type Change, type Routine } from '@/shared/data/api.ts';
+import { readAccesses } from '@/features/connections/index.ts';
+import type { ToolCall } from '@/shared/data/tools.ts';
+import { type Idea, Home } from '@/features/home/index.ts';
+import type { Work } from '@/features/works/index.ts';
+import type { Held } from '@/features/routines/index.ts';
 
 export const Route = createFileRoute('/s/$space/')({
   loader: async ({ params }) => {

@@ -56,7 +56,10 @@ Annuler un Changement écrit un Changement inverse. Rien ne s'efface sans trace.
 apps/
   server/                Hono : API de la console, MCP, webhooks, réveils
     src/main.ts          racine de composition : seul endroit où les adaptateurs sont branchés
-  web/                   TanStack Start : la console, routes minces
+  web/                   TanStack Start : la console
+    src/routes/          une page par adresse, mince
+    src/features/<besoin> un dossier par besoin, une seule porte : index.ts
+    src/shared/          ce qui sert à plusieurs besoins : data/, words/, ui/
 features/                un dossier par besoin (paquet @trame/<nom>)
   accounts/  spaces/  structure/  entries/  files/  routines/  access/
   connector/  messenger/  calendar/  data/  import/
@@ -73,6 +76,17 @@ packages/
 L'intérieur d'une feature, les règles vérifiées par `pnpm check:architecture` et le sens des
 dépendances sont ceux de Pono v3 : `README.md`, `index.ts`, `domain.ts` pur toujours là ;
 `application.ts`, `ports.ts`, `server.ts`, `events.ts`, `migrations/` quand il le faut.
+
+### L'écran
+
+Chaque écran vit dans `apps/web/src/features/<besoin>`. On y entre par `index.ts`, jamais par un autre
+fichier. Deux besoins ne s'utilisent jamais en boucle et `shared/` n'en utilise aucun : ce que deux
+besoins partagent descend dans `shared/`. La liste des besoins est dans `apps/web/README.md`.
+
+### La taille
+
+Un fichier a un rôle, et 500 lignes au plus. `pnpm check:tidy` refuse le reste. Les fichiers plus longs
+d'avant la règle sont dans `scripts/long-files.json` : ils ne peuvent que raccourcir.
 
 ### Données et portée
 

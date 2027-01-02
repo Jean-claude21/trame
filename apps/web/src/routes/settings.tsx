@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { read, type Space } from '@/console/api.ts';
+import { read, type Space } from '@/shared/data/api.ts';
 
 /** The short address one can be told: the settings of the person's first space, at the same tab. */
 export const Route = createFileRoute('/settings')({

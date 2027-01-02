@@ -1,8 +1,8 @@
 import { createFileRoute, Navigate, notFound } from '@tanstack/react-router';
-import { readEntries } from '@/console/api.ts';
-import { useConsole } from '@/console/context.tsx';
-import { holderById } from '@/console/holders.tsx';
-import { StructureView } from '@/console/StructureView.tsx';
+import { readEntries } from '@/shared/data/api.ts';
+import { useConsole } from '@/shared/data/context.tsx';
+import { holderById } from '@/shared/words/holders.tsx';
+import { StructureView } from '@/features/topics/index.ts';
 
 /** The structure of a collection on its own: its fields and rules (spec 021). */
 export const Route = createFileRoute('/s/$space/c/$type_/structure')({

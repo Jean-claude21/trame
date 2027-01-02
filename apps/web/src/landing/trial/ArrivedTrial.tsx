@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useConsole } from '@/console/context.tsx';
+import { useConsole } from '@/shared/data/context.tsx';
 import * as m from '@/paraglide/messages.js';
 import { dropTrial, readTrial, trialOps } from './trial.ts';
 

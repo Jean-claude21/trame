@@ -3,9 +3,9 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
 import { errorText } from '@/account/errors.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
-import { Frame, Mark, SPACE_KEY } from '@/companion/Companion.tsx';
-import { read, type Space } from '@/console/api.ts';
-import { EmailField, ErrorLine, LangSwitch, PasswordField } from '@/shell/Entry.tsx';
+import { Frame, Mark, SPACE_KEY } from '@/features/companion/index.ts';
+import { read, type Space } from '@/shared/data/api.ts';
+import { EmailField, ErrorLine, LangSwitch, PasswordField } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 /** The way into the companion: signing in, small, then the space it was last in. */

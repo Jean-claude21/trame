@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { read, readEntries, type Routine } from '@/console/api.ts';
-import { AgendaView, type CalendarState } from '@/console/AgendaView.tsx';
+import { read, readEntries, type Routine } from '@/shared/data/api.ts';
+import { AgendaView, type CalendarState } from '@/features/calendar/index.ts';
 
 export const Route = createFileRoute('/s/$space/agenda')({
   loader: async ({ params }) => {

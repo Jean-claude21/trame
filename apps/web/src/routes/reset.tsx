@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { Entry, ErrorLine, PasswordField } from '@/shell/Entry.tsx';
+import { Entry, ErrorLine, PasswordField } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/reset')({

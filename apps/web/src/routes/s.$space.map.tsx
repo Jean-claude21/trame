@@ -1,9 +1,9 @@
 import type { MapInput } from '@trame/contracts';
 import { createFileRoute } from '@tanstack/react-router';
-import { read, type DriveStatus, type Routine } from '@/console/api.ts';
-import type { CalendarState } from '@/console/AgendaView.tsx';
-import { readAccesses } from '@/console/access.ts';
-import { MapView } from '@/console/MapView.tsx';
+import { read, type DriveStatus, type Routine } from '@/shared/data/api.ts';
+import type { CalendarState } from '@/features/calendar/index.ts';
+import { readAccesses } from '@/features/connections/index.ts';
+import { MapView } from '@/features/map/index.ts';
 
 /** The map of the space (spec 031): apps, collections, links and the points worth a look. */
 export const Route = createFileRoute('/s/$space/map')({

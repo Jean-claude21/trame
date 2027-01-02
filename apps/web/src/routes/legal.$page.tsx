@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { isLegalKey, LEGAL, LEGAL_DATES } from '@/legal/index.ts';
-import { Entry } from '@/shell/Entry.tsx';
+import { Entry } from '@/account/Entry.tsx';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 

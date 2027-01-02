@@ -1,21 +1,20 @@
 import { createFileRoute, notFound, Outlet, useMatch } from '@tanstack/react-router';
 import { requireMember } from '@/account/guards.ts';
-import { readSpace } from '@/console/api.ts';
+import { readSpace } from '@/shared/data/api.ts';
 import { TableSettings } from '@trame/contracts';
-import { ConsoleProvider } from '@/console/context.tsx';
-import { AddSheet } from '@/console/AddSheet.tsx';
-import { EntrySheet } from '@/console/EntrySheet.tsx';
-import { TalkProvider } from '@/console/TalkProvider.tsx';
-import { Shell } from '@/console/Shell.tsx';
-import { ViewSheet } from '@/console/ViewSheet.tsx';
-import { ExportSheet } from '@/console/ExportSheet.tsx';
-import { FileSheet } from '@/console/FileSheet.tsx';
-import { AddToolSheet, ToolSheet } from '@/console/ToolSheet.tsx';
-import { RoutineSheet } from '@/console/RoutineSheet.tsx';
-import { AccessSheet } from '@/console/AccessSheet.tsx';
-import { ScheduledSheet } from '@/console/ScheduledSheet.tsx';
-import { SharedScope } from '@/shares/SharedScope.tsx';
-import { BoxesSheet, MailSheet, NewMailSheet } from '@/mail/index.ts';
+import { ConsoleProvider } from '@/shared/data/context.tsx';
+import { AddSheet, EntrySheet } from '@/features/entries/index.ts';
+
+import { TalkProvider } from '@/features/talk/index.ts';
+import { Shell } from '@/features/frame/index.ts';
+import { ViewSheet } from '@/features/views/index.ts';
+import { ExportSheet } from '@/features/export/index.ts';
+import { FileSheet } from '@/features/files/index.ts';
+import { AddToolSheet, ToolSheet, AccessSheet } from '@/features/connections/index.ts';
+import { RoutineSheet, ScheduledSheet } from '@/features/routines/index.ts';
+
+import { SharedScope } from '@/features/received/index.ts';
+import { BoxesSheet, MailSheet, NewMailSheet } from '@/features/mail/index.ts';
 import { ArrivedTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 

@@ -4,7 +4,7 @@ import { readArrival } from '@/account/identity.ts';
 import { joinAfterEntry, safeNext } from '@/account/invitation.ts';
 import { errorCode, postJson } from '@/account/viewer.ts';
 import { errorText } from '@/account/errors.ts';
-import { Entry, ErrorLine, PasswordField, TermsCheck } from '@/shell/Entry.tsx';
+import { Entry, ErrorLine, PasswordField, TermsCheck } from '@/account/Entry.tsx';
 import { KeptTrial } from '@/landing/trial/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';

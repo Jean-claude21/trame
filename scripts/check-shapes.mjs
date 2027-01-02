@@ -1,5 +1,5 @@
 // Fails when the console handles a shape or a written format outside the one place that lists it
-// (spec 057): shapes in console/VisualBlock.tsx, formats in packages/render and render/fences.tsx.
+// (spec 057): shapes in features/drawings/VisualBlock.tsx, formats in packages/render and render/fences.tsx.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const RULES = [
   {
     where: ['apps/web/src'],
-    but: ['apps/web/src/console/VisualBlock.tsx'],
+    but: ['apps/web/src/features/drawings/VisualBlock.tsx'],
     // A shape known by its name: what it can do is asked of `shapeOf`.
     found: /\bvisual\.kind\s*[!=]==?\s*['"]|\bcase\s+['"](?:structure|question|images|entries)['"]/,
     say: 'ask shapeOf(visual) instead of naming the shape',

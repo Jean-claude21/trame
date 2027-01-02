@@ -1,5 +1,5 @@
 import handler from '@tanstack/react-start/server-entry';
-import { robots, sitemap } from './landing/seo.ts';
+import { robots, sitemap } from '@/landing/seo.ts';
 import { paraglideMiddleware } from './paraglide/server.js';
 
 /** Where the API listens; the console is its only public door (same origin, same cookies). */

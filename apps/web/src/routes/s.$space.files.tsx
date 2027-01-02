@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { FilesView } from '@/console/FilesView.tsx';
+import { FilesView } from '@/features/files/index.ts';
 
 /** Every file of the space; `?filter=unfiled` keeps those no record uses yet. */
 export const Route = createFileRoute('/s/$space/files')({
