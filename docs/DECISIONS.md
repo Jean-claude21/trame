@@ -1250,3 +1250,11 @@ Pris le 01/01/2027 (spec 124).
 - **Le premier jour garde toutes ses étapes** : la note, le rappel, l'assistant, le téléphone, sous « Ensuite, quand tu veux ».
 - **Un sujet a partout la même marque** : dans la barre, sur la carte et au téléphone.
 - **Un accord demandé n'est jamais caché** : une longue réponse se lit depuis son début, et un bouton jaune mène à ce qui attend plus bas.
+
+## D-117 — Un sujet demandé est proposé, les remarques arrivent ensemble
+
+Pris le 02/01/2027 (spec 125).
+
+- **Un nouveau sujet montré avec ses exemples se propose**, même s'il ne range encore rien : c'est ce qui était demandé.
+- **Tout ce qui ne va pas est dit en une seule réponse** : une remarque à la fois, l'assistant abandonnait avant la dernière.
+- **Un outil en panne se dit**, il n'arrête pas la réponse.

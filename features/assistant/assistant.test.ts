@@ -845,7 +845,16 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
         { op: 'view.create', view: { name: 'Vue des enfants', kind: 'table', typeId: 'Enfant' } },
       ],
     };
-    steps = [{ calls: [['shape', { ...shape, nothing: true }]] }, { text: 'À toi de voir.' }];
+    // Without its examples it might lose what they gave; with them it is the topic they asked for (spec 125).
+    const filled = {
+      ops: (shape.ops as { op: string }[]).map((o) =>
+        o.op === 'type.create' ? { ...o, examples: [{ title: 'Un' }] } : o,
+      ),
+    };
+    steps = [{ calls: [['shape', shape]] }, { text: 'Rien.' }];
+    const bare = await say({ text: 'Crée-la' });
+    expect(bare.some((e) => e.type === 'shown')).toBe(false);
+    steps = [{ calls: [['shape', filled]] }, { text: 'À toi de voir.' }];
     const events = await say({ text: 'Crée-la' });
     const shown = events.filter((e) => e.type === 'shown').map((e) => e.shown);
     expect(shown.map((s) => s.kind)).toEqual(['visual', 'change']);
