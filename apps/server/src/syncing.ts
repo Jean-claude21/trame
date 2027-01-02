@@ -42,6 +42,7 @@ export function followedTools(
             access: byKey(db, vault, 'bank'),
             rests: true as const,
             dated: true as const,
+            linkless: true as const,
           },
         ]
       : []),

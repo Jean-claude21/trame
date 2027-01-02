@@ -5,5 +5,5 @@
 - [x] Whole view, small picture elsewhere, screen kept on
 - [x] Several things seen: photo by the page, no doubles
 - [x] Setting, connector, texts FR and EN, tests, captures
-- [ ] Staging, online
+- [x] Staging, online
 - [ ] A real phone: both cameras, lamp, zoom (by the owner)

@@ -76,6 +76,8 @@ export interface Original {
   seen: Values;
   clashes: string[];
   version: number;
+  /** What joining changed here, field by field: kept from the day it was joined. */
+  before?: Record<string, { was: unknown; made: unknown }>;
 }
 export const ORIGINAL = `entry_id as "entryId", item, link, born, state, here, there, seen, clashes, version`;
 
@@ -168,7 +170,7 @@ export async function detailsOf(
   locale: 'fr' | 'en',
 ): Promise<Detail[]> {
   const details = await tool.translation.details(access, place, locale);
-  if (tool.own || details.some((d) => d.key === LINK)) return details;
+  if (tool.own || tool.linkless || details.some((d) => d.key === LINK)) return details;
   const label = LINK_LABEL[locale];
   return [...details, { key: LINK, label, kind: 'text', settings: { format: 'url' }, reads: true }];
 }
@@ -311,8 +313,8 @@ async function save(at: Pass, o: Original): Promise<void> {
   await withSystem(at.deps.db, (c) =>
     c.query(
       `insert into originals
-         (follow_id, entry_id, item, link, born, state, here, there, seen, clashes, version)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         (follow_id, entry_id, item, link, born, state, here, there, seen, clashes, version, before)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        on conflict (follow_id, entry_id) do update set item = excluded.item, link = excluded.link,
          born = excluded.born, state = excluded.state, here = excluded.here, there = excluded.there,
          seen = excluded.seen, clashes = excluded.clashes, version = excluded.version`,
@@ -328,6 +330,7 @@ async function save(at: Pass, o: Original): Promise<void> {
         JSON.stringify(o.seen),
         o.clashes,
         o.version,
+        o.before ? JSON.stringify(o.before) : null,
       ],
     ),
   );
@@ -389,18 +392,26 @@ async function bring(at: Pass, items: Item[], whole: boolean): Promise<number> {
         return takes && !same(there, null) && !same(there, now[key]) ? [[key, there]] : [];
       }),
     );
+    const changed = valuesOf(filled, at);
     return {
       ops: [
         ...(before ? [{ op: 'entry.delete', entry: before.entryId }] : []),
         ...(Object.keys(filled).length
-          ? [{ op: 'entry.update', entry: entry.id, values: valuesOf(filled, at) }]
+          ? [{ op: 'entry.update', entry: entry.id, values: changed }]
           : []),
       ],
       entry: entry.id,
       done: async (written) => {
         if (!written) return;
         if (before) await forget(at, before);
-        await save(at, agree(o, written, all));
+        const was = Object.keys(changed).map((field) => [
+          field,
+          { was: entry.values[field] ?? null, made: written.values[field] ?? null },
+        ]);
+        await save(at, {
+          ...agree(o, written, all),
+          before: Object.fromEntries(was) as NonNullable<Original['before']>,
+        });
       },
     };
   };

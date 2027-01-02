@@ -16,6 +16,7 @@ const PAGE: Record<string, () => string> = {
   map: m.map_title,
   'new-app': m.app_new,
   skills: m.nav_skills,
+  source: TAB_NAME.services,
   talk: m.talk_title,
 };
 

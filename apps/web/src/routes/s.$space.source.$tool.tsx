@@ -9,6 +9,6 @@ export const Route = createFileRoute('/s/$space/source/$tool')({
   }),
   component: () => {
     const { tool } = Route.useParams();
-    return <SourcePage key={tool} tool={tool} {...Route.useSearch()} />;
+    return <SourcePage key={tool} {...Route.useSearch()} tool={tool} />;
   },
 });

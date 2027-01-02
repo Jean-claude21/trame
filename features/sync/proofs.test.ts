@@ -353,7 +353,7 @@ describe.skipIf(!adminUrl)('a source opened on its own page fills any list (spec
     await open();
     items = [moved('1', 'EPICERIE DU PONT', 12.7, '2027-01-02')];
     const f = await start();
-    const mine = await note('Épicerie', 12.7, '2027-01-02', 'Léa');
+    const mine = await note('Épicerie', 12.7, '2027-01-01', 'Léa');
     items = [];
     await runFollow(deps, f.id);
     expect((await entries()).map((e) => [e.id, e.values.mood])).toEqual([[mine, 'Léa']]);
@@ -362,6 +362,8 @@ describe.skipIf(!adminUrl)('a source opened on its own page fills any list (spec
     // Taken apart, what had gone to the trash comes back under its own name.
     await partOne(deps, ada, f.id, mine);
     expect((await says()).map((x) => x[0])).toEqual(['Épicerie', 'EPICERIE DU PONT']);
+    // And the day the person had written is theirs again.
+    expect((await entries()).find((e) => e.id === mine)!.values.when).toBe('2027-01-01');
   });
 
   it('B7: in doubt it asks, once, and applies the answer on both sides', async () => {

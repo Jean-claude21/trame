@@ -82,7 +82,9 @@ export async function fitPlace(
     details: details.map((d) => ({
       key: d.key,
       label: d.label,
-      could: type.fields.filter((f) => fits(d, f)).map((f) => f.key),
+      could: type.fields
+        .filter((f) => fits(d, f) && (d.key === 'title') === (f.key === 'title'))
+        .map((f) => f.key),
     })),
     fields,
     missing: missingIn(type, fields),

@@ -57,6 +57,8 @@ export function Enter({
   const nameOf = (key: string) => type?.fields.find((f) => f.key === key)?.label ?? key;
   // Said missing by the server, unless the person has just filled it.
   const taken = Object.values(fields).map(nameOf);
+  const places = fit?.details.filter((d) => d.could.length) ?? [];
+  const without = fit?.details.filter((d) => !d.could.length).map((d) => d.label) ?? [];
   const missing = fit?.missing.filter((label) => !taken.includes(label)) ?? [];
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -148,13 +150,13 @@ export function Enter({
         <fieldset className="source-fit">
           <legend>{m.source_fit({ name: type?.name ?? '' })}</legend>
           <p className="muted">{m.source_fit_lead()}</p>
-          {fit.details.map((d) => (
+          {places.map((d) => (
             <label key={d.key}>
               <span>{d.label}</span>
               <select
                 className="finp"
                 value={fields[d.key] ?? ''}
-                disabled={d.key === 'title' || !d.could.length}
+                disabled={d.key === 'title'}
                 onChange={(e) =>
                   setFields((was) => {
                     const next = Object.fromEntries(
@@ -174,6 +176,9 @@ export function Enter({
               </select>
             </label>
           ))}
+          {without.length ? (
+            <p className="muted">{m.source_without({ details: without.join(', ') })}</p>
+          ) : null}
           {missing.length ? (
             <p className="err" role="alert">
               {m.source_missing({ fields: missing.join(', ') })}

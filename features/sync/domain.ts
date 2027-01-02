@@ -145,6 +145,8 @@ export interface Followed {
   signIn?: SignIn;
   /** Read only a few times a day while the person is away: the tool allows no more. */
   rests?: true;
+  /** What it holds has no address one could open. */
+  linkless?: true;
   /** What it brings has a day: the person says from when. */
   dated?: true;
   /** Opened with a key the person makes there, at this address. */

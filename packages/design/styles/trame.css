@@ -3164,11 +3164,11 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 @media (max-width:760px){.talk.page .callv.sees{margin:0 10px 10px;width:auto}.eyes.float{right:14px;bottom:calc(86px + env(safe-area-inset-bottom));width:108px;height:150px}.eyes.float .iconbtn{width:44px;height:44px;top:2px;right:2px}}
 
 /* A tool with its own page (spec 130): what each place holds, the latest by day, and the way in. */
-.pb.source{max-width:860px}.source-back{margin:0 0 18px}.source-lead{max-width:60ch;font-size:17px;line-height:1.5;margin:0 0 22px}
+.pb.source>*{max-width:820px}.source-back{margin:0 0 18px}.source-lead{max-width:60ch;font-size:17px;line-height:1.5;margin:0 0 22px}
 .source-link{text-decoration:none;color:inherit;border-radius:24px;border:0;background:var(--section);margin-bottom:10px}.source-link:hover{background:var(--sec)}
 .source-places{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.source-places button{display:grid;gap:8px;text-align:left;padding:18px 20px;border-radius:24px;background:var(--section);color:var(--text)}
-.source-places button span{color:var(--text-2);font-size:14px;overflow-wrap:anywhere}.source-places button b{font:600 24px/1.1 var(--display,inherit);font-variant-numeric:tabular-nums}
+.source-places button{display:grid;align-content:space-between;gap:8px;text-align:left;padding:18px 20px;border-radius:24px;background:var(--section);color:var(--text)}
+.source-places button span{color:var(--text-2);font-size:14px;overflow-wrap:anywhere}.source-places button b{font:600 24px/1.1 var(--head);font-variant-numeric:tabular-nums}
 .source-places button:hover{background:var(--sec)}.source-places button[aria-pressed=true]{background:var(--acc-soft)}.source-places button[aria-pressed=true] span{color:inherit}
 .source-note{margin:0 0 12px;max-width:60ch}
 .moves{display:grid;gap:18px;justify-items:start}.moves section,.moves ul{width:100%}.moves h4{font-size:14px;font-weight:550;color:var(--text-2);margin:0 0 4px}.moves h4::first-letter{text-transform:uppercase}
@@ -3181,5 +3181,7 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .source-enter{margin-top:22px;padding:22px;border-radius:24px;background:var(--section)}.source-enter .finp{background:var(--panel)}.source-enter>h3{margin:0 0 14px;font-size:20px}
 .source-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.source-enter fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}.source-enter legend{font-weight:600;margin-bottom:8px;padding:0}
 .source-fit>label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:12px;margin-top:8px}.source-fit>p{margin:8px 0 0;max-width:60ch}
-.sames .clash{flex-wrap:wrap}
-@media (max-width:760px){.source-find,.source-two{grid-template-columns:1fr;gap:0}.source-places{grid-template-columns:1fr 1fr}.source-places button{padding:16px}.source-places button b{font-size:20px}.source-enter{padding:18px}.source .srow{flex-wrap:wrap}.source .srow .body{flex:1 1 100%}.source .btn{min-height:44px}}
+.source-enter .ways{display:flex;flex-wrap:wrap;gap:8px}.source-enter .ways label{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:99px;background:var(--panel);cursor:pointer}
+.source-enter .ways label:has(:checked){background:var(--acc-soft)}.source-enter .ways input{accent-color:var(--acc-fill);margin:0;flex:none}.source-enter .ways span{display:inline-block}.source-enter .ways span::first-letter{text-transform:uppercase}
+.sames{margin:0 0 16px;padding:14px 16px 4px;border-radius:24px;background:var(--section)}.sames>p{margin:0}.sames .dc{padding-inline:0;border:0;flex-wrap:wrap}.same .acts{flex-wrap:wrap}
+@media (max-width:760px){.ph:has(+.source){display:block}.ph:has(+.source) h1{position:static;width:auto;height:auto;clip-path:none}.source-back{display:none}.source-find,.source-two{grid-template-columns:1fr;gap:0}.source-places{grid-template-columns:1fr 1fr}.source-places button{padding:16px}.source-places button b{font-size:20px}.source-enter{padding:18px}.source .srow{flex-wrap:wrap}.source .srow .body{flex:1 1 100%}.source .btn{min-height:44px}}

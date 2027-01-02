@@ -51,10 +51,12 @@ export interface Origin {
   /** Two things kept as one: they can be taken apart. */
   joined: boolean;
 }
-type Told = { label: string; value: ClashValue }[];
+export type Told = { label: string; value: ClashValue; unit?: string }[];
 /** What came from a tool and may be an entry already here (spec 130). */
 export interface Same {
   follow: string;
+  /** The tool, by its identifier and by its name. */
+  source: string;
   tool: string;
   item: string;
   there: Told;
