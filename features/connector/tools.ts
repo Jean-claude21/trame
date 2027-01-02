@@ -147,7 +147,7 @@ import {
 } from '@trame/tools';
 import { confirm, manage, type AskTrame } from './manage.ts';
 import { heldCall } from './confirm.ts';
-import { topicGap, withExamples } from './topics.ts';
+import { planSays, topicGap, withExamples } from './topics.ts';
 
 /** A skill in a list: its name, when to use it, and the category it stands under (spec 080). */
 /** The skill that files: what it learns is a habit. */
@@ -1842,6 +1842,8 @@ export async function callTool(
   try {
     return await run(deps, account, person, name, args);
   } catch (error) {
+    const plan = error instanceof AppError && planSays(error);
+    if (plan) return fail(plan);
     if (error instanceof AppError)
       return fail(
         `Refused: ${error.code}${
