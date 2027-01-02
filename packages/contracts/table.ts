@@ -128,6 +128,10 @@ export const TableSettings = z.object({
   cover: Key.nullable().optional(),
   /** In columns: the single choice whose options are the stages; the first one when left out. */
   stage: Key.optional(),
+  /** In a table: the choice whose options filter it in one touch, with their total (spec 141). */
+  chips: Key.optional(),
+  /** In a table: a column that says where each entry comes from (spec 141). */
+  origin: z.literal(true).optional(),
 });
 export type TableSettings = z.infer<typeof TableSettings>;
 

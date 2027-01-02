@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { noticesOf, type ListSettings, type Notice } from '@trame/contracts';
-import { call } from '@/shared/data/api.ts';
+import { useKnown } from '@/shared/data/known.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { sourceName } from '@/shared/data/sources.ts';
 import type { Entry, Operation, Type } from '@/shared/data/shapes.ts';
@@ -12,23 +11,6 @@ import * as m from '@/paraglide/messages.js';
 
 /** Keeps an answer, with what it writes, in one change that « Undo » takes back whole. */
 export type Answer = (key: string | null, ops: Operation[], said: string) => void;
-
-/** The entries of a list that the tool filling it knows; asked only where it changes something. */
-function useKnown(type: string, on: boolean) {
-  const [known, setKnown] = useState<{ tool: string; entries: string[] } | null>(null);
-  useEffect(() => {
-    if (!on) return;
-    let here = true;
-    call<{ known: typeof known }>('GET', `/v1/me/origins?type=${type}`).then(
-      (r) => here && setKnown(r.known),
-      () => undefined,
-    );
-    return () => {
-      here = false;
-    };
-  }, [type, on]);
-  return known;
-}
 
 export const sumText = (n: { amount: number; currency?: string | undefined }) =>
   n.currency

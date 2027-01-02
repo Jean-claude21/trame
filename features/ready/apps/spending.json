@@ -329,7 +329,9 @@
                   "desc": true
                 }
               ],
-              "columns": ["day", "title", "category", "amount"]
+              "columns": ["day", "title", "category", "amount"],
+              "chips": "category",
+              "origin": true
             }
           }
         }
@@ -718,7 +720,9 @@
                   "desc": true
                 }
               ],
-              "columns": ["day", "title", "category", "amount"]
+              "columns": ["day", "title", "category", "amount"],
+              "chips": "category",
+              "origin": true
             }
           }
         }

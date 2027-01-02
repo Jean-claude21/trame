@@ -4305,5 +4305,8 @@
   "came_title": "D’où ça vient",
   "came_receipt": "Le ticket donne les articles",
   "ready_alone": "Seulement moi",
-  "ready_with": "Avec quelqu’un"
+  "ready_with": "Avec quelqu’un",
+  "chips_all": "Tout",
+  "origin_noted": "Noté",
+  "and": "et"
 }
