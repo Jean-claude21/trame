@@ -4305,5 +4305,8 @@
   "came_title": "Where it comes from",
   "came_receipt": "The receipt gives the items",
   "ready_alone": "Just me",
-  "ready_with": "With someone"
+  "ready_with": "With someone",
+  "chips_all": "All",
+  "origin_noted": "Written",
+  "and": "and"
 }

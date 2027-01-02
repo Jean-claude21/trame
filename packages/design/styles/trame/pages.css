@@ -300,3 +300,10 @@
 .half .muted{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;font-variant-numeric:tabular-nums}.half .meet{display:flex;gap:8px;margin-top:10px}.half .meet .finp{flex:1;min-width:0}
 @media (max-width:760px){.half .who button,.paper input,.paper .nm{min-height:44px}.paper .iconbtn{width:44px;height:44px}.paper td:nth-child(3){width:44px}.paper{padding-inline:16px 8px;font-size:16px}.paper td{padding:3px 0}.half .meet :is(.btn,.finp),.receipt .btn{min-height:44px}}
 @media (max-width:760px){.rec-sum .rec-r dd{margin-left:0}}
+
+/* A table filtered in one touch, and where its entries come from (spec 141). */
+.chips-in{padding:4px 12px 6px}.fil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.fil button{min-height:42px;padding:8px 17px;border-radius:99px;background:var(--section);color:var(--text)}.fil button:hover{background:var(--acc-soft)}.fil [aria-pressed=true]{background:var(--acc-soft);font-weight:600}.chips-in .lede{margin:0 0 4px 10px;font-size:16px}.chips-in .lede b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.pr{display:inline-flex;gap:9px;align-items:center;color:var(--text-2);font-size:14px;white-space:nowrap}.pr .ico{width:17px;height:17px;flex:none}.tbl.grid td.from{cursor:pointer}.pr{vertical-align:middle}.vopt.drawn{padding-right:2px!important}
+@container panel (min-width:641px) and (max-width:900px){.tbl.grid .from{display:none}}
+@container panel (max-width:900px){.pr>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media (max-width:760px){.fil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px}.fil button{min-height:44px;flex:none}}

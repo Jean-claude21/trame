@@ -320,6 +320,8 @@ describe('what a card shows (spec 087)', () => {
     expect(coverFields(fields, null)).toEqual([]);
     expect(tableProblem(fields, { cover: 'cost' })).toEqual({ code: 'cover', field: 'cost' });
     expect(pruneSettings(fields, { cover: 'cost' })).toEqual({});
+    // What filters in one touch is a choice; where entries come from needs no field (spec 141).
+    expect(pruneSettings(fields, { chips: 'cost', origin: true })).toEqual({ origin: true });
     expect(pruneSettings(fields, { cover: null, columns: ['gone', 'cost'] })).toEqual({
       cover: null,
       columns: ['cost'],

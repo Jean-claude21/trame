@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
@@ -95,6 +95,7 @@ export function TypeTable({
   settings,
   onSettings,
   names,
+  origin,
 }: Readonly<{
   type: Type;
   entries: Entry[];
@@ -104,12 +105,16 @@ export function TypeTable({
   onSettings: (next: TableSettings) => void;
   /** The names of linked entries, by id. */
   names: Names;
+  /** Where each entry comes from, in a column of its own before the last one (spec 141). */
+  origin?: { label: string; of: (entry: Entry) => ReactNode } | undefined;
 }>) {
   const { space, submit } = useConsole();
   const navigate = useNavigate();
   const writes = canPropose(space.role);
   const cols = columnsOf(type, settings.columns);
   const lead = settings.sort?.[0];
+  /** A cell of that column, before the last of the others. */
+  const aside = (at: number, cell: ReactNode) => (origin && at === cols.length - 1 ? cell : null);
   const reading = { names, locale: getLocale() };
   const sorted = sortEntries(entries, type.fields, settings.sort, reading);
   const groups = groupEntries(sorted, type.fields, settings.group, reading);
@@ -246,21 +251,23 @@ export function TypeTable({
                 />
               </th>
             ) : null}
-            {cols.map((f) => (
-              <th
-                key={f.key}
-                className={alignOf(f)}
-                aria-sort={
-                  f.key === lead?.field ? (lead.desc ? 'descending' : 'ascending') : undefined
-                }
-              >
-                <button className="th-sort" type="button" onClick={() => toggle(f.key)}>
-                  {f.label}
-                  {f.key === lead?.field ? (
-                    <span aria-hidden="true">{lead.desc ? ' ↓' : ' ↑'}</span>
-                  ) : null}
-                </button>
-              </th>
+            {cols.map((f, i) => (
+              <Fragment key={f.key}>
+                {aside(i, <th className="from">{origin?.label}</th>)}
+                <th
+                  className={alignOf(f)}
+                  aria-sort={
+                    f.key === lead?.field ? (lead.desc ? 'descending' : 'ascending') : undefined
+                  }
+                >
+                  <button className="th-sort" type="button" onClick={() => toggle(f.key)}>
+                    {f.label}
+                    {f.key === lead?.field ? (
+                      <span aria-hidden="true">{lead.desc ? ' ↓' : ' ↑'}</span>
+                    ) : null}
+                  </button>
+                </th>
+              </Fragment>
             ))}
           </tr>
         </thead>
@@ -284,16 +291,19 @@ export function TypeTable({
                         <span className="n">{line.group.entries.length}</span>
                       </button>
                     </td>
-                    {cols.slice(1).map((f) => {
+                    {cols.slice(1).map((f, i) => {
                       const op = settings.summary?.[f.key];
                       return (
-                        <td key={f.key} className={alignOf(f)}>
-                          {op ? (
-                            <span className="num" title={SUMMARY_NAME[op]()}>
-                              {summaryText(op, f, summarize(op, f, line.group.entries))}
-                            </span>
-                          ) : null}
-                        </td>
+                        <Fragment key={f.key}>
+                          {aside(i + 1, <td className="from" />)}
+                          <td className={alignOf(f)}>
+                            {op ? (
+                              <span className="num" title={SUMMARY_NAME[op]()}>
+                                {summaryText(op, f, summarize(op, f, line.group.entries))}
+                              </span>
+                            ) : null}
+                          </td>
+                        </Fragment>
                       );
                     })}
                   </tr>
@@ -329,65 +339,74 @@ export function TypeTable({
                       editing?.row === row && editing.id === entry.id && editing.key === f.key;
                     const editable = writes && col > 0 && !isLocked(f);
                     return (
-                      <td
-                        key={f.key}
-                        role="gridcell"
-                        data-cell={`${row}:${col}`}
-                        aria-readonly={!writes || isLocked(f)}
-                        tabIndex={
-                          Math.min(at.row, rows.length - 1) === row &&
-                          Math.min(at.col, cols.length - 1) === col
-                            ? 0
-                            : -1
-                        }
-                        className={`${col === 0 ? 't' : ''}${col && entry.values[f.key] === undefined ? ' none' : ''}${alignOf(f) ? ' r' : ''}${editable ? ' ed' : ''}${now ? ' now' : ''}`}
-                        onFocus={() => setAt({ row, col })}
-                        onClick={() =>
-                          col === 0 || byFinger()
-                            ? open(entry.id)
-                            : now
-                              ? null
-                              : edit(entry, f, row)
-                        }
-                        onKeyDown={(e) => onKey(e, row, col)}
-                      >
-                        {col === 0 ? (
-                          <span className="t-in">
-                            <span>{titleOf(entry)}</span>
-                            {writes ? (
-                              <button
-                                className="iconbtn t-pen"
-                                type="button"
-                                tabIndex={-1}
-                                aria-label={m.grid_rename({ name: titleOf(entry) })}
-                                title={m.edit()}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  edit(entry, f, row);
-                                }}
-                              >
-                                <Icon name="i-pen" />
-                              </button>
-                            ) : null}
-                          </span>
-                        ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
-                          <span className="muted">—</span>
-                        ) : isNamed(f) ? (
-                          <span>{linkText(f, entry.values[f.key], names)}</span>
-                        ) : (
-                          <ValueView field={f} value={entry.values[f.key]} />
+                      <Fragment key={f.key}>
+                        {aside(
+                          col,
+                          <td className="from" onClick={() => open(entry.id)}>
+                            {origin?.of(entry)}
+                          </td>,
                         )}
-                        {now ? (
-                          <CellEditor
-                            entry={entry}
-                            field={f}
-                            onClose={(refocus) => {
-                              setEditing((e) => (e?.id === entry.id && e.key === f.key ? null : e));
-                              if (refocus) focusCell(row, col);
-                            }}
-                          />
-                        ) : null}
-                      </td>
+                        <td
+                          role="gridcell"
+                          data-cell={`${row}:${col}`}
+                          aria-readonly={!writes || isLocked(f)}
+                          tabIndex={
+                            Math.min(at.row, rows.length - 1) === row &&
+                            Math.min(at.col, cols.length - 1) === col
+                              ? 0
+                              : -1
+                          }
+                          className={`${col === 0 ? 't' : ''}${col && entry.values[f.key] === undefined ? ' none' : ''}${alignOf(f) ? ' r' : ''}${editable ? ' ed' : ''}${now ? ' now' : ''}`}
+                          onFocus={() => setAt({ row, col })}
+                          onClick={() =>
+                            col === 0 || byFinger()
+                              ? open(entry.id)
+                              : now
+                                ? null
+                                : edit(entry, f, row)
+                          }
+                          onKeyDown={(e) => onKey(e, row, col)}
+                        >
+                          {col === 0 ? (
+                            <span className="t-in">
+                              <span>{titleOf(entry)}</span>
+                              {writes ? (
+                                <button
+                                  className="iconbtn t-pen"
+                                  type="button"
+                                  tabIndex={-1}
+                                  aria-label={m.grid_rename({ name: titleOf(entry) })}
+                                  title={m.edit()}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    edit(entry, f, row);
+                                  }}
+                                >
+                                  <Icon name="i-pen" />
+                                </button>
+                              ) : null}
+                            </span>
+                          ) : entry.values[f.key] === undefined && f.kind !== 'checkbox' ? (
+                            <span className="muted">—</span>
+                          ) : isNamed(f) ? (
+                            <span>{linkText(f, entry.values[f.key], names)}</span>
+                          ) : (
+                            <ValueView field={f} value={entry.values[f.key]} />
+                          )}
+                          {now ? (
+                            <CellEditor
+                              entry={entry}
+                              field={f}
+                              onClose={(refocus) => {
+                                setEditing((e) =>
+                                  e?.id === entry.id && e.key === f.key ? null : e,
+                                );
+                                if (refocus) focusCell(row, col);
+                              }}
+                            />
+                          ) : null}
+                        </td>
+                      </Fragment>
                     );
                   })}
                 </tr>
@@ -396,7 +415,7 @@ export function TypeTable({
           ) : (
             <tr>
               <td
-                colSpan={cols.length + (writes ? 1 : 0)}
+                colSpan={cols.length + (writes ? 1 : 0) + (origin ? 1 : 0)}
                 className="muted"
                 style={{ padding: '20px 12px' }}
               >
@@ -409,18 +428,21 @@ export function TypeTable({
           <tr>
             {writes ? <td className="pk" /> : null}
             {cols.map((f, i) => (
-              <td key={f.key} className={alignOf(f)}>
-                {i === 0 ? (
-                  m.entries_count({ count: entries.length })
-                ) : (
-                  <SummaryCell
-                    field={f}
-                    op={settings.summary?.[f.key]}
-                    entries={entries}
-                    onChange={(op) => summarizeBy(f.key, op)}
-                  />
-                )}
-              </td>
+              <Fragment key={f.key}>
+                {aside(i, <td className="from" />)}
+                <td className={alignOf(f)}>
+                  {i === 0 ? (
+                    m.entries_count({ count: entries.length })
+                  ) : (
+                    <SummaryCell
+                      field={f}
+                      op={settings.summary?.[f.key]}
+                      entries={entries}
+                      onChange={(op) => summarizeBy(f.key, op)}
+                    />
+                  )}
+                </td>
+              </Fragment>
             ))}
           </tr>
         </tfoot>

@@ -6,6 +6,7 @@ import { type View, type Entry, type Type, canAddIn } from '@/shared/data/shapes
 import { useConsole } from '@/shared/data/context.tsx';
 import { type Holder, viewScope } from '@/shared/words/holders.tsx';
 import { TypeTable } from './Grid.tsx';
+import { useChips, useOrigins } from './Chips.tsx';
 import { Mark, wornByType } from '@/shared/words/looks.tsx';
 import * as m from '@/paraglide/messages.js';
 
@@ -83,7 +84,7 @@ export function TableView({
             </div>
           ) : null}
           {types.length > 1 ? tools(type) : null}
-          <TypeTable
+          <OneTable
             type={type}
             entries={entries.filter((e) => e.typeId === type.id)}
             selected={selected}
@@ -94,6 +95,18 @@ export function TableView({
           />
         </section>
       ))}
+    </>
+  );
+}
+
+function OneTable({ entries, ...rest }: Parameters<typeof TypeTable>[0]) {
+  const { type, settings } = rest;
+  const { kept, chips } = useChips(type, entries, settings.chips);
+  const origin = useOrigins(type, Boolean(settings.origin));
+  return (
+    <>
+      {chips}
+      <TypeTable {...rest} entries={kept} origin={origin} />
     </>
   );
 }

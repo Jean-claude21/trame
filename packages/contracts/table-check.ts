@@ -65,6 +65,10 @@ export function tableProblem(
     if (!field) return { code: 'unknown_field', field: g.field };
     if (!canGroup(field)) return { code: 'group', field: g.field };
   }
+  if (settings.chips !== undefined) {
+    const field = byKey.get(settings.chips);
+    if (field?.kind !== 'choice') return { code: 'unknown_field', field: settings.chips };
+  }
   if (settings.stage !== undefined) {
     const field = byKey.get(settings.stage);
     if (!field) return { code: 'unknown_field', field: settings.stage };
@@ -110,6 +114,8 @@ export function pruneSettings(
     ...(sort.length ? { sort } : {}),
     ...(group.length ? { group } : {}),
     ...(Object.keys(summary).length ? { summary } : {}),
+    ...(s.chips && tableProblem(fields, { chips: s.chips }) === null ? { chips: s.chips } : {}),
+    ...(s.origin ? { origin: s.origin } : {}),
     ...(s.stage && tableProblem(fields, { stage: s.stage }) === null ? { stage: s.stage } : {}),
     ...(columns.length || s.columns?.length === 0 ? { columns } : {}),
     ...(s.cover === null || (s.cover && tableProblem(fields, { cover: s.cover }) === null)
