@@ -55,6 +55,8 @@ interface Touch extends HTMLAttributes<HTMLElement> {
 }
 export interface BarRow {
   name: string;
+  /** Its picture, before the name (spec 138). */
+  mark?: ReactNode;
   /** Beside or under the name: a change, a share. */
   note?: string;
   bars: { n: Value; text: string; colour: string; of?: string }[];
@@ -78,6 +80,7 @@ export function HBars({ rows, notes }: Readonly<{ rows: BarRow[]; notes: 'end' |
         const inside = (
           <>
             <span className="nm">
+              {r.mark}
               {r.name}
               {notes === 'under' && r.note ? <small className="num">{r.note}</small> : null}
             </span>
@@ -134,6 +137,7 @@ export function Plot({
   colours,
   line,
   now = false,
+  say: saying,
   tip,
 }: Readonly<{
   rows: PlotRow[];
@@ -141,6 +145,8 @@ export function Plot({
   line: boolean;
   /** The names are days or months in order: the last one is the present. */
   now?: boolean;
+  /** A value in words, over its column. */
+  say?: (n: number) => string;
   tip: (i: number) => ReactNode;
 }>) {
   const { box, width } = useWidth();
@@ -153,7 +159,9 @@ export function Plot({
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
   const say = (n: number) => tickText(n, Math.max(Math.abs(low), high));
   const labels = ticks.map(say);
-  const left = Math.max(...labels.map((l) => l.length)) * 7 + 10;
+  // A few months, each with its figure on it: an axis would say it twice.
+  const bare = !line && now && colours.length === 1 && rows.length <= 6 && low === 0;
+  const left = bare ? 0 : Math.max(...labels.map((l) => l.length)) * 7 + 10;
   const band = Math.max(0, width - left - 6) / rows.length;
   const y = (n: number) => HEAD + ((high - n) / (high - low)) * (HEIGHT - HEAD - FOOT);
   const x = (i: number) => left + band * (i + 0.5);
@@ -162,7 +170,7 @@ export function Plot({
     const most = Math.max(3, Math.floor((band * every) / 6.6));
     return s.length <= most ? s : `${s.slice(0, most - 1)}…`;
   };
-  const wide = Math.max(2, Math.min(30, band * 0.66));
+  const wide = Math.max(2, Math.min(bare ? 46 : 30, band * 0.66));
   const direct = !line && colours.length === 1 && rows.length <= 12 && band >= 46;
   const under = (e: PointerEvent<HTMLElement>) => {
     const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - left) / band);
@@ -242,7 +250,7 @@ export function Plot({
             textAnchor="middle"
             className="on"
           >
-            {say(r.values[0])}
+            {bare && saying ? saying(r.values[0]) : say(r.values[0])}
           </text>
         ) : null}
       </g>
@@ -263,7 +271,7 @@ export function Plot({
     >
       {width ? (
         <svg width={width} height={HEIGHT} aria-hidden="true">
-          {ticks.map((t, i) => (
+          {(bare ? [] : ticks).map((t, i) => (
             <g key={t}>
               <line
                 x1={left}

@@ -23,7 +23,8 @@ export const PLUGGED: Record<string, TrameAction> = {
   ready_add: {
     does: 'adds a ready app to a space, with its collections, views, skill and reminders; undone like any change',
     route: 'POST /v1/spaces/:space/ready/:app',
-    input: '{app:<id given by ready_apps>, timeZone}',
+    input:
+      '{app:<id given by ready_apps>, timeZone, answers?:{<key of an amount ask>:{value, currency}, <key of an options ask>:[those kept]} (ask them first; left out, what is proposed)}',
   },
   space_copy: {
     does: 'copies a space into their Drive now, one stretch at a time: again while something is left',

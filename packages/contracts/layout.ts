@@ -20,8 +20,8 @@ export const VIEW_KINDS = [
 ] as const;
 export type ViewKind = (typeof VIEW_KINDS)[number];
 
-/** How wide a block of a dashboard is: a third, a half, or the whole width. */
-export const BLOCK_SIZES = ['s', 'm', 'l'] as const;
+/** How wide a block of a dashboard is: a third, a half, two thirds, or the whole width. */
+export const BLOCK_SIZES = ['s', 'm', 'w', 'l'] as const;
 export type BlockSize = (typeof BLOCK_SIZES)[number];
 /** What a dashboard shows by itself: its figures, its stages, what comes next. */
 export const OWN_BLOCKS = ['figures', 'stages', 'coming'] as const;
@@ -30,6 +30,8 @@ export type OwnBlock = (typeof OWN_BLOCKS)[number];
 export const ListSettings = z.object({
   type: z.uuid(),
   order: z.enum(['latest', 'coming']).default('latest'),
+  /** For what comes next: the field that says every how many months it comes back (spec 138). */
+  every: z.string().min(1).max(60).optional(),
   /** The fields shown beside the name. */
   columns: z.array(z.string().min(1).max(60)).max(12).optional(),
 });

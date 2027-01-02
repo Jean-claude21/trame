@@ -6,6 +6,7 @@ import {
   type Period,
   chartProblem,
   chartOf,
+  plannedOf,
   periodSpan,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
@@ -16,6 +17,7 @@ import { fieldOf, FORM_NAME, measureName, pointText } from './chartText.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Legend } from './plots.tsx';
 import { iso } from '@/shared/words/time.ts';
+import { wornByOptions } from '@/shared/words/looks.tsx';
 import {
   type Picked,
   type Drawn,
@@ -50,7 +52,7 @@ export function ChartView({
   viewId: string;
   period?: Period | undefined;
 }>) {
-  const { space } = useConsole();
+  const { space, structure } = useConsole();
   const [picked, setPicked] = useState<Picked | null>(null);
   const today = iso(new Date());
   const sound = chart && type && !chartProblem(type.fields, chart);
@@ -66,6 +68,19 @@ export function ChartView({
         : null,
     [sound, chart, type, mine, today, names, period],
   );
+  // What another list adds before the span ends (spec 138).
+  const plan = chart?.planned;
+  const from = plan && structure.types.find((t) => t.id === plan.type);
+  const ahead =
+    plan && from && data?.span
+      ? plannedOf(
+          plan,
+          from.fields,
+          entries.filter((e) => e.typeId === from.id),
+          today,
+          data.span.to,
+        )
+      : null;
   if (!data || !chart || !type)
     return (
       <div className="empty">
@@ -84,7 +99,8 @@ export function ChartView({
     );
   const measured = fieldOf(type, chart.measure.field);
   const by = fieldOf(type, chart.by?.field);
-  const drawn: Drawn = { data, chart, type, measured, names, onPick: setPicked, period };
+  const drawn: Drawn = { data, chart, type, measured, names, onPick: setPicked, period, ahead };
+  const looks = by && wornByOptions(by, structure.looks);
   const single = chart.form === 'figure' || chart.form === 'progress';
   return (
     <figure
@@ -117,7 +133,7 @@ export function ChartView({
       ) : !data.points.length ? (
         <div className="empty">{m.chart_empty()}</div>
       ) : chart.form === 'bars' ? (
-        <Bars {...drawn} by={by!} />
+        <Bars {...drawn} by={by!} looks={looks} />
       ) : chart.form === 'days' ? (
         <Days {...drawn} />
       ) : (
@@ -141,7 +157,7 @@ export function ChartView({
         ) : null,
       )}
       {picked ? (
-        <PickedList picked={picked} type={type} entries={mine} onClose={() => setPicked(null)} />
+        <PickedList picked={picked} type={type} entries={entries} onClose={() => setPicked(null)} />
       ) : null}
       {!single && data.points.length && !data.currencies.length ? (
         <Figures {...drawn} by={by!} />

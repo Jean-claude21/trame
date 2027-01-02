@@ -148,7 +148,7 @@
 .apph .sp{flex:1}
 .vts{display:flex;align-items:center;gap:4px;height:44px;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
 .vts::-webkit-scrollbar{display:none}
-.vts{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.vts{padding-right:14px;mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)}
 .apph>.btn,.apph>.iconbtn{flex:none}
 .vts .vt{height:40px;border-radius:var(--pill)}
 .vts .vt.on{box-shadow:none}

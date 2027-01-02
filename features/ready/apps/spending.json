@@ -1,0 +1,555 @@
+{
+  "order": 0,
+  "fr": {
+    "name": "Suivre mes dépenses",
+    "line": "Ce que tu dépenses, ce qui est déjà prévu et ce qu’il te reste ce mois-ci.",
+    "starts": ["24 € de courses aujourd’hui.", "Combien j’ai dépensé au restaurant ce mois-ci ?"],
+    "asks": [
+      {
+        "key": "limit",
+        "kind": "amount",
+        "label": "Combien veux-tu dépenser par mois, au plus ?",
+        "value": 1800,
+        "currency": "EUR"
+      },
+      {
+        "key": "accounts",
+        "kind": "source",
+        "tool": "bank",
+        "part": "out",
+        "type": "$spent",
+        "label": "Quels comptes dois-je suivre ?",
+        "hint": "Seulement ce qui sort. Tes virements entre tes comptes ne comptent pas comme des dépenses."
+      },
+      {
+        "key": "categories",
+        "kind": "options",
+        "label": "Comment je range",
+        "hint": "Enlève ce qui ne te sert pas. Tu pourras changer plus tard.",
+        "value": [
+          "Courses",
+          "Restaurants",
+          "Logement",
+          "Transport",
+          "Santé",
+          "Loisirs",
+          "Achats",
+          "Abonnements",
+          "Voyages",
+          "Autre"
+        ]
+      }
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Argent",
+          "icon": "wallet",
+          "hue": 155
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$spent",
+        "type": {
+          "name": "Dépenses",
+          "appId": "$app",
+          "description": "Chaque somme dépensée, le jour où elle l’a été.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Dépense",
+              "kind": "text"
+            },
+            {
+              "key": "amount",
+              "label": "Montant",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "day",
+              "label": "Date",
+              "kind": "date",
+              "default": "today"
+            },
+            {
+              "key": "category",
+              "label": "Catégorie",
+              "kind": "choice",
+              "options": "#categories",
+              "done": null
+            },
+            {
+              "key": "receipt",
+              "label": "Ticket",
+              "kind": "file"
+            },
+            {
+              "key": "note",
+              "label": "Détail",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$subs",
+        "type": {
+          "name": "Abonnements",
+          "appId": "$app",
+          "description": "Ce qui revient tout seul : salle de sport, téléphone, films.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Abonnement",
+              "kind": "text"
+            },
+            {
+              "key": "amount",
+              "label": "Montant",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "next",
+              "label": "Prochain prélèvement",
+              "kind": "date"
+            },
+            {
+              "key": "every",
+              "label": "Tous les combien de mois",
+              "kind": "number",
+              "default": 1,
+              "atLeast": 1
+            },
+            {
+              "key": "ended",
+              "label": "Arrêté",
+              "kind": "checkbox"
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Vue d’ensemble",
+          "kind": "overview",
+          "layout": {
+            "blocks": [
+              {
+                "name": "Ce mois-ci",
+                "size": "s",
+                "chart": {
+                  "type": "$spent",
+                  "form": "progress",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "day",
+                    "step": "month"
+                  },
+                  "target": "#limit",
+                  "limit": true,
+                  "planned": {
+                    "type": "$subs",
+                    "amount": "amount",
+                    "date": "next",
+                    "every": "every"
+                  }
+                }
+              },
+              {
+                "name": "Où il part",
+                "size": "w",
+                "chart": {
+                  "type": "$spent",
+                  "form": "bars",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "category"
+                  },
+                  "during": "month"
+                }
+              },
+              {
+                "name": "Mois par mois",
+                "size": "m",
+                "chart": {
+                  "type": "$spent",
+                  "form": "columns",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "day",
+                    "step": "month"
+                  }
+                }
+              },
+              {
+                "name": "Ce qui arrive",
+                "size": "m",
+                "list": {
+                  "type": "$subs",
+                  "order": "coming",
+                  "every": "every",
+                  "columns": ["amount"]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Dépenses",
+          "kind": "table",
+          "filter": {
+            "types": ["$spent"]
+          },
+          "tables": {
+            "$spent": {
+              "sort": [
+                {
+                  "field": "day",
+                  "desc": true
+                }
+              ],
+              "columns": ["day", "title", "category", "amount"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Abonnements",
+          "kind": "table",
+          "filter": {
+            "types": ["$subs"]
+          },
+          "tables": {
+            "$subs": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "ended",
+                    "op": "unchecked"
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "next"
+                }
+              ],
+              "columns": ["title", "amount", "next", "every"]
+            }
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Suivre mes dépenses",
+          "category": "Argent",
+          "description": "Noter une dépense ou un abonnement, et dire où en est le mois.",
+          "body": "## Quand l’utiliser\n\nDès que la personne parle d’une somme dépensée, d’un ticket, d’un abonnement, ou demande où en est son mois.\n\n## Noter\n\n1. « 24 € de courses » : crée une fiche dans « Dépenses », avec la date du jour, le montant et la catégorie la plus proche. N’ajoute jamais une catégorie sans demander.\n2. Une photo de ticket : lis le nom du magasin, la date et le total, et joins la photo. Si un chiffre est illisible, demande-le.\n3. Si ses comptes remplissent déjà « Dépenses », cherche d’abord la même somme à deux jours près : complète-la au lieu d’en créer une autre.\n4. Un abonnement va dans « Abonnements », avec son prochain prélèvement et le nombre de mois entre deux. Quand il s’arrête, coche « Arrêté ».\n\n## Répondre\n\n- « Combien il me reste ? » : lis la vue d’ensemble. Donne ce qui est libre, puis combien cela fait par jour.\n- « Où part mon argent ? » : donne les trois plus grosses catégories du mois, avec leurs sommes.\n- Ne donne jamais un chiffre que tu n’as pas lu.\n"
+        }
+      }
+    ]
+  },
+  "en": {
+    "name": "Follow my spending",
+    "line": "What you spend, what is already planned and what is left this month.",
+    "starts": ["€24 of groceries today.", "How much did I spend eating out this month?"],
+    "asks": [
+      {
+        "key": "limit",
+        "kind": "amount",
+        "label": "How much do you want to spend a month, at most?",
+        "value": 1800,
+        "currency": "EUR"
+      },
+      {
+        "key": "accounts",
+        "kind": "source",
+        "tool": "bank",
+        "part": "out",
+        "type": "$spent",
+        "label": "Which accounts should I follow?",
+        "hint": "Only what goes out. Moving money between your accounts does not count as spending."
+      },
+      {
+        "key": "categories",
+        "kind": "options",
+        "label": "How I sort it",
+        "hint": "Take away what you do not need. You can change it later.",
+        "value": [
+          "Groceries",
+          "Eating out",
+          "Home",
+          "Transport",
+          "Health",
+          "Leisure",
+          "Shopping",
+          "Subscriptions",
+          "Travel",
+          "Other"
+        ]
+      }
+    ],
+    "ops": [
+      {
+        "op": "app.create",
+        "id": "$app",
+        "app": {
+          "name": "Money",
+          "icon": "wallet",
+          "hue": 155
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$spent",
+        "type": {
+          "name": "Spending",
+          "appId": "$app",
+          "description": "Each amount spent, on the day it was.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "What",
+              "kind": "text"
+            },
+            {
+              "key": "amount",
+              "label": "Amount",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "day",
+              "label": "Date",
+              "kind": "date",
+              "default": "today"
+            },
+            {
+              "key": "category",
+              "label": "Category",
+              "kind": "choice",
+              "options": "#categories",
+              "done": null
+            },
+            {
+              "key": "receipt",
+              "label": "Receipt",
+              "kind": "file"
+            },
+            {
+              "key": "note",
+              "label": "Detail",
+              "kind": "text",
+              "long": true
+            }
+          ]
+        }
+      },
+      {
+        "op": "type.create",
+        "id": "$subs",
+        "type": {
+          "name": "Subscriptions",
+          "appId": "$app",
+          "description": "What comes back by itself: gym, phone, films.",
+          "fields": [
+            {
+              "key": "title",
+              "label": "Subscription",
+              "kind": "text"
+            },
+            {
+              "key": "amount",
+              "label": "Amount",
+              "kind": "money",
+              "currency": "#limit.currency"
+            },
+            {
+              "key": "next",
+              "label": "Next payment",
+              "kind": "date"
+            },
+            {
+              "key": "every",
+              "label": "Every how many months",
+              "kind": "number",
+              "default": 1,
+              "atLeast": 1
+            },
+            {
+              "key": "ended",
+              "label": "Ended",
+              "kind": "checkbox"
+            }
+          ]
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Overview",
+          "kind": "overview",
+          "layout": {
+            "blocks": [
+              {
+                "name": "This month",
+                "size": "s",
+                "chart": {
+                  "type": "$spent",
+                  "form": "progress",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "day",
+                    "step": "month"
+                  },
+                  "target": "#limit",
+                  "limit": true,
+                  "planned": {
+                    "type": "$subs",
+                    "amount": "amount",
+                    "date": "next",
+                    "every": "every"
+                  }
+                }
+              },
+              {
+                "name": "Where it goes",
+                "size": "w",
+                "chart": {
+                  "type": "$spent",
+                  "form": "bars",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "category"
+                  },
+                  "during": "month"
+                }
+              },
+              {
+                "name": "Month by month",
+                "size": "m",
+                "chart": {
+                  "type": "$spent",
+                  "form": "columns",
+                  "measure": {
+                    "op": "sum",
+                    "field": "amount"
+                  },
+                  "by": {
+                    "field": "day",
+                    "step": "month"
+                  }
+                }
+              },
+              {
+                "name": "What is coming",
+                "size": "m",
+                "list": {
+                  "type": "$subs",
+                  "order": "coming",
+                  "every": "every",
+                  "columns": ["amount"]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Spending",
+          "kind": "table",
+          "filter": {
+            "types": ["$spent"]
+          },
+          "tables": {
+            "$spent": {
+              "sort": [
+                {
+                  "field": "day",
+                  "desc": true
+                }
+              ],
+              "columns": ["day", "title", "category", "amount"]
+            }
+          }
+        }
+      },
+      {
+        "op": "view.create",
+        "view": {
+          "appId": "$app",
+          "name": "Subscriptions",
+          "kind": "table",
+          "filter": {
+            "types": ["$subs"]
+          },
+          "tables": {
+            "$subs": {
+              "where": {
+                "match": "all",
+                "rules": [
+                  {
+                    "field": "ended",
+                    "op": "unchecked"
+                  }
+                ]
+              },
+              "sort": [
+                {
+                  "field": "next"
+                }
+              ],
+              "columns": ["title", "amount", "next", "every"]
+            }
+          }
+        }
+      },
+      {
+        "op": "skill.create",
+        "skill": {
+          "name": "Follow my spending",
+          "category": "Money",
+          "description": "Write down spending or a subscription, and say where the month stands.",
+          "body": "## When to use it\n\nAs soon as the person speaks of an amount spent, a receipt or a subscription, or asks where the month stands.\n\n## Writing it down\n\n1. “€24 of groceries”: make an entry in “Spending”, with today’s date, the amount and the closest category. Never add a category without asking.\n2. A photo of a receipt: read the shop’s name, the date and the total, and attach the photo. If a figure cannot be read, ask for it.\n3. If their accounts already fill “Spending”, first look for the same amount within two days: complete it instead of making another one.\n4. A subscription goes in “Subscriptions”, with its next payment and the number of months between two. When it stops, tick “Ended”.\n\n## Answering\n\n- “How much is left?”: read the overview. Give what is free, then how much that is a day.\n- “Where does my money go?”: give the three largest categories of the month, with their amounts.\n- Never give a figure you have not read.\n"
+        }
+      }
+    ]
+  }
+}

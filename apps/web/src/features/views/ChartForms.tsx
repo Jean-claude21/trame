@@ -7,6 +7,9 @@ import {
   type ChartPoint,
   DAY_WEEKS,
   addDays,
+  leftUnder,
+  type Ahead,
+  type Look,
 } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
@@ -20,14 +23,17 @@ import {
   changeText,
   shareText,
   numberText,
+  wholeText,
   shortSpan,
 } from './chartText.ts';
 import { PERIOD_NAME } from './dashboard/dashText.ts';
-import { titleOf, formatWhen, formatDate } from '@/shared/words/format.ts';
+import { titleOf, formatWhen, formatDate, longDay } from '@/shared/words/format.ts';
 import { HBars, Plot } from './plots.tsx';
 import { Ring } from '@/shared/ui/Ring.tsx';
+import { PartRing } from '@/shared/ui/PartRing.tsx';
 import { dateField } from '@/shared/words/views.ts';
 import { iso } from '@/shared/words/time.ts';
+import { Mark } from '@/shared/words/looks.tsx';
 
 /** What a mark stands for, once chosen: its name and the entries it counts. */
 export interface Picked {
@@ -44,6 +50,8 @@ export interface Drawn {
   onPick: Pick;
   /** The days asked for the whole dashboard (spec 088). */
   period?: Period | undefined;
+  /** What another list adds before the span ends. */
+  ahead?: Ahead | null;
 }
 /** The colour of a series: its place, never its rank; what is gathered is grey. */
 export const colour = (data: ChartData, i: number) =>
@@ -221,7 +229,9 @@ export function Figure({ data, chart, type, measured, onPick, period }: Drawn) {
   );
 }
 
-export function Progress({ data, chart, type, measured, onPick }: Drawn) {
+export function Progress(drawn: Drawn) {
+  const { data, chart, type, measured, onPick } = drawn;
+  if (chart.limit) return <Limit {...drawn} />;
   const target = data.target ?? 1;
   const n = data.total.n ?? 0;
   const share = Math.max(0, n / target);
@@ -264,7 +274,66 @@ export function Progress({ data, chart, type, measured, onPick }: Drawn) {
   );
 }
 
-export function Bars({ data, chart, measured, names, by, onPick }: Drawn & { by: Field }) {
+/** Under a ceiling: what is spent, what is planned, what is left; the three make the whole. */
+function Limit({ data, chart, type, measured, onPick, ahead }: Drawn) {
+  const target = data.target ?? 1;
+  const left = leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, iso(new Date()));
+  const say = (n: number) => wholeText(measured, n);
+  const own = { name: type.name, ids: data.total.ids };
+  const planned = { name: m.limit_planned({ end: longDay(left.end) }), ids: ahead?.ids ?? [] };
+  const rest = left.over || left.free;
+  return (
+    <div className="ch-one limit">
+      <button
+        type="button"
+        className="ch-ring"
+        aria-label={m.chart_open_entries({ name: `${own.name}, ${say(left.spent)}` })}
+        onClick={() => onPick(own)}
+      >
+        <PartRing
+          label={shareText(Math.max(0, left.spent / target))}
+          parts={[
+            { share: Math.max(0, left.spent / target), tone: 'ring-d' },
+            { share: left.planned / target, tone: 'ring-s' },
+          ]}
+        >
+          <b>{say(rest)}</b>
+          <small>{left.over ? m.limit_over_n() : m.limit_free_n()}</small>
+        </PartRing>
+      </button>
+      <dl className="ch-keys">
+        <div className="k-d">
+          <dt>{own.name}</dt>
+          <dd>{say(left.spent)}</dd>
+        </div>
+        {planned.ids.length ? (
+          <div className="k-s">
+            <dt>
+              <button type="button" className="lk" onClick={() => onPick(planned)}>
+                {planned.name}
+              </button>
+            </dt>
+            <dd>{say(left.planned)}</dd>
+          </div>
+        ) : null}
+        <div className={left.over ? 'k-o' : 'k-l'}>
+          <dt>{left.over ? m.limit_over() : m.limit_free()}</dt>
+          <dd>{say(rest)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+export function Bars({
+  data,
+  chart,
+  measured,
+  names,
+  by,
+  onPick,
+  looks,
+}: Drawn & { by: Field; looks?: Record<string, Look> | null | undefined }) {
   // A share means something when the parts make the whole.
   const whole =
     ['count', 'sum'].includes(chart.measure.op) &&
@@ -277,10 +346,12 @@ export function Bars({ data, chart, measured, names, by, onPick }: Drawn & { by:
       notes="end"
       rows={data.points.map((p) => {
         const name = pointText(by, p, names);
-        const text = measuredText(measured, p);
+        // Beside its picture, a bar says its amount at a glance: no cents, no share.
+        const text = looks && p.n !== null ? wholeText(measured, p.n) : measuredText(measured, p);
         return {
           name,
-          note: whole ? shareText((p.n ?? 0) / whole) : '',
+          mark: looks ? <OptionMark look={p.folded ? undefined : looks[String(p.value)]} /> : null,
+          note: whole && !looks ? shareText((p.n ?? 0) / whole) : '',
           bars: [{ n: p.n, text, colour: p.folded ? 'var(--text-3)' : 'var(--c1)' }],
           touch: {
             disabled: !p.ids.length,
@@ -292,6 +363,10 @@ export function Bars({ data, chart, measured, names, by, onPick }: Drawn & { by:
     />
   );
 }
+
+const OptionMark = ({ look }: Readonly<{ look: Look | undefined }>) => (
+  <Mark size="small" plain="i-more" worn={{ icon: look?.icons[0], hue: look?.hue ?? undefined }} />
+);
 
 /** Twenty-six weeks, a square per day: the darker, the more. */
 export function Days({ data, measured, onPick }: Drawn) {
@@ -361,6 +436,7 @@ export function Plotted({ data, chart, type, measured, names, by, onPick }: Draw
   return (
     <Plot
       line={chart.form === 'line'}
+      say={(n) => wholeText(measured, n)}
       now={points.every((p) => p.by && !p.folded)}
       colours={series.length ? series.map((_, i) => colour(data, i)) : ['var(--c1)']}
       rows={points.map((p, i) => ({

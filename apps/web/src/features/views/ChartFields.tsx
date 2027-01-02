@@ -5,7 +5,10 @@ import {
   chartProblem,
   chartSplit,
   DATE_STEPS,
+  dateOf,
+  happenedOn,
   measureOps,
+  omit,
   startingChart,
   type ChartForm,
   type ChartSettings,
@@ -143,6 +146,9 @@ export function ChartFields({
           />
         </label>
       ) : null}
+      {chart.form === 'progress' ? (
+        <LimitFields chart={chart} structure={structure} onChange={onChange} />
+      ) : null}
       <details className="more-opts">
         <summary>{m.chart_more()}</summary>
         <label className="field">
@@ -214,6 +220,26 @@ export function ChartFields({
             </select>
           </label>
         ) : null}
+        {chart.form === 'bars' && happenedOn(type.fields) ? (
+          <label className="field">
+            <span>{m.chart_during()}</span>
+            <select
+              className="finp"
+              value={chart.during ?? ''}
+              onChange={(e) => {
+                const rest = omit(chart, 'during');
+                onChange(e.target.value ? { ...rest, during: e.target.value as DateStep } : rest);
+              }}
+            >
+              <option value="">{m.chart_during_all()}</option>
+              {(['week', 'month', 'year'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {DURING_NAME[s]()}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {splits.length ? (
           <label className="field">
             <span>{m.chart_split()}</span>
@@ -236,6 +262,88 @@ export function ChartFields({
           </label>
         ) : null}
       </details>
+    </>
+  );
+}
+
+const DURING_NAME = {
+  week: m.chart_during_week,
+  month: m.chart_during_month,
+  year: m.chart_during_year,
+};
+
+/** A target that is not to be passed, and the list that says what is already planned (spec 138). */
+function LimitFields({
+  chart,
+  structure,
+  onChange,
+}: Readonly<{
+  chart: ChartSettings;
+  structure: Structure;
+  onChange: (chart: ChartSettings) => void;
+}>) {
+  const ahead = structure.types.flatMap((t) => {
+    const amount = t.fields.find((f) => f.kind === 'money' || f.kind === 'number');
+    const date = dateOf(t.fields);
+    return t.id !== chart.type && amount && date
+      ? [{ type: t, planned: { type: t.id, amount: amount.key, date: date.key } }]
+      : [];
+  });
+  const { planned, ...without } = chart;
+  const from = ahead.find((a) => a.type.id === planned?.type);
+  const numbers = from?.type.fields.filter((f) => f.kind === 'number') ?? [];
+  return (
+    <>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={Boolean(chart.limit)}
+          onChange={(e) => {
+            const rest = omit(without, 'limit');
+            onChange(e.target.checked ? { ...chart, limit: true } : rest);
+          }}
+        />
+        {m.chart_limit()}
+      </label>
+      {chart.limit && ahead.length ? (
+        <label className="field">
+          <span>{m.chart_planned()}</span>
+          <select
+            className="finp"
+            value={planned?.type ?? ''}
+            onChange={(e) => {
+              const next = ahead.find((a) => a.type.id === e.target.value);
+              onChange(next ? { ...without, planned: next.planned } : without);
+            }}
+          >
+            <option value="">{m.chart_planned_none()}</option>
+            <TypeOptions structure={structure} types={ahead.map((a) => a.type)} />
+          </select>
+        </label>
+      ) : null}
+      {planned && numbers.length ? (
+        <label className="field">
+          <span>{m.chart_every()}</span>
+          <select
+            className="finp"
+            value={planned.every ?? ''}
+            onChange={(e) => {
+              const once = omit(planned, 'every');
+              onChange({
+                ...without,
+                planned: e.target.value ? { ...once, every: e.target.value } : once,
+              });
+            }}
+          >
+            <option value="">{m.chart_every_none()}</option>
+            {numbers.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
     </>
   );
 }

@@ -94,7 +94,7 @@ const sort = {
 
 /** A chart's settings, as `find` and `shape` take them (spec 042). */
 const CHART =
-  '{form:"figure" (one number, compared with the period before)|"line"|"columns"|"bars" (ranked)|"days" (26 weeks, a square per day)|"progress" (to a target), measure?:{op:"count"} or {op:"sum"|"avg"|"min"|"max", field:<a money, number or computed field>}, by?:{field:<key>, step?:"day"|"week"|"month"|"quarter"|"year" (a date)}, split?:<key of a choice, link, person or box: one line or layer each>, target?:<number, for progress>}. What is left out takes a good default.';
+  '{form:"figure" (one number, compared with the period before)|"line"|"columns"|"bars" (ranked)|"days" (26 weeks, a square per day)|"progress" (to a target), measure?:{op:"count"} or {op:"sum"|"avg"|"min"|"max", field:<a money, number or computed field>}, by?:{field:<key>, step?:"day"|"week"|"month"|"quarter"|"year" (a date)}, split?:<key of a choice, link, person or box: one line or layer each>, target?:<number, for progress>, limit?:true (the target is a ceiling: says what is left and how much a day), planned?:{type:<collection id of what is to come>, amount:<key>, date:<key>, every?:<key of a number: every how many months it comes back>} (for progress), during?:"week"|"month"|"year" (bars: that span only)}. What is left out takes a good default.';
 
 export const TOOLS = [
   {

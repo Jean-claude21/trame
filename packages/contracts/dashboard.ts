@@ -9,6 +9,7 @@ import {
   startingChart,
   type ChartSettings,
 } from './chart.ts';
+import { nextTime } from './coming.ts';
 import type { Block, ListSettings, Period } from './layout.ts';
 import {
   canGroup,
@@ -56,6 +57,19 @@ const dayOf = (field: TableField | null, e: TableEntry) => {
   return typeof value === 'string' ? value.slice(0, 10) : null;
 };
 
+/** When an entry of « what comes next » is due: its next time when it comes back, else its date. */
+export function comingOn(
+  list: ListSettings,
+  fields: TableField[],
+  e: TableEntry,
+  today: string,
+): string | null {
+  const date = dateOf(fields);
+  const value = date && e.values[date.key];
+  if (typeof value !== 'string') return null;
+  return list.every ? nextTime(value.slice(0, 10), e.values[list.every], today) : value;
+}
+
 /**
  * The entries of a list card: what comes next, soonest first and without what is done; else the
  * latest, by their date once it has come, by the day they were written otherwise.
@@ -68,11 +82,11 @@ export function listOf<E extends CardEntry>(
   period?: Period,
 ): E[] {
   if (list.order === 'coming') {
-    const date = dateOf(fields);
     const done = doneOf(fields);
+    const next = (e: E) => comingOn(list, fields, e, today) ?? '';
     return entries
-      .filter((e) => (dayOf(date, e) ?? '') >= today && !(done && isDone(done, e.values)))
-      .sort((a, b) => String(a.values[date!.key]).localeCompare(String(b.values[date!.key])));
+      .filter((e) => next(e) >= today && !(done && isDone(done, e.values)))
+      .sort((a, b) => next(a).localeCompare(next(b)));
   }
   const date = happenedOn(fields);
   const written = (e: E) => new Date(e.createdAt).toISOString();

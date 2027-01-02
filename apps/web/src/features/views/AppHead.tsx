@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { canPropose, canShape, type Type, type View } from '@/shared/data/shapes.ts';
@@ -29,7 +29,10 @@ export function AppHead({
   picking,
   addTo,
   counts,
+  say,
 }: Readonly<{
+  /** Where the topic stands, in one sentence. */
+  say?: ReactNode;
   /** How many entries each list holds. */
   counts: Record<string, number>;
   holder: Holder;
@@ -59,6 +62,10 @@ export function AppHead({
       ?.querySelector('.vt.on')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [tab.id]);
+  // Each list already has its own tab: a second row of the same names would say nothing more.
+  const tabbed = holder.types.every((t) =>
+    tabs.some((v) => v.filter.types?.length === 1 && v.filter.types[0] === t.id),
+  );
   const lists = (place: string) =>
     holder.types.length > 1 ? (
       <select
@@ -91,7 +98,8 @@ export function AppHead({
         <TopicLook holder={holder} />
         <div>
           <h1>{holder.name}</h1>
-          {holder.types.length > 1 && !holder.whole ? (
+          {say}
+          {holder.types.length > 1 && !holder.whole && !tabbed ? (
             <p className="lists" role="group" aria-label={m.only_label()}>
               <button type="button" aria-pressed={!picked} onClick={() => onPicked(undefined)}>
                 {m.topic_lists({ count: holder.types.length })}
@@ -161,7 +169,7 @@ export function AppHead({
             {m.view_new()}
           </Link>
         ) : null}
-        {lists('ph-only')}
+        {lists(tabbed ? '' : 'ph-only')}
         {filterButton('ph-only')}
         {space.role === 'owner' && (view.id || !holder.whole) ? (
           <ShareButton holder={holder} view={view} />
