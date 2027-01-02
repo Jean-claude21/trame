@@ -11,18 +11,24 @@ export interface VoiceSession {
   level: () => number;
   /** What was used since the last time this was asked. */
   spent: () => VoiceSpent;
-  /** Opens the camera on one side, or closes it. Throws `camera` when it is refused. */
-  look: (side: Side | null) => Promise<Eyes | null>;
+  /** Opens the camera on one side, or that one camera, or closes it. Throws `camera` when it is refused. */
+  look: (side: Side | null, camera?: string) => Promise<Eyes | null>;
+  /** The lamp and the zoom of the open camera, where it has them. */
+  tune: (how: { light?: boolean; zoom?: number }) => Promise<void>;
   /** What the camera sees now, in full; null when it is closed. */
   photo: () => Promise<Blob | null>;
   close: () => void;
 }
 export type Side = 'front' | 'back';
-/** The open camera: its picture to show, and whether there is another one to turn to. */
+/** The open camera: its picture to show, what it can do, and where one can turn to. */
 export interface Eyes {
   stream: MediaStream;
   side: Side;
-  turns: boolean;
+  camera: string;
+  /** The other side of a phone, or the next camera of a computer; null when it is alone. */
+  next: { side: Side; camera?: string } | null;
+  light: boolean;
+  zoom: { min: number; max: number } | null;
 }
 export interface VoiceSpent {
   /** Seconds listened and spoken. */
@@ -101,18 +107,28 @@ const COARSE = 16;
 const MOVED = 5;
 
 /** The camera of a call: a small picture a second while something changes, and a whole one on demand. */
-async function openEyes(side: Side, send: (jpeg: string) => void, ended: () => void) {
-  const stream = await navigator.mediaDevices
-    .getUserMedia({
-      video: {
-        facingMode: side === 'back' ? 'environment' : 'user',
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
-    })
-    .catch(() => {
-      throw new Error('camera');
+async function openEyes(
+  side: Side,
+  camera: string | undefined,
+  send: (jpeg: string) => void,
+  ended: () => void,
+) {
+  const open = (which: MediaTrackConstraints) =>
+    navigator.mediaDevices.getUserMedia({
+      video: { ...which, width: { ideal: 1920 }, height: { ideal: 1080 } },
     });
+  const facing = { facingMode: side === 'back' ? 'environment' : 'user' };
+  // The camera asked for may have been unplugged since: another one does.
+  const stream = await (
+    camera
+      ? open({ deviceId: { exact: camera } }).catch((error: unknown) => {
+          if ((error as Error).name === 'NotAllowedError') throw error;
+          return open(facing);
+        })
+      : open(facing)
+  ).catch(() => {
+    throw new Error('camera');
+  });
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -147,17 +163,57 @@ async function openEyes(side: Side, send: (jpeg: string) => void, ended: () => v
     video.srcObject = null;
     for (const track of stream.getTracks()) track.stop();
   };
-  stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+  const track = stream.getVideoTracks()[0]!;
+  track.addEventListener('ended', () => {
     close();
     ended();
   });
-  const cameras = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  const cameras = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(
+    (d) => d.kind === 'videoinput',
+  );
+  const is = track.getSettings();
+  // Lamp and zoom: not in the browser's types yet.
+  const can = (track.getCapabilities?.() ?? {}) as {
+    torch?: boolean;
+    zoom?: { min: number; max: number };
+  };
+  const rank = Math.max(
+    0,
+    cameras.findIndex((d) => d.deviceId === is.deviceId),
+  );
+  // A phone says which way its cameras look; a computer does not, and the first one looks at the person.
+  const sided = is.facingMode === 'user' || is.facingMode === 'environment';
+  const now: Side = sided
+    ? is.facingMode === 'environment'
+      ? 'back'
+      : 'front'
+    : rank > 0
+      ? 'back'
+      : side;
+  const after = cameras[(rank + 1) % cameras.length];
   return {
     eyes: {
       stream,
-      side,
-      turns: cameras.filter((d) => d.kind === 'videoinput').length > 1,
+      side: now,
+      camera: is.deviceId ?? '',
+      next:
+        cameras.length < 2
+          ? null
+          : sided
+            ? { side: now === 'back' ? 'front' : 'back' }
+            : { side: 'front', camera: after!.deviceId },
+      light: can.torch === true,
+      zoom: can.zoom && can.zoom.max > can.zoom.min ? can.zoom : null,
     } satisfies Eyes,
+    tune: ({ light, zoom }: { light?: boolean; zoom?: number }) =>
+      track.applyConstraints({
+        advanced: [
+          {
+            ...(light === undefined ? {} : { torch: light }),
+            ...(zoom === undefined ? {} : { zoom }),
+          } as MediaTrackConstraintSet,
+        ],
+      }),
     photo: () =>
       new Promise<Blob | null>((resolve) => {
         if (!video.videoWidth) return resolve(null);
@@ -422,13 +478,15 @@ export async function openVoice(
       used = fresh();
       return now;
     },
-    look: async (side) => {
+    tune: async (how) => camera?.tune(how),
+    look: async (side, which) => {
       // A phone opens one camera at a time.
       shut();
       if (!side || closed) return null;
       const asked = looks;
       const opened = await openEyes(
         side,
+        which,
         (data) => {
           // Muted, nothing goes out: neither what is heard nor what is seen.
           if (!ready || muted) return;

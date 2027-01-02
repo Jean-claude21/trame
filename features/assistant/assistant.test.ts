@@ -574,6 +574,29 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
     expect((await call('POST', `/v1/me/talks/${talk}/heard`, { said }, other)).status).toBe(404);
   });
 
+  it('131: several things seen go through the half that knows what is there', async () => {
+    const act = `/v1/spaces/${space}/talk/do`;
+    const many = [1, 2, 3].map((n) => ({
+      op: 'entry.create',
+      type: 'x',
+      values: { title: `${n}` },
+    }));
+    const refused = await json('POST', act, { name: 'remember', args: { ops: many } });
+    expect(refused.text).toContain('Nothing was written');
+    expect(refused.shown).toEqual([]);
+    steps = [{ text: 'Rangé.' }];
+    asked.length = 0;
+    await json('POST', act, { name: 'delegate', args: { work: 'range tout', seen: true } });
+    const heard = asked[0]!.items.map((i) => ('text' in i ? i.text : '')).join(' ');
+    expect(heard).toContain('range tout');
+    expect(heard).toContain('never written twice');
+    // The camera a call opens with is theirs to choose, and comes with the ticket.
+    await json('PUT', '/v1/me/calls', { camera: 'front' });
+    expect((await json('POST', `/v1/spaces/${space}/talk/call`, {})).camera).toBe('front');
+    expect((await call('PUT', '/v1/me/calls', { camera: 'side' })).status).toBe(400);
+    await json('PUT', '/v1/me/calls', { camera: null });
+  });
+
   it('082: in a call, what is shown is the chat’s own answer, from what was just said', async () => {
     const talks = `/v1/spaces/${space}/talk`;
     const { talk } = await json('POST', `${talks}/call`, {});
@@ -764,6 +787,7 @@ describe.skipIf(!adminUrl)('Trame’s own AI (spec 049)', () => {
       cuts: true,
       detail: 'normal',
       watches: false,
+      camera: 'auto',
     };
     expect(await json('GET', '/v1/me/calls')).toEqual(usual);
     const mine = { voice: 'Puck', watches: true, cuts: false };

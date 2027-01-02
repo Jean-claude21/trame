@@ -174,11 +174,13 @@ export function Plus() {
 }
 
 /** Calls Trame from any screen; while the line is open, it leads back to it (spec 073). */
-export function CallButton() {
+export function CallButton({ video = false }: Readonly<{ video?: boolean }>) {
   const talk = useTalk();
   if (!talk.voice) return null;
   const on = talk.call !== null;
-  const label = on ? m.call_return() : m.call_start_long();
+  // One way back is enough.
+  if (on && video) return null;
+  const label = on ? m.call_return() : video ? m.call_video_long() : m.call_start_long();
   return (
     <button
       className={`callb${on ? ' on' : ''}`}
@@ -187,10 +189,10 @@ export function CallButton() {
       title={label}
       onClick={() => {
         talk.setOpen(true);
-        if (!on) void talk.startCall();
+        if (!on) void talk.startCall(video);
       }}
     >
-      <Icon name="i-call" />
+      <Icon name={video ? 'i-video' : 'i-call'} />
     </button>
   );
 }

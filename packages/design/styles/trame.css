@@ -3144,3 +3144,21 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .callv.ended .callv-acts .btn{flex:1 1 auto;padding-inline:14px}.callv.ended .callv-acts .one{flex:0 0 52px}
 .calls-set{margin:26px 0}.calls-set>.muted{margin:0 0 12px}.calls-pick{display:flex;gap:8px;flex:none}.calls-pick .finp{width:220px}
 @media (max-width:760px){.calls-set .srow:has(.calls-pick){flex-direction:column;align-items:stretch}.calls-pick .finp{flex:1;width:auto;min-width:0;min-height:44px}.calls-pick .btn{min-height:44px}}
+
+/* The video call (spec 131): the picture takes the whole view, words and gestures lie on it. */
+.callcard-acts{display:flex;gap:8px;width:100%}.callcard-acts .btn{flex:1;justify-content:center;min-height:48px}
+.talk .callv.sees.shows{position:relative;padding:0;gap:0;border-radius:24px;overflow:hidden;background:#14152a;color:#fff}
+.callv.sees .eyes{position:absolute;inset:0;border-radius:0;background:none}
+.callv.sees .eyes small{display:none}
+.callv.sees .callv-top{position:relative;z-index:1;align-items:flex-start;gap:10px;padding:14px 16px 34px;background:linear-gradient(rgb(20 21 42/.82),rgb(20 21 42/.55) 62%,transparent)}
+.callv.sees .callv-top .mascot{width:48px}.callv.sees .callv-say p,.callv.sees .callv-say p.person,.callv.sees .callv-say small{color:#fff}
+.callv.sees>*{z-index:1}.callv.sees>.eyes{z-index:0}
+.callv.sees .callv-acts{position:relative;margin-top:auto;padding:74px 14px 14px;pointer-events:none;background:linear-gradient(transparent,rgb(20 21 42/.72))}.callv.sees .callv-acts>*{pointer-events:auto}
+.callv.sees :is(.callv-acts,.eyes>div) .btn{background:#fff;color:#1f2044;box-shadow:0 1px 6px rgb(0 0 0/.3)}.callv.sees .eyes>div .btn.pri,.callv.sees .callv-acts .btn.seeing{background:#4b50d9;color:#fff}.callv.sees .callv-acts .btn.hang{background:oklch(52% .19 25);color:#fff}.callv.sees .callv-acts .btn.off,.callv.sees .eyes>div .btn.lit{background:#ffd88a;color:#1f2044}
+.callv.sees>.eyes>div{bottom:80px}.callv.sees>.eyes{z-index:auto}.eyes>div{z-index:2}
+.eyes>div .btn.lit{background:#ffd88a;color:#1f2044}
+.callv.sees>.err,.callv.sees>.callv-left{align-self:center;margin:0 14px;padding:8px 14px;border-radius:16px;background:var(--panel);color:var(--text)}
+.talk.page .callv.sees{margin-bottom:24px}
+.eyes.float{position:absolute;z-index:13;right:24px;bottom:104px;width:132px;height:176px;min-height:0;flex:none;border-radius:24px;background:#14152a;box-shadow:var(--sh-pop)}
+.eyes.float>button:not(.iconbtn){position:absolute;inset:0;border-radius:24px}.eyes.float .iconbtn{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;background:var(--panel);color:var(--text)}
+@media (max-width:760px){.talk.page .callv.sees{margin:0 10px 10px;width:auto}.eyes.float{right:14px;bottom:calc(86px + env(safe-area-inset-bottom));width:108px;height:150px}.eyes.float .iconbtn{width:44px;height:44px;top:2px;right:2px}}

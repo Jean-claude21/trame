@@ -534,6 +534,11 @@ async function gesture(
       case 'delegate': {
         if (turn.via !== 'voice') return { text: 'No tool delegate.', shown: [] };
         const answer = written();
+        // What is shown is often shown again: the same shelf, a week later.
+        const asked =
+          args.seen === true
+            ? `${String(args.work)}\nFile each thing seen as an entry of its own, in the collection that fits, with only what is seen. Read first all that collection holds: a thing already there, even under a nearby name, is brought up to date, never written twice. What cannot be made out is not filed: say it.`
+            : args.work;
         const mine: Turn = {
           ...turn,
           ...(seen ? { drawn: (id) => (id === seen.id ? seen.visual : turn.drawn?.(id)) } : {}),
@@ -544,7 +549,7 @@ async function gesture(
           mine,
           'text',
           await instructionsOf(deps, turn, 'text'),
-          passedOn(turn.heard ?? [], args.work, seen ? inSight(seen.id, seen.visual) : ''),
+          passedOn(turn.heard ?? [], asked, seen ? inSight(seen.id, seen.visual) : ''),
           answer.listen,
         );
         const text = answer.text();
@@ -1787,6 +1792,8 @@ export async function openCall(
   addresses: string[];
   /** The connected tools, so that the one at work shows by its logo. */
   services: { name: string; preset: string | null }[];
+  /** Which camera they like a video call to open with. */
+  camera: 'auto' | 'back' | 'front';
 }> {
   const { db, voice } = deps;
   if (!voice) throw new AppError('voice_unavailable', 409);
@@ -1835,7 +1842,7 @@ export async function openCall(
   // The first minute is counted now: a call that never says how long it lasted still counts.
   await spend(db, account.id, voice.price(60, 0), { counted: calls.allowed !== null });
   const services = (await listTools(db, account)).map(({ name, preset }) => ({ name, preset }));
-  return { talk, title, addresses, services };
+  return { talk, title, addresses, services, camera: set.camera };
 }
 
 /** A gesture asked aloud: the same tools, the same rights, the same drawings as in writing. */
@@ -1858,6 +1865,14 @@ export async function doAloud(
       }
     : parsed.data;
   if ((await callsOf(deps, account.id)).allowed === null) await checkLimit(deps, account.id);
+  // Aloud it writes without looking at what is there: several at once go through the half that reads.
+  const { ops } = args as { ops?: unknown };
+  const many = name === 'remember' && Array.isArray(ops) ? (ops as unknown[]) : [];
+  if (many.filter((o) => (o as { op?: unknown } | null)?.op === 'entry.create').length > 2)
+    return {
+      text: `Nothing was written: several things at once go through ${DELEGATE.name}, which knows what is already there. Call it now.`,
+      shown: [],
+    };
   const space = await spaceFor(deps.db, account, spaceId);
   const drawn = parsed.data.talk
     ? drawnIn(
