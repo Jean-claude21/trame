@@ -5,6 +5,7 @@ import { dateOf, doneOf, isDone, stageOf } from '@trame/contracts';
 import { canPropose, type Field, type Type, type Value } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatWhen, typeById } from '@/shared/words/format.ts';
+import { Mark, wornByType } from '@/shared/words/looks.tsx';
 import { needsForm } from '@/shared/words/views.ts';
 import * as m from '@/paraglide/messages.js';
 
@@ -70,8 +71,8 @@ export function LinkedHere({
       }),
     });
   return (
-    <section className="linked-here" aria-label={m.linked_here_title()}>
-      <h4 className="sec-h">{m.linked_here_title()}</h4>
+    <section className="linked-here" aria-label={m.record_tied()}>
+      <h4 className="sec-h">{m.record_tied()}</h4>
       {shown.map((g) => (
         <Group
           key={`${g.typeId}:${g.field}`}
@@ -120,7 +121,7 @@ function Group({
   start: boolean;
   onForm: (type: Type, field: string) => void;
 }>) {
-  const { submit } = useConsole();
+  const { submit, structure } = useConsole();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -210,10 +211,13 @@ function Group({
                   })
                 }
               >
-                <span className="lh-t">{title}</span>
-                {placed && e.values[placed.key] ? (
-                  <small className="num">{formatWhen(String(e.values[placed.key]))}</small>
-                ) : null}
+                <Mark worn={wornByType(structure, type)} />
+                <span className="lh-w">
+                  <span className="lh-t">{title}</span>
+                  {placed && e.values[placed.key] ? (
+                    <small className="num">{formatWhen(String(e.values[placed.key]))}</small>
+                  ) : null}
+                </span>
                 <Icon name="i-chev" />
               </button>
               {stage?.kind === 'choice' ? (

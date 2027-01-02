@@ -79,6 +79,20 @@ export interface Worn {
 }
 export const firstLetter = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '';
 
+/** Words that name nothing by themselves are skipped while another stays: « Salle des Tilleuls », ST. */
+export function initialsOf(name: string): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const proper = words.filter((w) => !/^\p{Ll}/u.test(w));
+  return (proper.length ? proper : words).slice(0, 2).map(firstLetter).join('');
+}
+/** Whether a list names people or businesses: its picture says so, or how to reach them (spec 142). */
+export const namesSomeone = (
+  list: { id: string; name: string; fields: { kind: string; format?: string | undefined }[] },
+  looks: Looks = {},
+): boolean =>
+  lookOf(list.name, looks, list.id).icons[0] === 'people' ||
+  list.fields.some((f) => f.kind === 'text' && (f.format === 'email' || f.format === 'phone'));
+
 interface Topic {
   name: string;
   icon: string | null;

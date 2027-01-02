@@ -85,6 +85,20 @@ describe('a dashboard that composes itself (spec 088)', () => {
     expect(new Set(cards.map(cardType))).toEqual(new Set([spent.id, todo.id]));
     expect(cardType(cards[0]!)).toBe(spent.id);
   });
+  it('E1: draws what comes next along the whole width, right after the figures, and leaves no hole', () => {
+    const due = [entry(todo, { due: '2027-01-03' }), entry(todo, { due: '2027-01-09' })];
+    const wide = { s: 2, m: 3, w: 4, l: 6 };
+    for (const entries of [due, [...spending, ...due]]) {
+      const cards = proposeBlocks([todo, spent], entries, TODAY);
+      expect(cards.find((c) => say(c) === 'coming')?.size).toBe('l');
+      let row = 0;
+      for (const c of cards) {
+        row = row === 6 ? 0 : row;
+        expect((row += wide[c.size])).toBeLessThanOrEqual(6);
+      }
+      expect(row).toBe(6);
+    }
+  });
   it('T2: never proposes what has nothing to show; without any entry, the fields are enough', () => {
     const one = [spending[0]!];
     expect(proposeBlocks([spent], one, TODAY).map(say)).not.toContain('line sum on');
