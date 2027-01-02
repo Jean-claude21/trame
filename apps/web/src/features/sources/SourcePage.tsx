@@ -5,7 +5,10 @@ import { errorText } from '@/account/errors.ts';
 import { call } from '@/shared/data/api.ts';
 import { canApply } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-import type { Source } from '@/features/follows/index.ts';
+import { sourceName, type Source } from '@/shared/data/sources.ts';
+import { Pin } from '@/shared/ui/Pin.tsx';
+import { sourcePin, useToolPins } from '@/shared/ui/pins.ts';
+import { forgetPlaces } from './TopicPlaces.tsx';
 import { formatDate, formatMoney } from '@/shared/words/format.ts';
 import { PageHead } from '@/shared/ui/PageHead.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -28,10 +31,13 @@ export function SourcePage({
   const [entering, setEntering] = useState(false);
   const [closing, setClosing] = useState('');
   const [version, setVersion] = useState(0);
+  const pins = useToolPins();
+  const key = sourcePin(tool);
   const again = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     let here = true;
+    forgetPlaces(tool);
     void (async () => {
       const { sources } = await call<{ sources: Source[] }>('GET', '/v1/me/sources');
       const mine = sources.find((s) => s.id === tool && s.signsIn) ?? null;
@@ -68,7 +74,11 @@ export function SourcePage({
   const first = source && !source.opened.length;
   return (
     <>
-      <PageHead title={source?.name ?? m.source_title()} />
+      <PageHead title={sourceName(tool)}>
+        {source?.opened.length ? (
+          <Pin on={pins.on(key)} name={source.name} onPin={() => pins.toggle(key)} />
+        ) : null}
+      </PageHead>
       <div className="pb source">
         <Link
           className="btn sm source-back"

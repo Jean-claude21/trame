@@ -3316,7 +3316,7 @@
   "mail_sending": "Sending…",
   "mail_schedule": "Schedule sending",
   "mail_later": "Schedule",
-  "mail_now": "Send now instead",
+  "mail_now": "Where your mail stands",
   "mail_left": "Sent from {box}",
   "mail_will_leave": "Will leave on {when} from {box}",
   "mail_add": "Add a mailbox",
@@ -4129,5 +4129,38 @@
   "same_parted": "Taken apart: each has its entry.",
   "error_source_late": "The page stayed open too long. Start again.",
   "error_source_declined": "You did not agree: nothing is open.",
-  "error_source_refused": "The bank did not finish opening. Try again in a moment."
+  "error_source_refused": "The bank did not finish opening. Try again in a moment.",
+  "source_bank": "Bank",
+  "source_silent": "{name} does not answer",
+  "mail_now_answer": "to answer",
+  "mail_now_later": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "planned to leave",
+        "countPlural=other": "planned to leave"
+      }
+    }
+  ],
+  "mail_now_boxes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "mailbox open",
+        "countPlural=other": "mailboxes open"
+      }
+    }
+  ],
+  "mail_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} message to answer",
+        "countPlural=other": "{count} messages to answer"
+      }
+    }
+  ]
 }

@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { call } from '@/shared/data/api.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-import type { Follow, Source } from '@/features/follows/index.ts';
+import type { Follow } from '@/features/follows/index.ts';
+import type { Source } from '@/shared/data/sources.ts';
 import * as m from '@/paraglide/messages.js';
 import type { Place } from './places.ts';
 

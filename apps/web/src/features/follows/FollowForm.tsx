@@ -3,7 +3,8 @@ import { BRANDS, Icon } from '@trame/design';
 import * as m from '@/paraglide/messages.js';
 import { call } from '@/shared/data/api.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-import type { Follow, FollowWay, Source } from './follows.ts';
+import type { Follow, FollowWay } from './follows.ts';
+import type { Source } from '@/shared/data/sources.ts';
 
 interface Look {
   items: { id: string; values: Record<string, unknown> }[];

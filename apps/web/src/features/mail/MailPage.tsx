@@ -93,6 +93,12 @@ export function MailPage({ mail }: Readonly<{ mail: Mail }>) {
     list.map((i) => (
       <MailRow key={i.id} item={i} box={boxOf(i.box)} open={shown.add === `mail:${i.id}`} />
     ));
+  const waiting = mail.items.filter((i) => i.kind === 'reply' && i.state !== 'done').length;
+  const opened = mail.boxes.filter(isOpen).length;
+  const go = (to: Tab) => {
+    setTab(to);
+    setFound(null);
+  };
   const TABS: [Tab, string][] = [
     ['main', m.mail_tab_main()],
     ['tied', m.mail_tab_tied()],
@@ -209,6 +215,20 @@ export function MailPage({ mail }: Readonly<{ mail: Mail }>) {
           <span>{m.mail_write()}</span>
         </button>
       </PageHead>
+      <div className="mail-now" role="group" aria-label={m.mail_now()}>
+        <button type="button" onClick={() => go('main')}>
+          <b>{waiting}</b>
+          <span>{m.mail_now_answer()}</span>
+        </button>
+        <button type="button" onClick={() => go('sent')}>
+          <b>{mail.scheduled.length}</b>
+          <span>{m.mail_now_later({ count: mail.scheduled.length })}</span>
+        </button>
+        <button type="button" onClick={() => open('mail-boxes')}>
+          <b>{opened}</b>
+          <span>{m.mail_now_boxes({ count: opened })}</span>
+        </button>
+      </div>
       <div className="vtabs" role="tablist" aria-label={m.nav_mail()}>
         {TABS.map(([key, name]) => (
           <button
@@ -217,10 +237,7 @@ export function MailPage({ mail }: Readonly<{ mail: Mail }>) {
             type="button"
             role="tab"
             aria-selected={tab === key}
-            onClick={() => {
-              setTab(key);
-              setFound(null);
-            }}
+            onClick={() => go(key)}
           >
             {name}
           </button>

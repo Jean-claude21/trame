@@ -17,7 +17,11 @@ interface Look {
 }
 
 /** The latest of a place, by day: read there, shown here, kept nowhere. */
-export function Moves({ tool, place }: Readonly<{ tool: string; place: Place }>) {
+export function Moves({
+  tool,
+  place,
+  few,
+}: Readonly<{ tool: string; place: Place; few?: boolean }>) {
   const [look, setLook] = useState<Look | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [all, setAll] = useState(false);
@@ -48,7 +52,7 @@ export function Moves({ tool, place }: Readonly<{ tool: string; place: Place }>)
   const sorted = [...look.items].sort((a, b) =>
     String(b.values[date] ?? '').localeCompare(String(a.values[date] ?? '')),
   );
-  const shown = all ? sorted : sorted.slice(0, 20);
+  const shown = all ? sorted : sorted.slice(0, few ? 5 : 20);
   const days = [...new Set(shown.map((i) => String(i.values[date] ?? '').slice(0, 10)))];
   if (!sorted.length) return <p className="muted">{m.source_empty()}</p>;
   return (
