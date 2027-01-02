@@ -29,7 +29,7 @@ import {
   calendarTool,
   type Calendar,
 } from '@trame/calendar';
-import { startSync, syncRoutes } from '@trame/sync';
+import { closeAll, startSync, syncRoutes } from '@trame/sync';
 import { followedTools } from './syncing.ts';
 import { googleCalendar } from '@trame/adapter-google-calendar';
 import { askInside, connectorRoutes, type ConnectorDeps, type SeenFile } from '@trame/connector';
@@ -71,7 +71,7 @@ import { dayRoutes, myDay } from '@trame/day';
 import { skillsRoutes } from '@trame/skills';
 import { rulesRoutes, startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, worksRoutes, type WorksDeps } from '@trame/works';
-import { startLearning, understandingRoutes } from '@trame/understanding';
+import { fitFields, startLearning, understandingRoutes } from '@trame/understanding';
 import { answerTouched, ideasRoutes, seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   checkLimit,
@@ -344,6 +344,9 @@ const tools: Tools = {
 // A list and a place of a tool go together (spec 110): after each write, at an opening, on the hour, or
 // when the service says so.
 const syncVault = config.TRAME_SECRETS_KEY ? sealing(config.TRAME_SECRETS_KEY) : null;
+/** A key kept on one line in the settings, or as it is in its file. */
+const pemOf = (key?: string) =>
+  key && !key.includes('-----') ? Buffer.from(key, 'base64').toString() : key;
 const syncDeps = db
   ? {
       db,
@@ -351,8 +354,16 @@ const syncDeps = db
       publicUrl: config.TRAME_PUBLIC_URL,
       tools: [
         ...calendarTool(db, calendar, 'Google Agenda'),
-        ...followedTools(db, tools, syncVault, !googleClient && config.NODE_ENV !== 'production'),
+        ...followedTools(db, tools, syncVault, !googleClient && config.NODE_ENV !== 'production', {
+          app: config.TRAME_BANK_APP,
+          key: pemOf(config.TRAME_BANK_KEY),
+        }),
       ],
+      // Which field takes what, when the rules cannot tell; the person confirms it.
+      fit: (account: Account, ask: Parameters<typeof fitFields>[2]) =>
+        assistant?.brain
+          ? fitFields((read) => readAlone(assistant, read), account, ask)
+          : Promise.resolve({}),
       onError: (error: unknown) => log.error('sync failed', { error }),
     }
   : null;
@@ -778,6 +789,8 @@ const features = db
         publicUrl: config.TRAME_PUBLIC_URL,
         leave: async (account) => {
           await calendarDisconnect(db, calendar, account);
+          // Their banks are closed there too.
+          if (syncDeps) await closeAll(syncDeps, account.id);
           // Their machine goes with them, and every sign-in it kept.
           if (browser) await eraseBrowser(browser, account.id);
           if (computer) await eraseComputer(computer, account.id, true);

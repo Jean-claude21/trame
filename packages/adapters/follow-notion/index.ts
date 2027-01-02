@@ -6,7 +6,7 @@ import { Client, type GetDataSourceResponse, type PageObjectResponse } from '@no
  */
 type Value = string | number | boolean | string[] | null;
 type Values = Record<string, Value>;
-type Kind = 'text' | 'date' | 'number' | 'choice' | 'checkbox';
+type Kind = 'text' | 'date' | 'number' | 'money' | 'choice' | 'checkbox';
 interface Detail {
   key: string;
   label: string;

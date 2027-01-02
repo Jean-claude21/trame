@@ -8,7 +8,7 @@ export type Values = Record<string, Value>;
 export interface Detail {
   key: string;
   label: string;
-  kind: 'text' | 'date' | 'number' | 'choice' | 'checkbox';
+  kind: 'text' | 'date' | 'number' | 'money' | 'choice' | 'checkbox';
   /** What the field needs beside its kind: options, hours, a long text, a web address. */
   settings?: Record<string, unknown>;
   /** Never written there: computed, or the tool's own. */
@@ -18,7 +18,13 @@ export interface Detail {
 export interface Place {
   id: string;
   name: string;
+  /** What it holds now, when a place has a figure of its own. */
+  figure?: { value: number; unit: string } | undefined;
+  /** Halves of it that can be followed alone, each with its own id. */
+  parts?: { id: string; name: string }[] | undefined;
 }
+/** The person behind a read, as their browser says it; without it, nobody is there. */
+export type Asker = Record<string, string>;
 /** One original, as read there. */
 export interface Item {
   id: string;
@@ -40,6 +46,11 @@ export interface Reading {
   now: number;
   /** What is already followed there, as it was last read. */
   known: Map<string, Values>;
+  /** Nothing older than this day is asked for. */
+  since?: string | null;
+  /** True for a look: what is not final yet may show. */
+  look?: true;
+  asker?: Asker | undefined;
 }
 export interface Writing {
   follow: string;
@@ -60,7 +71,7 @@ export interface Writing {
  * tool gave one.
  */
 export interface Translation {
-  places(access: string): Promise<Place[]>;
+  places(access: string, asker?: Asker, locale?: 'fr' | 'en'): Promise<Place[]>;
   details(access: string, place: string, locale: 'fr' | 'en'): Promise<Detail[]>;
   /** What changed since `cursor`. `whole`: every item there is; those left out are gone. */
   changes(
@@ -73,6 +84,8 @@ export interface Translation {
   remove?(access: string, place: string, item: string): Promise<void>;
   /** Whether these values have a place there at all: an event needs a date. */
   holds?(values: Values, known: boolean, now: number): boolean;
+  /** An entry already here may be the same thing: how it is known, and what the tool decides then. */
+  meets?: Meets;
   /** Gone there, an entry born here stays and loses these details only. */
   clears?: string[];
   watch?(
@@ -84,6 +97,41 @@ export interface Translation {
   hookToken?(headers: Headers): string | null;
 }
 
+/** How two proofs are one thing: the same figure, days close enough, and names that agree. */
+export interface Meets {
+  same: string;
+  near: { key: string; days: number };
+  like: string;
+  /** The tool has the last word on these; the person on the rest. */
+  decides: string[];
+}
+
+/** Something a person may open in a tool: one bank among many. */
+export interface Choice {
+  id: string;
+  name: string;
+}
+export interface Opened {
+  id: string;
+  name: string;
+  /** The day the agreement ends. */
+  until: string;
+}
+/** A tool opened on its own page: the person picks, agrees there, and comes back. */
+export interface SignIn {
+  /** Where it sends the person back, as registered there. */
+  back: string;
+  regions(): Promise<string[]>;
+  choices(region: string): Promise<Choice[]>;
+  /** The address of its page. */
+  begin(ask: { choice: string; state: string; back: string; locale: string }): Promise<string>;
+  /** The access kept from now on, with what it already opened. */
+  finish(code: string, access: string | null): Promise<string>;
+  opened(access: string): Opened[];
+  /** Closes one there; null when nothing is left open. */
+  close(access: string, id: string): Promise<string | null>;
+}
+
 /** A tool that can be followed, and how a person's access to it is found. */
 export interface Followed {
   id: string;
@@ -91,6 +139,12 @@ export interface Followed {
   translation: Translation;
   /** A living access; refuses with `follow_closed` when the person must connect it first. */
   access(accountId: string): Promise<string>;
+  /** Opened on its own page. */
+  signIn?: SignIn;
+  /** Read only a few times a day while the person is away: the tool allows no more. */
+  rests?: true;
+  /** What it brings has a day: the person says from when. */
+  dated?: true;
   /** Opened with a key the person makes there, at this address. */
   keyAt?: string;
   /** Kept out of the list of tools to follow: it has its own screen. */
@@ -115,6 +169,17 @@ export const FollowInput = z.object({
   /** The new list's name; the place's without. */
   name: z.string().trim().min(1).max(60).optional(),
   timeZone: z.string().min(1).max(64).default('UTC'),
+  since: z.iso.date().optional(),
+});
+export const FitInput = z.object({
+  space: z.uuid(),
+  place: z.string().min(1).max(300),
+  type: z.uuid(),
+});
+/** One of the entries it may be, or « new »: another thing. */
+export const SameInput = z.object({
+  item: z.string().min(1).max(300),
+  answer: z.union([z.uuid(), z.literal('new')]),
 });
 export const SettleInput = z.object({
   entry: z.uuid(),

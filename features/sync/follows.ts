@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { AppError, withAccount, withSystem, type Database } from '@trame/platform';
+import { AppError, withAccount, withSystem } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { listEntries, submitChange } from '@trame/entries';
 import { requireRole } from '@trame/spaces';
@@ -9,14 +9,19 @@ import {
   keyFor,
   REFERENCE,
   SettleInput,
+  SameInput,
   StopInput,
+  type Asker,
   type Detail,
   type Item,
+  type Opened,
   type Place,
   type Value,
   type Way,
 } from './domain.ts';
 import { closeDoor } from './doors.ts';
+import { fits } from './fit.ts';
+import { sealKey } from './keys.ts';
 import {
   detailsOf,
   FOLLOW,
@@ -28,8 +33,6 @@ import {
   type Original,
   type SyncDeps,
 } from './engine.ts';
-
-const keyContext = (account: string, tool: string) => `follow-key:${account}:${tool}`;
 
 /** A follow as its person sees it. */
 export interface FollowSeen {
@@ -46,6 +49,8 @@ export interface FollowSeen {
   problemAt: string | null;
   /** How many details wait for the person's choice. */
   toSettle: number;
+  /** How many things may already be there, and wait for the person's word. */
+  toSay: number;
 }
 export interface Clash {
   follow: string;
@@ -81,9 +86,10 @@ export async function listFollows(
   tool?: string,
 ): Promise<FollowSeen[]> {
   const rows = await withAccount(deps.db, account.id, (c) =>
-    c.query<Follow & { toSettle: number }>(
+    c.query<Follow & { toSettle: number; toSay: number }>(
       `select ${FOLLOW}, (select coalesce(sum(cardinality(o.clashes)), 0)::int from originals o
-         where o.follow_id = follows.id and o.state = 'live') as "toSettle"
+         where o.follow_id = follows.id and o.state = 'live') as "toSettle",
+         (select count(*)::int from doubts d where d.follow_id = follows.id and d.answer is null) as "toSay"
        from follows where account_id = $1 and stopped_at is null order by created_at`,
       [account.id],
     ),
@@ -105,6 +111,7 @@ export async function listFollows(
         problem: f.problem,
         problemAt: f.problemAt?.toISOString() ?? null,
         toSettle: f.toSettle,
+        toSay: f.toSay,
       },
     ];
   });
@@ -123,6 +130,12 @@ export async function listSources(deps: SyncDeps, account: Account) {
           () => false,
         ),
         keyAt: t.keyAt ?? null,
+        /** Opened on its own page, and what it already opened. */
+        signsIn: Boolean(t.signIn),
+        opened: t.signIn
+          ? await t.access(account.id).then(t.signIn.opened, (): Opened[] => [])
+          : [],
+        dated: t.dated ?? false,
         /** Whether it can receive what changes here. */
         receives: Boolean(t.translation.write),
       })),
@@ -139,9 +152,16 @@ const said = async <T>(ask: Promise<T>): Promise<T> => {
   }
 };
 
-export async function placesOf(deps: SyncDeps, account: Account, id: string): Promise<Place[]> {
+export async function placesOf(
+  deps: SyncDeps,
+  account: Account,
+  id: string,
+  asker?: Asker,
+): Promise<Place[]> {
   const tool = toolOf(deps, id);
-  return said((async () => tool.translation.places(await tool.access(account.id)))());
+  return said(
+    (async () => tool.translation.places(await tool.access(account.id), asker, account.locale))(),
+  );
 }
 
 /** A look: what the place holds now, read there and kept nowhere. */
@@ -150,6 +170,7 @@ export async function lookAt(
   account: Account,
   id: string,
   place: string,
+  asker?: Asker,
 ): Promise<{ details: Detail[]; items: Omit<Item, 'gone'>[] }> {
   const tool = toolOf(deps, id);
   return said(
@@ -163,6 +184,8 @@ export async function lookAt(
         timeZone: 'UTC',
         now: (deps.now ?? Date.now)(),
         known: new Map(),
+        look: true,
+        asker,
       });
       return {
         details,
@@ -190,49 +213,24 @@ export async function keepKey(
     const code = problemOf(error);
     throw new AppError(code === 'follow_unreachable' ? code : 'follow_key_wrong', 400);
   });
-  const sealed = deps.vault.seal(key.trim(), keyContext(account.id, id));
-  await withSystem(deps.db, (c) =>
-    c.query(
-      `insert into follow_keys (account_id, tool, sealed) values ($1, $2, $3)
-       on conflict (account_id, tool) do update set sealed = excluded.sealed`,
-      [account.id, id, sealed],
-    ),
-  );
+  await sealKey(deps, account.id, id, key.trim());
 }
 export async function dropKey(deps: SyncDeps, account: Account, id: string): Promise<void> {
   await withSystem(deps.db, (c) =>
     c.query('delete from follow_keys where account_id = $1 and tool = $2', [account.id, id]),
   );
 }
-/** The way in of a tool opened with the person's key. */
-export const byKey =
-  (db: Database, vault: SyncDeps['vault'], tool: string) =>
-  async (accountId: string): Promise<string> => {
-    const row = await withSystem(
-      db,
-      async (c) =>
-        (
-          await c.query<{ sealed: string }>(
-            'select sealed from follow_keys where account_id = $1 and tool = $2',
-            [accountId, tool],
-          )
-        ).rows[0],
-    );
-    if (!row || !vault) throw new AppError('follow_closed', 409);
-    return vault.open(row.sealed, keyContext(accountId, tool));
-  };
-
 /** The list's fields that hold these details: as said, else by the same name and kind. */
 function pairUp(details: Detail[], fields: Field[], given?: Record<string, string>) {
   const pairs: Record<string, string> = {};
   const taken = new Set<string>();
   for (const d of details) {
-    const fits = (f: Field) => f.kind === d.kind && !taken.has(f.key);
+    const free = (f: Field) => fits(d, f) && !taken.has(f.key);
     const field = given
-      ? fields.find((f) => f.key === given[d.key] && fits(f))
+      ? fields.find((f) => f.key === given[d.key] && free(f))
       : d.key === 'title'
         ? fields.find((f) => f.key === 'title')
-        : fields.find((f) => fits(f) && f.label.toLowerCase() === d.label.toLowerCase());
+        : fields.find((f) => free(f) && f.label.toLowerCase() === d.label.toLowerCase());
     if (!field) {
       if (given?.[d.key]) throw new AppError('invalid_sync', 400, { detail: d.key });
       continue;
@@ -256,6 +254,7 @@ export async function startFollow(
   deps: SyncDeps,
   account: Account,
   input: unknown,
+  asker?: Asker,
 ): Promise<FollowSeen> {
   const parsed = FollowInput.safeParse(input);
   if (!parsed.success)
@@ -267,10 +266,14 @@ export async function startFollow(
   const { place, details } = await said(
     (async () => {
       const access = await tool.access(account.id);
-      const found = (await tool.translation.places(access)).find((p) => p.id === ask.place);
+      const all = (await tool.translation.places(access, asker, account.locale)).flatMap((p) => [
+        p,
+        ...(p.parts ?? []),
+      ]);
+      const found = all.find((p) => p.id === ask.place);
       if (!found) throw new AppError('follow_place_gone', 404);
-      const all = await detailsOf(tool, access, found.id, account.locale);
-      return { place: found, details: ask.way === 'reference' ? REFERENCE(all) : all };
+      const whole = await detailsOf(tool, access, found.id, account.locale);
+      return { place: found, details: ask.way === 'reference' ? REFERENCE(whole) : whole };
     })(),
   );
   const structure = await readStructure(deps.db, account, ask.space);
@@ -322,9 +325,10 @@ export async function startFollow(
     brings: true,
     fields,
     timeZone: ask.timeZone,
+    since: ask.since,
   });
   if (!id) throw new AppError('sync_exists', 409);
-  await runFollow(deps, id);
+  await runFollow(deps, id, asker);
   return (await listFollows(deps, account)).find((f) => f.id === id)!;
 }
 
@@ -342,6 +346,7 @@ export async function keep(
     brings: boolean;
     fields: Record<string, string>;
     timeZone: string;
+    since?: string | undefined;
   },
 ): Promise<string | null> {
   const row = await withSystem(
@@ -350,11 +355,11 @@ export async function keep(
       (
         await c.query<{ id: string }>(
           `insert into follows
-             (account_id, space_id, type_id, tool, place, place_name, way, sends, brings, fields, time_zone)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             (account_id, space_id, type_id, tool, place, place_name, way, sends, brings, fields, time_zone, since)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            on conflict (account_id, type_id, tool, place) do update set
              place_name = excluded.place_name, way = excluded.way, sends = excluded.sends,
-             brings = excluded.brings, fields = excluded.fields, time_zone = excluded.time_zone,
+             brings = excluded.brings, fields = excluded.fields, time_zone = excluded.time_zone, since = excluded.since,
              stopped_at = null, cursor = null, last_at = null, problem = null, problem_at = null
            where follows.stopped_at is not null returning id`,
           [
@@ -369,6 +374,7 @@ export async function keep(
             f.brings,
             JSON.stringify(f.fields),
             f.timeZone,
+            f.since ?? null,
           ],
         )
       ).rows[0],
@@ -519,8 +525,15 @@ export async function settle(
 /** Where an entry comes from: its tool, its address there, and whether it still is there. */
 export async function originOf(deps: SyncDeps, account: Account, entry: string) {
   const rows = await withAccount(deps.db, account.id, (c) =>
-    c.query<{ tool: string; link: string | null; state: string; place: string }>(
-      `select f.tool, o.link, o.state, f.place_name as place
+    c.query<{
+      follow: string;
+      tool: string;
+      link: string | null;
+      state: string;
+      place: string;
+      born: string;
+    }>(
+      `select f.id as follow, o.born, f.tool, o.link, o.state, f.place_name as place
        from originals o join follows f on f.id = o.follow_id
        where o.entry_id = $1 and f.account_id = $2 and f.stopped_at is null`,
       [entry, account.id],
@@ -532,11 +545,147 @@ export async function originOf(deps: SyncDeps, account: Account, entry: string) 
     place: r.place,
     link: r.link,
     gone: r.state === 'gone',
+    follow: r.follow,
+    /** Two proofs joined in one entry: it can be taken apart. */
+    joined:
+      r.born === 'here' && Boolean(deps.tools.find((t) => t.id === r.tool)?.translation.meets),
   }));
 }
 
 /** One of this person's follows, brought up to date now. */
-export async function runMine(deps: SyncDeps, account: Account, id: string): Promise<void> {
+export async function runMine(
+  deps: SyncDeps,
+  account: Account,
+  id: string,
+  asker?: Asker,
+): Promise<void> {
   await own(deps, account, id);
+  await runFollow(deps, id, asker);
+}
+
+/** Something there that may be an entry already here. */
+export interface Same {
+  follow: string;
+  tool: string;
+  item: string;
+  /** What the tool says of it, under the names of the list's fields. */
+  there: { label: string; value: Value }[];
+  entries: { id: string; title: string; values: { label: string; value: Value }[] }[];
+}
+
+/** What waits for « the same one » or « another »: both sides, side by side. */
+export async function listSames(deps: SyncDeps, account: Account): Promise<Same[]> {
+  const rows = (
+    await withAccount(deps.db, account.id, (c) =>
+      c.query<{
+        item: string;
+        seen: Record<string, Value>;
+        entries: string[];
+        follow: string;
+        space: string;
+        type: string;
+        tool: string;
+        fields: Record<string, string>;
+      }>(
+        `select d.item, d.seen, d.entries, f.id as follow, f.space_id as space, f.type_id as type,
+           f.tool, f.fields
+         from doubts d join follows f on f.id = d.follow_id
+         where f.account_id = $1 and f.stopped_at is null and d.answer is null
+         order by d.created_at limit 100`,
+        [account.id],
+      ),
+    )
+  ).rows;
+  const out: Same[] = [];
+  for (const typeId of new Set(rows.map((r) => r.type))) {
+    const mine = rows.filter((r) => r.type === typeId);
+    try {
+      const space = mine[0]!.space;
+      const type = (await readStructure(deps.db, account, space)).types.find(
+        (t) => t.id === typeId,
+      );
+      if (!type) continue;
+      const entries = await listEntries(deps.db, account, space, { type: typeId, limit: 5000 });
+      for (const r of mine) {
+        const shown = Object.entries(r.fields).flatMap(([key, field]) => {
+          const f = type.fields.find((x) => x.key === field);
+          return f && r.seen[key] != null && r.seen[key] !== '' ? [{ key, f }] : [];
+        });
+        const here = entries.filter((e) => r.entries.includes(e.id));
+        if (!here.length) continue;
+        out.push({
+          follow: r.follow,
+          tool: deps.tools.find((t) => t.id === r.tool)?.name ?? r.tool,
+          item: r.item,
+          there: shown.map(({ key, f }) => ({ label: f.label, value: r.seen[key]! })),
+          entries: here.map((e) => ({
+            id: e.id,
+            title: String(e.values.title ?? ''),
+            values: shown.map(({ f }) => {
+              const value = e.values[f.key] ?? null;
+              const amount = (value as { amount?: unknown } | null)?.amount;
+              return {
+                label: f.label,
+                value: (amount === undefined ? value : Number(amount)) as Value,
+              };
+            }),
+          })),
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+    }
+  }
+  return out;
+}
+
+/** The same one, or another: applied at once, and never asked again. */
+export async function saySame(
+  deps: SyncDeps,
+  account: Account,
+  id: string,
+  input: unknown,
+): Promise<void> {
+  const parsed = SameInput.safeParse(input);
+  if (!parsed.success) throw new AppError('invalid_sync', 400);
+  const { item, answer } = parsed.data;
+  const row = await own(deps, account, id);
+  await requireRole(deps.db, account.id, row.spaceId, 'apply');
+  const done = await withSystem(deps.db, (c) =>
+    c.query(
+      `update doubts set answer = $3 where follow_id = $1 and item = $2 and answer is null
+         and ($3 = 'new' or $3::text = any(entries::text[]))`,
+      [id, item, answer],
+    ),
+  );
+  if (!done.rowCount) throw new AppError('sync_settled', 409);
+  await runFollow(deps, id);
+}
+
+/** Two things joined by mistake: the tool's own gets its entry, and they are never joined again. */
+export async function partOne(
+  deps: SyncDeps,
+  account: Account,
+  id: string,
+  entry: string,
+): Promise<void> {
+  const row = await own(deps, account, id);
+  await requireRole(deps.db, account.id, row.spaceId, 'apply');
+  const done = await withSystem(deps.db, async (c) => {
+    const gone = await c.query<{ item: string; link: string | null; seen: unknown }>(
+      `delete from originals where follow_id = $1 and entry_id::text = $2 and born = 'here'
+       returning item, link, seen`,
+      [id, entry],
+    );
+    const o = gone.rows[0];
+    if (!o) return false;
+    await c.query(
+      `insert into doubts (follow_id, item, link, seen, answer) values ($1, $2, $3, $4, 'new')
+       on conflict (follow_id, item) do update set answer = 'new', seen = excluded.seen`,
+      [id, o.item, o.link, JSON.stringify(o.seen)],
+    );
+    return true;
+  });
+  if (!done) throw new AppError('sync_settled', 409);
   await runFollow(deps, id);
 }

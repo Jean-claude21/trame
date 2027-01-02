@@ -74,6 +74,9 @@ importers:
       '@trame/adapter-dev-mailer':
         specifier: workspace:*
         version: link:../../packages/adapters/dev-mailer
+      '@trame/adapter-follow-bank':
+        specifier: workspace:*
+        version: link:../../packages/adapters/follow-bank
       '@trame/adapter-follow-google':
         specifier: workspace:*
         version: link:../../packages/adapters/follow-google
@@ -1505,6 +1508,8 @@ importers:
   packages/adapters/chariow: {}
 
   packages/adapters/dev-mailer: {}
+
+  packages/adapters/follow-bank: {}
 
   packages/adapters/follow-google: {}
 

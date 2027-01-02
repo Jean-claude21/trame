@@ -16,7 +16,7 @@ interface Writing {
   values: Values;
   changed: string[];
 }
-type Kind = 'text' | 'date' | 'number' | 'choice' | 'checkbox';
+type Kind = 'text' | 'date' | 'number' | 'money' | 'choice' | 'checkbox';
 interface Detail {
   key: string;
   label: string;

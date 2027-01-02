@@ -26,7 +26,7 @@ export type Reader = (ask: {
   accountId: string;
   instructions: string;
   text: string;
-  tool: typeof TELL_MEANING;
+  tool: { name: string; description: string; schema: Record<string, unknown> };
 }) => Promise<Record<string, unknown> | null>;
 
 export interface LearnDeps {
