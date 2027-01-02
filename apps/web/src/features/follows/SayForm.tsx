@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import * as m from '@/paraglide/messages.js';
 import { call } from '@/shared/data/api.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
@@ -31,6 +31,12 @@ export function SayForm({
   const [called, setCalled] = useState(name);
   const [is, setIs] = useState(sort ?? '');
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // Opened by a touch on its line: all of it must be seen, above the bar at the foot.
+  const opened = Boolean(onCancel);
+  useEffect(() => {
+    if (opened) form.current?.scrollIntoView({ block: 'nearest' });
+  }, [opened]);
   async function keep(word: { name: string | null; sort: string | null }) {
     setBusy(true);
     try {
@@ -51,7 +57,7 @@ export function SayForm({
     void keep({ name: typed && typed !== name ? typed : (said?.name ?? null), sort: is || null });
   }
   return (
-    <form className="say" onSubmit={submit}>
+    <form className="say" ref={form} onSubmit={submit}>
       <label className="field">
         <span>{m.say_name()}</span>
         <input

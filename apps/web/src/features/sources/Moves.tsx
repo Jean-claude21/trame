@@ -155,7 +155,7 @@ function MoveLine({
       <span>
         {name}
         {line.values.waiting ? <small>{m.source_waiting()}</small> : null}
-        {line.unclear ? <small className="ask">{m.source_unclear()}</small> : null}
+        {line.unclear ? <small className="tosay">{m.source_unclear()}</small> : null}
         {sort && !line.unclear && !PLAIN(sorts, line) ? <small>{sort.name}</small> : null}
         {note ? <em>{note}</em> : null}
       </span>
