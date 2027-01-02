@@ -46,6 +46,8 @@ export function DriveAlert({ drive }: Readonly<{ drive: DriveStatus | null }>) {
  */
 export function useDrop(handlers: {
   app?: string | undefined;
+  /** The kinds offered first; a phone then offers its camera. */
+  accept?: string;
   onUpload: (upload: string, name: string) => Promise<void> | void;
   onDuplicate: (file: string, name: string) => Promise<void> | void;
 }) {
@@ -68,6 +70,7 @@ export function useDrop(handlers: {
     <input
       ref={input}
       type="file"
+      accept={handlers.accept}
       hidden
       onChange={(e) => {
         const file = e.target.files?.[0];

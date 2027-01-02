@@ -37,11 +37,17 @@ export function LinkedHere({
   const navigate = useNavigate();
   const [opened, setOpened] = useState<string[]>([]);
   const may = writes && canPropose(space.role);
-  const known = groups.filter((g) => typeById(structure, g.typeId));
+  // The parts of an amount are on its receipt (spec 140).
+  const asParts = (type: Type | null, key: string) =>
+    type?.fields.some((f) => f.key === key && f.kind === 'link' && f.parts) ?? false;
+  const known = groups.filter((g) => {
+    const type = typeById(structure, g.typeId);
+    return type && !asParts(type, g.field);
+  });
   // Links that could point here and hold nothing yet.
   const others = structure.types.flatMap((type) =>
     type.fields
-      .filter((f): f is LinkField => f.kind === 'link' && f.target === typeId)
+      .filter((f): f is LinkField => f.kind === 'link' && f.target === typeId && !f.parts)
       .filter((f) => !known.some((g) => g.typeId === type.id && g.field === f.key))
       .map((field) => ({ type, field, key: `${type.id}:${field.key}` })),
   );

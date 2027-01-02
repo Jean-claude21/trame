@@ -10,7 +10,7 @@ import { readyRoutes } from '@trame/ready';
 import { structureRoutes } from '@trame/structure';
 import { entriesRoutes, submitChange } from '@trame/entries';
 import { accessRoutes } from '@trame/access';
-import { filesRoutes } from '@trame/files';
+import { fileContent, filesRoutes, keepWords, readFile } from '@trame/files';
 import {
   calendarDisconnect,
   calendarEvents,
@@ -32,7 +32,13 @@ import { dayRoutes } from '@trame/day';
 import { skillsRoutes } from '@trame/skills';
 import { rulesRoutes, type RulesDeps } from '@trame/rules';
 import { worksRoutes, type WorksDeps } from '@trame/works';
-import { pictureNames, readRights, startLearning, understandingRoutes } from '@trame/understanding';
+import {
+  partsIn,
+  pictureNames,
+  readRights,
+  startLearning,
+  understandingRoutes,
+} from '@trame/understanding';
 import { answerTouched, ideasRoutes, type IdeasDeps } from '@trame/ideas';
 import {
   assistantRoutes,
@@ -225,7 +231,23 @@ export function setupRoutes(parts: Parts) {
       publicUrl: config.TRAME_PUBLIC_URL,
       admins: config.TRAME_ADMINS,
     }),
-    understandingRoutes({ db, wrote: learning?.wrote }),
+    understandingRoutes({
+      db,
+      wrote: learning?.wrote,
+      parts: assistant?.brain
+        ? async (account, space, file) => {
+            // Its own words when it has some; a photo or a scan is looked at.
+            const { text } = await readFile(db, account, space, file);
+            let words: string | null = text;
+            if (text.trim().length < 20) {
+              const original = await fileContent(db, originals, account, space, file);
+              words = (await connector.see?.(account, original)) ?? null;
+              if (words) await keepWords(db, account, space, file, words);
+            }
+            return partsIn((ask) => readAlone(assistant, ask), account, words ?? '');
+          }
+        : undefined,
+    }),
     dayRoutes({
       db,
       events: async ({ accountId, day, timeZone }) => {

@@ -57,5 +57,11 @@ describe('a limit, as an assistant reads it (spec 138)', () => {
       noticeLine('Look', list, t.type.fields, t.entries, '2027-01-11', null);
     expect(line(mine)).toBe('Look (1): x 8 twice around 2027-01-09');
     expect(line(table(1, [['2027-01-09', 8]]))).toBe('Look (0): nothing unusual');
+    // Who owes what, and what settles it (spec 140).
+    const shared = table(1, [['2027-01-09', 9]]);
+    const fields = shared.type.fields;
+    fields.push({ key: 'with', label: 'W', kind: 'choice', options: ['Zoé'], multiple: false, split: { of: chart.measure.field!, settled: 'over' } }); // prettier-ignore
+    shared.entries[0]!.values.with = 'Zoé';
+    expect(line(shared)).toContain('Zoé owes them 4.5 for 1 shared entries not settled yet (settled: fill over on each)'); // prettier-ignore
   });
 });

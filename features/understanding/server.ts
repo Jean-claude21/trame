@@ -1,15 +1,19 @@
 import { Hono } from 'hono';
-import type { Database } from '@trame/platform';
-import { requireSession, type AccountEnv } from '@trame/accounts';
+import { AppError, type Database } from '@trame/platform';
+import { requireSession, type Account, type AccountEnv } from '@trame/accounts';
 import { listSpaces } from '@trame/spaces';
+import type { Part } from './parting.ts';
 import { answerMeaning, listMeanings, readRights, setRights } from './application.ts';
 
 /** What Trame understood: whether it reads by itself, each meaning, and the person's word on it. */
 export function understandingRoutes({
   db,
   wrote,
+  parts,
 }: {
   db: Database;
+  /** The lines of a receipt, read in a file of the space; absent without an AI. */
+  parts?: ((account: Account, spaceId: string, fileId: string) => Promise<Part[]>) | undefined;
   /** Something may now be read: learned a little later. */
   wrote?: ((spaceId: string, accountId: string) => void) | undefined;
 }): Hono<AccountEnv> {
@@ -36,6 +40,15 @@ export function understandingRoutes({
     await answerMeaning(db, account, id, type, await c.req.json().catch(() => null));
     wrote?.(id, account.id);
     return c.json({ meanings: await listMeanings(db, account, id) });
+  });
+  // Read and given back: the person's own gesture writes them (spec 140).
+  app.post('/v1/spaces/:id{[0-9a-f-]{36}}/files/:file{[0-9a-f-]{36}}/parts', member, async (c) => {
+    if (!parts) throw new AppError('assistant_unavailable', 409);
+    const { id, file } = c.req.param();
+    // Right after a photo is added, nobody asked: their switch decides.
+    if (c.req.query('alone') && !(await readRights(db, c.get('account'))).alone)
+      return c.json({ parts: [] });
+    return c.json({ parts: await parts(c.get('account'), id, file) });
   });
   return app;
 }

@@ -1375,3 +1375,12 @@ Pris le 02/01/2027 (spec 139), d'après la maquette validée.
 - **Peu de fausses alertes** : deux montants égaux ou trois proches, à un rythme régulier, pour dire qu'une chose revient.
 - **Une question, une réponse, jamais deux fois.** La réponse est gardée sur la carte, avec ce qu'elle écrit.
 - **Trame n'arrête rien à la place de la personne** : il rappelle trois jours avant.
+
+## D-130 — Un ticket est une liste d'articles reliée à la dépense, et un partage se fait à parts égales
+
+Pris le 02/01/2027 (spec 140), d'après la maquette validée.
+
+- **Les articles sont de vraies entrées**, reliées à la dépense : on peut les chercher, les additionner, en parler à l'assistant. Le lien dit qu'elles en sont les parties ; rien de propre à l'argent n'est dans le code.
+- **Trame lit, la personne garde la main** : la lecture propose les articles en un changement annulable. Elle ne change jamais le montant, et dit ce qui manque au lieu de l'inventer.
+- **La lecture automatique suit le réglage « lire seule »** : coupé, rien ne part à l'IA sans un geste.
+- **Un partage suppose que la personne a payé**, et se fait à parts égales. Le centime qui ne se divise pas reste à elle.

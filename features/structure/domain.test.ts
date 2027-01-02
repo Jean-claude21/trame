@@ -57,6 +57,25 @@ describe('structure domain', () => {
     });
   });
 
+  it('parts add up to a figure, a share has its people (spec 140)', () => {
+    const [self, whole] = ['6b3f2a10-4c5d-4e6f-8a9b-0c1d2e3f4a5b', '7b3f2a10-4c5d-4e6f-8a9b-0c1d2e3f4a5b']; // prettier-ignore
+    const parse = (f: unknown[]) => f.map((x) => Field.parse(x));
+    const sum = { key: 'sum', label: 'S', kind: 'money' };
+    const link = (parts: object) => ({ key: 'of', label: 'O', kind: 'link', target: whole, parts });
+    const others = new Map([[whole, parse([title, sum])]]);
+    const say = (...f: unknown[]) => fieldsProblem(parse([title, sum, ...f]), new Set([self, whole]), others, self); // prettier-ignore
+    expect(say(link({ of: 'sum', total: 'sum' }))).toBeNull();
+    for (const wrong of [
+      { of: 'title', total: 'sum' },
+      { of: 'sum', total: 'lost' },
+      { of: 'sum', total: 'sum', from: 'title' },
+    ])
+      // prettier-ignore
+      expect(say(link(wrong))).toEqual({ code: 'parts', key: 'of' });
+    const split = (s: object) => ({ key: 'w', label: 'W', kind: 'choice', options: [], split: s });
+    expect(say(split({ of: 'sum' }))).toBeNull();
+    expect(say(split({ of: 'sum', settled: 'title' }))).toEqual({ code: 'split', key: 'w' });
+  });
   it('checks fields: title, keys, options, links in the space (C2, C3)', () => {
     const parse = (f: unknown[]) => f.map((x) => Field.parse(x));
     expect(fieldsProblem(parse([{ key: 'name', label: 'Nom', kind: 'text' }]), new Set())).toEqual({

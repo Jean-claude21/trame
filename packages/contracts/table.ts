@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Parts, Split } from './parts.ts';
 
 /**
  * How a collection is read as a table (spec 033): conditions, order, groups, summaries, columns.
@@ -25,6 +26,10 @@ export interface TableField {
   format?: string | undefined;
   /** For a choice: the option that means done; null when none does. */
   done?: string | null | undefined;
+  /** For a choice: whoever is chosen shares an amount (spec 140). */
+  split?: Split | undefined;
+  /** For a link: these entries are the parts of what they point to (spec 140). */
+  parts?: Parts | undefined;
 }
 export interface TableEntry {
   id: string;

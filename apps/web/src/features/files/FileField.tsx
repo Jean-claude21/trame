@@ -21,7 +21,15 @@ export function FileField({
   entry,
   writes,
   onChanged,
-}: Readonly<{ field: Field; entry: Entry; writes: boolean; onChanged: () => void }>) {
+  bare,
+}: Readonly<{
+  field: Field;
+  entry: Entry;
+  writes: boolean;
+  onChanged: () => void;
+  /** Under a title that already names it. */
+  bare?: boolean;
+}>) {
   const { files, structure, submit, toast } = useConsole();
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState('');
@@ -98,10 +106,12 @@ export function FileField({
 
   return (
     <div>
-      <div className="sh-sec">
-        {field.label}
-        {multiple ? <span className="muted"> · {m.files_several()}</span> : null}
-      </div>
+      {bare ? null : (
+        <div className="sh-sec">
+          {field.label}
+          {multiple ? <span className="muted"> · {m.files_several()}</span> : null}
+        </div>
+      )}
       {refs.map((r) => {
         const file = files.find((f) => f.id === r.file);
         return file ? (

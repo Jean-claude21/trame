@@ -21,6 +21,7 @@ export {
 } from './application.ts';
 export { fitFields } from './fitting.ts';
 export { fileNames } from './guessing.ts';
+export { partsIn, type Part } from './parting.ts';
 export { pictureNames } from './picturing.ts';
 export { understandingRoutes } from './server.ts';
 

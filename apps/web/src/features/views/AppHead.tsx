@@ -63,9 +63,11 @@ export function AppHead({
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [tab.id]);
   // Each list already has its own tab: a second row of the same names would say nothing more.
-  const tabbed = holder.types.every((t) =>
-    tabs.some((v) => v.filter.types?.length === 1 && v.filter.types[0] === t.id),
-  );
+  // What only details another list is read there (spec 140).
+  const details = (t: Type) => t.fields.some((f) => f.kind === 'link' && f.parts);
+  const tabbed = holder.types
+    .filter((t) => !details(t))
+    .every((t) => tabs.some((v) => v.filter.types?.length === 1 && v.filter.types[0] === t.id));
   const lists = (place: string) =>
     holder.types.length > 1 ? (
       <select

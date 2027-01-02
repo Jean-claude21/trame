@@ -124,6 +124,7 @@ export {
 export * from './chart.ts';
 export * from './coming.ts';
 export * from './notice.ts';
+export * from './parts.ts';
 export * from './track.ts';
 export * from './flow.ts';
 export * from './tree.ts';
