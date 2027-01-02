@@ -37,6 +37,7 @@ export function followedTools(
           {
             id: 'bank',
             name: 'Banque',
+            english: 'Bank',
             ...bank({ app: banks.app, key: banks.key, back: BANK_BACK }),
             access: byKey(db, vault, 'bank'),
             rests: true as const,

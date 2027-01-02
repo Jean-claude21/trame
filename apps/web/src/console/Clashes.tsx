@@ -6,7 +6,7 @@ import { settleClash, type Clash, type ClashValue } from './follows.ts';
 import { formatDate, formatTime } from './format.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?/;
-function said(value: ClashValue): string {
+export function said(value: ClashValue): string {
   if (value === null || value === '' || (Array.isArray(value) && !value.length))
     return m.follows_empty();
   if (typeof value === 'boolean') return value ? m.value_yes() : m.value_no();

@@ -33,8 +33,10 @@ export function FollowForm({ onDone }: Readonly<{ onDone: (made?: Follow) => Pro
   useEffect(() => {
     call<{ sources: Source[] }>('GET', '/v1/me/sources').then(
       (r) => {
-        setSources(r.sources);
-        setTool((t) => t || (r.sources.find((s) => s.open) ?? r.sources[0])?.id || '');
+        // Those opened on a page of their own are linked from it.
+        const here = r.sources.filter((s) => !s.signsIn);
+        setSources(here);
+        setTool((t) => t || (here.find((s) => s.open) ?? here[0])?.id || '');
       },
       (e: unknown) => setProblem(failure(e)),
     );

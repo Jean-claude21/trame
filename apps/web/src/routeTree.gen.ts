@@ -48,6 +48,7 @@ import { Route as SSpaceTalkRouteImport } from './routes/s.$space.talk'
 import { Route as SSpaceAppAppRouteImport } from './routes/s.$space.app.$app'
 import { Route as SSpaceCTypeRouteImport } from './routes/s.$space.c.$type'
 import { Route as SSpaceSharedShareRouteImport } from './routes/s.$space.shared.$share'
+import { Route as SSpaceSourceToolRouteImport } from './routes/s.$space.source.$tool'
 import { Route as SSpaceAppAppStructureRouteImport } from './routes/s.$space.app.$app_.structure'
 import { Route as SSpaceCTypeStructureRouteImport } from './routes/s.$space.c.$type_.structure'
 
@@ -246,6 +247,11 @@ const SSpaceSharedShareRoute = SSpaceSharedShareRouteImport.update({
   path: '/shared/$share',
   getParentRoute: () => SSpaceRoute,
 } as any)
+const SSpaceSourceToolRoute = SSpaceSourceToolRouteImport.update({
+  id: '/source/$tool',
+  path: '/source/$tool',
+  getParentRoute: () => SSpaceRoute,
+} as any)
 const SSpaceAppAppStructureRoute = SSpaceAppAppStructureRouteImport.update({
   id: '/app/$app_/structure',
   path: '/app/$app/structure',
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
+  '/s/$space/source/$tool': typeof SSpaceSourceToolRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
+  '/s/$space/source/$tool': typeof SSpaceSourceToolRoute
   '/s/$space/app/$app/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -383,6 +391,7 @@ export interface FileRoutesById {
   '/s/$space/app/$app': typeof SSpaceAppAppRoute
   '/s/$space/c/$type': typeof SSpaceCTypeRoute
   '/s/$space/shared/$share': typeof SSpaceSharedShareRoute
+  '/s/$space/source/$tool': typeof SSpaceSourceToolRoute
   '/s/$space/app/$app_/structure': typeof SSpaceAppAppStructureRoute
   '/s/$space/c/$type_/structure': typeof SSpaceCTypeStructureRoute
 }
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
     | '/s/$space/shared/$share'
+    | '/s/$space/source/$tool'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   fileRoutesByTo: FileRoutesByTo
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
     | '/s/$space/shared/$share'
+    | '/s/$space/source/$tool'
     | '/s/$space/app/$app/structure'
     | '/s/$space/c/$type/structure'
   id:
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/s/$space/app/$app'
     | '/s/$space/c/$type'
     | '/s/$space/shared/$share'
+    | '/s/$space/source/$tool'
     | '/s/$space/app/$app_/structure'
     | '/s/$space/c/$type_/structure'
   fileRoutesById: FileRoutesById
@@ -819,6 +831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SSpaceSharedShareRouteImport
       parentRoute: typeof SSpaceRoute
     }
+    '/s/$space/source/$tool': {
+      id: '/s/$space/source/$tool'
+      path: '/source/$tool'
+      fullPath: '/s/$space/source/$tool'
+      preLoaderRoute: typeof SSpaceSourceToolRouteImport
+      parentRoute: typeof SSpaceRoute
+    }
     '/s/$space/app/$app_/structure': {
       id: '/s/$space/app/$app_/structure'
       path: '/app/$app/structure'
@@ -852,6 +871,7 @@ interface SSpaceRouteChildren {
   SSpaceAppAppRoute: typeof SSpaceAppAppRoute
   SSpaceCTypeRoute: typeof SSpaceCTypeRoute
   SSpaceSharedShareRoute: typeof SSpaceSharedShareRoute
+  SSpaceSourceToolRoute: typeof SSpaceSourceToolRoute
   SSpaceAppAppStructureRoute: typeof SSpaceAppAppStructureRoute
   SSpaceCTypeStructureRoute: typeof SSpaceCTypeStructureRoute
 }
@@ -872,6 +892,7 @@ const SSpaceRouteChildren: SSpaceRouteChildren = {
   SSpaceAppAppRoute: SSpaceAppAppRoute,
   SSpaceCTypeRoute: SSpaceCTypeRoute,
   SSpaceSharedShareRoute: SSpaceSharedShareRoute,
+  SSpaceSourceToolRoute: SSpaceSourceToolRoute,
   SSpaceAppAppStructureRoute: SSpaceAppAppStructureRoute,
   SSpaceCTypeStructureRoute: SSpaceCTypeStructureRoute,
 }

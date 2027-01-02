@@ -7,6 +7,8 @@ import { Clashes } from './Clashes.tsx';
 import { failure, useConsole } from './context.tsx';
 import { FollowForm } from './FollowForm.tsx';
 import type { Clash, Follow } from './follows.ts';
+import { Sames } from './Sames.tsx';
+import { SourceLinks } from './SourceLinks.tsx';
 import { formatWhen } from './format.ts';
 
 const way = (f: Follow) =>
@@ -23,6 +25,7 @@ export function FollowsSection() {
   const { space, spaces, structure, toast, refresh, revision } = useConsole();
   const [follows, setFollows] = useState<Follow[] | null>(null);
   const [clashes, setClashes] = useState<Clash[]>([]);
+  const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
   const [stopping, setStopping] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,6 +33,7 @@ export function FollowsSection() {
     try {
       const { follows: all } = await call<{ follows: Follow[] }>('GET', '/v1/me/follows');
       setFollows(all);
+      setVersion((v) => v + 1);
       setClashes(
         all.some((f) => f.toSettle)
           ? (await call<{ clashes: Clash[] }>('GET', '/v1/me/follows/clashes')).clashes
@@ -84,7 +88,9 @@ export function FollowsSection() {
           </button>
         ) : null}
       </div>
+      <SourceLinks />
       <Clashes clashes={clashes} titled onSettled={() => void load()} />
+      {follows.some((f) => f.toSay) ? <Sames key={version} onSaid={() => void load()} /> : null}
       {adding ? (
         <FollowForm
           onDone={async (made) => {

@@ -22,6 +22,8 @@ export const BRANDS: Record<string, { name: string; icon: IconName }> = {
   gtasks: { name: 'Google Tasks', icon: 'l-gtasks' },
   notion: { name: 'Notion', icon: 'l-notion' },
   todoist: { name: 'Todoist', icon: 'l-todoist' },
+  /** Each bank keeps its name; they share one picture. */
+  bank: { name: 'Banque', icon: 'i-wallet' },
   treg: { name: 'Treg', icon: 'l-treg' },
   /** Trame's own services (spec 093). */
   trame: { name: 'Trame', icon: 'm-trame' },

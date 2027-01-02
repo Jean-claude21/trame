@@ -12,6 +12,7 @@ import {
   SameInput,
   StopInput,
   type Asker,
+  type Followed,
   type Detail,
   type Item,
   type Opened,
@@ -103,7 +104,7 @@ export async function listFollows(
         spaceId: f.spaceId,
         typeId: f.typeId,
         tool: f.tool,
-        toolName: known?.name ?? f.tool,
+        toolName: known ? called(known, account) : f.tool,
         placeName: f.placeName,
         way: f.way,
         sends: f.sends,
@@ -118,13 +119,21 @@ export async function listFollows(
 }
 
 /** The tools that can be followed, and whether this person's access is open. */
+/** A tool's name in the words of this person. */
+const called = (t: Followed, account: Account) =>
+  (account.locale === 'en' ? t.english : undefined) ?? t.name;
+const nameOf = (deps: SyncDeps, account: Account, id: string) => {
+  const tool = deps.tools.find((t) => t.id === id);
+  return tool ? called(tool, account) : id;
+};
+
 export async function listSources(deps: SyncDeps, account: Account) {
   return Promise.all(
     deps.tools
       .filter((t) => !t.own)
       .map(async (t) => ({
         id: t.id,
-        name: t.name,
+        name: called(t, account),
         open: await t.access(account.id).then(
           () => true,
           () => false,
@@ -297,12 +306,12 @@ export async function startFollow(
       ask.name ??
       freeName(
         place.name,
-        tool.name,
+        called(tool, account),
         structure.types.flatMap((t) => [t.name, ...t.aliases]),
       );
     await submitChange(deps.db, account, ask.space, {
       via: 'sync',
-      said: `${tool.name} · ${place.name}`,
+      said: `${called(tool, account)} · ${place.name}`,
       ops: [
         { op: 'app.create', app: { name } },
         {
@@ -310,7 +319,7 @@ export async function startFollow(
           id: typeId,
           appOp: 0,
           type: { name, fields: made },
-          decision: { keepBoth: tool.name },
+          decision: { keepBoth: called(tool, account) },
         },
       ],
     });
@@ -474,7 +483,7 @@ export async function listClashes(deps: SyncDeps, account: Account): Promise<Cla
             follow: r.followId,
             entry: r.entryId,
             title: String(entry.values.title ?? ''),
-            tool: deps.tools.find((t) => t.id === r.tool)?.name ?? r.tool,
+            tool: nameOf(deps, account, r.tool),
             detail,
             label: field.label,
             here: (entry.values[field.key] ?? null) as Value,
@@ -541,7 +550,7 @@ export async function originOf(deps: SyncDeps, account: Account, entry: string) 
   );
   return rows.rows.map((r) => ({
     tool: r.tool,
-    name: deps.tools.find((t) => t.id === r.tool)?.name ?? r.tool,
+    name: nameOf(deps, account, r.tool),
     place: r.place,
     link: r.link,
     gone: r.state === 'gone',
@@ -615,7 +624,7 @@ export async function listSames(deps: SyncDeps, account: Account): Promise<Same[
         if (!here.length) continue;
         out.push({
           follow: r.follow,
-          tool: deps.tools.find((t) => t.id === r.tool)?.name ?? r.tool,
+          tool: nameOf(deps, account, r.tool),
           item: r.item,
           there: shown.map(({ key, f }) => ({ label: f.label, value: r.seen[key]! })),
           entries: here.map((e) => ({

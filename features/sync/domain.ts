@@ -136,6 +136,8 @@ export interface SignIn {
 export interface Followed {
   id: string;
   name: string;
+  /** When its name is a word, not a brand. */
+  english?: string;
   translation: Translation;
   /** A living access; refuses with `follow_closed` when the person must connect it first. */
   access(accountId: string): Promise<string>;
