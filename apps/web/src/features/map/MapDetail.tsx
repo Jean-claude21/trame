@@ -1,12 +1,9 @@
 import { KIND } from './mapParts.tsx';
-
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import { type MapLink } from '@trame/contracts';
-
 import type { Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** One collection of the map, beside it: its fields, what is linked to it, the ways in. */

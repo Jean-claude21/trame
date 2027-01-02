@@ -1,7 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { readShared } from '@/shared/data/api.ts';
 import { SharedScope, SharedView } from '@/features/received/index.ts';
-
 import * as m from '@/paraglide/messages.js';
 
 export const Route = createFileRoute('/s/$space/shared/$share')({

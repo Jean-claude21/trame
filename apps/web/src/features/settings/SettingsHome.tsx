@@ -11,7 +11,6 @@ import type { CalendarStatus } from '@/features/calendar/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Face, Faces, myPhoto } from '@/shared/ui/Face.tsx';
 import { formatDate } from '@/shared/words/format.ts';
-
 import type { OwnAi } from './OwnAiForm.tsx';
 import { usePlan } from '@/shared/data/plan.ts';
 import { Ring } from '@/shared/ui/Ring.tsx';

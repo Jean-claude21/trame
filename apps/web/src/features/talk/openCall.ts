@@ -1,10 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-
 import { type Side, openVoice } from '@trame/adapter-voice/browser';
-
 import { call, ApiError, giveFile } from '@/shared/data/api.ts';
 import type { GivenFile } from '@/shared/data/shapes.ts';
-
 import {
   NOTHING,
   type Recap,

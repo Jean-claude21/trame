@@ -4,7 +4,6 @@ import { aloudParts } from '@trame/render';
 import { call, ApiError, giveFile } from '@/shared/data/api.ts';
 import type { GivenFile } from '@/shared/data/shapes.ts';
 import { onAsked } from '@/shared/ui/AskHow.tsx';
-import { soundOf } from './carried.ts';
 import { openCall } from './openCall.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import {
@@ -31,6 +30,7 @@ import {
   MOST_FILES,
   givenWords,
   photoFile,
+  soundOf,
 } from './carried.ts';
 import { useOnScreen } from './useOnScreen.ts';
 
@@ -63,19 +63,20 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   const tape = useRef<Tape | null>(null);
   const [saying, setSaying] = useState<Talk['saying']>(null);
   const speaker = useRef<ReturnType<typeof openSpeaker> | null>(null);
+  /** Ends the call, the recording and the voice. */
+  const leave = useCallback(() => {
+    line.current?.end();
+    tape.current?.mic?.cancel();
+    speaker.current?.stop();
+  }, []);
   // Leaving the page closes the microphone, and keeps what was said.
   useEffect(() => {
-    const leave = () => {
-      line.current?.end();
-      tape.current?.mic?.cancel();
-      speaker.current?.stop();
-    };
     window.addEventListener('pagehide', leave);
     return () => {
       window.removeEventListener('pagehide', leave);
       leave();
     };
-  }, []);
+  }, [leave]);
 
   const readAbout = useCallback(
     () =>
@@ -88,15 +89,13 @@ export function TalkProvider({ children }: Readonly<{ children: ReactNode }>) {
   // Another space, another conversation.
   useEffect(() => {
     running.current?.abort();
-    line.current?.end();
-    tape.current?.mic?.cancel();
+    leave();
     tape.current = null;
-    speaker.current?.stop();
     setNote(null);
     setState(NOTHING);
     setRecap(null);
     setGiving([]);
-  }, [space.id]);
+  }, [space.id, leave]);
 
   const talk = useMemo<Talk>(() => {
     const stop = () => running.current?.abort();

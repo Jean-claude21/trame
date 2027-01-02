@@ -1,10 +1,7 @@
 import { AppMark, inApp } from './mapParts.tsx';
-
 import { Icon } from '@trame/design';
 import { type MapLink } from '@trame/contracts';
-
 import { useConsole } from '@/shared/data/context.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** The same map as a list, on a phone. */

@@ -8,7 +8,6 @@ import { failure, useConsole } from '@/shared/data/context.tsx';
 import { SheetHead } from '@/shared/ui/SheetHead.tsx';
 import { formatDate, formatSize, titleOf, typeById, whereOf } from '@/shared/words/format.ts';
 import { useDrop } from './FilesView.tsx';
-
 import * as m from '@/paraglide/messages.js';
 import { holderOfType, HolderLink } from '@/shared/words/holders.tsx';
 import { isMarkdown } from '@/render/Markdown.tsx';

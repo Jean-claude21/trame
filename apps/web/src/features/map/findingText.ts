@@ -1,9 +1,5 @@
-import type { App } from '@/shared/data/shapes.ts';
-
+import type { App, Type } from '@/shared/data/shapes.ts';
 import { type Finding } from '@trame/contracts';
-
-import type { Type } from '@/shared/data/shapes.ts';
-
 import * as m from '@/paraglide/messages.js';
 
 /** A point worth a look, said in words. */

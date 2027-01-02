@@ -1,5 +1,4 @@
 import { type Type } from '@/shared/data/shapes.ts';
-
 import * as m from '@/paraglide/messages.js';
 
 /** Several collections could take a day: which one? */

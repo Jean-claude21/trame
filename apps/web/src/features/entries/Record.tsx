@@ -5,9 +5,7 @@ import { doneOption } from '@trame/contracts';
 import { isComputed, isLocked, type Entry, type Field, type Value } from '@/shared/data/shapes.ts';
 import { CellEditor, LinkCard, ValueView } from '@/features/fields/index.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-
 import { useClose } from '@/shared/ui/SheetHead.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** The choice that says where an entry stands: a few steps, the last of which means done. */

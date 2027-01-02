@@ -1,9 +1,7 @@
 import { type Type } from '@/shared/data/shapes.ts';
-
 import { daysUntil, formatDate, relative } from '@/shared/words/format.ts';
 import { openProps } from '@/shared/ui/press.ts';
 import { timed } from '@/shared/words/time.ts';
-
 import * as m from '@/paraglide/messages.js';
 import { type Item, covers, label } from './items.ts';
 

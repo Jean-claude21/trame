@@ -1,10 +1,7 @@
 import { type MapDoors } from './mapParts.tsx';
-
 import { Link } from '@tanstack/react-router';
 import { assistantLogo, BRANDS, Icon } from '@trame/design';
-
 import { useConsole } from '@/shared/data/context.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** What reads and writes the space from outside, and whether it is open. */

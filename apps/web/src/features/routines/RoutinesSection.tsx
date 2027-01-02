@@ -17,7 +17,6 @@ import {
 } from '@/shared/words/routines.ts';
 import { Ways } from '@/shared/ui/Ways.tsx';
 import { CostSoFar, isService, ServiceWork } from '@/features/services/index.ts';
-
 import { isPress, isRule, RuleCard, type Held } from './RuleCard.tsx';
 import { Morning } from './Morning.tsx';
 import { IdeasRoutine } from './IdeasRoutine.tsx';

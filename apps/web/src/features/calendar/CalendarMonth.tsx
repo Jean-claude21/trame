@@ -1,7 +1,5 @@
 import { type ReactNode } from 'react';
-
 import { atNoon } from '@/shared/words/time.ts';
-
 import * as m from '@/paraglide/messages.js';
 import { type Item, covers, label, DAY_FIRST } from './items.ts';
 

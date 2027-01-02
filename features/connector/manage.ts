@@ -1,8 +1,7 @@
-import { AppError, withAccount } from '@trame/platform';
+import { AppError, withAccount, type Database } from '@trame/platform';
 import type { Hono } from 'hono';
 import { ACTING, type Account } from '@trame/accounts';
 import { decideCall, listCalls, toolText, type Tools } from '@trame/tools';
-import type { Database } from '@trame/platform';
 import { ACTIONS, actionsSaid, pageAddress } from './domain-actions.ts';
 import { PAGES, type Page, type TrameAction } from './domain-action.ts';
 import { callTooEarly, heldBefore, hold, letCallGo, take } from './confirm.ts';

@@ -10,18 +10,13 @@ import {
   type Type,
 } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-
 import { LongText, tickLine } from '@/features/writing/index.ts';
-
 import { Reminders } from './Reminders.tsx';
 import { Clashes, useOrigin } from '@/features/follows/index.ts';
-
 import { LinkedHere, type LinkedGroup } from './LinkedHere.tsx';
 import { EntryButtons } from './EntryButtons.tsx';
 import { EntryForm } from './EntryForm.tsx';
-
 import { TemplateForm, templateFrom } from './templates.tsx';
-
 import { SharedEntrySheet } from './SharedEntry.tsx';
 import { ShareModal } from '@/features/shares/index.ts';
 import {
@@ -33,7 +28,6 @@ import {
   VIA_TEXT,
   whoOf,
 } from '@/shared/words/format.ts';
-
 import { EntryMail } from '@/features/mail/index.ts';
 import { dateOf } from '@trame/contracts';
 import { useCover } from '@/features/fields/index.ts';

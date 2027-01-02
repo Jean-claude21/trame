@@ -1,5 +1,4 @@
 import { type Entry, type Type, isComputed, isRequired } from '@/shared/data/shapes.ts';
-
 import * as m from '@/paraglide/messages.js';
 import { type Pending } from './StructureAbout.tsx';
 

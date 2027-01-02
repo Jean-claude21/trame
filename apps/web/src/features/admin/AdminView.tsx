@@ -5,12 +5,10 @@ import { call } from '@/shared/data/api.ts';
 import { failure } from '@/shared/data/context.tsx';
 import { euros } from '@/shared/words/credit.ts';
 import { OFFER_NAME, price } from '@/shared/data/plan.ts';
-
 import { OnDevice } from '@/shared/ui/OnDevice.tsx';
 import { PageHead } from '@/shared/ui/PageHead.tsx';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-
 import type { Need, Overview, People, Person, Service } from './data.ts';
 import { NeedsTab } from './NeedsTab.tsx';
 

@@ -10,7 +10,6 @@ import {
 } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { appColor, titleOf } from '@/shared/words/format.ts';
-
 import { iso, timed, addDays, atNoon, valueAt, moveValue, clock } from '@/shared/words/time.ts';
 import { doneOf } from '@trame/contracts';
 import { type ToPlace, placeable, ToPlaceList } from './ToPlace.tsx';

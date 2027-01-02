@@ -1,11 +1,9 @@
 import { Icon } from '@trame/design';
 import { type Type } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-
 import { type FieldDraft, draftReady } from './draft.ts';
 import { FieldSettings } from './FieldSettings.tsx';
 import { KindSelect } from './KindSelect.tsx';
-
 import * as m from '@/paraglide/messages.js';
 
 /** A field being written: its name, its kind, its settings. */
