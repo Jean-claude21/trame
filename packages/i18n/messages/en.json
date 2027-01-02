@@ -1556,6 +1556,33 @@
   "type_about_edit": "Edit the name and description of {name}",
   "toast_type_saved": "“{name}” saved.",
   "table_export": "Export",
+  "export_title": "Export",
+  "export_choose": "Choose",
+  "export_choose_title": "Export a part",
+  "export_choose_hint": "a topic or a few lists, in Markdown, as CSV tables, or both",
+  "export_hint": "In “{space}”. Files joined to the chosen lists come along.",
+  "export_format": "Format of every list",
+  "export_format_of": "Format of “{name}”",
+  "export_md": "Markdown",
+  "export_csv": "CSV",
+  "export_both": "Both",
+  "export_md_hint": "One sheet per entry, readable anywhere and by any AI.",
+  "export_csv_hint": "One table per list, to open in a spreadsheet.",
+  "export_both_hint": "The sheets and the table, for each list.",
+  "export_alone": "Lists without a topic",
+  "export_rest": "Add the rest of the space",
+  "export_rest_hint": "Skills, routines, history, every file, and a complete copy to take elsewhere.",
+  "export_do": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Export {count} list",
+        "countPlural=*": "Export {count} lists"
+      }
+    }
+  ],
+  "export_none": "Choose at least one list",
   "files_no_preview": "This browser cannot show it: open it below.",
   "type_about_say": "Say what it is for",
   "write_bar": "Formatting",

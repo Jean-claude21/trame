@@ -305,6 +305,81 @@ describe.skipIf(!adminUrl)('data: history filters, export and account deletion (
     expect((await call('GET', '/v1/me/export', undefined, 'nobody')).status).toBe(401);
   });
 
+  it('128: exports some lists only, each in its format', async () => {
+    const P = spaces.moi!;
+    const get = async (query: string) => {
+      const r = await call('GET', `/v1/me/export?${query}`);
+      expect(r.status).toBe(200);
+      return unzipSync(new Uint8Array(await r.arrayBuffer()));
+    };
+    const made = await json(
+      await change(P, {
+        ops: [
+          { op: 'app.create', app: { name: 'Vente' } },
+          {
+            op: 'type.create',
+            appOp: 0,
+            type: {
+              name: 'Achat',
+              fields: [
+                { key: 'title', label: 'Titre', kind: 'text' },
+                { key: 'price', label: 'Prix', kind: 'money', currency: 'EUR' },
+                { key: 'twice', label: 'Double', kind: 'formula', expr: 'price * 2' },
+              ],
+            },
+          },
+          {
+            op: 'type.create',
+            appOp: 0,
+            type: {
+              name: 'Lot',
+              fields: [
+                { key: 'title', label: 'Titre', kind: 'text' },
+                { key: 'room', label: 'Pièce', kind: 'text' },
+              ],
+            },
+          },
+          {
+            op: 'entry.create',
+            typeOp: 1,
+            type: null,
+            values: { title: 'Lampe', price: { amount: '12.50', currency: 'EUR' } },
+          },
+        ],
+      }),
+    );
+    expect(made.state, JSON.stringify(made)).toBe('applied');
+    const [, bought, lot] = made.effects.map((e: Json) => e.id);
+
+    // Two lists, one as a table and the other in both: nothing else of the space.
+    const two = await get(`space=${P}&lists=${bought}:csv,${lot}:both`);
+    expect(Object.keys(two).sort()).toEqual(['Moi/Vente/Achat.csv', 'Moi/Vente/Lot.csv']);
+    // Amounts are bare, totals and formulas are in it.
+    expect(strFromU8(two['Moi/Vente/Achat.csv']!)).toContain('Lampe;12,50;25,00');
+
+    const both = await get(`space=${P}&lists=${bought}:both`);
+    expect(Object.keys(both)).toContain('Moi/Vente/Achat/Lampe.md');
+    expect(Object.keys(both)).toContain('Moi/Vente/Achat.csv');
+    // The files of a chosen list come, and no other; the rest comes when asked.
+    const bail = (await json(await call('GET', `/v1/spaces/${P}/structure`))).types.find(
+      (t: Json) => t.name === 'Bail',
+    );
+    expect(Object.keys(await get(`space=${P}&lists=${bail.id}:csv`))).toContain(
+      'Moi/Fichiers/bail.txt',
+    );
+    expect(Object.keys(both).some((n) => n.startsWith('Moi/Fichiers/'))).toBe(false);
+    expect(Object.keys(await get(`space=${P}&lists=${bought}:md&rest=1`))).toEqual(
+      expect.arrayContaining(['Moi/trame.json', 'Moi/Historique.md']),
+    );
+    // A whole space as tables, and a space one is not in.
+    expect(Object.keys(await get(`space=${P}&as=csv`)).some((n) => n.startsWith('Maison'))).toBe(
+      false,
+    );
+    expect((await call('GET', `/v1/me/export?space=${crypto.randomUUID()}`)).status).toBe(404);
+    expect((await call('GET', `/v1/me/export?lists=${bought}:csv`)).status).toBe(400);
+    expect((await call('GET', `/v1/me/export?space=${P}&lists=${bought}:pdf`)).status).toBe(400);
+  });
+
   it('063: the copy in the Drive holds each sheet once, and writes only what changed', async () => {
     const drive = new Map<string, { name: string; path: string; text: string }>();
     const paths = new Map<string, string>();

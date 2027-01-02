@@ -1556,6 +1556,33 @@
   "type_about_edit": "Modifier le nom et la description de {name}",
   "toast_type_saved": "« {name} » enregistrée.",
   "table_export": "Exporter",
+  "export_title": "Exporter",
+  "export_choose": "Choisir",
+  "export_choose_title": "Exporter une partie",
+  "export_choose_hint": "un sujet ou quelques listes, en Markdown, en tableau CSV, ou les deux",
+  "export_hint": "Dans « {space} ». Les fichiers joints aux listes choisies viennent avec.",
+  "export_format": "Format de toutes les listes",
+  "export_format_of": "Format de « {name} »",
+  "export_md": "Markdown",
+  "export_csv": "CSV",
+  "export_both": "Les deux",
+  "export_md_hint": "Une fiche par entrée, lisible partout et par toutes les IA.",
+  "export_csv_hint": "Un tableau par liste, à ouvrir dans un tableur.",
+  "export_both_hint": "Les fiches et le tableau, pour chaque liste.",
+  "export_alone": "Listes sans sujet",
+  "export_rest": "Ajouter le reste de l’espace",
+  "export_rest_hint": "Compétences, routines, historique, tous les fichiers, et une copie complète à reprendre ailleurs.",
+  "export_do": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Exporter {count} liste",
+        "countPlural=*": "Exporter {count} listes"
+      }
+    }
+  ],
+  "export_none": "Choisis au moins une liste",
   "files_no_preview": "Ce navigateur ne sait pas le montrer : ouvre-le ci-dessous.",
   "type_about_say": "Dire à quoi elle sert",
   "write_bar": "Mise en forme",

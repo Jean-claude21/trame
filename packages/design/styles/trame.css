@@ -3123,3 +3123,11 @@ input[type=checkbox]:not([role=switch]){border-radius:6px}
 .srows+.srows,.srows+.srow,.srow+.srows{margin-top:10px}
 .tfield textarea:focus-visible,.comp-type input:focus-visible{outline:0}
 .srows+.blk{margin-top:10px}
+
+/* What leaves (spec 128): a card per topic, a line per list, its format at the end. */
+.sheet.export .seg{align-self:start;width:max-content;margin:14px 0 8px}
+.exp-g{border:0;margin:14px 0 0;padding:8px 16px;border-radius:24px;background:var(--section);min-width:0}
+.exp-g label{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}.exp-g input{accent-color:var(--acc-fill);flex:none;margin:0;width:16px;height:16px}
+.exp-h{min-height:40px}.exp-l{display:flex;align-items:center;gap:12px;min-height:40px;padding-left:26px}.exp-l>label{flex:1;align-self:stretch}.exp-l .finp{width:auto;flex:none}
+.exp-l span{overflow-wrap:anywhere}.sheet.export .check{margin:18px 4px}
+@media (max-width:760px){.exp-h,.exp-l{min-height:48px}.exp-l{padding-left:12px}}

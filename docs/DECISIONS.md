@@ -1268,3 +1268,11 @@ Pris le 02/01/2027 (spec 127).
 - **Une routine qui agit seule demande les mots de la personne** : sans eux, l'assistant la règle sur « demande-moi ».
 - **Une routine sans condition le dit** : « à chaque entrée » ne peut plus arriver par oubli.
 - **Le panda est le visage par défaut** ; les trois autres restent au choix.
+
+## D-119 — On repart avec ses données, dans la forme qu'on veut
+
+Pris le 02/01/2027 (spec 128).
+
+- **Tout, un espace, un sujet ou quelques listes** ; chaque liste en Markdown, en tableau CSV, ou les deux.
+- **Les fichiers suivent leurs entrées** ; compétences, routines, historique et copie complète viennent si on les demande.
+- **Un seul code écrit les tableaux**, sur l'écran et sur le serveur : mêmes montants, mêmes noms, mêmes totaux.

@@ -8,6 +8,7 @@ import { LangSwitch } from '@/shell/Entry.tsx';
 import { postJson } from '@/account/viewer.ts';
 import { setTheme } from './Shell.tsx';
 import * as m from '@/paraglide/messages.js';
+import { useSheet } from './ToolRows.tsx';
 import { TakeOver } from './TakeOver.tsx';
 import { PhotoRow } from './PhotoRow.tsx';
 import { Devices } from './Devices.tsx';
@@ -20,6 +21,7 @@ import { silenceHere, useDevices } from './push.ts';
  */
 export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>) {
   const { viewer, toast } = useConsole();
+  const open = useSheet();
   const [shownName, setShownName] = useState(viewer.name);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(viewer.name ?? '');
@@ -57,6 +59,15 @@ export function AccountSettings({ part }: Readonly<{ part: 'account' | 'data' }>
             <a className="btn sm" href="/v1/me/export" download>
               {m.account_export_do()}
             </a>
+          </div>
+          <div className="srow">
+            <div className="body">
+              <b>{m.export_choose_title()}</b>
+              <small>{m.export_choose_hint()}</small>
+            </div>
+            <button className="btn sm" type="button" onClick={() => open('export')}>
+              {m.export_choose()}
+            </button>
           </div>
           <TakeOver />
         </div>
