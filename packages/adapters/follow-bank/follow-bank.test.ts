@@ -130,7 +130,11 @@ describe('A bank as the sync engine reads it (spec 130)', () => {
       ['Banque Une · Courant EUR', { value: 84.1, unit: 'EUR' }],
       ['Banque Une · Courant GBP', { value: 84.1, unit: 'EUR' }],
     ]);
-    expect(all[0]!.parts.map((p) => p.id)).toEqual([`${place}:out`, `${place}:in`]);
+    expect(all[0]!.parts.map((p) => p.id)).toEqual([
+      `${place}:out`,
+      `${place}:in`,
+      `${place}:cash`,
+    ]);
   });
 
   it('reads every page, files only what is final, and gives a number to what has none', async () => {
@@ -177,7 +181,9 @@ describe('A bank as the sync engine reads it (spec 130)', () => {
     ];
     const some = async (part: string) => {
       pages = [{ transactions: all }];
-      return (await read({ place: place + part })).items.map((i) => [i.id, i.values.amount]);
+      return (await read({ place: place + part })).items
+        .filter((i) => !i.gone)
+        .map((i) => [i.id, i.values.amount]);
     };
     expect(await some(':out')).toEqual([
       ['r1', 12.7],
@@ -214,5 +220,74 @@ describe('A bank as the sync engine reads it (spec 130)', () => {
       expect(failed.status).toBe(as);
       expect(failed.message).not.toContain('FR76');
     }
+  });
+
+  const line = async (more: Json, want: object = {}) => {
+    pages = [{ transactions: [moved(more)] }];
+    return (await read({ look: true, ...want })).items[0];
+  };
+  it('135 L1: a card being checked is not shown, and what it had filled leaves', async () => {
+    const zero = { transaction_amount: { amount: '0.00', currency: 'EUR' } };
+    expect(await line(zero)).toBeUndefined();
+    expect(await line(zero, { look: undefined })).toMatchObject({ id: 'r1', gone: true });
+  });
+
+  it('135 L2: cash is known by the merchant, the bank’s code or its words, and has its own half', async () => {
+    const ways = [
+      { merchant_category_code: '6011' },
+      { bank_transaction_code: { code: 'PMNT-CCRD-CWDL' } },
+      { bank_transaction_code: { code: 'CCRD', sub_code: 'CWDL' } },
+      { creditor: null, remittance_information: ['RETRAIT D’ESPÈCES 01/01'] },
+      { creditor: null, remittance_information: ['Cash withdrawal at Main St'] },
+    ];
+    for (const way of ways) expect((await line(way))!.sort).toBe('cash');
+    expect((await line({ creditor: { name: 'Cashmere & Co' } }))!.sort).toBe('spent');
+    const half = (part: string) => line(ways[0]!, { look: undefined, place: `${place}:${part}` });
+    expect(await half('out')).toMatchObject({ gone: true });
+    expect(await half('cash')).toMatchObject({ gone: false, values: { amount: 12.7 } });
+  });
+
+  it('135 L3 L4: a code is not a name; one word goes for all those alike, in both directions apart', async () => {
+    const code = (n: number) => ({
+      creditor: null,
+      remittance_information: [`To EUR MB:0${n}a1b2c3-1111-4222-8333-44445555666${n}`],
+    });
+    const one = (await line(code(1)))!;
+    const two = (await line(code(2)))!;
+    expect(one).toMatchObject({ unclear: true, sort: 'spent', values: { title: 'To EUR MB' } });
+    expect(two.like).toBe(one.like);
+    const back = (await line({ ...code(1), credit_debit_indicator: 'CRDT' }))!;
+    expect(back.like).not.toBe(one.like);
+    const said = new Map([[one.like, { name: 'Vacances', sort: 'between' }]]);
+    const now = (await line(code(2), { said }))!;
+    expect(now).toMatchObject({
+      sort: 'between',
+      said: { name: 'Vacances' },
+      values: { title: 'Vacances' },
+    });
+    expect(now.unclear).toBeUndefined();
+    expect(now.id).toBe(two.id);
+    for (const name of ['KFC', 'PAYPAL *AB 1234567890123456', 'M. Léo Martin', 'SNCF 12/01'])
+      expect((await line({ creditor: { name } }))!.unclear).toBeUndefined();
+    // Money coming in is never « spent », whatever was said.
+    const wrong = new Map([[back.like, { name: null, sort: 'spent' }]]);
+    expect(
+      (await line({ ...code(1), credit_debit_indicator: 'CRDT' }, { said: wrong }))!.sort,
+    ).toBe('received');
+  });
+
+  it('135: a shop is the same whatever the bank writes around its name', async () => {
+    const a = await line({ creditor: { name: 'CARREFOUR CITY 7512 PARIS' } });
+    const b = await line({ creditor: { name: 'Carrefour City 0981 Paris' } });
+    expect(a!.like).toBe(b!.like);
+    expect(a!.like).not.toContain('carrefour');
+  });
+
+  it('135: the whole account says what each line is, in the words of the person', async () => {
+    const details = await one.translation.details(access, place, 'fr');
+    expect(details.map((d) => d.key)).toContain('sort');
+    expect((await line({}, { details }))!.values.sort).toBe('Dépense');
+    const half = await one.translation.details(access, `${place}:out`, 'fr');
+    expect(half.map((d) => d.key)).not.toContain('sort');
   });
 });

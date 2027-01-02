@@ -11,6 +11,8 @@ export interface Doubt {
   seen: Values;
   entries: string[];
   answer: string | null;
+  /** What those alike share, when the question is « what is this? ». */
+  alike: string | null;
 }
 
 export const doubtsOf = async (db: Database, follow: string): Promise<Map<string, Doubt>> =>
@@ -18,7 +20,7 @@ export const doubtsOf = async (db: Database, follow: string): Promise<Map<string
     (
       await withSystem(db, (c) =>
         c.query<Doubt>(
-          'select item, link, seen, entries, answer from doubts where follow_id = $1',
+          'select item, link, seen, entries, answer, alike from doubts where follow_id = $1',
           [follow],
         ),
       )
@@ -62,14 +64,23 @@ export async function joinable(
     take: (entry: string) => void free.delete(entry),
     async ask(item: Item, among: Candidate[], before?: Doubt): Promise<void> {
       const entries = among.map((c) => c.entry);
-      const now = JSON.stringify([entries, item.values]);
+      const seen = entries.length ? item.values : { ...item.values, side: item.side ?? null };
+      const now = JSON.stringify([entries, seen]);
       if (before && !before.answer && JSON.stringify([before.entries, before.seen]) === now) return;
       await withSystem(db, (c) =>
         c.query(
-          `insert into doubts (follow_id, item, link, seen, entries) values ($1, $2, $3, $4, $5)
+          `insert into doubts (follow_id, item, link, seen, entries, alike)
+           values ($1, $2, $3, $4, $5, $6)
            on conflict (follow_id, item) do update set link = excluded.link, seen = excluded.seen,
-             entries = excluded.entries, answer = null`,
-          [row.id, item.id, item.link, JSON.stringify(item.values), entries],
+             entries = excluded.entries, alike = excluded.alike, answer = null`,
+          [
+            row.id,
+            item.id,
+            item.link,
+            JSON.stringify(seen),
+            entries,
+            entries.length ? null : (item.like ?? null),
+          ],
         ),
       );
     },

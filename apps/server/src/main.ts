@@ -34,7 +34,7 @@ import { onMail } from '@trame/mail';
 import { myDay } from '@trame/day';
 import { startRules, type Rules, type RulesDeps } from '@trame/rules';
 import { startWork, startWorks, type WorksDeps } from '@trame/works';
-import { fitFields, startLearning } from '@trame/understanding';
+import { fileNames, fitFields, startLearning } from '@trame/understanding';
 import { seekIdeas, type IdeasDeps } from '@trame/ideas';
 import {
   handsOf,
@@ -136,6 +136,11 @@ const syncDeps = db
         assistant?.brain
           ? fitFields((read) => readAlone(assistant, read), account, ask)
           : Promise.resolve({}),
+      // Under which option a name goes, when this list has never seen it.
+      guess: (account: Account, ask: Parameters<typeof fileNames>[2]) =>
+        assistant?.brain
+          ? fileNames((read) => readAlone(assistant, read), account, ask)
+          : Promise.reject(new Error('no ai')),
       onError: (error: unknown) => log.error('sync failed', { error }),
     }
   : null;

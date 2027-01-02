@@ -20,6 +20,7 @@ export {
   type Reader,
 } from './application.ts';
 export { fitFields } from './fitting.ts';
+export { fileNames } from './guessing.ts';
 export { understandingRoutes } from './server.ts';
 
 export const UNDERSTANDING_MIGRATIONS: MigrationSource = {

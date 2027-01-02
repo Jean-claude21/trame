@@ -25,6 +25,11 @@ export interface SyncDeps {
     account: Account,
     ask: { type: Type; details: Detail[]; taken: string[] },
   ) => Promise<Record<string, string>>;
+  /** Says under which option each name goes, for the names this list has never seen. */
+  guess?: (
+    account: Account,
+    ask: { label: string; options: string[]; names: string[] },
+  ) => Promise<Record<string, string>>;
   now?: (() => number) | undefined;
   onError?: ((error: unknown) => void) | undefined;
 }
@@ -127,6 +132,8 @@ export interface Pass {
   details: Detail[];
   pairs: [string, string][];
   entries: Map<string, Entry>;
+  /** In the trash under the name sync gave them. */
+  trashed: Set<string>;
   known: Map<string, Original>;
   now: number;
 }

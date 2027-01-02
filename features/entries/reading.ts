@@ -75,6 +75,23 @@ async function linkedHereIn(
 /** The most entries one read gives; a screen that gets as many says there may be more. */
 export const MAX_ENTRIES = 5000;
 
+/** The entries of a collection that are in the trash: their names cannot be given again. */
+export async function trashedIn(
+  db: Database,
+  account: Account,
+  spaceId: string,
+  type: string,
+): Promise<Set<string>> {
+  await requireRole(db, account.id, spaceId, 'read');
+  const rows = await withAccount(db, account.id, (c) =>
+    c.query<{ id: string }>(
+      'select id from entries where space_id = $1 and type_id = $2 and deleted_at is not null',
+      [spaceId, type],
+    ),
+  );
+  return new Set(rows.rows.map((r) => r.id));
+}
+
 /** Live entries of a collection, or all, newest first. */
 export async function listEntries(
   db: Database,

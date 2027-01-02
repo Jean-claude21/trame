@@ -1,6 +1,6 @@
 import { withSystem, AppError } from '@trame/platform';
 import { accountById } from '@trame/accounts';
-import { listEntries, submitChange } from '@trame/entries';
+import { listEntries, submitChange, trashedIn } from '@trame/entries';
 import { requireRole } from '@trame/spaces';
 import { readStructure } from '@trame/structure';
 import type { Asker, Item } from './domain.ts';
@@ -19,6 +19,9 @@ import {
   LINK,
 } from './kept.ts';
 import { bring } from './bring.ts';
+import { guess } from './guess.ts';
+import { doubtsOf } from './proofs.ts';
+import { sayingsOf } from './sayings.ts';
 import { send } from './send.ts';
 
 const running = new Map<string, Promise<void>>();
@@ -129,6 +132,7 @@ async function pass(deps: SyncDeps, row: Follow, asker?: Asker): Promise<string 
     details,
     pairs,
     entries: await list(),
+    trashed: await trashedIn(db, account, row.spaceId, type.id),
     known,
     now,
   };
@@ -145,6 +149,7 @@ async function pass(deps: SyncDeps, row: Follow, asker?: Asker): Promise<string 
     ),
     since: row.since,
     asker,
+    said: way.sorts ? await sayingsOf(db, account.id, tool.id) : undefined,
   });
   const items = read.items.map((i) => ({
     ...i,
@@ -154,6 +159,10 @@ async function pass(deps: SyncDeps, row: Follow, asker?: Asker): Promise<string 
     },
   }));
   await widen(at, items);
+  if (details.some((d) => d.guessed)) {
+    const waiting = [...(await doubtsOf(db, row.id)).values()].filter((d) => !d.answer && !d.alike);
+    await guess(at, items, new Set(waiting.map((d) => d.item)));
+  }
   const refused = await bring(at, items, read.whole);
   at.entries = await list();
   const unsent = row.sends && way.write ? await send(at, way.write) : 0;

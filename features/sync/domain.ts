@@ -13,6 +13,8 @@ export interface Detail {
   settings?: Record<string, unknown>;
   /** Never written there: computed, or the tool's own. */
   reads?: true;
+  /** Not said by the tool: proposed from the item's name, among the field's own options. */
+  guessed?: true;
 }
 /** A place of a tool: one task list, one database, one folder. */
 export interface Place {
@@ -36,6 +38,26 @@ export interface Item {
   entry?: string | null;
   /** Known here only if it already is: it never makes an entry. */
   passing?: true;
+  /** The same for all those alike: what the person says of one goes for the others. */
+  like?: string;
+  /** What it is, among the translation's `sorts`. */
+  sort?: string;
+  /** Which way its figure goes, whatever its sign here. */
+  side?: -1 | 1;
+  /** What the person said of it and of those alike. */
+  said?: Saying;
+  /** Nobody could tell what it is from its name: it waits for the person's word. */
+  unclear?: true;
+}
+/** One of the things an item can be; `side`: only for a figure below or above zero. */
+export interface Sort {
+  id: string;
+  name: string;
+  side?: -1 | 1;
+}
+export interface Saying {
+  name: string | null;
+  sort: string | null;
 }
 
 export interface Reading {
@@ -51,6 +73,8 @@ export interface Reading {
   /** True for a look: what is not final yet may show. */
   look?: true;
   asker?: Asker | undefined;
+  /** What the person said of items alike, by `like`. */
+  said?: Map<string, Saying> | undefined;
 }
 export interface Writing {
   follow: string;
@@ -78,6 +102,8 @@ export interface Translation {
     access: string,
     ask: Reading,
   ): Promise<{ items: Item[]; cursor: string | null; whole: boolean }>;
+  /** What its items can be: the person may say it of one, and of those alike. */
+  sorts?(locale: 'fr' | 'en'): Sort[];
   /** Without it, nothing is ever sent back there. */
   write?(access: string, item: Writing): Promise<Item>;
   /** Only where Trame may take back what it wrote itself; without it nothing is ever deleted there. */
@@ -184,6 +210,12 @@ export const FitInput = z.object({
 export const SameInput = z.object({
   item: z.string().min(1).max(300),
   answer: z.union([z.uuid(), z.literal('new')]),
+});
+/** What the person says of an item and of those alike; nothing said takes it back. */
+export const SayInput = z.object({
+  like: z.string().min(1).max(100),
+  name: z.string().trim().max(200).nullish(),
+  sort: Key.nullish(),
 });
 export const SettleInput = z.object({
   entry: z.uuid(),

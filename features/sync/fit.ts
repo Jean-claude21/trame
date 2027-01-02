@@ -16,7 +16,7 @@ export const fits = (d: Detail, f: Field): boolean =>
 
 export interface Fit {
   /** Each detail there, with the fields that could hold it. */
-  details: { key: string; label: string; could: string[] }[];
+  details: { key: string; label: string; could: string[]; guessed: boolean }[];
   /** The proposal: the person confirms it or changes it. */
   fields: Record<string, string>;
   /** Fields the list cannot do without, and nothing fills. */
@@ -36,7 +36,10 @@ function sureOf(details: Detail[], fields: Field[]): Record<string, string> {
         (o.kind === d.kind || FIGURES.includes(d.kind)),
     );
     const only = could.length === 1 && d.kind !== 'text' && !rivals.length ? could[0] : undefined;
-    const field = d.key === 'title' ? fields.find((f) => f.key === 'title') : (named ?? only);
+    const field =
+      d.key === 'title'
+        ? fields.find((f) => f.key === 'title')
+        : (named ?? (d.guessed ? undefined : only));
     if (field) pairs[d.key] = field.key;
   }
   return pairs;
@@ -83,6 +86,7 @@ export async function fitPlace(
     details: details.map((d) => ({
       key: d.key,
       label: d.label,
+      guessed: d.guessed ?? false,
       could: type.fields
         .filter((f) => fits(d, f) && (d.key === 'title') === (f.key === 'title'))
         .map((f) => f.key),
