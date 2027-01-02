@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
+import { AppError } from '@trame/platform';
 import { requireSession, type AccountEnv } from '@trame/accounts';
 import type { SyncDeps } from './kept.ts';
 import {
@@ -7,6 +9,7 @@ import {
   listFollows,
   listSources,
   lookAt,
+  knownOf,
   originOf,
   placesOf,
   runMine,
@@ -150,6 +153,11 @@ export function syncRoutes(
   app.post('/v1/me/follows/opened/:type', member, (c) => {
     opened?.(c.req.param('type'), askerOf(c.req.raw.headers));
     return c.body(null, 204);
+  });
+  app.get('/v1/me/origins', member, async (c) => {
+    const type = z.uuid().safeParse(c.req.query('type'));
+    if (!type.success) throw new AppError('invalid_input', 400, { path: 'type' });
+    return c.json({ known: await knownOf(deps, c.get('account'), type.data) });
   });
   app.get('/v1/me/origins/:entry', member, async (c) =>
     c.json({ origins: await originOf(deps, c.get('account'), c.req.param('entry')) }),

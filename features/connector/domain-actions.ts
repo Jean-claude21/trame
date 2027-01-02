@@ -97,6 +97,7 @@ export const RESERVED: Record<string, { why: string; page?: Page }> = {
   'POST /v1/me/follows/:/part/:': { why: 'only the person takes two apart', page: 'services' },
   'POST /v1/me/follows/:/settle': { why: 'only the person chooses a version', page: 'services' },
   'POST /v1/me/follows/opened/:': { why: 'only tells that a screen was opened' },
+  'GET /v1/me/origins': { why: 'only tells which entries a tool knows; find reads them' },
   'GET /v1/me/origins/:': { why: 'only shows on an entry where it comes from' },
   'GET /v1/me/linked': {
     why: 'the page of every account; tools lists the services',

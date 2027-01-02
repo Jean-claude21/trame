@@ -7,6 +7,7 @@ import {
   type ChartPoint,
   DAY_WEEKS,
   addDays,
+  inWhole,
   leftUnder,
   type Ahead,
   type Look,
@@ -277,7 +278,8 @@ export function Progress(drawn: Drawn) {
 /** Under a ceiling: what is spent, what is planned, what is left; the three make the whole. */
 function Limit({ data, chart, type, measured, onPick, ahead }: Drawn) {
   const target = data.target ?? 1;
-  const left = leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, iso(new Date()));
+  const exact = leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, iso(new Date()));
+  const left = measured?.kind === 'money' ? inWhole(exact, target) : exact;
   const say = (n: number) => wholeText(measured, n);
   const own = { name: type.name, ids: data.total.ids };
   const planned = { name: m.limit_planned({ end: longDay(left.end) }), ids: ahead?.ids ?? [] };

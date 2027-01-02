@@ -17,7 +17,7 @@ import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { runFollow, SYNC_MIGRATIONS, type Detail, type Item, type SyncDeps } from './index.ts';
 import { fitPlace } from './fit.ts';
 import { alike, meet } from './meet.ts';
-import { listFollows, originOf, placesOf, startFollow } from './follows.ts';
+import { listFollows, knownOf, originOf, placesOf, startFollow } from './follows.ts';
 import { listSames, partOne, saySame } from './sames.ts';
 import { beginSignIn, closeOne, endSignIn } from './signin.ts';
 import { byKey } from './keys.ts';
@@ -332,6 +332,8 @@ describe.skipIf(!adminUrl)('a source opened on its own page fills any list (spec
     expect((await says())[0]![1]).toBe('6.35');
     const [origin] = await originOf(deps, ada, mine);
     expect(origin).toMatchObject({ joined: true, name: 'Bourse' });
+    const known = await knownOf(deps, ada, list);
+    expect(known?.entries).toContain(mine);
     await partOne(deps, ada, f.id, mine);
     await runFollow(deps, f.id);
     expect((await says()).map((x) => x[0])).toEqual([

@@ -441,6 +441,19 @@ export const originalsOf = async (deps: SyncDeps, id: string): Promise<Original[
     )
   ).rows;
 
+/** The entries of a list that a tool knows too; null when the person fills it with none. */
+export async function knownOf(deps: SyncDeps, account: Account, type: string) {
+  const { rows } = await withAccount(deps.db, account.id, (c) =>
+    c.query<{ tool: string; entries: string[] }>(
+      `select f.tool, coalesce(array_agg(o.entry_id) filter (where o.entry_id is not null), '{}') as entries
+       from follows f left join originals o on o.follow_id = f.id
+       where f.type_id = $1 and f.account_id = $2 and f.stopped_at is null group by f.tool`,
+      [type, account.id],
+    ),
+  );
+  return rows.length ? { tool: rows[0]!.tool, entries: rows.flatMap((r) => r.entries) } : null;
+}
+
 /** Where an entry comes from: its tool, its address there, and whether it still is there. */
 export async function originOf(deps: SyncDeps, account: Account, entry: string) {
   const rows = await withAccount(deps.db, account.id, (c) =>

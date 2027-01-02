@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chartOut } from './charts.ts';
+import { chartOut, noticeLine } from './charts.ts';
 import type { Table } from './tables.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -45,5 +45,17 @@ describe('a limit, as an assistant reads it (spec 138)', () => {
   });
   it('A9: by how much it is passed', () => {
     expect(said(95)).toContain('Over the limit by 5 until 2027-01-31, with 10 already planned.');
+  });
+
+  it('B6: what is worth a look, in words (spec 139)', () => {
+    const list = { type: id(1), order: 'notice' as const, planned: chart.planned };
+    const mine = table(1, [
+      ['2027-01-09', 8],
+      ['2027-01-09', 8],
+    ]);
+    const line = (t: Table) =>
+      noticeLine('Look', list, t.type.fields, t.entries, '2027-01-11', null);
+    expect(line(mine)).toBe('Look (1): x 8 twice around 2027-01-09');
+    expect(line(table(1, [['2027-01-09', 8]]))).toBe('Look (0): nothing unusual');
   });
 });
