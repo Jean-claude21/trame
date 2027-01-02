@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { Icon, Mascot, type Mood } from '@trame/design';
 import { errorText } from '@/account/errors.ts';
 import { useConsole } from './context.tsx';
+import { EyesButton, EyesError, EyesView } from './Eyes.tsx';
 import { Drawing } from './Drawing.tsx';
 import { drawings, paperOf, secondsLeft, useTalk, wordsOf, type Call } from './talk.ts';
 import { Working } from './AtWork.tsx';
@@ -67,7 +69,7 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
   const last = talk.said.at(-1);
   // What the chat answered on the call stays in front of them until something else does.
   const paper = shown ? undefined : paperOf(talk.said, c);
-  const sees = Boolean(shown ?? paper);
+  const sees = Boolean(shown ?? paper ?? c.eyes);
   const heard = last === paper ? talk.said.filter((s) => s.spoken).at(-1) : last;
   const words = heard ? wordsOf(heard) : '';
   const left = secondsLeft(talk.calls);
@@ -106,6 +108,8 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
           <Turn said={paper} at={talk.said.indexOf(paper)} coming={false} whole />
         </div>
       ) : null}
+      <EyesView />
+      <EyesError />
       {left !== null && left - seconds < 120 ? (
         <p className="callv-left">{minutesText(talk.calls, seconds)}</p>
       ) : null}
@@ -121,6 +125,7 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
         >
           <Icon name={c.muted ? 'i-micoff' : 'i-mic'} />
         </button>
+        <EyesButton className="btn lg" />
         <button
           className="btn lg"
           type="button"
@@ -142,7 +147,7 @@ export function CallView({ onWords }: Readonly<{ onWords: () => void }>) {
 /** After the call: what was done, each with its way back. */
 export function CallEnd() {
   const talk = useTalk();
-  const { viewer } = useConsole();
+  const { viewer, space } = useConsole();
   const recap = talk.recap!;
   const minutes = Math.floor(recap.seconds / 60);
   return (
@@ -171,6 +176,20 @@ export function CallEnd() {
         <button className="btn lg" type="button" onClick={talk.closeRecap}>
           {m.call_words()}
         </button>
+        <Link
+          className="btn lg one"
+          to="/s/$space/settings"
+          params={{ space: space.id }}
+          search={{ tab: 'my-ai' }}
+          aria-label={m.calls_title()}
+          title={m.calls_title()}
+          onClick={() => {
+            talk.closeRecap();
+            talk.setOpen(false);
+          }}
+        >
+          <Icon name="i-gear" />
+        </Link>
         <button
           className="btn lg pri"
           type="button"

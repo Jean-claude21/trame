@@ -5,6 +5,22 @@ interface Tool {
   schema: Record<string, unknown>;
 }
 
+/** How a person likes their calls; the first of each is what everyone starts with. */
+export interface CallSet {
+  voice: string;
+  /** How long it waits once they stop speaking. */
+  patience: 'normal' | 'quick' | 'long';
+  /** Answers at once, or thinks a little first. */
+  thinking: 'fast' | 'deep';
+  /** Whether speaking over it makes it stop. */
+  cuts: boolean;
+  /** How finely it reads the camera. */
+  detail: 'normal' | 'light';
+  /** Whether it speaks by itself when what it sees calls for it. */
+  watches: boolean;
+}
+const SILENCE = { quick: 500, normal: 800, long: 1600 } as const;
+
 export interface VoiceOptions {
   apiKey: string;
   /** In order: each has its own ceiling at the provider, the next one speaks when one is full. */
@@ -13,7 +29,13 @@ export interface VoiceOptions {
   voice: string;
   /** Dollars per minute. */
   price: { heard: number; spoken: number };
+  /** What each model asks for a minute of camera, and the part it asks for words kept from the turn before. */
+  each: { seen: number; kept: number }[];
+  /** Dollars per million tokens read again at each turn. */
+  again: { text: number; audio: number; image: number };
 }
+/** What the provider counts for a second of sound heard. */
+const HEARD_A_SECOND = 25;
 
 const HOST = 'generativelanguage.googleapis.com';
 const SERVICE =
@@ -25,11 +47,17 @@ export const TICKET_MINUTES = 30;
  * Tickets for a spoken conversation. What Trame is, its tools and its voice are fixed here: whoever holds
  * the ticket can only talk with that Trame, once, for a while. The key never leaves the server.
  */
-export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
+export function voiceTickets({ apiKey, models, voice, price, each, again }: VoiceOptions) {
   const one = async (
     model: string,
-    ask: { instructions: string; tools: Tool[] },
+    ask: {
+      instructions: string;
+      tools: Tool[];
+      set?: CallSet | undefined;
+      locale?: string | undefined;
+    },
   ): Promise<string> => {
+    const set = ask.set;
     const now = Date.now();
     const response = await fetch(`https://${HOST}/v1beta/auth_tokens`, {
       method: 'POST',
@@ -40,13 +68,24 @@ export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
         newSessionExpireTime: new Date(now + 60_000).toISOString(),
         // Everything but where to resume, which only the browser knows.
         fieldMask:
-          'model,generationConfig,systemInstruction,tools,inputAudioTranscription,outputAudioTranscription,contextWindowCompression',
+          'model,generationConfig,systemInstruction,tools,realtimeInputConfig,proactivity,inputAudioTranscription,outputAudioTranscription,contextWindowCompression',
         bidiGenerateContentSetup: {
           model: `models/${model}`,
           generationConfig: {
             responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+            speechConfig: {
+              // Said with the accent of their language, whatever the voice.
+              languageCode: ask.locale === 'fr' ? 'fr-FR' : 'en-US',
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: set?.voice ?? voice } },
+            },
+            ...(set?.detail === 'light' ? { mediaResolution: 'MEDIA_RESOLUTION_LOW' } : {}),
+            ...(set?.thinking === 'deep' ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
           },
+          realtimeInputConfig: {
+            automaticActivityDetection: { silenceDurationMs: SILENCE[set?.patience ?? 'normal'] },
+            ...(set && !set.cuts ? { activityHandling: 'NO_INTERRUPTION' } : {}),
+          },
+          proactivity: { proactiveAudio: true, ...(set?.watches ? { proactiveVideo: true } : {}) },
           systemInstruction: { parts: [{ text: ask.instructions }] },
           tools: [
             {
@@ -54,6 +93,8 @@ export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
                 name: t.name,
                 description: t.description,
                 parametersJsonSchema: t.schema,
+                // Thinking, it speaks while its tools work: it takes them no other way.
+                ...(set?.thinking === 'deep' ? { behavior: 'NON_BLOCKING' } : {}),
               })),
             },
           ],
@@ -71,7 +112,12 @@ export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
   };
   return {
     /** One ticket per model, in order; a spare that fails is left out. */
-    async ticket(ask: { instructions: string; tools: Tool[] }): Promise<{ addresses: string[] }> {
+    async ticket(ask: {
+      instructions: string;
+      tools: Tool[];
+      set?: CallSet | undefined;
+      locale?: string | undefined;
+    }): Promise<{ addresses: string[] }> {
       const [first, ...spare] = await Promise.allSettled(models.map((model) => one(model, ask)));
       const addresses = [first!, ...spare].flatMap((t) =>
         t.status === 'fulfilled' ? [t.value] : [],
@@ -82,6 +128,26 @@ export function voiceTickets({ apiKey, models, voice, price }: VoiceOptions) {
     /** Millionths of a dollar for seconds heard and spoken. */
     price: (heard: number, spoken: number) =>
       Math.ceil(((heard * price.heard + spoken * price.spoken) / 60) * 1_000_000),
+    /** And for the camera, and the conversation the model reads again at each turn. */
+    context(
+      heard: number,
+      used: {
+        seen: number;
+        text: number;
+        audio: number;
+        image: number;
+        kept: number;
+        door: number;
+      },
+    ): number {
+      const model = each[used.door] ?? each[0] ?? { seen: 0, kept: 1 };
+      // The sound of the turn itself is already in the minutes heard.
+      const audio = Math.max(0, used.audio - heard * HEARD_A_SECOND);
+      const whole = used.text + audio + used.image;
+      const cost = used.text * again.text + audio * again.audio + used.image * again.image;
+      const off = whole ? Math.min(1, used.kept / whole) * (1 - model.kept) : 0;
+      return Math.ceil(cost * (1 - off) + (used.seen / 60) * model.seen * 1_000_000);
+    },
   };
 }
 
@@ -159,7 +225,7 @@ export function voiceWords({
   price: number;
 }) {
   return {
-    async *say(text: string, signal?: AbortSignal): AsyncGenerator<Uint8Array> {
+    async *say(text: string, signal?: AbortSignal, named?: string): AsyncGenerator<Uint8Array> {
       const late = AbortSignal.timeout(90_000);
       const response = await fetch(`https://${HOST}/v1beta/interactions`, {
         method: 'POST',
@@ -171,7 +237,7 @@ export function voiceWords({
           store: false,
           input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
           response_format: { type: 'audio' },
-          generation_config: { speech_config: [{ voice }] },
+          generation_config: { speech_config: [{ voice: named ?? voice }] },
         }),
         signal: signal ? AbortSignal.any([signal, late]) : late,
       });

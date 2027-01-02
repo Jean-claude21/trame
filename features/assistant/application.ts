@@ -58,6 +58,7 @@ import {
   type ToolVia,
 } from '@trame/tools';
 import { aiOf } from './own.ts';
+import { callSettingsOf } from './call-settings.ts';
 import {
   answers,
   givenFile,
@@ -86,6 +87,7 @@ import {
   givenWords,
   inSight,
   KEEP,
+  PHOTO,
   meantVisual,
   MEMORY,
   privateIn,
@@ -265,7 +267,7 @@ export function toolsFor(mode: 'text' | 'voice' | 'alone'): ToolDef[] {
     BROWSE,
     COMPUTE,
   ];
-  if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), DELEGATE];
+  if (mode === 'voice') return [...all.filter((t) => !NOT_ALOUD.has(t.name)), PHOTO, DELEGATE];
   return mode === 'alone' ? all.filter((t) => !NOT_ALONE.has(t.name)) : all;
 }
 
@@ -789,6 +791,7 @@ export async function instructionsOf(
   turn: Turn,
   mode: 'text' | 'voice' | 'alone',
   on = '',
+  watches = false,
 ): Promise<string> {
   const tools = await reachOf(deps.db, turn.account, deps.tools.offered, turn.looks?.among);
   let now: string;
@@ -822,6 +825,7 @@ export async function instructionsOf(
     timeZone: turn.timeZone,
     space: turn.space,
     on,
+    watches,
     tools,
     reach: REACH,
     browses: Boolean(deps.browse) && mode !== 'voice',
@@ -1665,7 +1669,11 @@ export async function sayAloud(
     await spend(deps.db, account.id, mouth.price(made));
   };
   const stop = new AbortController();
-  const words = mouth.say(parsed.data.text, AbortSignal.any([signal, stop.signal]));
+  const words = mouth.say(
+    parsed.data.text,
+    AbortSignal.any([signal, stop.signal]),
+    parsed.data.voice ?? (await callSettingsOf(deps.db, account)).voice,
+  );
   const sound = words[Symbol.asyncIterator]();
   const next = async () => {
     const step = await sound.next();
@@ -1801,8 +1809,9 @@ export async function openCall(
       (m) =>
         `${m.who === 'person' ? 'They' : 'You'}: ${unplaced(m.text).slice(0, 600)}${recall(m.shown)}${givenWords(m.shown, 1500)}`,
     );
+  const set = await callSettingsOf(db, account);
   const [instructions, what] = await Promise.all([
-    instructionsOf(deps, turn, 'voice', parsed.data.on),
+    instructionsOf(deps, turn, 'voice', parsed.data.on, set.watches),
     // What the space holds, known from the first word: most questions then need one look, not three.
     doTool(deps, turn, 'find', {}),
   ]);
@@ -1815,6 +1824,8 @@ export async function openCall(
         past.length ? `\nSaid earlier in this conversation:\n${past.join('\n')}` : '',
       ].join('\n'),
       tools: toolsFor('voice'),
+      set,
+      locale: account.locale,
     }));
   } catch (error) {
     deps.onError?.(error);
@@ -1889,7 +1900,7 @@ export async function keepHeard(
 ): Promise<{ over: 'assistant_day_spent' | 'calls_spent' | null; title?: string }> {
   const parsed = HeardInput.safeParse(input);
   if (!parsed.success) throw new AppError('invalid_talk', 400);
-  const { said, heard, spoken, end } = parsed.data;
+  const { said, heard, spoken, used, end } = parsed.data;
   const known = await withAccount(deps.db, account.id, (c) =>
     c.query('select 1 from talks where id = $1 and account_id = $2', [id, account.id]),
   );
@@ -1909,6 +1920,9 @@ export async function keepHeard(
     call: heard,
     counted,
   });
+  // What the camera and the length of the conversation cost: known, never taken from their day.
+  if (used)
+    await spend(deps.db, account.id, deps.voice?.context(heard, used) ?? 0, { counted: true });
   if (heard >= 1)
     await withSystem(deps.db, (c) =>
       c.query(

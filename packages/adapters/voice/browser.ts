@@ -9,15 +9,44 @@ export interface VoiceSession {
   /** Who makes a sound now, and how loud, from 0 to 1. */
   who: () => 'person' | 'trame' | null;
   level: () => number;
-  /** Seconds listened and spoken since the last time this was asked. */
-  spent: () => { heard: number; spoken: number };
+  /** What was used since the last time this was asked. */
+  spent: () => VoiceSpent;
+  /** Opens the camera on one side, or closes it. Throws `camera` when it is refused. */
+  look: (side: Side | null) => Promise<Eyes | null>;
+  /** What the camera sees now, in full; null when it is closed. */
+  photo: () => Promise<Blob | null>;
   close: () => void;
+}
+export type Side = 'front' | 'back';
+/** The open camera: its picture to show, and whether there is another one to turn to. */
+export interface Eyes {
+  stream: MediaStream;
+  side: Side;
+  turns: boolean;
+}
+export interface VoiceSpent {
+  /** Seconds listened and spoken. */
+  heard: number;
+  spoken: number;
+  used: {
+    /** Pictures sent, of a second each. */
+    seen: number;
+    /** What was read again at each turn, in tokens, and how much of it was kept from the turn before. */
+    text: number;
+    audio: number;
+    image: number;
+    kept: number;
+    /** Which of the ticket's voices answered. */
+    door: number;
+  };
 }
 export interface VoiceEvents {
   heard: (who: 'person' | 'trame', text: string) => void;
   tool: (call: { id: string; name: string; args: Record<string, unknown> }) => Promise<string>;
   /** Trame finished speaking, or was cut by the person. */
   turn: (cut: boolean) => void;
+  /** The camera closed by itself: taken by another program, or unplugged. */
+  blind: () => void;
   /** It ended by itself: `microphone` was refused, the service is `full`, or the line is `lost`. */
   ended: (why: 'microphone' | 'full' | 'lost') => void;
 }
@@ -45,6 +74,10 @@ const toBase64 = (buffer: ArrayBuffer) => {
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 interface ServerMessage {
+  usageMetadata?: {
+    promptTokensDetails?: { modality: string; tokenCount?: number }[];
+    cachedContentTokenCount?: number;
+  };
   setupComplete?: object;
   serverContent?: {
     modelTurn?: { parts?: { inlineData?: { data: string } }[] };
@@ -57,6 +90,82 @@ interface ServerMessage {
   toolCallCancellation?: { ids: string[] };
   sessionResumptionUpdate?: { newHandle?: string; resumable?: boolean };
   goAway?: object;
+}
+
+/** The service takes a picture a second at most; one that shows nothing new waits this long. */
+const LOOK_EVERY = 1000;
+const STILL_FOR = 5000;
+const LOOK_SIDE = 768;
+/** A coarse view of the picture, and how far two are apart: a hand that trembles is not a change. */
+const COARSE = 16;
+const MOVED = 5;
+
+/** The camera of a call: a small picture a second while something changes, and a whole one on demand. */
+async function openEyes(side: Side, send: (jpeg: string) => void, ended: () => void) {
+  const stream = await navigator.mediaDevices
+    .getUserMedia({
+      video: {
+        facingMode: side === 'back' ? 'environment' : 'user',
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
+    })
+    .catch(() => {
+      throw new Error('camera');
+    });
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.srcObject = stream;
+  await video.play().catch(() => undefined);
+  const canvas = document.createElement('canvas');
+  const small = document.createElement('canvas');
+  small.width = small.height = COARSE;
+  const coarse = small.getContext('2d', { willReadFrequently: true })!;
+  const draw = (most: number) => {
+    const ratio = Math.min(1, most / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * ratio);
+    canvas.height = Math.round(video.videoHeight * ratio);
+    canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height);
+  };
+  let last: Uint8ClampedArray | null = null;
+  let at = 0;
+  const look = () => {
+    if (!video.videoWidth) return;
+    coarse.drawImage(video, 0, 0, COARSE, COARSE);
+    const now = coarse.getImageData(0, 0, COARSE, COARSE).data;
+    const apart = last ? now.reduce((n, v, i) => n + Math.abs(v - last![i]!), 0) / now.length : 255;
+    if (apart < MOVED && Date.now() - at < STILL_FOR) return;
+    last = now;
+    at = Date.now();
+    draw(LOOK_SIDE);
+    send(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]!);
+  };
+  const timer = setInterval(look, LOOK_EVERY);
+  const close = () => {
+    clearInterval(timer);
+    video.srcObject = null;
+    for (const track of stream.getTracks()) track.stop();
+  };
+  stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+    close();
+    ended();
+  });
+  const cameras = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  return {
+    eyes: {
+      stream,
+      side,
+      turns: cameras.filter((d) => d.kind === 'videoinput').length > 1,
+    } satisfies Eyes,
+    photo: () =>
+      new Promise<Blob | null>((resolve) => {
+        if (!video.videoWidth) return resolve(null);
+        draw(Infinity);
+        canvas.toBlob(resolve, 'image/jpeg', 0.9);
+      }),
+    close,
+  };
 }
 
 export async function openVoice(
@@ -130,6 +239,16 @@ export async function openVoice(
   let next = 0;
   let heard = 0;
   let spoken = 0;
+  const fresh = () => ({ seen: 0, text: 0, audio: 0, image: 0, kept: 0 });
+  let used = fresh();
+  let camera: Awaited<ReturnType<typeof openEyes>> | null = null;
+  /** Which opening is the last asked: an older one that comes late is closed. */
+  let looks = 0;
+  const shut = () => {
+    looks++;
+    camera?.close();
+    camera = null;
+  };
   const playing = new Set<AudioBufferSourceNode>();
   const dropped = new Set<string>();
 
@@ -161,6 +280,7 @@ export async function openVoice(
     closed = true;
     clearInterval(awake);
     hush();
+    shut();
     socket?.close(1000);
     stopSound();
   };
@@ -193,6 +313,13 @@ export async function openVoice(
     } = message;
     if (sessionResumptionUpdate?.resumable && sessionResumptionUpdate.newHandle)
       handle = sessionResumptionUpdate.newHandle;
+    if (message.usageMetadata) {
+      for (const { modality, tokenCount = 0 } of message.usageMetadata.promptTokensDetails ?? [])
+        if (modality === 'AUDIO') used.audio += tokenCount;
+        else if (modality === 'TEXT') used.text += tokenCount;
+        else used.image += tokenCount;
+      used.kept += message.usageMetadata.cachedContentTokenCount ?? 0;
+    }
     for (const id of toolCallCancellation?.ids ?? []) dropped.add(id);
     if (said) {
       if (said.interrupted) hush();
@@ -290,10 +417,37 @@ export async function openVoice(
     who: () => (playing.size ? 'trame' : !muted && mic.level() > 0.06 ? 'person' : null),
     level: () => (playing.size ? voice.level() : muted ? 0 : mic.level()),
     spent: () => {
-      const now = { heard, spoken };
+      const now = { heard, spoken, used: { ...used, door } };
       heard = spoken = 0;
+      used = fresh();
       return now;
     },
+    look: async (side) => {
+      // A phone opens one camera at a time.
+      shut();
+      if (!side || closed) return null;
+      const asked = looks;
+      const opened = await openEyes(
+        side,
+        (data) => {
+          // Muted, nothing goes out: neither what is heard nor what is seen.
+          if (!ready || muted) return;
+          used.seen++;
+          send({ realtimeInput: { video: { mimeType: 'image/jpeg', data } } });
+        },
+        () => {
+          camera = null;
+          if (!closed) on.blind();
+        },
+      );
+      if (asked !== looks) {
+        opened.close();
+        return null;
+      }
+      camera = opened;
+      return opened.eyes;
+    },
+    photo: async () => (await camera?.photo()) ?? null,
     close,
   };
 }
