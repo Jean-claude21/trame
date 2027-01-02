@@ -1,6 +1,14 @@
 import { type ReactNode, useState } from 'react';
 import { type IconName, Icon } from '@trame/design';
-import { type DateStep, DATE_STEPS, type ViewKind, shownFields, type TableSettings, canGroup, canCover } from '@trame/contracts';
+import {
+  type DateStep,
+  DATE_STEPS,
+  type ViewKind,
+  shownFields,
+  type TableSettings,
+  canGroup,
+  canCover,
+} from '@trame/contracts';
 import type { Field, Type } from '@/shared/data/shapes.ts';
 import { omit, activeCount, firstFields } from '@/shared/words/table.ts';
 import * as m from '@/paraglide/messages.js';

@@ -5,7 +5,13 @@ import { doneOption } from '@trame/contracts';
 import { mapPage } from '@trame/adapter-maps';
 import { plain } from '@trame/render';
 import { fileUrl } from '@/shared/data/api.ts';
-import { isImage, type Field, type FileItem, type OptionColor, type Value } from '@/shared/data/shapes.ts';
+import {
+  isImage,
+  type Field,
+  type FileItem,
+  type OptionColor,
+  type Value,
+} from '@/shared/data/shapes.ts';
 import { filesOf } from '@/shared/words/files.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { formatValue, isNumeric } from '@/shared/words/format.ts';

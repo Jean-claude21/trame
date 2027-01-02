@@ -2,16 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { type Scoped, AppError, type Database, withSystem } from '@trame/platform';
 import type { Account } from '@trame/accounts';
 import { requireRole } from '@trame/spaces';
-import {
-  type KnownType,
-  Field,
-  fieldsProblem,
-  type GuardResult,
-  TypeInput,
-  guardType,
-  copiedFields,
-  kindChangeAllowed,
-} from './domain.ts';
+import { type KnownType, type GuardResult, guardType } from './domain-guard.ts';
+import { Field, fieldsProblem, TypeInput, copiedFields, kindChangeAllowed } from './domain.ts';
 import { type Type, typesOf, parseOrThrow, type TypeRow, toType, journal } from './application.ts';
 
 /** What the person decided when the guard said `close`. */

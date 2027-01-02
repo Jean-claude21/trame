@@ -13,7 +13,14 @@ import {
 } from '@trame/contracts';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
-import { canPropose, isComputed, isLocked, type Entry, type Field, type Type } from '@/shared/data/shapes.ts';
+import {
+  canPropose,
+  isComputed,
+  isLocked,
+  type Entry,
+  type Field,
+  type Type,
+} from '@/shared/data/shapes.ts';
 import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { CellEditor, ValueView } from '@/features/fields/index.ts';

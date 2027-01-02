@@ -1,7 +1,19 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import type { ViewKind, Visual, FileFormat, Names } from '@trame/contracts';
-import { type Space, rootOf, type Dropped, type GivenFile, type Entry, type SharedPart, type Structure, type FileItem, type SharedRow, type MailState, NO_MAIL } from './shapes.ts';
+import {
+  type Space,
+  rootOf,
+  type Dropped,
+  type GivenFile,
+  type Entry,
+  type SharedPart,
+  type Structure,
+  type FileItem,
+  type SharedRow,
+  type MailState,
+  NO_MAIL,
+} from './shapes.ts';
 
 export type { ViewKind };
 

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { BRANDS, Icon } from '@trame/design';
 import { call } from '@/shared/data/api.ts';
-import { canApply, canPropose, type Change, type Entry, type Field, type Type } from '@/shared/data/shapes.ts';
+import {
+  canApply,
+  canPropose,
+  type Change,
+  type Entry,
+  type Field,
+  type Type,
+} from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
 
 import { LongText, tickLine } from '@/features/writing/index.ts';

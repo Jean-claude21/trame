@@ -1,5 +1,13 @@
 import { type Where, type DateStep, isComplete } from '@trame/contracts';
-import { type Kind, type RollupOp, type Shown, type OptionColor, type Field, isComputed, isRequired } from '@/shared/data/shapes.ts';
+import {
+  type Kind,
+  type RollupOp,
+  type Shown,
+  type OptionColor,
+  type Field,
+  isComputed,
+  isRequired,
+} from '@/shared/data/shapes.ts';
 import * as m from '@/paraglide/messages.js';
 
 /**

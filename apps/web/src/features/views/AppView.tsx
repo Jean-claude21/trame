@@ -1,8 +1,24 @@
 import { useState } from 'react';
 import { useNavigate, Link } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { type TableSettings, viewKindsFor, pruneSettings, sortEntries, type Group, groupEntries, stageOf } from '@trame/contracts';
-import { type Field, type View, canPropose, canAddIn, type Type, type Entry, canApply } from '@/shared/data/shapes.ts';
+import {
+  type TableSettings,
+  viewKindsFor,
+  pruneSettings,
+  sortEntries,
+  type Group,
+  groupEntries,
+  stageOf,
+} from '@trame/contracts';
+import {
+  type Field,
+  type View,
+  canPropose,
+  canAddIn,
+  type Type,
+  type Entry,
+  canApply,
+} from '@/shared/data/shapes.ts';
 import { type EntriesRead, MAX_ENTRIES } from '@/shared/data/api.ts';
 import { AppHead } from './AppHead.tsx';
 import { AskHow } from '@/shared/ui/AskHow.tsx';

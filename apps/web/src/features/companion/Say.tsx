@@ -1,6 +1,17 @@
 import { useState, useEffect, useRef, useLayoutEffect, type FormEvent } from 'react';
 import { Icon } from '@trame/design';
-import { toTheEnd, Gave, Beside, Used, Working, useGiving, GivingRow, NoteBar, GiveButton, NoteButton } from '@/features/talk/index.ts';
+import {
+  toTheEnd,
+  Gave,
+  Beside,
+  Used,
+  Working,
+  useGiving,
+  GivingRow,
+  NoteBar,
+  GiveButton,
+  NoteButton,
+} from '@/features/talk/index.ts';
 import { errorText } from '@/account/errors.ts';
 import { Placing } from '@/render/fences.tsx';
 import { Markdown } from '@/render/Markdown.tsx';

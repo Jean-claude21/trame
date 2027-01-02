@@ -13,7 +13,7 @@ import { type Shown, type TalkEvent, TalkInput, MEMORY, type Item } from './doma
 import { givenWords, recall, inSight } from './domain-words.ts';
 import { type AssistantDeps, type Turn, spaceFor, instructionsOf, latest } from './turn.ts';
 import { openTalk, readTalk, keep } from './talks.ts';
-import { written, drawnIn } from './gesture.ts';
+import { written, drawnIn } from './written.ts';
 import { work } from './work.ts';
 
 /** The person's word on what waited, as Trame reads it. */

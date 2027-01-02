@@ -1,6 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from '@tanstack/react-router';
-import { trackProblem, type TrackSettings, marksOf, tickValues, isBareTick, type Mark } from '@trame/contracts';
+import {
+  trackProblem,
+  type TrackSettings,
+  marksOf,
+  tickValues,
+  isBareTick,
+  type Mark,
+} from '@trame/contracts';
 import { Icon } from '@trame/design';
 import * as m from '@/paraglide/messages.js';
 import { call, type EntriesRead, MAX_ENTRIES } from '@/shared/data/api.ts';

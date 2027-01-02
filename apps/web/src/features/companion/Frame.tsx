@@ -1,4 +1,10 @@
-import { type ReactNode, type HTMLAttributes, useRef, useLayoutEffect, type MouseEvent } from 'react';
+import {
+  type ReactNode,
+  type HTMLAttributes,
+  useRef,
+  useLayoutEffect,
+  type MouseEvent,
+} from 'react';
 import * as m from '@/paraglide/messages.js';
 import { isDesk, fit, onSide, openTrame, drag } from '@/shared/data/desk.ts';
 

@@ -4,7 +4,21 @@ import { call } from '@/shared/data/api.ts';
 import { useConsole, failure } from '@/shared/data/context.tsx';
 import { useClose, SheetHead } from '@/shared/ui/SheetHead.tsx';
 import { formatTime } from '@/shared/words/format.ts';
-import { type ToolRight, useTools, type ToolCall, signsAgain, signInTool, toolName, toolLogo, troubleOf, addressShown, CALL_STATE, CALL_VIA, doorText, type ToolAction } from '@/shared/data/tools.ts';
+import {
+  type ToolRight,
+  useTools,
+  type ToolCall,
+  signsAgain,
+  signInTool,
+  toolName,
+  toolLogo,
+  troubleOf,
+  addressShown,
+  CALL_STATE,
+  CALL_VIA,
+  doorText,
+  type ToolAction,
+} from '@/shared/data/tools.ts';
 import { isHouse, euros } from '@/shared/words/credit.ts';
 import { actionTitle } from '@/features/services/index.ts';
 import { TOOL_STATE, aboutTool } from './ToolRows.tsx';

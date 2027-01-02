@@ -1,6 +1,13 @@
 import { useState, useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
-import { type ChartSettings, type Names, type Period, chartProblem, chartOf, periodSpan } from '@trame/contracts';
+import {
+  type ChartSettings,
+  type Names,
+  type Period,
+  chartProblem,
+  chartOf,
+  periodSpan,
+} from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
@@ -9,7 +16,18 @@ import { fieldOf, FORM_NAME, measureName, pointText } from './chartText.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { Legend } from './plots.tsx';
 import { iso } from '@/shared/words/time.ts';
-import { type Picked, type Drawn, colour, Figure, Progress, Bars, Days, Plotted, PickedList, Figures } from './ChartForms.tsx';
+import {
+  type Picked,
+  type Drawn,
+  colour,
+  Figure,
+  Progress,
+  Bars,
+  Days,
+  Plotted,
+  PickedList,
+  Figures,
+} from './ChartForms.tsx';
 
 /**
  * A collection drawn (spec 042): the form its settings say, what is left out, the entries behind a

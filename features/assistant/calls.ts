@@ -17,7 +17,8 @@ import {
 } from './turn.ts';
 import { callsOf, checkLimit, noneLeft, spend, usageOf } from './money.ts';
 import { readTalk, openTalk, keep, nameCall } from './talks.ts';
-import { doTool, drawnIn } from './gesture.ts';
+import { doTool } from './gesture.ts';
+import { drawnIn } from './written.ts';
 
 /** Opens a spoken conversation, new or going on from one: its ticket, and where its words are kept. */
 export async function openCall(

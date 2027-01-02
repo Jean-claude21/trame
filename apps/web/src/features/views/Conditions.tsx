@@ -1,5 +1,14 @@
 import { Icon } from '@trame/design';
-import { type ConditionOp, type DateSpan, type Condition, DATE_SPANS, conditionOps, fieldAt, type Where, type WhereRule } from '@trame/contracts';
+import {
+  type ConditionOp,
+  type DateSpan,
+  type Condition,
+  DATE_SPANS,
+  conditionOps,
+  fieldAt,
+  type Where,
+  type WhereRule,
+} from '@trame/contracts';
 import type { Field } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { FieldInput } from '@/features/fields/index.ts';
@@ -45,7 +54,8 @@ const SPAN_NAME: Record<DateSpan, () => string> = {
 export const spanName = (span: string) => SPAN_NAME[span as DateSpan]?.() ?? span;
 
 export const without = <T,>(list: T[], at: number) => list.filter((_, i) => i !== at);
-export const put = <T,>(list: T[], at: number, next: T) => list.map((x, i) => (i === at ? next : x));
+export const put = <T,>(list: T[], at: number, next: T) =>
+  list.map((x, i) => (i === at ? next : x));
 
 export function Remove({ onClick }: Readonly<{ onClick: () => void }>) {
   return (

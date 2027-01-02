@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Icon } from '@trame/design';
 import { TypeOptions } from '@/shared/ui/TypeOptions.tsx';
 import * as m from '@/paraglide/messages.js';
-import { canApply, isComputed, isLocked, isRequired, type Entry, type Field, type Type } from '@/shared/data/shapes.ts';
+import {
+  canApply,
+  isComputed,
+  isLocked,
+  isRequired,
+  type Entry,
+  type Field,
+  type Type,
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { carried, FieldInput, toPatch } from '@/features/fields/index.ts';
 

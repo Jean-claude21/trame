@@ -1,16 +1,42 @@
 import { useState, useRef, useEffect, useMemo, type DragEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon, BRANDS } from '@trame/design';
-import { type Type, type Entry, type CalendarMode, canPropose, canAddIn } from '@/shared/data/shapes.ts';
+import {
+  type Type,
+  type Entry,
+  type CalendarMode,
+  canPropose,
+  canAddIn,
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
-import { appColor, titleOf, daysUntil, formatDate, relative } from '@/shared/words/format.ts';
-import { openProps } from '@/shared/ui/press.ts';
+import { appColor, titleOf } from '@/shared/words/format.ts';
+
 import { iso, timed, addDays, atNoon, valueAt, moveValue, clock } from '@/shared/words/time.ts';
 import { doneOf } from '@trame/contracts';
 import { type ToPlace, placeable, ToPlaceList } from './ToPlace.tsx';
 import { EventWindow } from './EventWindow.tsx';
 import * as m from '@/paraglide/messages.js';
-import { type OuterEvent, type RoutineMark, LIST_SLICE, type Item, rangeOf, MODES, itemsOf, HOUR, covers, label, type DateField, SNAP, DAY_FIRST, lanesOf, MODE_NAME, whenOf } from './items.ts';
+import {
+  type OuterEvent,
+  type RoutineMark,
+  LIST_SLICE,
+  type Item,
+  rangeOf,
+  MODES,
+  itemsOf,
+  HOUR,
+  covers,
+  label,
+  type DateField,
+  SNAP,
+  DAY_FIRST,
+  lanesOf,
+  MODE_NAME,
+  whenOf,
+} from './items.ts';
+import { AddIn } from './AddIn.tsx';
+import { CalendarMonth } from './CalendarMonth.tsx';
+import { CalendarList } from './CalendarList.tsx';
 
 /**
  * The calendar of any set of collections (spec 023): by day, week or month, or as a list, over the
@@ -347,142 +373,6 @@ export function Calendar({
     </div>
   );
 
-  const on = (day: string) => items.filter((i) => covers(i, day));
-  const month = (
-    <div className="mgrid">
-      {days.slice(0, 7).map((d) => (
-        <div key={d} className="mh">
-          {label(d, { weekday: 'short' })}
-        </div>
-      ))}
-      {days.map((d) => (
-        <div
-          key={d}
-          className={[
-            'mc',
-            d === today ? 'now' : '',
-            atNoon(d).getMonth() !== atNoon(anchor).getMonth() ? 'out' : '',
-          ].join(' ')}
-          onClick={() => add(d, null)}
-          {...target(d, null)}
-        >
-          <button
-            type="button"
-            className="md"
-            onClick={(e) => {
-              if (placing) return;
-              e.stopPropagation();
-              setAnchor(d);
-              choose('day');
-            }}
-          >
-            {label(d, { day: 'numeric' })}
-          </button>
-          {on(d)
-            .slice(0, DAY_FIRST)
-            .map((i) => chip(i, 'mi'))}
-          {on(d).length > DAY_FIRST ? (
-            <button
-              className="cal-rest"
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setAnchor(d);
-                choose('day');
-              }}
-            >
-              {m.cal_day_more({ count: on(d).length - DAY_FIRST })}
-            </button>
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
-
-  // The list is every date from the day chosen, however far; what came before opens on demand. What
-  // began before and still runs is on that first day.
-  const dayOf = (i: Item) => {
-    const day = i.start.slice(0, 10);
-    return day < anchor && covers(i, anchor) ? anchor : day;
-  };
-  const past = items.filter((i) => dayOf(i) < anchor);
-  const listed = new Map<string, Item[]>();
-  for (const i of mode !== 'list' ? [] : earlier ? items : items.filter((x) => dayOf(x) >= anchor))
-    listed.set(dayOf(i), [...(listed.get(dayOf(i)) ?? []), i]);
-  const shown = [...listed].sort(([a], [b]) => a.localeCompare(b));
-  const line = (i: Item, d: string) => {
-    const there = i.start.slice(0, 10) === d;
-    const warn = i.deadline && daysUntil(i.start) <= 30;
-    const type = types.length > 1 ? types.find((t) => t.id === i.entry?.typeId)?.name : undefined;
-    const ending =
-      !i.end || i.mark
-        ? ''
-        : i.end.slice(0, 10) > i.start.slice(0, 10)
-          ? m.cal_until({ date: formatDate(i.end.slice(0, 10)) })
-          : timed(i.end) && there
-            ? `${i.start.slice(11, 16)}–${i.end.slice(11, 16)}`
-            : '';
-    const said = [
-      i.outer ? m.calendar_brand() : i.mark ? m.cal_routine() : i.field?.label,
-      type,
-      ending,
-    ];
-    return (
-      <div key={i.key} className="it click" {...openProps(() => show(i))}>
-        <span className={warn ? 't num warnc' : 't num'}>
-          {timed(i.start) && there ? i.start.slice(11, 16) : m.agenda_all_day()}
-        </span>
-        <span className="body">
-          <b className={warn ? 'warnc' : undefined}>
-            {i.color ? <i className="cal-dot" style={{ background: i.color }} /> : null}
-            {i.title}
-          </b>
-          <small>{said.filter(Boolean).join(' · ')}</small>
-        </span>
-      </div>
-    );
-  };
-  const list = (
-    <div className="cal-list">
-      {past.length ? (
-        <button
-          className="btn sm ghost earlier"
-          type="button"
-          aria-expanded={earlier}
-          onClick={() => setEarlier(!earlier)}
-        >
-          {earlier ? m.cal_earlier_hide() : m.cal_earlier({ count: past.length })}
-        </button>
-      ) : null}
-      {shown.slice(0, slice).map(([d, mine]) => (
-        <div key={d}>
-          <div className="sec-h">
-            <h3>
-              {label(d, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                ...(d.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
-              })}
-            </h3>
-            <span className="n">{relative(d)}</span>
-          </div>
-          <section className="blk">{mine.map((i) => line(i, d))}</section>
-        </div>
-      ))}
-      {shown.length > slice ? (
-        <button
-          className="btn sm ghost more"
-          type="button"
-          onClick={() => setSlice(slice + LIST_SLICE)}
-        >
-          {m.cal_more({ count: shown.length - slice })}
-        </button>
-      ) : null}
-      {shown.length ? null : <div className="empty">{m.cal_nothing()}</div>}
-    </div>
-  );
-
   return (
     <div className="cal">
       <div className="cal-bar">
@@ -545,7 +435,38 @@ export function Calendar({
         </div>
       ) : null}
       <div className={`cal-with${aside && writes ? ' aside' : ''}${placing ? ' placing' : ''}`}>
-        <div className="cal-main">{mode === 'month' ? month : mode === 'list' ? list : grid}</div>
+        <div className="cal-main">
+          {mode === 'month' ? (
+            <CalendarMonth
+              days={days}
+              anchor={anchor}
+              today={today}
+              items={items}
+              placing={Boolean(placing)}
+              chip={chip}
+              target={target}
+              add={add}
+              openDay={(d) => {
+                setAnchor(d);
+                choose('day');
+              }}
+            />
+          ) : mode === 'list' ? (
+            <CalendarList
+              items={items}
+              types={types}
+              anchor={anchor}
+              today={today}
+              earlier={earlier}
+              slice={slice}
+              onEarlier={() => setEarlier(!earlier)}
+              onMore={() => setSlice(slice + LIST_SLICE)}
+              onShow={show}
+            />
+          ) : (
+            grid
+          )}
+        </div>
         {aside && writes ? (
           <ToPlaceList
             items={toPlace}
@@ -569,22 +490,11 @@ export function Calendar({
         />
       ) : null}
       {pick ? (
-        <div className="cal-pick" role="dialog" aria-label={m.cal_add_in()}>
-          <b>{m.cal_add_in()}</b>
-          {dated.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="btn sm ghost"
-              onClick={() => open(t, pick.day, pick.at)}
-            >
-              {t.name}
-            </button>
-          ))}
-          <button className="btn sm ghost" type="button" onClick={() => setPick(null)}>
-            {m.close()}
-          </button>
-        </div>
+        <AddIn
+          types={dated}
+          onPick={(t) => open(t, pick.day, pick.at)}
+          onClose={() => setPick(null)}
+        />
       ) : null}
     </div>
   );

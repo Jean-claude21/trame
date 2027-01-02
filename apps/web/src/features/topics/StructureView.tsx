@@ -1,17 +1,26 @@
 import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
-import { type Entry, canPropose, type Type, isComputed, isRequired, canApply } from '@/shared/data/shapes.ts';
+import { type Entry, canPropose, type Type, canApply } from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { type Holder, HolderMark, HolderLink } from '@/shared/words/holders.tsx';
 import { keyFrom } from '@/shared/words/views.ts';
-import { type FieldDraft, EMPTY_DRAFT, draftReady, buildField, draftOf, changedField } from './draft.ts';
+import {
+  type FieldDraft,
+  EMPTY_DRAFT,
+  draftReady,
+  buildField,
+  draftOf,
+  changedField,
+} from './draft.ts';
 import { FieldSettings } from './FieldSettings.tsx';
-import { KIND_ICON, KIND_NAME, KindSelect } from './KindSelect.tsx';
+import { KIND_ICON, KIND_NAME } from './KindSelect.tsx';
 import { TopicCare } from './TopicCare.tsx';
 import { Templates } from '@/features/entries/index.ts';
 import * as m from '@/paraglide/messages.js';
 import { type Pending, nextOf, About, setting } from './StructureAbout.tsx';
+import { impactOf } from './structureImpact.ts';
+import { NewField } from './NewField.tsx';
 
 /**
  * An app's structure (mockup `V.structure`): its types, their fields. Changes wait here with what they touch, then apply together as one Change (undoable).
@@ -47,8 +56,6 @@ export function StructureView({
   const add = (typeId: string, p: Pending) =>
     setPending((all) => ({ ...all, [typeId]: [...(all[typeId] ?? []), p] }));
   const count = (typeId: string) => entries.filter((e) => e.typeId === typeId).length;
-  const filled = (typeId: string, key: string) =>
-    entries.filter((e) => e.typeId === typeId && e.values[key] !== undefined).length;
 
   async function createType() {
     const name = newType?.trim();
@@ -148,26 +155,7 @@ export function StructureView({
     setDraft(null);
   }
 
-  const impact = types.flatMap((t) =>
-    (pending[t.id] ?? []).map((p) => {
-      const n = count(t.id);
-      if (p.op === 'add')
-        return (isComputed(p.field) ? m.impact_add_computed : m.impact_add)({
-          label: p.field.label,
-          count: n,
-          type: t.name,
-        });
-      const field = t.fields.find((f) => f.key === p.key);
-      // Made required: how many entries have nothing there yet; they stay as they are.
-      if (p.op === 'edit' && field && isRequired(p.field) && !isRequired(field))
-        return m.impact_required({ label: p.field.label, count: n - filled(t.id, p.key) });
-      if (p.op === 'edit')
-        return field && field.label !== p.field.label
-          ? m.impact_rename({ from: field.label, to: p.field.label, count: n })
-          : m.impact_edit({ label: p.field.label, count: n });
-      return m.impact_remove({ label: field?.label ?? p.key, count: filled(t.id, p.key) });
-    }),
-  );
+  const impact = impactOf(types, pending, entries);
 
   const next = type ? nextOf(type, pending[type.id] ?? []) : null;
   const rows = type
@@ -451,49 +439,13 @@ export function StructureView({
                   })}
                   {writes ? (
                     draft ? (
-                      <>
-                        <div className="fr2 new">
-                          <Icon name="i-plus" />
-                          <input
-                            className="finp"
-                            autoFocus
-                            value={draft.label}
-                            placeholder={m.field_name()}
-                            aria-label={m.field_name()}
-                            onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                          />
-                          <KindSelect
-                            draft={draft}
-                            computed
-                            onChange={(patch) => setDraft({ ...draft, ...patch })}
-                          />
-                          <button
-                            className="btn sm"
-                            type="button"
-                            disabled={!draftReady(draft)}
-                            onClick={addField}
-                          >
-                            {m.add()}
-                          </button>
-                          <button
-                            className="iconbtn"
-                            type="button"
-                            aria-label={m.close()}
-                            onClick={() => setDraft(null)}
-                          >
-                            <Icon name="i-x" />
-                          </button>
-                        </div>
-                        <div className="fmenu">
-                          <FieldSettings
-                            draft={draft}
-                            structure={structure}
-                            fields={next?.fields ?? type.fields}
-                            self={type.id}
-                            onChange={(patch) => setDraft({ ...draft, ...patch })}
-                          />
-                        </div>
-                      </>
+                      <NewField
+                        draft={draft}
+                        type={type}
+                        fields={next?.fields ?? type.fields}
+                        onChange={setDraft}
+                        onAdd={addField}
+                      />
                     ) : (
                       <div className="fr2">
                         <span />

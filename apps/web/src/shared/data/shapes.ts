@@ -1,4 +1,12 @@
-import type { Names, DateStep, Where, TopicIcon, ViewKind, TableSettings, ViewLayout } from '@trame/contracts';
+import type {
+  Names,
+  DateStep,
+  Where,
+  TopicIcon,
+  ViewKind,
+  TableSettings,
+  ViewLayout,
+} from '@trame/contracts';
 import type { RoutineInput } from './routineShapes.ts';
 
 /** Shapes the console reads from the API (features/spaces, structure, entries). */

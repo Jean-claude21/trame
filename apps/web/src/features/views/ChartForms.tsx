@@ -1,10 +1,27 @@
 import { useNavigate } from '@tanstack/react-router';
-import { type ChartData, type ChartSettings, type Names, type Period, type ChartPoint, DAY_WEEKS, addDays } from '@trame/contracts';
+import {
+  type ChartData,
+  type ChartSettings,
+  type Names,
+  type Period,
+  type ChartPoint,
+  DAY_WEEKS,
+  addDays,
+} from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import type { Type, Field, Entry } from '@/shared/data/shapes.ts';
-import { fieldOf, pointText, measureName, measuredText, changeText, shareText, numberText, shortSpan } from './chartText.ts';
+import {
+  fieldOf,
+  pointText,
+  measureName,
+  measuredText,
+  changeText,
+  shareText,
+  numberText,
+  shortSpan,
+} from './chartText.ts';
 import { PERIOD_NAME } from './dashboard/dashText.ts';
 import { titleOf, formatWhen, formatDate } from '@/shared/words/format.ts';
 import { HBars, Plot } from './plots.tsx';

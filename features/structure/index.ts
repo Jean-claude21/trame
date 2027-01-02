@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@trame/platform';
 export * from './domain.ts';
+export * from './domain-guard.ts';
 export * from './domain-views.ts';
 export * from './domain-formula.ts';
 export {

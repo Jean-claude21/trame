@@ -1,7 +1,16 @@
 import { getLocale } from '@/paraglide/runtime.js';
 import type { CalendarMode, Field, Entry, Type } from '@/shared/data/shapes.ts';
 import { titleOf } from '@/shared/words/format.ts';
-import { atNoon, monday, addDays, iso, clock, minutesOf, ends, timed } from '@/shared/words/time.ts';
+import {
+  atNoon,
+  monday,
+  addDays,
+  iso,
+  clock,
+  minutesOf,
+  ends,
+  timed,
+} from '@/shared/words/time.ts';
 import * as m from '@/paraglide/messages.js';
 
 /** An event read from the person's own calendar: shown, never written (spec 017). */

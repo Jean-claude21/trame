@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Icon } from '@trame/design';
-import { type Field, type Type, type Structure, isRequired, canApply } from '@/shared/data/shapes.ts';
+import {
+  type Field,
+  type Type,
+  type Structure,
+  isRequired,
+  canApply,
+} from '@/shared/data/shapes.ts';
 import { useConsole } from '@/shared/data/context.tsx';
 import { ROLLUP_NAME, SAME_SPAN } from './RollupSettings.tsx';
 import * as m from '@/paraglide/messages.js';
@@ -68,7 +74,11 @@ function kindSetting(field: Field, structure: Structure, own: Field[]): string {
 }
 
 /** What a collection is: its name, its other names, what it is for (spec 035). The AI reads them. */
-export function About({ type, count, writes }: Readonly<{ type: Type; count: number; writes: boolean }>) {
+export function About({
+  type,
+  count,
+  writes,
+}: Readonly<{ type: Type; count: number; writes: boolean }>) {
   const { space, submit } = useConsole();
   const [draft, setDraft] = useState<{
     name: string;
