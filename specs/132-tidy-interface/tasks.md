@@ -6,4 +6,4 @@
 - [x] `check-tidy.mjs`, its tests, `long-files.json`
 - [x] Remove `pono.css`, a style sheet nothing used
 - [x] Architecture, decision, roadmap
-- [ ] Staging, online (T7)
+- [x] Staging, online (T7)

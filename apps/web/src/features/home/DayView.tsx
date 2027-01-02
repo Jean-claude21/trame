@@ -1,11 +1,11 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
-import type { Doable } from '@trame/contracts';
-import { Icon } from '@trame/design';
+import type { Doable, Gap, Worn } from '@trame/contracts';
+import { Icon, type IconName } from '@trame/design';
 import { call } from '@/shared/data/api.ts';
 import type { Change } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-import { dayIn, reasonText, type Day, type First } from './day.ts';
+import { dayIn, reasonText, spanText, type Day, type First } from './day.ts';
 import { formatDateShown } from '@/shared/words/format.ts';
 import { useTalk } from '@/shared/data/talk.ts';
 import * as m from '@/paraglide/messages.js';
@@ -38,6 +38,10 @@ function useGesture() {
     later: (t: Doable, on: string) =>
       act(t, m.day_later_said({ when: formatDateShown(on, 'relative') }), () =>
         call<Change>('POST', `/v1/me/day/${t.id}`, { answer: 'later', on }),
+      ),
+    put: (t: Pick<Doable, 'id' | 'spaceId'>, at: string) =>
+      act(t, m.day_put_said({ at }), () =>
+        call<Change>('POST', `/v1/me/day/${t.id}`, { answer: 'at', on: dayIn(0), at }),
       ),
     drop: (t: Doable) =>
       act(t, m.day_drop_said(), () =>
@@ -112,7 +116,25 @@ function Later({ of }: Readonly<{ of: Doable }>) {
   );
 }
 
-function Priority({ of, first }: Readonly<{ of: First; first: boolean }>) {
+/** The card of what has its hour takes the colour of its topic, the mark its picture (spec 137). */
+const tint = (look?: Worn) =>
+  look?.hue === undefined ? undefined : ({ '--hue': look.hue } as CSSProperties);
+function Sign({
+  look,
+  plain = 'i-check',
+}: Readonly<{ look?: Worn | undefined; plain?: IconName }>) {
+  return (
+    <span className="dic" aria-hidden="true">
+      {look?.icon ? <Icon name={`t-${look.icon}`} /> : (look?.letter ?? <Icon name={plain} />)}
+    </span>
+  );
+}
+
+function Priority({
+  of,
+  first,
+  look,
+}: Readonly<{ of: First; first: boolean; look?: Worn | undefined }>) {
   const talk = useTalk();
   const { busy, drop } = useGesture();
   const say = (text: string) => {
@@ -124,8 +146,11 @@ function Priority({ of, first }: Readonly<{ of: First; first: boolean }>) {
   return (
     <li className="dat">
       <time className="num">{of.at ?? ''}</time>
-      <div className={`dth${first ? ' first' : ''}`}>
-        <Tick of={of} big />
+      <div
+        className={`dth${first ? ' first' : ''}${of.at ? ' at' : ''}${of.at && look?.hue !== undefined ? ' worn' : ''}`}
+        style={of.at ? tint(look) : undefined}
+      >
+        {of.at ? <Sign look={look} /> : <Tick of={of} big />}
         <div className="body">
           <b>
             <Name of={of} />
@@ -176,10 +201,41 @@ function Priority({ of, first }: Readonly<{ of: First; first: boolean }>) {
             ) : null}
           </div>
         </div>
+        {of.at ? <Tick of={of} big /> : null}
       </div>
     </li>
   );
 }
+
+/** Time with nothing in it, and what could be done there: one press gives it its hour. */
+function Free({ of, things }: Readonly<{ of: Gap; things: Doable[] }>) {
+  const { busy, put } = useGesture();
+  const { idea } = of;
+  const thing = idea && things.find((t) => t.id === idea.id);
+  return (
+    <li className="dat free">
+      <time className="num">{of.from}</time>
+      <div className="dth gap">
+        <div className="body">
+          <b>{of.to ? m.day_free_until({ to: of.to }) : m.day_free_then()}</b>
+          <p>{thing ? m.day_room({ title: thing.title }) : spanText(between(of.from, of.to!))}</p>
+        </div>
+        {idea && thing ? (
+          <button
+            className="btn pri"
+            type="button"
+            disabled={busy}
+            onClick={() => void put(thing, idea.at)}
+          >
+            {m.day_put({ at: idea.at })}
+          </button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+const inMinutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+const between = (from: string, to: string) => inMinutes(to) - inMinutes(from);
 
 const when = (t: Doable) =>
   t.days === null
@@ -221,13 +277,20 @@ function Rest({ title, things }: Readonly<{ title: string; things: Doable[] }>) 
 
 /** What matters today (specs 106, 118): on one thread, the clock first, then what has no hour. */
 export function Today({ day }: Readonly<{ day: Day }>) {
-  const { priorities, later, someday, events } = day;
+  const { priorities, someday, events, gaps, looks } = day;
+  // What has its hour today is on the thread, even when it is not of the first three.
+  const held = day.later.filter((t) => t.days === 0 && t.at);
+  const later = day.later.filter((t) => !held.includes(t));
   const timed = [
     ...events.flatMap((e, i) => (e.at ? [{ key: `e${i}`, at: e.at, event: e }] : [])),
-    ...priorities.flatMap((t) => (t.at ? [{ key: t.id, at: t.at, thing: t }] : [])),
+    ...[...priorities, ...held.map((t): First => ({ ...t, who: null, how: '' }))].flatMap((t) =>
+      t.at && t.days === 0 ? [{ key: t.id, at: t.at, thing: t }] : [],
+    ),
+    ...gaps.map((g) => ({ key: `g${g.from}`, at: g.from, gap: g })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const whole = events.filter((e) => !e.at);
-  const open = priorities.filter((t) => !t.at);
+  // Late or for another day, its hour is no place on today's thread.
+  const open = priorities.filter((t) => !t.at || t.days !== 0).map((t) => ({ ...t, at: null }));
   const first = priorities[0]?.id;
   return (
     <>
@@ -239,8 +302,15 @@ export function Today({ day }: Readonly<{ day: Day }>) {
           {timed.map((row) =>
             'event' in row ? (
               <Event key={row.key} of={row.event} />
+            ) : 'gap' in row ? (
+              <Free key={row.key} of={row.gap} things={priorities} />
             ) : (
-              <Priority key={row.key} of={row.thing} first={row.key === first} />
+              <Priority
+                key={row.key}
+                of={row.thing}
+                first={row.key === first}
+                look={looks[row.thing.typeId]}
+              />
             ),
           )}
           {open.map((t) => (
@@ -258,17 +328,21 @@ export function Today({ day }: Readonly<{ day: Day }>) {
 }
 
 function Event({ of }: Readonly<{ of: Day['events'][number] }>) {
+  const hours = of.at ? (of.to ? `${of.at} · ${of.to}` : m.nav_agenda()) : m.day_all_day();
   return (
     <li className="dat">
       <time className="num">{of.at ?? ''}</time>
-      <div className="dth ev">
-        <span className="dic" aria-hidden="true">
-          <Icon name="i-cal" />
-        </span>
+      <div className={`dth ev${of.look.hue === undefined ? '' : ' worn'}`} style={tint(of.look)}>
+        <Sign look={of.look} plain="i-cal" />
         <div className="body">
           <b>{of.title}</b>
-          <p>{of.at ? (of.to ? `${of.at} · ${of.to}` : m.nav_agenda()) : m.day_all_day()}</p>
+          <p>{of.place ? `${hours} · ${of.place}` : hours}</p>
         </div>
+        {of.meet?.startsWith('https://') ? (
+          <a className="btn" href={of.meet} target="_blank" rel="noreferrer">
+            {m.event_join()}
+          </a>
+        ) : null}
       </div>
     </li>
   );

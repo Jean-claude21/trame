@@ -30,6 +30,7 @@ export { createViewIn, deleteViewIn, restoreViewIn, updateViewIn, viewIn } from 
 export { createSkillIn, deleteSkillIn, restoreSkillIn, skillIn, updateSkillIn } from './skills.ts';
 export {
   type Skill,
+  looksIn,
   readStructure,
   type App,
   type Structure,

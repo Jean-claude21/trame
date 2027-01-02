@@ -20,7 +20,7 @@ import { ROUTINES_MIGRATIONS } from '@trame/routines';
 import { PLANS_MIGRATIONS } from '@trame/plans';
 import { TOOLS_MIGRATIONS } from '@trame/tools';
 import { answerMeaning, UNDERSTANDING_MIGRATIONS } from '@trame/understanding';
-import { heldHands, movedTo } from './domain.ts';
+import { heldHands, movedTo, setAt } from './domain.ts';
 import { answerThing, DAY_MIGRATIONS, dayHands, myDay, startDay, type DayDeps } from './index.ts';
 
 const TODAY = '2027-01-15';
@@ -125,6 +125,9 @@ describe('the reading of a day (spec 106)', () => {
     expect(movedTo('2027-01-15T09:30', '2027-01-16')).toBe('2027-01-16T09:30');
     expect(movedTo('2027-01-15/2027-01-17', '2027-01-20')).toBe('2027-01-20/2027-01-22');
     expect(movedTo(undefined, '2027-01-20')).toBe('2027-01-20');
+    expect(setAt(undefined, TODAY, '12:00')).toBe('2027-01-15T12:00');
+    expect(setAt('2027-01-12T09:00/2027-01-12T10:00', TODAY, '12:00')).toBe('2027-01-15T12:00');
+    expect(setAt('2027-01-12/2027-01-14', TODAY, '12:00')).toBe('2027-01-15T12:00/2027-01-17');
     const told = { things: [{ thing: 'T1', who: 'trame', by: 'Send a mail', how: 'écrire à Léa' }, { thing: 'T2', who: 'trame', by: 'Call someone', how: 'appeler' }] }; // prettier-ignore
     expect(heldHands(told, ['a', 'b', 'c'], ['Send a mail'])).toEqual([
       { id: 'a', who: 'trame', how: 'écrire à Léa' },
@@ -268,5 +271,40 @@ describe.skipIf(!adminUrl)('the day on a real database (spec 106)', () => {
     expect(day).toMatchObject({ free: 90, events: [{ title: 'Cours', at: '10:00', to: '20:30' }] });
     const broken = await myDay({ db, events: async () => { throw new Error('closed'); } }, ada, ask); // prettier-ignore
     expect([broken.free, broken.priorities.length]).toEqual([null, 1]);
+  });
+
+  it('H3, H4, H6: a free span offers what has no hour; one press writes it, in its own look', async () => {
+    const at = (title: string, from: string, to: string) => ({ title, place: '12 rue des Lilas', start: `${TODAY}T${from}:00+01:00`, end: `${TODAY}T${to}:00+01:00`, allDay: false }); // prettier-ignore
+    const deps = {
+      db,
+      events: async () => [at('Dentiste', '10:30', '11:30'), at('Cours', '14:00', '20:30')],
+    };
+    const before = await myDay(deps, ada, { ...ask, now: '10:45' });
+    const { id, spaceId } = before.priorities[0]!;
+    expect(before.gaps).toMatchObject([{ from: '11:30', to: '14:00', idea: { id, at: '12:00' } }]);
+    expect(before.events[0]).toMatchObject({ place: '12 rue des Lilas', look: { icon: 'pulse' } });
+    const change = await answerThing(db, ada, id, { answer: 'at', on: TODAY, at: '12:00' });
+    const after = await myDay(deps, ada, { ...ask, now: '10:45' });
+    expect(after.priorities[0]).toMatchObject({ id, at: '12:00', days: 0 });
+    expect(after.gaps).toMatchObject([{ from: '13:00', to: '14:00', idea: null }]);
+    await undoChange(db, ada, spaceId, change.id);
+    expect((await myDay(deps, ada, ask)).priorities[0]!.at).toBeNull();
+    expect((await myDay({ db }, ada, ask)).gaps).toEqual([]);
+    await expect(answerThing(db, bob, id, { answer: 'at', on: TODAY, at: '12:00' })).rejects.toMatchObject({ code: 'not_found' }); // prettier-ignore
+  });
+
+  it('H5: a list whose date holds no hour is never offered one, and refuses it', async () => {
+    const own = (await listSpaces(db, bob))[0]!.id;
+    const [type, entry] = [randomUUID(), randomUUID()];
+    await submitChange(db, bob, own, {
+      ops: [
+        { op: 'type.create', id: type, type: { name: 'Corvées', fields: [{ key: 'title', label: 'Quoi', kind: 'text' }, { key: 'by', label: 'Pour le', kind: 'date', deadline: true }, { key: 'ok', label: 'Fait', kind: 'checkbox' }] } }, // prettier-ignore
+        { op: 'entry.create', id: entry, type, values: { title: 'Vitres', by: TODAY } },
+      ],
+    });
+    const day = await myDay({ db, events: async () => [] }, bob, ask);
+    expect(day.priorities.find((t) => t.id === entry)).toMatchObject({ timed: false });
+    expect(day.gaps.some((g) => g.idea?.id === entry)).toBe(false);
+    await expect(answerThing(db, bob, entry, { answer: 'at', on: TODAY, at: '12:00' })).rejects.toMatchObject({ code: 'day_no_hour' }); // prettier-ignore
   });
 });

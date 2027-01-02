@@ -5,4 +5,4 @@
 - [x] The category: the person's own filing first, then the AI
 - [x] The page of the accounts: filter, reason, correct a line
 - [x] French and English, privacy page, tests, documents
-- [ ] Staging, online
+- [x] Staging, online

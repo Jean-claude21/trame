@@ -8,4 +8,4 @@
 - [x] Panda and mark
 - [x] Voice model by price
 - [x] Captures, tests
-- [ ] Staging, online
+- [x] Staging, online

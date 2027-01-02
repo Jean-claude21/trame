@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import type { AimedAt } from '@trame/contracts';
+import type { AimedAt, Worn } from '@trame/contracts';
 import { Icon } from '@trame/design';
 import { call } from '@/shared/data/api.ts';
 import type { Change } from '@/shared/data/shapes.ts';
 import { failure, useConsole } from '@/shared/data/context.tsx';
-import { dayIn, progressText, type Day } from './day.ts';
+import { dayIn, progressText, ringText, type Day } from './day.ts';
 import { formatDateShown, formatNumber } from '@/shared/words/format.ts';
 import { Ring } from '@/shared/ui/Ring.tsx';
 import { useTalk } from '@/shared/data/talk.ts';
@@ -65,7 +65,17 @@ export function AskAim({ first }: Readonly<{ first?: boolean }>) {
 
 const formatShare = (share: number) => formatNumber(Math.round(share * 100), { unit: '%' });
 
-function AimRow({ of }: Readonly<{ of: AimedAt }>) {
+/** Long figures are written smaller, never cut. */
+function Figure({ now, target }: Readonly<{ now: string; target: string }>) {
+  return (
+    <span className={`fig${now.length > 9 ? ' longer' : now.length > 6 ? ' long' : ''}`}>
+      <b>{now}</b>
+      <small>{target}</small>
+    </span>
+  );
+}
+
+function AimRow({ of, look }: Readonly<{ of: AimedAt; look?: Worn | undefined }>) {
   const talk = useTalk();
   const { progress, next } = of;
   // Every step so far is done: that does not say it is reached.
@@ -79,8 +89,16 @@ function AimRow({ of }: Readonly<{ of: AimedAt }>) {
   };
   return (
     <li className="aim">
-      <Ring share={share} label={progress ? progressText(progress) : m.aim_no_measure()}>
-        {share === null ? <Icon name={progress ? 'i-check' : 'i-pen'} /> : formatShare(share)}
+      <Ring
+        share={share}
+        hue={look?.hue}
+        label={progress ? progressText(progress) : m.aim_no_measure()}
+      >
+        {progress ? (
+          <Figure {...ringText(progress)} />
+        ) : (
+          <Icon name={look?.icon ? `t-${look.icon}` : 'i-pen'} />
+        )}
       </Ring>
       <div className="body">
         <div className="aim-h">
@@ -99,7 +117,7 @@ function AimRow({ of }: Readonly<{ of: AimedAt }>) {
         </div>
         {progress ? (
           <p className="aim-p">
-            {progressText(progress)}
+            {share === null ? progressText(progress) : formatShare(share)}
             {progress.by === 'figure' && progress.reached ? ` · ${m.aim_reached()}` : ''}
           </p>
         ) : (
@@ -156,7 +174,7 @@ export function Aims({ day }: Readonly<{ day: Day }>) {
     <>
       <ul className="aims">
         {shown.map((g) => (
-          <AimRow key={g.id} of={g} />
+          <AimRow key={g.id} of={g} look={day.looks[g.typeId]} />
         ))}
       </ul>
       {shown.length < day.aims.length ? (

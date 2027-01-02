@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export * from './day.ts';
+export * from './free.ts';
 export * from './topics.ts';
 export * from './csv.ts';
 

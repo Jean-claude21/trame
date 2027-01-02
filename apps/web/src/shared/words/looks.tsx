@@ -1,32 +1,23 @@
 import type { CSSProperties } from 'react';
 import {
+  firstLetter,
   hueFor,
   listHue,
   lookOf,
   optionLooks,
+  wornByTopic,
   type Look,
   type Looks,
-  type TopicIcon,
+  type Worn,
 } from '@trame/contracts';
 import { Icon, type IconName } from '@trame/design';
 import type { App, Field, Structure, Type } from '@/shared/data/shapes.ts';
 
-/** What a mark wears (spec 136): a picture or a letter, on a colour; without colour, a plain sign. */
-export interface Worn {
-  icon?: TopicIcon | undefined;
-  letter?: string | undefined;
-  hue?: number | undefined;
-}
+export type { Worn };
 
 const NONE: Looks = {};
-const firstLetter = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '';
 
-/** A topic: what was chosen for it, else what its name calls, else its first letter. */
-export function wornByApp(app: App, looks: Looks = NONE): Worn {
-  const { icon } = app;
-  const found = icon === 'letter' ? undefined : (icon ?? lookOf(app.name, looks).icons[0]);
-  return { icon: found, letter: firstLetter(app.name), hue: app.hue };
-}
+export const wornByApp = (app: App, looks: Looks = NONE): Worn => wornByTopic(app, looks);
 
 /** A list: its own picture, on a colour close to its topic's, unless someone chose another. */
 export function wornByType(structure: Structure, type: Type): Worn {

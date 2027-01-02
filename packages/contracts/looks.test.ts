@@ -6,6 +6,9 @@ import {
   optionLooks,
   picturesOf,
   unknownNames,
+  wornByEntry,
+  wornByTitle,
+  wornByTopic,
   TOPIC_ICONS,
 } from './index.ts';
 import PICTURES from './pictures.json' with { type: 'json' };
@@ -63,5 +66,20 @@ describe('What a name wears by itself (spec 136)', () => {
       expect(p.near.every((n) => (TOPIC_ICONS as readonly string[]).includes(n))).toBe(true);
       expect([p.near.length, p.words.length > 5]).toEqual([3, true]);
     }
+  });
+});
+
+describe('what an entry and an appointment wear (spec 137)', () => {
+  const health = { name: 'Santé', icon: null, hue: 350 };
+  it('an entry wears its topic’s, or its list’s without one', () => {
+    expect(wornByEntry({ id: 't', name: 'Courses' }, health)).toEqual({ icon: 'pulse', letter: 'S', hue: 350 }); // prettier-ignore
+    expect(wornByEntry({ id: 't', name: 'Courses' }, null).icon).toBe('cart');
+    expect(wornByTopic({ ...health, icon: 'letter' })).toMatchObject({ icon: undefined, letter: 'S' }); // prettier-ignore
+  });
+  it('a title takes the colour of the topic that has its picture', () => {
+    const topics = [wornByTopic(health)];
+    expect(wornByTitle('Dentiste', topics)).toEqual({ icon: 'pulse', hue: 350 });
+    expect(wornByTitle('Courses du soir', topics).icon).toBe('cart');
+    expect(wornByTitle('Zorglub', topics)).toEqual({});
   });
 });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 const ROUND = 2 * Math.PI * 42;
 /** Room left between the two ends, so that round tips do not touch. */
@@ -8,14 +8,25 @@ const GAP = 18;
 export function Ring({
   share,
   label,
+  hue,
   children,
-}: Readonly<{ share: number | null; label: string; children: ReactNode }>) {
+}: Readonly<{
+  share: number | null;
+  label: string;
+  hue?: number | undefined;
+  children: ReactNode;
+}>) {
   const part = Math.max(0, Math.min(1, share ?? 0));
   const room = ROUND - 2 * GAP;
   const done = part >= 1 ? ROUND : part * room;
   const left = part <= 0 ? ROUND : part >= 1 ? 0 : room - done;
   return (
-    <span className={`ring${part >= 1 ? ' full' : ''}`} role="img" aria-label={label}>
+    <span
+      className={`ring${part >= 1 ? ' full' : ''}${hue === undefined ? '' : ' tinted'}`}
+      style={hue === undefined ? undefined : ({ '--hue': hue } as CSSProperties)}
+      role="img"
+      aria-label={label}
+    >
       <svg viewBox="0 0 100 100" aria-hidden="true">
         {left ? (
           <circle

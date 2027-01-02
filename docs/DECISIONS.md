@@ -1346,3 +1346,12 @@ Pris le 02/01/2027 (spec 136), demandé par lui.
 - **Les mots sont des données**, dans `packages/contracts/pictures.json` : aucun cas d'usage dans le code.
 - **Une étape n'est pas une chose** : « à faire, fait » garde ses couleurs, sans image.
 - **Mieux vaut rien qu'une image au hasard** : un nom que rien n'explique garde un signe neutre.
+
+## D-127 — L'accueil montre le temps libre et propose, sans deviner
+
+Pris le 02/01/2027 (spec 137), demandé par lui : l'accueil doit être celui de la maquette.
+
+- **Le temps libre vient de l'agenda seul.** Sans agenda relié, rien n'est affiché : on ne sait pas.
+- **Une proposition par moment libre**, parmi ce qui est déjà à faire. Un seul geste l'inscrit à son heure, et il s'annule.
+- **L'heure s'écrit dans la chose elle-même**, pas dans une copie dans l'agenda.
+- **La couleur dit le sujet**, la même que dans le menu. Ce qui n'a pas d'heure reste sans couleur, pour que le fil se lise d'un coup d'œil.

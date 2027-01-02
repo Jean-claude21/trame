@@ -4,6 +4,8 @@ import {
   doneOf,
   freeMinutes,
   readDay,
+  type Gap,
+  type Worn,
   type DayEntry,
   type DayType,
   type AimedAt,
@@ -25,17 +27,21 @@ import {
   heldHands,
   minutesOf,
   movedTo,
+  setAt,
   StartInput,
   TELL_HANDS,
   type Hand,
   type Who,
 } from './domain.ts';
+import { dressEvents, dressOf, spansOf, timeLeft, type HeldEvent } from './drawn.ts';
 
 export interface DayEvent {
   title: string;
   start: string;
   end?: string | null | undefined;
   allDay: boolean;
+  place?: string | undefined;
+  meet?: string | undefined;
 }
 export interface DayDeps {
   db: Database;
@@ -56,14 +62,18 @@ export interface DayDeps {
   abilities?: (account: Account) => Promise<{ name: string; does: string }[]>;
 }
 export interface Day {
-  events: { title: string; at: string | null; to: string | null }[];
+  events: (HeldEvent & { look: Worn })[];
   /** Minutes free until the evening; null when no calendar says it. */
   free: number | null;
+  /** What is free between two things, with what could be done there; none without a calendar. */
+  gaps: Gap[];
   priorities: (Doable & { who: Who | null; how: string })[];
   later: Doable[];
   someday: Doable[];
   aims: AimedAt[];
   reached: number;
+  /** What the entries of each list wear. */
+  looks: Record<string, Worn>;
   /** Whether there is any list to read: without one, the first question is asked. */
   lists: { doable: boolean; aimed: boolean };
 }
@@ -145,29 +155,25 @@ export async function myDay(deps: DayDeps, account: Account, input: unknown): Pr
   ).flat();
 
   const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
-  const held = (events ?? [])
+  const held: HeldEvent[] = (events ?? [])
     .map((e) => ({
       title: e.title,
       at: e.allDay ? null : clock.format(new Date(e.start)),
       to: e.allDay || !e.end ? null : clock.format(new Date(e.end)),
+      ...(e.place ? { place: e.place } : {}),
+      ...(e.meet ? { meet: e.meet } : {}),
     }))
     .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
-  const free = events
-    ? freeMinutes(
-        held.flatMap((e) =>
-          e.at
-            ? [{ from: minutesOf(e.at), to: e.to ? minutesOf(e.to) : minutesOf(e.at) + 60 }]
-            : [],
-        ),
-        minutesOf(now),
-      )
-    : null;
+  const free = events ? freeMinutes(spansOf(held), minutesOf(now)) : null;
   const ask = { types, entries, me: account.id, today, free };
   const first = readDay(ask);
   // History is read only for what may be shown first.
   const near = [...first.priorities, ...first.later.filter((t) => t.days! <= 3)].slice(0, 60);
   const day = readDay({ ...ask, pushed: await timesPushed(db, account, near) });
-  const hands = await handsKept(db, account, day.priorities);
+  const [hands, dressed] = await Promise.all([
+    handsKept(db, account, day.priorities),
+    dressOf(db, account, mine),
+  ]);
   return {
     ...day,
     priorities: day.priorities.map((t) => ({
@@ -175,8 +181,9 @@ export async function myDay(deps: DayDeps, account: Account, input: unknown): Pr
       who: hands.get(t.id)?.who ?? null,
       how: hands.get(t.id)?.how ?? '',
     })),
-    events: held,
-    free,
+    events: dressEvents(held, dressed.topics),
+    ...(events ? timeLeft(held, day, minutesOf(now)) : { free: null, gaps: [] }),
+    looks: Object.fromEntries(dressed.lists),
     lists: { doable: lists.doable.size > 0, aimed: lists.aimed.size > 0 },
   };
 }
@@ -284,13 +291,21 @@ export async function answerThing(
   const doable = [...thing.priorities, ...thing.later, ...thing.someday][0];
   const answer = word.data;
   const close = doneOf(type.fields);
+  if (answer.answer === 'at' && doable?.date && !doable.timed)
+    throw new AppError('day_no_hour', 409);
+  const moved = (was: unknown) =>
+    answer.answer === 'at'
+      ? setAt(was, answer.on, answer.at)
+      : answer.answer === 'later'
+        ? movedTo(was, answer.on)
+        : was;
   const values =
     answer.answer === 'done'
       ? doable
         ? { [doable.done.key]: doable.done.value }
         : null
       : doable?.date
-        ? { [doable.date]: movedTo(entry.values[doable.date], answer.on) }
+        ? { [doable.date]: moved(entry.values[doable.date]) }
         : null;
   if (!values) throw new AppError(close ? 'day_nowhere' : 'day_no_end', 409);
   return submitChange(db, account, type.spaceId, {

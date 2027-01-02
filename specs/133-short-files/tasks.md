@@ -4,4 +4,4 @@
 - [x] Break the circles of imports; add the rule to the check, with its test
 - [x] Name the new files in each README
 - [x] Compare the actions of the connector, the style sheets and every page
-- [ ] Staging, online (S8)
+- [x] Staging, online (S8)

@@ -105,6 +105,12 @@ export const PERSON: Record<string, TrameAction> = {
     input: '{entry:<entry id>, answer:"later", on:"YYYY-MM-DD", said?:<their words>}',
     needs: { answer: ['later'] },
   },
+  day_at: {
+    does: 'gives one thing to do its hour, as in the free time of my_day; refused when its list holds no hour',
+    route: 'POST /v1/me/day/:entry',
+    input: '{entry:<entry id>, answer:"at", on:"YYYY-MM-DD", at:"HH:MM", said?:<their words>}',
+    needs: { answer: ['at'] },
+  },
   routine_try: {
     does: 'tries a routine of kind rule: what it would have caught over the last month; writes and sends nothing',
     route: 'POST /v1/spaces/:space/routines/:routine/try',

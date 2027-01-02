@@ -4180,5 +4180,12 @@
         "countPlural=other": "{count} courriers à répondre"
       }
     }
-  ]
+  ],
+  "error_day_no_hour": "La date de cette liste ne garde pas d’heure. Ajoute-la dans la structure, ou demande-le à Trame.",
+  "day_free_until": "Libre jusqu’à {to}",
+  "day_free_then": "Rien de prévu ensuite",
+  "day_room": "Une place pour « {title} » ?",
+  "day_put": "Mettre à {at}",
+  "day_put_said": "Prévu à {at}.",
+  "aim_of": "sur {target}"
 }
