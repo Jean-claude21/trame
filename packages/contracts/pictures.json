@@ -259,8 +259,6 @@
     "near": ["food", "shop", "list"],
     "words": [
       "course",
-      "achat",
-      "shopping",
       "grocery",
       "groceries",
       "supermarche",
@@ -271,7 +269,6 @@
       "panier",
       "commande",
       "order",
-      "purchase",
       "provision",
       "buy",
       "acheter"
@@ -538,13 +535,10 @@
       "priorite",
       "priority",
       "selection",
-      "loisir",
-      "leisure",
       "activite",
       "activity",
       "sortie",
       "outing",
-      "hobby",
       "passion"
     ]
   },
@@ -905,7 +899,10 @@
       "laundry",
       "pull",
       "costume",
-      "suit"
+      "suit",
+      "achat",
+      "shopping",
+      "purchase"
     ]
   },
   "bed": {
@@ -983,7 +980,10 @@
       "theatre",
       "spectacle",
       "show",
-      "documentaire"
+      "documentaire",
+      "loisir",
+      "leisure",
+      "hobby"
     ]
   },
   "game": {

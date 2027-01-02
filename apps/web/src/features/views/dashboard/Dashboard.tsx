@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
@@ -31,7 +31,12 @@ import { iso } from '@/shared/words/time.ts';
 import { useViewEntries, ViewBlock } from '../ViewBlock.tsx';
 import * as m from '@/paraglide/messages.js';
 
-const SIZE_NAME: Record<BlockSize, () => string> = { s: m.dash_s, m: m.dash_m, l: m.dash_l };
+const SIZE_NAME: Record<BlockSize, () => string> = {
+  s: m.dash_s,
+  m: m.dash_m,
+  w: m.dash_w,
+  l: m.dash_l,
+};
 const MOST = 24;
 /** A block being arranged: it keeps its key while its settings change. */
 interface Placed {
@@ -69,9 +74,11 @@ export function Dashboard({
   const [dragged, setDragged] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // On a wide screen the tools stand beside the tabs: the page starts with its figures.
-  const [slot] = useState(() =>
-    window.innerWidth > 760 ? document.getElementById(VIEW_TOOLS) : null,
-  );
+  // Found once drawn: arriving from another page, the tabs are not there before.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (window.innerWidth > 760) setSlot(document.getElementById(VIEW_TOOLS));
+  }, []);
   const period = per === 'all' ? undefined : (PERIODS.find((p) => p === per) ?? view.layout.period);
   const mine = new Set(holder.types.map((t) => t.id));
   // Only what this dashboard's collections hold: a view of others belongs to their own.
@@ -85,7 +92,10 @@ export function Dashboard({
   const typeOf = (b: OwnCard) =>
     types.find((t) => t.id === ('chart' in b ? b.chart.type : b.list.type))!;
   /** Several lists: each has its colour. One alone: its figures wear the topic's. */
+  const limited = (b: Block) => 'chart' in b && Boolean(b.chart.limit);
   const hueOf = (b: OwnCard) => {
+    // What is left under a limit speaks first: it wears the topic's colour, the others stay calm.
+    if (blocks.some(limited)) return limited(b) ? holder.app?.hue : undefined;
     const of = holder.types.findIndex((t) => t.id === typeOf(b).id);
     if (holder.types.length > 1) return listHue(holder.app?.hue, Math.max(0, of));
     return 'chart' in b && ['figure', 'progress'].includes(b.chart.form)
@@ -352,6 +362,7 @@ export function Dashboard({
                   names={names}
                   period={period}
                   hue={hueOf(own)}
+                  editing={editing}
                   onChange={
                     editing
                       ? (next) => patch(key, next)

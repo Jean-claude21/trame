@@ -1355,3 +1355,14 @@ Pris le 02/01/2027 (spec 137), demandé par lui : l'accueil doit être celui de 
 - **Une proposition par moment libre**, parmi ce qui est déjà à faire. Un seul geste l'inscrit à son heure, et il s'annule.
 - **L'heure s'écrit dans la chose elle-même**, pas dans une copie dans l'agenda.
 - **La couleur dit le sujet**, la même que dans le menu. Ce qui n'a pas d'heure reste sans couleur, pour que le fil se lise d'un coup d'œil.
+
+## D-128 — « Suivre mes dépenses » est fait de données, et ce qui manquait sert à tous les sujets
+
+Pris le 02/01/2027 (spec 138), d'après la maquette validée.
+
+- **Un plafond dit ce qu'il reste**, pas ce qui est fait : combien, jusqu'à quand, et combien par jour.
+- **Ce qui est déjà prévu est compté avant** : la somme libre l'est vraiment.
+- **Ce qui revient garde une seule fiche**, avec sa date et le nombre de mois entre deux. La date suivante se calcule, elle ne se réécrit pas.
+- **Les questions d'un sujet prêt arrivent déjà remplies** : on peut ne rien changer. Elles sont des données, comme le sujet.
+- **Un seul élément parle fort** : avec un plafond, lui seul porte la couleur du sujet.
+- **Pas de prévision de fin de mois** : en début de mois, un seul loyer la fausse.

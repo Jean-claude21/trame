@@ -21,6 +21,7 @@ import {
 } from '@/shared/data/shapes.ts';
 import { type EntriesRead, MAX_ENTRIES } from '@/shared/data/api.ts';
 import { AppHead } from './AppHead.tsx';
+import { TopicSay } from './TopicSay.tsx';
 import { AskHow } from '@/shared/ui/AskHow.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { useOpened } from '@/features/follows/index.ts';
@@ -352,6 +353,7 @@ export function AppView({
         }
         addTo={first?.id}
         counts={countBy(read.entries)}
+        say={<TopicSay views={tabs} entries={read.entries} structure={structure} />}
       />
       {barOpen ? (
         <div className="filterbar">

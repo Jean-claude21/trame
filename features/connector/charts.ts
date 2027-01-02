@@ -2,6 +2,8 @@ import {
   ChartSettings,
   type Period as DashPeriod,
   chartOf,
+  leftUnder,
+  plannedOf,
   periodSpan,
   type Measured,
   type ChartPoint,
@@ -30,7 +32,14 @@ import { type ConnectorDeps, type Person, readsType, rightOnType } from './perso
 import { titleOf } from './answer.ts';
 
 /** A chart (spec 042): its figures in words for the assistant, and drawn for the person. */
-export function chartOut(table: Table, chart: ChartSettings, title: string, period?: DashPeriod) {
+export function chartOut(
+  table: Table,
+  chart: ChartSettings,
+  title: string,
+  period?: DashPeriod,
+  /** The collection of what is planned, when the chart names one. */
+  other?: Table | null,
+) {
   const { type, entries, names } = table;
   const today = new Date().toISOString().slice(0, 10);
   const data = chartOf(chart, type.fields, entries, today, {
@@ -40,6 +49,12 @@ export function chartOut(table: Table, chart: ChartSettings, title: string, peri
   const field = type.fields.find((f) => f.key === chart.measure.field);
   const by = type.fields.find((f) => f.key === chart.by?.field);
   const split = type.fields.find((f) => f.key === chart.split);
+  const ahead =
+    chart.planned && other && data.span
+      ? plannedOf(chart.planned, other.type.fields, other.entries, today, data.span.to)
+      : null;
+  const left = chart.limit ? leftUnder(chart, data.total.n ?? 0, ahead?.n ?? 0, today) : null;
+  const round = (n: number) => Math.round(n * 100) / 100;
   const cell = (x: Measured): Cell =>
     field ? cellOf(field, x.exact, {}) : { kind: 'number', value: x.exact };
   const say = (x: Measured) =>
@@ -80,6 +95,9 @@ export function chartOut(table: Table, chart: ChartSettings, title: string, peri
       (p) =>
         `- ${by ? pointName(table, by, p) : ''}: ${say(p)}${p.parts.length ? ` (${p.parts.map((x, i) => `${pointName(table, split!, data.series[i]!)} ${say(x)}`).join(', ')})` : ''}`,
     ),
+    left
+      ? `${left.over ? `Over the limit by ${round(left.over)}` : `Left under the limit: ${round(left.free)}, ${round(left.perDay)} a day`} until ${left.end}, with ${round(left.planned)} already planned.`
+      : null,
     data.undated.length ? `${data.undated.length} entries without a date are not drawn.` : null,
     data.before.length ? `${data.before.length} older entries are not drawn.` : null,
     partialLine(table) || null,

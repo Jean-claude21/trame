@@ -122,6 +122,7 @@ export {
 
 /** Charts (spec 042), trackers (spec 043), and what each layout of a view keeps. */
 export * from './chart.ts';
+export * from './coming.ts';
 export * from './track.ts';
 export * from './flow.ts';
 export * from './tree.ts';

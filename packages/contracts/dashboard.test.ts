@@ -74,7 +74,7 @@ describe('a dashboard that composes itself (spec 088)', () => {
       'latest',
     ]);
     // Every row is full.
-    const wide = { s: 2, m: 3, l: 6 };
+    const wide = { s: 2, m: 3, w: 4, l: 6 };
     expect(cards.reduce((sum, c) => sum + wide[c.size], 0) % 6).toBe(0);
   });
   it('T1: gives each collection its turn, the fullest first, and stays short', () => {

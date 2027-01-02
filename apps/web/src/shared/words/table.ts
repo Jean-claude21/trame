@@ -16,9 +16,7 @@ import { formatDate, formatValue } from './format.ts';
 
 /** What the console says of a table's settings (spec 033): the engine is `@trame/contracts`. */
 
-/** An object without one of its keys. */
-export const omit = <T extends object, K extends keyof T>(from: T, key: K): Omit<T, K> =>
-  Object.fromEntries(Object.entries(from).filter(([k]) => k !== key)) as Omit<T, K>;
+export { omit } from '@trame/contracts';
 
 /** The columns of a table: those chosen, else the first five people write and the computed ones. */
 export function columnsOf(type: Type, chosen?: string[]): Field[] {

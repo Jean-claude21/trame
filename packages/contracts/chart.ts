@@ -5,6 +5,7 @@ import {
   DATE_STEPS,
   dateOf,
   happenedOn,
+  omit,
   stageOf,
   summaryOps,
   type DateStep,
@@ -24,6 +25,9 @@ export const MEASURE_OPS = ['count', 'sum', 'avg', 'min', 'max'] as const;
 export type MeasureOp = (typeof MEASURE_OPS)[number];
 
 const Key = z.string().min(1).max(60);
+/** Entries to come: how much, when, and every how many months when they come back. */
+export const Planned = z.object({ type: z.uuid(), amount: Key, date: Key, every: Key.optional() });
+export type Planned = z.infer<typeof Planned>;
 export const ChartSettings = z.object({
   /** The collection it reads. */
   type: z.uuid(),
@@ -36,6 +40,12 @@ export const ChartSettings = z.object({
   split: Key.optional(),
   /** For progress: what to reach. */
   target: z.number().positive().max(1e12).optional(),
+  /** The target is a ceiling: what matters is what is left under it (spec 138). */
+  limit: z.boolean().optional(),
+  /** For progress: what another collection will add before the span ends. */
+  planned: Planned.optional(),
+  /** For bars and columns: only what falls in the span of today, by the date it happened on. */
+  during: z.enum(DATE_STEPS).optional(),
 });
 export type ChartSettings = z.infer<typeof ChartSettings>;
 
@@ -192,6 +202,12 @@ export function chartOf<E extends TableEntry>(
   } = {},
 ): ChartData {
   const { period } = options;
+  const when = c.during && !period ? happenedOn(fields) : null;
+  if (when && c.during) {
+    const from = stepStart(today, c.during);
+    const to = addDays(addSteps(from, c.during, 1), -1);
+    return chartDuring(omit(c, 'during'), fields, entries, today, options, when, { from, to });
+  }
   if (period && c.form !== 'progress' && c.form !== 'days') {
     const by = fields.find((f) => f.key === c.by?.field);
     const date = by?.kind === 'date' ? by : happenedOn(fields);

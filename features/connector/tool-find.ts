@@ -197,7 +197,14 @@ export async function findTool(asked: Asked): Promise<ToolResult> {
         if (saved.length > 1) continue;
         return fail(`${problem?.code ?? 'chart_missing'}: field ${problem?.field ?? 'chart'}.`);
       }
-      out.push(chartOut(table, chart, one && !args.chart ? one.name : table.type.name, period));
+      const plan = chart.planned && structure.types.find((t) => t.id === chart!.planned!.type);
+      const other =
+        plan && readsType(person, structure, plan.id)
+          ? await readTables(deps, account, person, space, structure, { type: plan.id })
+          : null;
+      const planned = other && !('problem' in other) ? other.tables[0] : null;
+      const name = one && !args.chart ? one.name : table.type.name;
+      out.push(chartOut(table, chart, name, period, planned));
     }
     // The lists of the dashboard, as they stand on it (spec 088).
     const lists: string[] = [];

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   cardType,
+  comingOn,
   dateOf,
   happenedOn,
   listOf,
@@ -17,7 +18,7 @@ import { CardFields } from '@/features/fields/index.ts';
 import { ChartView } from '@/features/views/ChartView.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
 import { cardName } from './dashText.ts';
-import { formatWhen, spokenDay, titleOf } from '@/shared/words/format.ts';
+import { formatWhen, shortMonth, spokenDay, titleOf } from '@/shared/words/format.ts';
 import { openProps } from '@/shared/ui/press.ts';
 import { iso } from '@/shared/words/time.ts';
 import { TypeOptions } from '@/shared/ui/TypeOptions.tsx';
@@ -44,6 +45,7 @@ export function DashCard({
   card,
   onChange,
   hue,
+  editing = false,
   children,
   ...data
 }: CardData &
@@ -53,6 +55,8 @@ export function DashCard({
     onChange?: ((next: OwnCard) => void) | undefined;
     /** The colour of its list, when the card wears it. */
     hue?: number | undefined;
+    /** Being arranged: a card that has its own name then says its list too. */
+    editing?: boolean;
     children?: ReactNode;
   }>) {
   const { structure } = useConsole();
@@ -68,7 +72,7 @@ export function DashCard({
       <div className="blk-h">
         <h2 title={name}>{name}</h2>
         <span className="sp" />
-        {types.length < 2 ? null : onChange ? (
+        {types.length < 2 || (card.name && !editing) ? null : onChange ? (
           <select
             className="dash-of"
             aria-label={m.dash_collection({ name })}
@@ -124,6 +128,17 @@ const firstShown = (type: Type) =>
     type.fields.find((f) => f.kind === 'choice'),
   ].filter((f) => f !== undefined);
 
+/** When it comes: said in words on the thread; what comes back stands on a calendar's leaf. */
+const Day = ({ on, leaf }: Readonly<{ on: string; leaf: string | undefined }>) =>
+  leaf ? (
+    <time className="leaf" dateTime={on} aria-label={spokenDay(on)}>
+      <small>{shortMonth(on)}</small>
+      {Number(on.slice(8, 10))}
+    </time>
+  ) : (
+    <small className="num">{spokenDay(on)}</small>
+  );
+
 type ListCardProps = Omit<CardData, 'types'> & {
   card: Extract<OwnCard, { list: unknown }>;
   type: Type;
@@ -133,9 +148,10 @@ function ListCard({ card, type, entries, names, period }: Readonly<ListCardProps
   const navigate = useNavigate();
   const mine = entries.filter((e) => e.typeId === type.id);
   const rows = listOf(card.list, type.fields, mine, iso(new Date()), period);
+  const today = iso(new Date());
   const date = (card.list.order === 'coming' ? dateOf : happenedOn)(type.fields);
   const shown = shownFields(type.fields, card.list.columns, firstShown(type)).filter(
-    (f) => f.key !== date?.key,
+    (f) => f.key !== date?.key && f.key !== card.list.every,
   );
   if (!rows.length)
     return (
@@ -151,13 +167,18 @@ function ListCard({ card, type, entries, names, period }: Readonly<ListCardProps
   return (
     <>
       {coming(card) ? (
-        <ol className={`ahead-l${card.size === 'l' ? ' wide' : ''}`}>
+        <ol className={card.list.every ? 'leaves' : `ahead-l${card.size === 'l' ? ' wide' : ''}`}>
           {rows.slice(0, card.size === 'l' ? 4 : ROWS).map((e) => (
             <li key={e.id}>
               <button type="button" data-entry={e.id} onClick={() => go(e)}>
-                <small className="num">{date ? spokenDay(String(e.values[date.key])) : null}</small>
+                <Day on={comingOn(card.list, type.fields, e, today) ?? ''} leaf={card.list.every} />
                 <b>{titleOf(e)}</b>
-                <CardFields fields={shown} entry={e} names={names} />
+                <CardFields
+                  fields={shown}
+                  entry={e}
+                  names={names}
+                  bare={Boolean(card.list.every)}
+                />
               </button>
             </li>
           ))}

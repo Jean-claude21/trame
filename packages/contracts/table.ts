@@ -258,3 +258,7 @@ export function shownFields<F extends TableField>(
 
 /** The person who reads, in a value or a condition on a person. */
 export const ME = 'me';
+
+/** An object without one of its keys. */
+export const omit = <T extends object, K extends keyof T>(from: T, key: K): Omit<T, K> =>
+  Object.fromEntries(Object.entries(from).filter(([k]) => k !== key)) as Omit<T, K>;

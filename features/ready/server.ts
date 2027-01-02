@@ -32,12 +32,16 @@ export function readyRoutes({
     const said = (await c.req.json().catch(() => ({}))) as {
       timeZone?: unknown;
       locale?: unknown;
+      answers?: unknown;
     };
     const { space, app: id } = c.req.param();
     const timeZone = typeof said.timeZone === 'string' ? said.timeZone : undefined;
     const account = c.get('account');
     const locale = shown(said.locale, account);
-    return c.json(await takeReady(db, account, space, id, { timeZone, locale }), 201);
+    return c.json(
+      await takeReady(db, account, space, id, { timeZone, locale, answers: said.answers }),
+      201,
+    );
   });
 
   // A topic given as a model (spec 111): read by its link alone, added by someone signed in.

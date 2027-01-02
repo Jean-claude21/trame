@@ -10,7 +10,7 @@ import type {
 import { getLocale } from '@/paraglide/runtime.js';
 import * as m from '@/paraglide/messages.js';
 import type { Field, Type, Value } from '@/shared/data/shapes.ts';
-import { formatNumber, formatValue } from '@/shared/words/format.ts';
+import { formatAmount, formatNumber, formatValue } from '@/shared/words/format.ts';
 import { groupText } from '@/shared/words/table.ts';
 
 /** What the console says of a chart (spec 042): the figures come from `@trame/contracts`. */
@@ -66,6 +66,12 @@ export function numberText(field: Field | undefined, n: number, currency?: strin
     cur ? { amount: n.toFixed(2), currency: cur } : Math.round(n * 10) / 10,
   );
 }
+
+/** An amount without its cents, where the eye compares; anything else as it is. */
+export const wholeText = (field: Field | undefined, n: number): string =>
+  field?.kind === 'money' && field.currency
+    ? formatAmount({ amount: n.toFixed(2), currency: field.currency }, { decimals: 0 })
+    : numberText(field, n);
 
 export function pointText(
   by: Field,

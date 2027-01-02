@@ -5,7 +5,7 @@ import type { Account } from '@trame/accounts';
 import { submitChange, type Change } from '@trame/entries';
 import { AppError, type Database } from '@trame/platform';
 import { guardType, readStructure } from '@trame/structure';
-import { offered, Ready, withFreeNames, withIds, type OfferedApp } from './domain.ts';
+import { offered, Ready, withAnswers, withFreeNames, withIds, type OfferedApp } from './domain.ts';
 
 const DIR = join(import.meta.dirname, 'apps');
 let held: Map<string, Ready> | undefined;
@@ -32,11 +32,14 @@ export async function takeReady(
   {
     timeZone,
     locale = account.locale,
-  }: { timeZone?: string | undefined; locale?: 'fr' | 'en' } = {},
+    answers,
+  }: { timeZone?: string | undefined; locale?: 'fr' | 'en'; answers?: unknown } = {},
 ): Promise<Change> {
   const app = all().get(id)?.[locale];
   if (!app) throw new AppError('not_found', 404);
-  return addWhole(db, account, spaceId, app, timeZone);
+  const ops = withAnswers(app, answers);
+  if (!ops) throw new AppError('invalid_input', 400, { path: 'answers' });
+  return addWhole(db, account, spaceId, { name: app.name, ops }, timeZone);
 }
 
 /** A whole topic written by others, in one Change: its own ids, and names that are free there. */

@@ -76,6 +76,23 @@
 /* The conversation beside the page: the same paper, the same corners. */
 @media (min-width:761px){.cards .talkbox{margin:var(--inset) var(--inset) var(--inset) 0;border:0;border-radius:var(--r4);background:var(--panel);overflow:hidden}}
 
+/* Under a limit (spec 138): what is done, what is planned, what is left. */
+.ring.parts circle{stroke-linecap:butt;stroke-width:13!important}.ring-s{stroke:color-mix(in oklab,var(--c1) 45%,var(--panel))}.limit .ch-ring .ring{width:200px;height:200px}.limit .ch-ring b{font-size:34px}.limit .ch-ring small{font-size:14.5px}.leaves{list-style:none;padding:8px 0 4px;display:grid;gap:10px}.leaves button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;text-align:left;border-radius:14px;padding-right:10px}.leaves button:hover{background:var(--section)}.leaves b{font-weight:500;font-size:15.5px;flex:1;min-width:0}.leaves .cf{margin:0;font-size:15.5px;font-weight:600;color:var(--text)}
+.leaf{flex:none;width:46px;border-radius:13px;overflow:hidden;background:var(--section);text-align:center;font:600 19px/1 var(--head);padding-bottom:7px;color:var(--text)}.leaf small{display:block;background:#ff8f7c;color:#3d130b;font:600 11.5px/1 var(--sans);padding:4px 0;margin-bottom:6px}
+.lede.stands b{font-weight:600;color:var(--text)}.dash-c:not(.tint):has(.ch-bars .hmark){background:none}.ch-bars:has(.hmark) .br{min-height:44px;font-size:15px}.ch-bars:has(.hmark) .br>small{display:none}.ch-bars:has(.hmark) .bs>.b1>.num{font-weight:550}@media (min-width:761px){.ch-bars:has(.hmark) .br{grid-template-columns:minmax(80px,28%) 1fr max(44px,var(--n))}}.ch-keys{display:grid;gap:7px;width:100%;max-width:290px;align-self:center;font-size:15px}
+.ch-keys div{display:flex;align-items:center;gap:9px}.ch-keys div::before{content:"";width:12px;height:12px;flex:none;border-radius:50%;background:var(--panel)}.ch-keys .k-d::before{background:var(--c1)}.ch-keys .k-s::before{background:color-mix(in oklab,var(--c1) 45%,var(--panel))}.ch-keys .k-o::before{background:var(--red)}
+.ch-keys dt{flex:1}.ch-keys dd{font-weight:600;font-variant-numeric:tabular-nums}.ch-keys .k-o dd{color:var(--red)}.ch-keys .lk{min-height:0;text-align:left;font:inherit;color:inherit}.limit .ch-keys{margin-top:12px}.ch-keys .lk{position:relative}.ch-keys .lk::after{content:'';position:absolute;inset:-11px 0}.dash-c.tint .dash-set{background:none}
+.ch-bars .nm{display:flex;align-items:center;gap:10px}.ch-bars .nm .hmark{flex:none}
+.dash-b.w-w{grid-column:span 4}.apt .lede{margin:2px 0 0}
+
+/* The questions of a ready topic: the page is theirs while they are asked. */
+.new-topic:has(.ready-ask)>:not(.ready-ask){display:none}
+.ready-ask{display:grid;gap:28px;padding-top:8px;max-width:760px}.ready-ask h2{font:600 30px/1.2 var(--head);outline:0}.ready-ask .lede{margin:4px 0 0}
+.ready-ask fieldset{display:grid;gap:12px;border:0;margin:0;padding:0;min-width:0}.ready-ask legend{font:600 19px/1.3 var(--head);padding:0;margin-bottom:10px;text-wrap:balance}.ready-ask .muted{max-width:60ch}
+.ready-sum{display:flex;gap:10px}.ready-sum .finp{height:54px;border-radius:20px;border:0;background:var(--section)}.ready-sum input{width:170px;font:600 24px var(--head);padding:0 18px}.ready-sum select{width:110px}
+.ready-pick,.ready-acc{display:flex;flex-wrap:wrap;gap:8px}.ready-pick button{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 16px 6px 9px;border-radius:var(--pill);background:var(--section);color:var(--text);cursor:pointer}.ready-pick button:hover{background:var(--acc-soft)}.ready-pick [aria-pressed=false]{color:var(--text-2);text-decoration:line-through}.ready-pick [aria-pressed=false] .hmark{opacity:.45}
+.ready-acc label{display:flex;align-items:center;gap:11px;min-height:54px;padding:10px 20px 10px 16px;border-radius:22px;background:var(--section);cursor:pointer}.ready-acc label:has(:checked){background:var(--acc-soft)}.ready-acc input{width:18px;height:18px;accent-color:var(--acc-fill)}.ready-acc small{display:block;color:var(--text-2);font-size:14px}
+
 /* Home (spec 118): the day on a thread, the pile of what waits, the aims as rings. */
 .home{max-width:1040px;padding-top:20px}@media (min-width:761px){.home .spacetag{display:none}}.workcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}.home .lede{margin:8px 0 0}
 .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px 48px;margin-top:22px;align-items:start}
@@ -139,7 +156,7 @@
 @media (max-width:760px){.lede a.ph-only{display:inline}.dat{grid-template-columns:minmax(0,1fr);gap:0;padding-left:30px}.dat::before{left:8px}.dat::after{left:1px}.dat time:empty{display:none}.dat time{text-align:left;padding:0 0 2px 16px}.dth .btn{min-height:44px}.dth.gap{flex-wrap:wrap}.dth.gap .body{flex-basis:190px}.home .aims{grid-template-columns:1fr}.ring{width:88px;height:88px}}
 @media (prefers-reduced-motion:reduce){.pile-c{animation:none}}
 .topics .ni small .ico{width:13px;height:13px;color:inherit}.topics .ni small{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:6px;flex:none;color:var(--text-3);font-size:12.5px;white-space:nowrap}
-@media (max-width:760px){.lists{display:none}.apt{display:contents}}
+@media (max-width:760px){.apph:has(.stands){flex-wrap:wrap;height:auto;padding-bottom:4px}.apph:has(.stands) .vts{flex:1 1 0}.ch-bars.notes-end:has(.hmark) .br{grid-template-columns:minmax(0,1fr) auto}.apt>div:has(.stands){order:-1;flex:1 0 100%;padding:8px 12px 4px}.lists{display:none}.apt{display:contents}}
 @media (min-width:761px){.page:has(>.dock)~.toast,body:has(.dock) .toast{bottom:104px}}
 
 /* Faces (spec 119). */

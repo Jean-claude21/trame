@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { ReadySetup, type Answered, type Ask } from './ReadySetup.tsx';
 import { Icon } from '@trame/design';
 import { ApiError, call } from '@/shared/data/api.ts';
 import type { Change } from '@/shared/data/shapes.ts';
@@ -14,6 +15,7 @@ interface ReadyApp {
   name: string;
   line: string;
   starts: string[];
+  asks: Ask[];
   makes: { kind: Kind; name: string }[];
 }
 const MAKES: [Kind, () => string][] = [
@@ -27,7 +29,10 @@ const MAKES: [Kind, () => string][] = [
 export function ReadyApps() {
   const { space, structure, refresh, toast } = useConsole();
   const [apps, setApps] = useState<ReadyApp[]>([]);
+  const navigate = useNavigate();
   const [adding, setAdding] = useState('');
+  /** The one whose questions are on screen. */
+  const [asked, setAsked] = useState<ReadyApp | null>(null);
   const [last, setAdded] = useState<{ app: ReadyApp; id: string } | null>(null);
   // Undone since, it is to be added again.
   const added = last && structure.apps.some((a) => a.id === last.id) ? last : null;
@@ -42,18 +47,45 @@ export function ReadyApps() {
     };
   }, []);
 
-  async function add(app: ReadyApp) {
+  /** The places ticked fill their lists, from the month before last: two whole months to compare. */
+  async function fill(change: Change, { fills }: Answered) {
+    const made = change.effects.flatMap((e) => (e.kind === 'type.created' && e.id ? [e.id] : []));
+    const now = new Date();
+    const since = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 2, 1));
+    for (const { tool, place, type } of fills)
+      try {
+        await call('POST', '/v1/me/follows', {
+          space: space.id,
+          tool,
+          place,
+          way: 'follow',
+          type: made[type],
+          since: since.toISOString().slice(0, 10),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+      } catch (error) {
+        toast(m.ready_linked_wrong({ problem: failure(error) }), { refused: true });
+      }
+  }
+
+  async function add(app: ReadyApp, said?: Answered) {
     setAdding(app.id);
     try {
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
       const change = await call<Change>('POST', `/v1/spaces/${space.id}/ready/${app.id}`, {
         timeZone,
         locale: getLocale(),
+        answers: said?.answers,
       });
       await refresh();
       const id = change.effects.find((e) => e.kind === 'app.created')?.id;
       if (change.state === 'applied' && id) {
         toast(m.ready_added({ name: app.name }), { undo: change.id });
+        if (said) {
+          await fill(change, said);
+          await navigate({ to: '/s/$space/app/$app', params: { space: space.id, app: id } });
+          return;
+        }
         setAdded({ app, id });
       } else toast(m.toast_proposed());
     } catch (error) {
@@ -64,6 +96,16 @@ export function ReadyApps() {
     }
   }
 
+  if (asked)
+    return (
+      <ReadySetup
+        name={asked.name}
+        asks={asked.asks}
+        busy={Boolean(adding)}
+        onBack={() => setAsked(null)}
+        onDone={(said) => void add(asked, said)}
+      />
+    );
   if (!apps.length) return null;
   return (
     <section className="ready">
@@ -92,7 +134,7 @@ export function ReadyApps() {
                   className="btn sm"
                   type="button"
                   disabled={Boolean(adding)}
-                  onClick={() => void add(app)}
+                  onClick={() => (app.asks.length ? setAsked(app) : void add(app))}
                 >
                   <Icon name="i-plus" />
                   {m.ready_add()}
