@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   hueFor,
+  initialsOf,
   lookOf,
+  namesSomeone,
   offered,
   optionLooks,
   picturesOf,
@@ -81,5 +83,23 @@ describe('what an entry and an appointment wear (spec 137)', () => {
     expect(wornByTitle('Dentiste', topics)).toEqual({ icon: 'pulse', hue: 350 });
     expect(wornByTitle('Courses du soir', topics).icon).toBe('cart');
     expect(wornByTitle('Zorglub', topics)).toEqual({});
+  });
+});
+
+describe('someone in a list (spec 142)', () => {
+  it('E2: takes the initials of the words that name', () => {
+    const cases = { 'Traiteur Léo': 'TL', 'Salle des Tilleuls': 'ST', 'Studio Plein Jour': 'SP' };
+    for (const [name, initials] of Object.entries(cases)) expect(initialsOf(name)).toBe(initials);
+    expect(['Élodie', 'le petit café', '12', ''].map(initialsOf)).toEqual(['É', 'LP', '1', '']);
+  });
+  it('E3: knows a list of people by its name or by how to reach them, and no other', () => {
+    const list = (name: string, fields: { kind: string; format?: string }[] = []) => ({
+      id: 'x',
+      name,
+      fields,
+    });
+    expect(['Invités', 'Prestataires', 'Family'].every((n) => namesSomeone(list(n)))).toBe(true);
+    expect(namesSomeone(list('Pistes', [{ kind: 'text', format: 'email' }]))).toBe(true);
+    expect(namesSomeone(list('Dépenses', [{ kind: 'text' }]))).toBe(false);
   });
 });

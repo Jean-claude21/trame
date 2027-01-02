@@ -1204,7 +1204,6 @@
   "color_orange": "Orange",
   "color_red": "Red",
   "color_violet": "Violet",
-  "linked_here_title": "Linked here",
   "linked_here_from": "{type} · {field}",
   "impact_add_computed": [
     {

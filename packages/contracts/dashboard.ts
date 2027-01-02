@@ -204,8 +204,8 @@ const MOST = 8;
 const MOST_FIGURES = 3;
 
 /**
- * A dashboard for these collections: a few figures, then what moves, what is shared out, what comes and
- * what was last written. The fullest collections speak first, and none takes all the room.
+ * A dashboard for these collections: a few figures, what comes next along the whole width, then what
+ * moves, what is shared out and what was last written. The fullest collections speak first, and none takes all the room.
  */
 export function proposeBlocks(types: CardType[], entries: CardEntry[], today: string): OwnCard[] {
   const count = (t: CardType) => entries.filter((e) => e.typeId === t.id).length;
@@ -223,20 +223,25 @@ export function proposeBlocks(types: CardType[], entries: CardEntry[], today: st
     return out;
   };
   const figures = take((s) => s.kind === 'figure', MOST_FIGURES);
-  // Two figures share the row, one alone takes half of it.
-  const wide = figures.length === 3 ? 's' : 'm';
   const coming = take((s) => 'list' in s.card && s.card.list.order === 'coming', 1);
   const latest = take((s) => 'list' in s.card && s.card.list.order === 'latest', 1);
   const charts = take(
     (s) => s.kind === 'chart' && s.worth > 40,
     Math.min(4, MOST - figures.length - coming.length - latest.length),
   );
-  const rest = [...charts, ...coming, ...latest];
+  const rest = [...charts, ...latest];
+  const sized = (cards: OwnCard[], size: Block['size']) =>
+    cards.map((c) => ({ ...c, size }) as OwnCard);
+  // Three figures share the row, or two; one alone shares it with the next card.
+  const first = figures.length === 1 ? [...figures, ...rest.splice(0, 1)] : figures;
   // An odd card out would leave a hole: the first one takes the whole row.
-  const odd = (rest.length + (figures.length === 1 ? 1 : 0)) % 2 === 1;
+  const alone = rest.splice(0, rest.length % 2);
   return [
-    ...figures.map((c) => ({ ...c, size: wide }) as OwnCard),
-    ...rest.map((c, i) => ({ ...c, size: odd && i === 0 ? 'l' : 'm' }) as OwnCard),
+    ...sized(first, (['l', 'l', 'm', 's'] as const)[first.length]!),
+    // The thread reads from left to right (spec 142).
+    ...sized(coming, 'l'),
+    ...sized(alone, 'l'),
+    ...sized(rest, 'm'),
   ];
 }
 

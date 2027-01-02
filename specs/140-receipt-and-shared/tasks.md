@@ -6,4 +6,4 @@
 - [x] The setup question, the ready topic, the skill
 - [x] What an assistant reads and writes
 - [x] French and English, tests, documents
-- [ ] Staging, online
+- [x] Staging, online

@@ -29,8 +29,8 @@ import {
   whoOf,
 } from '@/shared/words/format.ts';
 import { EntryMail } from '@/features/mail/index.ts';
-import { dateOf } from '@trame/contracts';
-import { useCover } from '@/features/fields/index.ts';
+import { dateOf, namesSomeone } from '@trame/contracts';
+import { SomeoneMark, useCover } from '@/features/fields/index.ts';
 import { EntryOrigin } from './EntryOrigin.tsx';
 import { FileField } from '@/features/files/index.ts';
 import { HolderMark, holderOfType } from '@/shared/words/holders.tsx';
@@ -193,7 +193,11 @@ function OwnEntrySheet({ id }: Readonly<{ id: string }>) {
         <div className="rec-a">
           {picture ? <img className="rec-p" src={picture} alt="" /> : null}
           <div className="rec-n">
-            {type && !picture ? <HolderMark holder={holderOfType(structure, type)} big /> : null}
+            {!type || picture ? null : namesSomeone(type, structure.looks) ? (
+              <SomeoneMark entry={entry} fields={fields} />
+            ) : (
+              <HolderMark holder={holderOfType(structure, type)} big />
+            )}
             <div>
               {title ? (
                 <RecordField big entry={entry} field={title} writes={may} linked={linked}>

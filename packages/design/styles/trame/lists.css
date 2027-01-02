@@ -59,7 +59,7 @@
 .lh-entry svg{width:14px;height:14px;color:var(--text-3)}
 @media (max-width:760px){
   .lh-entry,.lh-add form{min-height:44px}
-  .lh-add input{height:42px}
+  .lh-add input{height:44px}
   .lh-group li>.finp.sm{height:44px}
   .lh-group li>.fcheck{width:22px;height:22px}
 }

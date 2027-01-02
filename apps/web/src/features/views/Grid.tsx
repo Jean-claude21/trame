@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@trame/design';
 import {
   groupEntries,
+  namesSomeone,
   sortEntries,
   summarize,
   summaryOps,
@@ -23,7 +24,7 @@ import {
 } from '@/shared/data/shapes.ts';
 import { BulkBar } from './BulkBar.tsx';
 import { useConsole } from '@/shared/data/context.tsx';
-import { CellEditor, ValueView } from '@/features/fields/index.ts';
+import { CellEditor, SomeoneMark, ValueView } from '@/features/fields/index.ts';
 import { titleOf } from '@/shared/words/format.ts';
 import {
   columnsOf,
@@ -108,7 +109,7 @@ export function TypeTable({
   /** Where each entry comes from, in a column of its own before the last one (spec 141). */
   origin?: { label: string; of: (entry: Entry) => ReactNode } | undefined;
 }>) {
-  const { space, submit } = useConsole();
+  const { space, structure, submit } = useConsole();
   const navigate = useNavigate();
   const writes = canPropose(space.role);
   const cols = columnsOf(type, settings.columns);
@@ -231,6 +232,7 @@ export function TypeTable({
 
   const all = rows.length > 0 && chosen.length === new Set(rows).size;
   let seen = -1;
+  const someone = namesSomeone(type, structure.looks);
   return (
     <>
       <table className="tbl grid" ref={grid} role="grid" aria-label={type.name}>
@@ -369,6 +371,7 @@ export function TypeTable({
                         >
                           {col === 0 ? (
                             <span className="t-in">
+                              {someone ? <SomeoneMark entry={entry} fields={type.fields} /> : null}
                               <span>{titleOf(entry)}</span>
                               {writes ? (
                                 <button
