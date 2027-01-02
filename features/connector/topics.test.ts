@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Structure } from '@trame/structure';
 import { drawnChange, drawnLines } from './drawn.ts';
-import { topicGap, withExamples } from './topics.ts';
+import { planSays, topicGap, withExamples } from './topics.ts';
 import { wholeOps } from './whole.ts';
 
 const text = (key: string, label: string) => ({ key, label, kind: 'text' as const, long: false, unique: false }); // prettier-ignore
@@ -45,4 +45,11 @@ it('C4: shown with its examples, said as such', () => {
   const { type, ...bare } = list('Lectures', [text('shop', 'Lieu')]);
   const empty = { name: type.name, fields: type.fields };
   expect(ask([{ ...bare, type: empty }])).toBeNull();
+});
+
+it('says a limit of the plan as it is, and leaves every other refusal alone (spec 126)', () => {
+  const said = planSays({ code: 'plan_apps', details: { max: 3 } });
+  expect(said).toContain('3 topics');
+  expect(said).toContain('sending it again changes nothing');
+  expect(planSays({ code: 'type_taken' })).toBeNull();
 });

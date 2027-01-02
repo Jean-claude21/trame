@@ -109,3 +109,24 @@ export function exampleCell(field: Field, value: unknown): string {
   if (field.kind === 'number') return [String(value), field.unit].filter(Boolean).join(' ').slice(0, 120); // prettier-ignore
   return String(value).slice(0, 120);
 }
+
+const PLAN: Record<string, (max: unknown) => string> = {
+  plan_apps: (max) =>
+    `their free plan holds ${String(max)} topics in a space, and this one is full. Offer the two ways out: put these lists in a topic they have, or remove one they no longer use; with Plus there is no limit (Settings, plan).`,
+  plan_spaces: (max) =>
+    `their free plan makes ${String(max)} spaces at most. With Plus there is no limit (Settings, plan).`,
+  plan_people: (max) =>
+    `their free plan holds ${String(max)} people in a space. With Plus there is no limit (Settings, plan).`,
+  plan_plus: () => 'this comes with Plus (Settings, plan).',
+};
+
+/** A limit of their plan is no mistake to put right: it is said as it is, never tried again (spec 126). */
+export function planSays(error: {
+  code: string;
+  details?: Record<string, unknown> | undefined;
+}): string | null {
+  const said = PLAN[error.code]?.(error.details?.max);
+  return said
+    ? `Refused: ${error.code}. Nothing was written, and sending it again changes nothing: ${said} Tell them exactly that, in their language, never « a technical limit ».`
+    : null;
+}
